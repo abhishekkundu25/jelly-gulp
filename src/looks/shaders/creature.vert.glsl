@@ -21,7 +21,7 @@ void main() {
   bool isMeal = eachHeart.w > 1.5;
   if (isMeal) {
     vec3 ball = normalize(position + 1e-4);
-    at = finish.y > 2.5 ? vec3(0.0) : mix(position, finish.y > 0.5 ? vec3(0.0) : 0.42 * ball, eachWay.z), up = normalize(mix(normal, ball, eachWay.z));
+    at = finish.y > 2.5 ? (eachWay.z < 0.06 ? position : vec3(0.0)) : mix(position, finish.y > 0.5 ? vec3(0.0) : 0.42 * ball, eachWay.z), up = normalize(mix(normal, ball, eachWay.z));
   }
   // Where the middle line of its body is at this place, and which way that goes there.
   float calm = back / uKind.y, wave = eachDye.a > 1.5 ? 7.5 : 2.1, beat = eachWay.w - wave * calm, much = eachDye.a > 1.5 ? 0.062 * uKind.y * calm * (1.4 - 0.4 * calm) : 0.17 * uKind.y * calm * calm, swing = much * sin(beat), slope = (eachDye.a > 1.5 ? 1.0 : 2.0) * much / max(back, 0.05) * sin(beat) - much * wave / uKind.y * cos(beat);

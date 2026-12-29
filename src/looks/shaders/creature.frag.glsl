@@ -92,7 +92,7 @@ void main() {
     return;
   }
   float face = n.z;
-  if (face <= 0.0 || (what > 2.5 && vHeart.w > 1.5)) discard;
+  if (face <= 0.0) discard;
   float alpha = clamp(face / max(fwidth(face), 1e-4), 0.0, 1.0);
   if (what > 2.5) {
     // An eye is a wet dark bead with a warm light in its depth and the sky in it. Yours lie in white, so that one finds them.

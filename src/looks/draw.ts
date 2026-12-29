@@ -64,6 +64,8 @@ class Many {
 const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], NOTHING = [0, 0, 0, 0] as const;
 const mixed = (a: Colour, b: Colour, part: number): Colour => a.map((v, i) => v + (b[i]! - v) * part) as unknown as Colour;
 
+/** A light, and how much of it there is, 0 to 1. */
+export interface Glow { readonly x: number; readonly y: number; readonly size: number; readonly much: number }
 /** What is drawn, one after the other as it is given. */
 export interface Shown {
   /** Far away between the hills. */
@@ -72,7 +74,7 @@ export interface Shown {
   readonly stones: readonly Drawn[];
   readonly all: readonly Drawn[];
   /** Your heart, which shines through whatever floats before it. */
-  readonly heart?: { readonly x: number; readonly y: number; readonly size: number };
+  readonly heart?: Glow;
 }
 
 /** What goes before a fragment shader that draws light, which is made ready for the screen where it is drawn. */
@@ -138,8 +140,8 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     for (const { x, y, wide, high, way, much, light, takes = 0 } of all) patches.add({ place: [x, y, wide, high], way: [Math.cos(way), Math.sin(way), much, takes], look: NOTHING, dye: [...light, 0], heart: NOTHING });
     gpu.copies(glowPass, patches.send(), patches.count);
   }
-  function drawHeart({ x, y, size }: { readonly x: number; readonly y: number; readonly size: number }): void {
-    patches.count = 0, patches.add({ place: [x, y, size, size], way: [1, 0, 0.92 + 0.08 * Math.sin(1.9 * (shared["uTime"]!.value as number)), 0.86], look: NOTHING, dye: [1.0, 0.42, 0.26, 0], heart: NOTHING });
+  function drawHeart({ x, y, size, much }: Glow): void {
+    patches.count = 0, patches.add({ place: [x, y, size, size], way: [1, 0, much * (0.92 + 0.08 * Math.sin(1.9 * (shared["uTime"]!.value as number))), 0.86 * much], look: NOTHING, dye: [1.0, 0.42, 0.26, 0], heart: NOTHING });
     gpu.copies(heartPass, patches.send(), 1);
   }
   return {

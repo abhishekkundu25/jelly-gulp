@@ -4,6 +4,7 @@ import { shapeOf } from "../looks/index.ts";
 import { Belly } from "./belly.ts";
 import { Body, type Lead } from "./body.ts";
 import { BODY_ROWS, MOST_BODIES } from "./rows.ts";
+import { VIEW } from "../rules/view.ts";
 import { ALONG, skinOf } from "./skin.ts";
 
 interface Kept { readonly body: Body; readonly kind: string; readonly colour: number; readonly solved: { id: number; row: number }; lead: Lead; belly: Belly | null; isWanted: boolean;  }
@@ -39,9 +40,9 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
   }
   /** Only as wide as the meal needs, and only in the last moment. */
   const mouth = { mouth: 0, gape: 0.2, aims: 0 };
-  function looks({ you, creatures, inside }: Truth, me: Lead | null): void {
+  function looks({ you, creatures, inside, phase }: Truth, me: Lead | null): void {
     mouth.mouth = 0;
-    if (inside || !me) return;
+    if (inside || !me || phase === "pulling") return;
     const cos = Math.cos(you.heading), sin = Math.sin(you.heading);
     for (const one of creatures) {
       if (one.heldBy || (one.fit !== "food" && one.fit !== "sock")) continue;
@@ -78,7 +79,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       }
       const mine = kept.get(you.id)!;
       for (const event of events) {
-        if (event.kind === "gulp") mine.body.gulp(0.5 * event.width, juices[event.colour]!), mine.belly!.take({ ...event, kind: event.of }, you);
+        if (event.kind === "gulp") mine.body.gulp(0.5 * event.width, juices[event.colour]!), mine.belly!.take({ ...event, kind: event.of }, you, skinOf(shape(event.of)).long);
         else if (event.kind === "bump") { const much = clamp(event.speed / (7 * you.width), 0.25, 1); mine.body.bump(event.x, event.y, much), kept.get(event.id)?.body.bump(event.x, event.y, 0.8 * much); }
         else if (event.kind === "start") mine.body.gulp(0, juices[you.colour]!);
       }
@@ -104,7 +105,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       if (mine.body.over && prey) mine.body.over.part = clamp(you.sock);
       if (mine.body.over && !prey) {
         mine.body.takesOver(leadOf(you, mine.lead.vx, mine.lead.vy)), mine.lead = leadOf(you, mine.lead.vx, mine.lead.vy);
-        if (sock) mine.belly!.take(sock, you), truth.phase === "pulling" && mine.belly!.flow(1.1), mine.body.gulp(0, juices[sock.colour]!), (sock = null);
+        if (sock) mine.belly!.take(sock, you, skinOf(shape(sock.kind)).long, truth.phase === "pulling" ? VIEW.pulls - 1.3 : 0), mine.body.gulp(0, juices[sock.colour]!), (sock = null);
       }
       // In steps of the rules, between what they said before and now.
       const steps = Math.max(1, Math.round(dt / TICK)), h = dt / steps;

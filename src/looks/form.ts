@@ -112,8 +112,8 @@ export class Form {
       return [foot[0] - Math.sin(way) * wide * k + Math.cos(turned) * reach * t, foot[1] + Math.cos(way) * wide * k + Math.sin(turned) * reach * t, foot[2] + out * t + wave * t * Math.sin(4.2 * k + 2.6 * t)];
     };
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
-      const s = r / rows, t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
-      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: t }, rays * s, FIN + Math.min(1 - t, 2 * s, 2 - 2 * s), Math.max(t, 0.01), hangs);
+      const s = 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
+      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
       if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
     }
     return this;
