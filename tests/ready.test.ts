@@ -63,6 +63,16 @@ it("lets nobody grow into what is not there yet, and has enough to eat for them 
   }
 }, 60000);
 
+it("asks for the next sea also when one was large enough for the great fish before one came to its place", () => {
+  let isNext = false;
+  const rules = createRules({ seed: 7, aspect: 1.6, width: 1.5, leads: (to) => to === "place" && isNext }), { truth } = rules, hand = HANDS.good!(7);
+  const plays = (seconds: number): void => { for (let i = 0; i < 60 * seconds; i++) { rules.step(1 / 60, hand(rules, 1 / 60)); if (truth.phase === "over") rules.press(); } };
+  rules.press(), plays(2), Object.assign(truth.you, { full: 3 }), plays(20);
+  expect(truth.place).toBe(0);
+  isNext = true, plays(60);
+  expect(truth.place).toBe(truth.sea.places.length - 1), expect(truth.depth).toBe(0), expect(truth.next).toBeNull(), expect(truth.waits).toBeGreaterThan(5);
+}, 60000);
+
 it("asks again for a file that has not come", async () => {
   vi.useFakeTimers();
   let asked = 0;

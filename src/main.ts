@@ -153,8 +153,8 @@ function frame(now: number): void {
   // After the picture, so that nothing of it can be on it.
   if (phase !== "pulling" && !rules.truth.inside) ready.goes(PLAYS, isFed || now - opened > 1000 * HUNGRY);
 }
-// A run that goes on in a later sea begins as what one is there, with those who live there.
-if (rules.truth.depth) await Promise.all([until(loadForms), until(() => bring(start)), fetchMore()]);
+// A run that goes on begins with those who live there, and in a later sea as what one is by then.
+await Promise.all([until(() => bring(start)), ...(rules.truth.depth ? [until(loadForms), fetchMore()] : [])]);
 if (query.has("still")) { if (isWhole) await Promise.all([loadForms(), fetchWater(), fetchFinds(), fetchWaters(), rules.truth.depth || fetchMore(), sound.load(page), ready.ahead(rules.truth, seedOf())]); (isOpen = true), window.loading?.done(); }
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }

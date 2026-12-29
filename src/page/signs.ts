@@ -48,8 +48,8 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
     for (const { id, isDone, isPlace } of only) if (!knows(id) && (!isPlace || heard.has(id)) && isDone(truth, events)) learnt(id), over(id);
     // One goes on eating here until the next water is there, and hears why.
-    if (truth.waits > WAITS.lost && !heard.has("lost")) return quiet = 60, tell("lost", "More of the sea does not come: load this page again", 8);
-    if (truth.waits > WAITS.says && !heard.has("comes")) return quiet = 4, tell("comes", "More of the sea is on its way. Eat on", 5);
+    if (truth.waits > WAITS.lost && !heard.has("lost")) return quiet = 60, tell("lost", "The next sea did not load. Reload the page.", 8);
+    if (truth.waits > WAITS.says && !heard.has("comes")) return quiet = 4, tell("comes", "The next sea is loading. Keep eating.", 5);
     // The fight at the end has its own words, and nothing else is said there.
     if (calm < 0.8 || quiet > 0 || line || later.length || (truth.sea.isFight && truth.giant.state === "body")) return;
     if (truth.since > 4) for (const { id, text, isNear } of only) if (!knows(id) && !heard.has(id) && isNear(truth)) return quiet = 8, tell(id, text, 5);

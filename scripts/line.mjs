@@ -25,7 +25,7 @@ const clock = () => {
   window.setTimeout = (call, much = 0, ...more) => (much < 500 ? usual(call, much, ...more) : (later.push([now + much, call]), 0));
   turns.port1.onmessage = () => {
     now += 1000 / 60;
-    for (const call of waiting.splice(0)) call(now);
+    try { for (const call of waiting.splice(0)) call(now); } catch (error) { window.breaks?.(); throw error; }
     for (let i = later.length - 1; i >= 0; i--) if (later[i][0] <= now) later.splice(i, 1)[0][1]();
     window.after?.();
     usual(() => turns.port2.postMessage(0));
@@ -44,7 +44,9 @@ async function play(name, seed) {
     if (lost?.test(url)) return route.fulfill({ status: 503 }).catch(() => {});
     if ((failed.get(url) ?? 0) < fails) return failed.set(url, (failed.get(url) ?? 0) + 1), route.fulfill({ status: 503 }).catch(() => {});
     // One file after the other, as over one thin line.
-    const got = await route.fetch(), body = await got.body(), size = game.files.findLast(([file]) => url.endsWith(file))?.[1] ?? body.length, comes = (free = Math.max(free, now) + 0.3 + size / speed);
+    const got = await route.fetch().catch(() => null), body = await got?.body().catch(() => null);
+    if (!body) return;
+    const size = game.files.findLast(([file]) => url.endsWith(file))?.[1] ?? body.length, comes = (free = Math.max(free, now) + 0.3 + size / speed);
     while (!isDone && now < comes) await wait();
     await route.fulfill({ response: got, body }).catch(() => {});
   });
@@ -53,7 +55,7 @@ async function play(name, seed) {
     const { rules, hand, ready } = window.gulp, { truth } = rules, { HANDS } = await import(`${url}tests/hands.ts`), by = HANDS.good(seed), words = new Set(), wrong = new Set(), lines = document.querySelector("#page");
     let empty = 0, longest = 0, when = 0, waited = 0, crossed = 0, there = 0, place = 0; const from = window.at();
     hand.wish = (dt) => by(rules, dt), rules.press();
-    return new Promise((done) => { window.after = () => {
+    return new Promise((done) => { const stops = () => { window.after = null, done({ longest, when, waited, crossed, there, place: truth.place, words: [...words], wrong: [...wrong] }); }; window.breaks = stops, window.after = () => {
       const { you, view, creatures } = truth, time = window.at() - from;
       if (truth.phase === "over") rules.press();
       if (truth.phase === "running" && !truth.inside) {
@@ -63,10 +65,10 @@ async function play(name, seed) {
         empty = isThere ? 0 : empty + 1 / 60; if (empty > longest) longest = empty, when = time;
         for (const { kind, heldBy } of creatures) if (!heldBy && !ready.known.has(kind)) wrong.add(kind);
       }
-      waited = Math.max(waited, truth.waits); for (const [, line] of lines.innerText.matchAll(/^(More of the sea.*)$/gm)) words.add(line);
+      waited = Math.max(waited, truth.waits); for (const [, line] of lines.innerText.matchAll(/^(The next sea (?:is|did).*)$/gm)) words.add(line);
       if (truth.place > place && !crossed) crossed = time;
       if (truth.depth && !there) there = time;
-      if (time > ends || (there && time > there + 12)) window.after = null, done({ longest, when, waited, crossed, there, place: truth.place, words: [...words], wrong: [...wrong] });
+      if (time > ends || (there && time > there + 12)) stops();
     }; });
   }, [seed, ends, source.url]);
   isDone = true, await clocks, await context.close();
