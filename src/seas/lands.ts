@@ -4,8 +4,8 @@ const DAY: Pick<SeaLook, "sky" | "clouds" | "juices" | "fizz" | "terraces" | "be
   sky: [[1.00, 0.95, 0.84], [0.66, 0.90, 0.94], [0.37, 0.72, 0.92]], clouds: [[1.00, 0.98, 0.94], [0.79, 0.86, 0.95]], fizz: 0, terraces: 0, beams: 1,
   juices: [[1.0, 0.34, 0.42], [1.0, 0.66, 0.16], [1.0, 0.90, 0.24], [0.52, 0.88, 0.30], [0.36, 0.62, 1.0], [0.78, 0.45, 0.98]],
 };
-export type LandId = "tide" | "coral" | "reef" | "kelp" | "kelpwood" | "soda" | "well" | "ice" | "wreck" | "blue" | "midnight" | "road" | "deep" | "trench" | "storm";
-const DARK: Colour = [0.3, 0.3, 0.4], CORAL: Colour = [1.0, 0.44, 0.30], CREAM: Colour = [1.0, 0.97, 0.92], MOSS: Colour = [0.42, 0.66, 0.30], ROSE: Colour = [1.0, 0.44, 0.62], VIOLET: Colour = [0.74, 0.40, 1.0], LILAC: Colour = [0.66, 0.54, 1.0], PEACH: Colour = [1.0, 0.56, 0.42];
+export type LandId = "tide" | "coral" | "reef" | "kelp" | "kelpwood" | "soda" | "well" | "ice" | "icecave" | "wreck" | "hold" | "blue" | "midnight" | "road" | "deep" | "trench" | "storm";
+const DARK: Colour = [0.3, 0.3, 0.4], CORAL: Colour = [1.0, 0.44, 0.30], CREAM: Colour = [1.0, 0.97, 0.92], MOSS: Colour = [0.42, 0.66, 0.30], FROST: Colour = [0.86, 0.96, 1.0], ROSE: Colour = [1.0, 0.44, 0.62], VIOLET: Colour = [0.74, 0.40, 1.0], LILAC: Colour = [0.66, 0.54, 1.0], PEACH: Colour = [1.0, 0.56, 0.42];
 /** How each of the twelve levels looks. No yellow stands anywhere near food: gold is what fits. No two neighbours are alike, neither in colour nor in how light they are nor in what one sees standing there. */
 export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   /** Morning over sea grass: green and gold. */
@@ -55,14 +55,32 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
     { kind: "basin", each: 62, often: 1, high: [1.8, 1.8], dyes: [ROSE], clears: 4.6, isBed: true },
     { kind: "straw", each: 33, often: 0.6, high: [1.2, 1.6], dyes: [CREAM] },
   ] },
-  /** Under a roof of clear ice: white above, and deep blue water below. */
-  ice: { ...DAY, water: [[0.36, 0.69, 0.91], [0.15, 0.47, 0.80], [0.07, 0.27, 0.62]], light: [0.94, 0.99, 1.0], ground: [0.96, 0.98, 1.00], hills: [[0.80, 0.94, 1.00], [0.90, 0.90, 1.00], [0.74, 0.90, 0.96], [0.94, 0.98, 1.00]], weed: [[0.60, 0.86, 0.94], [0.78, 0.84, 1.00]], beams: 0.5, rise: 0.8, stands: [
-    { kind: "ice", each: 5.2, often: 1, high: [2.6, 5.2], dyes: [[0.86, 0.96, 1.0]], hangs: true }, { kind: "ice", each: 4.6, often: 1, high: [3, 7], dyes: [DARK], hangs: true, far: 0.5 },
-    { kind: "candy", each: 9, often: 0.6, high: [1.6, 3.4], dyes: [[0.9, 0.97, 1.0]] },
+  /** Under floes of clear ice, with open water between them: white light, and deep blue below. */
+  ice: { ...DAY, water: [[0.36, 0.69, 0.91], [0.15, 0.47, 0.80], [0.07, 0.27, 0.62]], light: [0.94, 0.99, 1.0], ground: [0.96, 0.98, 1.00], hills: [[0.80, 0.94, 1.00], [0.90, 0.90, 1.00], [0.74, 0.90, 0.96], [0.94, 0.98, 1.00]], weed: [[0.60, 0.86, 0.94], [0.78, 0.84, 1.00]], sky: [[1.00, 0.94, 0.92], [0.78, 0.90, 0.98], [0.50, 0.72, 0.94]], beams: 1.5, rise: 0.8, stands: [
+    { kind: "ice", each: 6.5, often: 0.8, high: [1.6, 3.6], dyes: [DARK], hangs: true, far: 0.5 },
+    { kind: "floe", each: 14.5, often: 1, high: [1.5, 2.2], dyes: [FROST], hangs: true },
+    { kind: "sled", each: 47, often: 0.8, high: [1.2, 1.35], dyes: [CREAM] }, { kind: "skate", each: 31, often: 0.7, high: [0.85, 0.95], dyes: [CREAM] },
   ] },
-  /** Inside a wreck of gingerbread: brown and dim, with light in the windows. */
+  /** Below the thick ice, where it is old: blue dusk, a roof nearly without holes, and cones of ice that hang from it. */
+  icecave: { ...DAY, water: [[0.22, 0.46, 0.76], [0.09, 0.22, 0.54], [0.10, 0.14, 0.40]], light: [0.82, 0.94, 1.0], ground: [0.78, 0.84, 1.00], hills: [[0.50, 0.62, 1.00], [0.62, 0.56, 1.00], [0.42, 0.72, 0.96], [0.66, 0.70, 1.00]], weed: [[0.46, 0.72, 0.96], [0.62, 0.62, 1.00]], sky: [[1.00, 0.94, 0.92], [0.78, 0.90, 0.98], [0.50, 0.72, 0.94]], beams: 2.6, rise: 0.45, sparks: 0.25, stands: [
+    { kind: "ice", each: 5.5, often: 1, high: [5, 12], dyes: [DARK], hangs: true, far: 0.45 }, { kind: "peak", each: 11, often: 0.8, high: [3, 6.5], dyes: [DARK], far: 0.25 },
+    { kind: "ice", each: 19, often: 0.7, high: [4, 6], dyes: [FROST], hangs: true },
+    { kind: "floe", each: 13.5, often: 1, high: [2.5, 2.9], dyes: [FROST], hangs: true },
+    { kind: "snowbed", each: 59, often: 1, high: [2.5, 2.5], dyes: [FROST], clears: 3.4, isBed: true },
+    { kind: "candy", each: 13, often: 0.6, high: [1.6, 3.0], dyes: [FROST] },
+  ] },
+  /** Beside a wreck of gingerbread: a warm dim afternoon, and great ships far away in it. */
   wreck: { ...DAY, water: [[0.66, 0.43, 0.21], [0.42, 0.26, 0.16], [0.16, 0.09, 0.09]], light: [1.0, 0.80, 0.52], ground: [0.86, 0.66, 0.46], hills: [[0.66, 0.40, 0.22], [0.76, 0.50, 0.28], [0.56, 0.34, 0.24], [0.80, 0.56, 0.34]], weed: [[0.62, 0.42, 0.20], [0.50, 0.34, 0.24]], beams: 1.9, rise: 0.3, stands: [
-    { kind: "wreck", each: 17, often: 0.9, high: [9, 11.5], dyes: [DARK], far: 0.45 }, { kind: "wreck", each: 18, often: 1, high: [5.6, 7.2], dyes: [[0.8, 0.4, 0.15]] },
+    { kind: "hull", each: 19, often: 0.9, high: [5, 7], dyes: [DARK], far: 0.5 },
+    { kind: "wreck", each: 23, often: 0.9, high: [5.6, 7.2], dyes: [[0.8, 0.4, 0.15]] },
+    { kind: "anchor", each: 41, often: 0.8, high: [2.4, 2.8], dyes: [LILAC] }, { kind: "barrel", each: 17, often: 0.6, high: [1.3, 1.5], dyes: [PEACH] },
+  ] },
+  /** Inside it: room after room, dark as chocolate, with thin beams between the boards and red lamps. */
+  hold: { ...DAY, water: [[0.42, 0.24, 0.15], [0.26, 0.14, 0.12], [0.16, 0.085, 0.10]], light: [1.0, 0.76, 0.50], ground: [0.60, 0.40, 0.30], hills: [[0.50, 0.28, 0.18], [0.56, 0.34, 0.22], [0.42, 0.24, 0.20], [0.60, 0.38, 0.26]], weed: [[0.50, 0.32, 0.18], [0.40, 0.26, 0.20]], beams: 2.8, rise: 0, stands: [
+    { kind: "wreck", each: 12, often: 1, high: [11, 13], dyes: [DARK], far: 0.48 },
+    { kind: "sailbed", each: 63, often: 1, high: [4.0, 4.0], dyes: [PEACH], clears: 3.75, isBed: true },
+    { kind: "cabin", each: 22, often: 1, high: [9.6, 9.6], dyes: [PEACH], isEven: true },
+    { kind: "barrel", each: 9, often: 0.6, high: [1.3, 1.5], dyes: [PEACH] },
   ] },
   /** Nothing but water and light, blue in all directions. */
   blue: { ...DAY, water: [[0.24, 0.66, 0.98], [0.04, 0.37, 0.87], [0.02, 0.15, 0.56]], light: [0.92, 0.98, 1.0], ground: [0.50, 0.62, 0.90], hills: [[0.34, 0.50, 0.98], [0.30, 0.70, 0.95], [0.46, 0.44, 0.96], [0.30, 0.62, 1.00]], weed: [[0.34, 0.60, 0.98], [0.40, 0.50, 0.98]], beams: 2.6, rise: 0 },
