@@ -96,7 +96,7 @@ export const GIANT = {
   /** Free water between you and it, in your widths. */
   beside: 1.6,
   /** As soon as it fits it rests: so far beyond the edge of the picture, over the ground (in its widths), and never farther from you than `most`. It glides there so fast, and nobody hunts you as near as `calm`. */
-  off: 1.7, over: 0.62, most: 75, settles: 4.5, calm: 11,
+  off: 1.7, over: 0.62, /** So many of your widths over the ground is the tail of one that stands. */ below: 1.8, /** So far from the edge of a roof. */ free: 4, most: 75, settles: 4.5, calm: 11,
   stretch: 2.4,
 } as const;
 /** What your size and the sea make of the level: 0 at first, 0.5 at the end of the first sea, and so much more in each. */
@@ -110,7 +110,7 @@ export const LEVEL = {
 /** Whoever is about as large as you is a toy: so fast it flies off, for so many seconds, and whoever it hits is dazed for so long. When somebody large lies roughly in its way (radians), at most so far off, it flies there. */
 export const BUMP = { flies: 5.5, more: 0.75, long: 1.1, daze: 2.4, keeps: 0.85, helps: 1, far: 7 } as const;
 /** From one place of a sea to the next: you swell once by so much, the water rises so fast, what was in the picture stays and so much more beside it, and for a while nobody hunts you. */
-export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 7, /** So many times shorter a hunter waits between two rushes, where a place is short. */ calm: 0.55, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
+export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 7, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
 /** Who startles, and how. `past`: from so much farther off whoever you once feared keeps away from you. `looks`: so long somebody looks round at you. */
 export const SCARE = { past: 2.6, looks: 0.42, keeps: 0.7 } as const;
 /** Hunters go for others too: from so far off, but for nobody so near to you, and never when there are fewer than `many` of them. So often it gets one, and then it is full for a while. */

@@ -1,17 +1,33 @@
 import type { Scale, Sea } from "../contract.ts";
 import { great } from "./great.ts";
-import { whole } from "./whole.ts";
 
-const SCALE: Scale = { start: 0.07, end: 0.20, grows: 3.3 };
-/** Warm water at noon. The silver ones, the sharks, the corsair and the carp of the Tide Pool are here too, as large as they were (hands-on.ts). Its own are the stars and the crocodile. */
+const SCALE: Scale = { start: 0.085, end: 0.175, grows: 2.1 };
+/**
+ * A lagoon, then an old reef. The silver ones, the sharks, the parasols, the corsair and the carp of the Tide Pool are here too, as large as they were (hands-on.ts).
+ * Its own are the lionfish, that spreads its fins when it hunts, the barracuda, and the stars.
+ */
 export const coralGarden = (seed: number): Sea => ({
   id: "coral-garden", name: "Coral Garden", seed,
-  places: whole(60, [
-    { kind: "star", sizes: [1.12, 1.24], shoal: [1, 3], often: 2, flees: 0.2, habit: "drifts" },
-    { kind: "croc", sizes: [2.9, 3.1], shoal: [1, 1], often: 2, hunts: true, half: 2.3, habit: "patrols", eats: ["corsair", "star"] },
-  ], "lochie", "croc"),
+  places: [
+    {
+      id: "lagoon", from: 0, least: 0.9, tall: 14, fears: "lionfish", shadow: "seahorse", rests: 24, hunters: 1, calm: 0.55, feeds: 0.42,
+      lives: [
+        { kind: "star", sizes: [1.02, 1.10], shoal: [1, 1], often: 1, flees: 0.2, habit: "drifts" },
+        { kind: "lionfish", sizes: [1.14, 1.20], shoal: [1, 1], often: 2, hunts: true, habit: "lurks", eats: ["silver"], blows: 1.45, half: 0.85, later: { shoal: [2, 3] } },
+      ],
+      ground: { weed: 0.6, blades: 6, high: 0.5, near: 0.1, stones: 0.5, rocks: 0.3, pairs: 0, corals: 0.9, tables: 0.9, room: 1.45 },
+    },
+    {
+      id: "old reef", from: 1.45, least: 1.45, tall: 34, fears: "barracuda", shadow: "seahorse", rests: 45, hunters: 1, calm: 1.1, feeds: 0.52,
+      lives: [
+        { kind: "barracuda", sizes: [2.6, 2.75], shoal: [1, 1], often: 2, hunts: true, half: 1.6, habit: "patrols", eats: ["corsair", "lionfish", "shark"] },
+      ],
+      ground: { weed: 0.4, blades: 6, high: 0.8, near: 0.1, stones: 0.7, rocks: 0.6, pairs: 0.5, corals: 0.7, tables: 0.8, room: 1.75 },
+      look: { water: [[0.98, 0.80, 0.80], [0.86, 0.46, 0.60], [0.42, 0.20, 0.48]] },
+    },
+  ],
   scale: SCALE,
-  giant: { kind: "lochie", name: "lake monster", width: great(SCALE) },
+  giant: { kind: "seahorse", name: "seahorse", width: great(SCALE), half: 0.95, stands: 1.36 },
   look: {
     water: [[1.0, 0.86, 0.80], [0.98, 0.60, 0.62], [0.62, 0.30, 0.55]],
     ground: [1.0, 0.80, 0.72],

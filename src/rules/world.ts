@@ -23,6 +23,8 @@ export type Swimmer = Open<Creature> & {
   isPast: boolean; shock: number;
   /** Seconds until its next leap or look, where it hides, whether it has looked round at you and for how long it still does. */
   hop: number; cover: number | null; hasLooked: boolean; looks: number;
+  /** Its nose is up so far, always. */
+  readonly stands: number;
   isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
   /** From its middle to the tip of its tail, in its widths. */
   readonly half: number;
@@ -42,6 +44,8 @@ export interface World {
   random: () => number;
   /** Seconds in which nobody begins to hunt you. */
   rest: number;
+  /** You are below a roof, where no hunter gets. */
+  isHidden: boolean;
   /** How hard it is just now (level.ts): 0 at first, 1 is a lot, and it goes on past that. */
   much: number;
   told: GameEvent[];

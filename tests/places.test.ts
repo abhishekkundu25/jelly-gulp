@@ -1,6 +1,7 @@
 // The places of a sea, one after the other.
 import { expect, it } from "vitest";
 import { createRules } from "../src/rules/index.ts";
+import { tablesIn } from "../src/seas/ground.ts";
 import { seaOf } from "../src/seas/index.ts";
 import { HANDS } from "./hands.ts";
 import { stays } from "./places.ts";
@@ -47,5 +48,31 @@ it("lets one find the great fish soon after it fits", () => {
   for (const name of ["good", "middle", "beginner"]) {
     const finds = SEEDS.map((seed) => stays(name, seed)).filter(({ giant }) => giant < Infinity).map((one) => one.finds).toSorted((a, b) => a - b);
     expect(finds.length, name).toBeGreaterThanOrEqual(7), expect(finds[finds.length >> 1], name).toBeLessThan(30), expect(finds.at(-1), name).toBeLessThan(60);
+  }
+});
+it("lets a table shelter whoever is small enough, and nobody else gets in", () => {
+  const depth = 1, kept = { seed: 7, depth, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 };
+  let rushes = 0, near = 0;
+  for (const [width, isIn] of [[1, true], [1.98, false]] as const) {
+    const rules = createRules({ seed: 7, aspect: 1.6, kept: { ...kept, width } }), { truth } = rules, you = truth.you as { x: number; y: number };
+    rules.press(), rules.step(1 / 60, null);
+    const { x, room, long } = tablesIn(truth, truth.view.x - 90, truth.view.x + 90)[0]!;
+    you.x = x - long - 1.5 * width, you.y = 0.5 * width;
+    for (let i = 0; i < 300; i++) (truth.creatures as unknown[]).length = 0, rules.step(1 / 60, { x: Math.max(-1, Math.min(1, x - you.x)), y: -0.4 });
+    expect(Math.abs(you.x - x) < 0.8 && you.y < room, `${width} wide`).toBe(isIn);
+    if (!isIn) continue;
+    // There nobody gets you, for a whole minute.
+    for (let i = 0; i < 3600; i++) {
+      for (const event of rules.step(1 / 60, { x: Math.max(-1, Math.min(1, x - you.x)), y: -0.3 })) if (event.kind === "seen") rushes++; else expect(event.kind).not.toBe("swallowed");
+      for (const one of truth.creatures) if (truth.sea.places[truth.place]!.fears === one.kind) near++, expect(Math.abs(one.x - x) < long && one.y < room, "a hunter below the table").toBe(false);
+    }
+  }
+  expect(near).toBeGreaterThan(300), expect(rushes).toBe(0);
+});
+it("leads through the Coral Garden too, with the carp ordinary from the beginning, and up to a seahorse that is swallowed from below", () => {
+  for (const name of ["good", "middle", "beginner"]) {
+    const runs = SEEDS.map((seed) => stays(name, seed, 400, 1)), finds = runs.map((one) => one.finds).toSorted((a, b) => a - b);
+    expect(runs.filter(({ giant }) => giant < Infinity).length, name).toBeGreaterThanOrEqual(7), expect(finds[4]!, name).toBeLessThan(30);
+    for (const { places: [lagoon] } of runs) expect(lagoon!.kinds.get("carp") ?? 0, name).toBeGreaterThan(5), expect(lagoon!.gap, name).toBeLessThan(5);
   }
 });

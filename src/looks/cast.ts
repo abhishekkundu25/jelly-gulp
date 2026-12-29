@@ -1,7 +1,7 @@
 import { BODY_ROWS } from "../body/rows.ts";
 import type { Colour, Creature, Scene } from "../contract.ts";
 import { ease, mix, smooth } from "../core.ts";
-import { groundAt, stonesIn } from "../seas/ground.ts";
+import { groundAt, stonesIn, tablesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
 import { createThick } from "./thick.ts";
@@ -27,10 +27,11 @@ export function createCast() {
   /** Rock candy: small ones, large ones, and pairs of them. */
   function stones(truth: Scene["truth"], grown: number): Drawn[] {
     const { x, y, wide, tall } = truth.view, pixel = tall / 900;
-    return stonesIn(truth, x - 0.5 * wide - 9, x + 0.5 * wide + 9).filter(({ width }) => width >= 12 * pixel).sort((a, b) => b.width - a.width).map(({ x: at, width: rests, lean, of }) => {
+    const tables = tablesIn(truth, x - 0.5 * wide - 9, x + 0.5 * wide + 9).map(({ x: at, room, thick }): Drawn => ({ kind: lookOf("table"), x: at - x, y: -y, width: (room + thick) * grown, heading: 0, roll: 1, bend: 0, beat: 0, dye: CLEAR, seed: -1, far: 0, ...SIGNS.none }));
+    return tables.concat(stonesIn(truth, x - 0.5 * wide - 9, x + 0.5 * wide + 9).filter(({ width }) => width >= 12 * pixel).sort((a, b) => b.width - a.width).map(({ x: at, width: rests, lean, of }) => {
       const width = rests * grown;
       return { kind: lookOf(of), x: at - x, y: grown * groundAt(at) - 0.12 * width - y, width, heading: 0.12 * lean, roll: 1, bend: 0, beat: 0, dye: CLEAR, seed: -1, far: 0, ...SIGNS.none };
-    });
+    }));
   }
 
   return (scene: Scene, grown: number, time: number): Shown => {
@@ -67,8 +68,8 @@ export function createCast() {
     // Before the giant comes, its shadow glides over the sea, far behind the hills and the way that it is going to swim.
     const far: Drawn[] = [], gone = giant.state === "shadow" ? giant.since : giant.state === "current" ? 3 + giant.since : -1;
     if (gone >= 0) {
-      const isGiant = giant.of === giantKind, width = isGiant ? Math.min(0.52 * view.tall, 0.75 * large) : 0.2 * view.tall, part = gone / GLIDES;
-      far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? 0.04 : Math.PI - 0.04, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
+      const isGiant = giant.of === giantKind, up = (isGiant && truth.sea.giant.stands) || 0.04, width = isGiant ? Math.min(0.52 * view.tall, 0.75 * large) : 0.2 * view.tall, part = gone / GLIDES;
+      far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? up : Math.PI - up, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
     return { far, stones: stones(truth, grown), under, all, self, clouds: thick(scene), flashes: flashes(scene) };
   };

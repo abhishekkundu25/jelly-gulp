@@ -10,6 +10,7 @@ import { createLevel } from "./level.ts";
 import { think } from "./mind.ts";
 import { BELLY, BUMP, EAT, FIT, GIANT, HALF, HUNT, PLACES, LEVEL, quick, SOCK, within } from "./numbers.ts";
 import { lies, swim, SWIM, turn } from "./swim.ts";
+import { createTables } from "./tables.ts";
 import { createView, VIEW } from "./view.ts";
 import type { Me, Open, Swimmer, World } from "./world.ts";
 
@@ -26,12 +27,12 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   const make = (more: Partial<Swimmer>): Swimmer => ({
     pitch: 0, side: Math.cos(more.heading ?? 0) < 0 ? -1 : 1, turning: 9, heavy: 1, tipping: 0, pushX: 0, pushY: 0, aims: 0, isSet: false,
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
-    rests: more.width ?? 1, blows: 1, habit: undefined, eats: [], prey: 0, isLucky: false, meal: 2 + 4 * world.random(), isPast: false, shock: 0, hop: 0, cover: null, hasLooked: false, looks: 0, isBehind: false, blown: 0, home: null,
+    rests: more.width ?? 1, blows: 1, habit: undefined, eats: [], prey: 0, isLucky: false, meal: 2 + 4 * world.random(), isPast: false, shock: 0, hop: 0, cover: null, hasLooked: false, looks: 0, isBehind: false, blown: 0, stands: 0, home: null,
     vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, shown: 0, isSlow: false, isDrawn: false, ...more,
   });
   const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1, of: "" }, best, view: lens.view, creatures } as unknown as Open<Truth>;
   Object.assign(world, { truth, make, flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
-  const crowd = createCrowd(world), giant = createGiant(world), level = createLevel(world), places = createPlaces(world, crowd, lens.high), lesson = createLesson(world, crowd), tell = (event: GameEvent): void => { world.told.push(event), lesson.hears(event); };
+  const crowd = createCrowd(world), giant = createGiant(world), level = createLevel(world), places = createPlaces(world, crowd, lens.high), lesson = createLesson(world, crowd), tables = createTables(world), tell = (event: GameEvent): void => { world.told.push(event), lesson.hears(event); };
   let you: Me, bellies = 0, isLeft = false, fills = 0, holds = 0, holdsLong = 1, slowly = 1, sips = 0;
 
   function begin(from: number): void {
@@ -302,7 +303,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     if (isRunning) { level.step(h), lesson.step(h); const was = truth.place; places.step(h, !truth.inside && !you.sockOf); if (truth.place > was && truth.place === truth.sea.places.length - 1) giant.comes(); }
     slowly += ((isGiant ? 0.15 : you.sockOf ? SOCK.others : 1) - slowly) * ease(h, 0.12), others(h, slowly), isRunning && giant.step(h), crowd.step(h, !isRunning || !!truth.inside || isGiant, lesson.now);
     if (rushed?.mood === "sleepy" && !you.sockOf) level.learns(LEVEL.dodged);
-    apart(h), knocks(), isRunning && drinks(h);
+    apart(h), tables.step(h), knocks(), isRunning && drinks(h);
     let open = 0;
     // To swim is to play: nobody has to press for a new run. Only one that was left waits for that, or for `New`.
     if (truth.phase === "waiting" && !isLeft) {

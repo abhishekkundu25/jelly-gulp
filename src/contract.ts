@@ -206,7 +206,7 @@ export interface Rules {
 }
 
 /** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
-export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean; /** What it does all day. */ readonly habit?: Habit; /** Whom it goes for besides you. */ readonly eats?: readonly KindId[]; /** It blows itself up when it rushes: so many times as wide. */ readonly blows?: number; /** It hunted you in an earlier place or sea. */ readonly wasFeared?: boolean; /** It comes from so many seas ago: from sea to sea more rarely (`FADES`), never cut off. */ readonly since?: number; /** What is otherwise about it when it is food in the next place. */ readonly later?: Partial<Lives> }
+export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean; /** What it does all day. */ readonly habit?: Habit; /** Whom it goes for besides you. */ readonly eats?: readonly KindId[]; /** It blows itself up when it rushes: so many times as wide. */ readonly blows?: number; /** It hunted you in an earlier place or sea. */ readonly wasFeared?: boolean; /** It comes from so many seas ago: from sea to sea more rarely (`FADES`), never cut off. */ readonly since?: number; /** It stands upright: its nose is always up as far as this angle, and it is swallowed from below. */ readonly stands?: number; /** What is otherwise about it when it is food in the next place. */ readonly later?: Partial<Lives> }
 /**
  * drifts: hangs in a cloud and lets the water carry it. hops: along the ground, and into the weed when it startles. schools: close together, all one way, and
  * apart when somebody comes. peeks: looks out from between two stones and draws back. lurks: alone and slow. patrols: along its way and back again.
@@ -233,10 +233,12 @@ export interface Place {
   readonly once?: number;
   /** So many of its hunter are about at a time. Only one goes for you at once. */
   readonly hunters: number;
+  /** So many times as long as usual a hunter waits between two rushes. */
+  readonly calm: number;
   /** How much a meal gives, 1 as usual. */
   readonly feeds: number;
   /** What stands on the ground: how many of its stretches have weed, 0 to 1, of up to so many blades, so many times as high as usual, how many of them stand in front, how many small and large stones, and how many pairs of large ones, with room for somebody behind. */
-  readonly ground: { readonly weed: number; readonly blades: number; readonly high: number; readonly near: number; readonly stones: number; readonly rocks: number; readonly pairs: number; /** So many of all stones but the pairs are corals, 0 to 1. */ readonly corals: number };
+  readonly ground: { readonly weed: number; readonly blades: number; readonly high: number; readonly near: number; readonly stones: number; readonly rocks: number; readonly pairs: number; /** So many of all stones but the pairs are corals, 0 to 1. */ readonly corals: number; /** How many of its stretches of 26 units have a table with room below it, 0 to 1, and how high that is. No hunter and nobody large gets in there, and you only as long as you are at most 1.08 times as wide. */ readonly tables?: number; readonly room?: number };
   /** Whatever looks otherwise here than in the sea as a whole. */
   readonly look?: Partial<SeaLook>;
 }
@@ -257,7 +259,7 @@ export interface Sea {
   readonly places: readonly Place[];
   /** Its great fish. `name` is how one says it: "Now swallow the carp." `half` as with `Lives`. */
   readonly scale: Scale;
-  readonly giant: { readonly kind: KindId; readonly name: string; readonly width: number; readonly half?: number };
+  readonly giant: { readonly kind: KindId; readonly name: string; readonly width: number; readonly half?: number; readonly stands?: number };
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
   readonly springs?: { readonly apart: number; readonly jets: number };
   readonly look: SeaLook;

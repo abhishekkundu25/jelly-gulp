@@ -2,7 +2,7 @@ import type { Lives, Place, Sea } from "../contract.ts";
 
 /** Whoever hunted you in one place is everyday food in the next, the very same one and as large as it was. */
 const LATER = { shoal: [4, 6], often: 3, flees: 0.6, habit: "schools" } as const;
-const tamed = (one: Lives, by = 1): Lives => ({ kind: one.kind, sizes: [one.sizes[0] / by, one.sizes[1] / by], half: one.half, ...LATER, ...one.later, wasFeared: true });
+const tamed = (one: Lives, by = 1): Lives => ({ kind: one.kind, sizes: [one.sizes[0] / by, one.sizes[1] / by], half: one.half, stands: one.stands, ...LATER, ...one.later, wasFeared: true });
 /** How much of a kind comes one sea later, two seas later and so on. Then no more. */
 const FADES = [1, 0.5, 0.15] as const;
 /** Smaller than this, in your widths at the beginning of a sea, nobody is worth a bite. */
@@ -24,8 +24,9 @@ export function handsOn(sea: Sea, before: Sea | null): Sea {
       const { often } = one, was = FADES[since - 1]!;
       return [{ ...(one.hunts ? { ...tamed(one, by), shoal: [1, 2] as const } : { ...one, sizes: [one.sizes[0] / by, one.sizes[1] / by] as const }), often: (often * fades) / was, since }];
     });
-    if (!own.has(before.giant.kind)) come.push({ kind: before.giant.kind, half: before.giant.half, sizes: [0.97 * width, 1.03 * width], shoal: [1, 2], often: 3, wasFeared: true, since: 1, flees: 0.3, habit: "glides" });
-    places[0] = { ...places[0]!, lives: [...places[0]!.lives, ...come] };
+    if (!own.has(before.giant.kind)) come.push({ kind: before.giant.kind, half: before.giant.half, stands: before.giant.stands, sizes: [0.97 * width, 1.03 * width], shoal: [1, 2], often: 3, wasFeared: true, since: 1, flees: 0.3, habit: "glides" });
+    // All through the sea, and not only at its beginning.
+    for (const [i, place] of places.entries()) places[i] = { ...place, lives: [...place.lives, ...come] };
   }
   return { ...sea, places };
 }
