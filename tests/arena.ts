@@ -17,12 +17,12 @@ export interface Run {
   /** The longest time that something to eat touched you, or was as good as in the mouth, without going in. */
   orbit: number; width: number[]; ended: boolean;
 }
-export function play(name: string | HandOf, seed: number, seconds = 300, runs = 9, step = 1 / 60): Run {
+export function play(name: string | HandOf, seed: number, seconds = 300, runs = 9, step = 1 / 60, /** Only until the great fish is swallowed. */ isShort = false): Run {
   const rules = createRules({ seed, runs, aspect: PAGE.width / PAGE.height }), by = typeof name === "string" ? HANDS[name]!(seed) : name, never = Infinity, { truth } = rules;
   const run: Run = { long: 0, shadow: never, gulp: never, rush: never, sock: never, seen: never, giant: never, ready: never, first: never, gulps: 0, rushes: 0, socks: 0, lost: 0, caught: 0, burst: 0, spat: 0, bumps: 0, depth: 0, size: 0, unfair: 0, food: 0, even: 0, large: 0, hunters: 0, gap: 0, empty: 0, turns: 0, orbit: 0, width: [], ended: false };
   const touches = new Map<number, number>(), since = new Map<number, number>(), drew = new Map<number, number>();
   let hungry = 0, count = 0, before = 0, turned = 0, past: number[] = [];
-  for (let time = 0; time < seconds; time += step) {
+  for (let time = 0; time < seconds && !(isShort && run.giant < never); time += step) {
     const events: readonly GameEvent[] = rules.step(step, by(rules, step)), { view, you, creatures } = truth, t = truth.time;
     let food = 0, even = 0, large = 0, hunters = 0;
     for (const one of creatures) {

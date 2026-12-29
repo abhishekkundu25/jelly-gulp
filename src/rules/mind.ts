@@ -1,5 +1,5 @@
 import { carry, feels } from "./currents.ts";
-import { lures } from "./dark.ts";
+import { DARK, lures } from "./dark.ts";
 import { clamp, ease, mix, wrap } from "../core.ts";
 import { chases, fear, fears, flight, flightSpeed, floats, go, hangs, hops, leads, looksRound, peeks } from "./habits.ts";
 import { BUMP, CHAIN, HUNT, quick } from "./numbers.ts";
@@ -63,7 +63,8 @@ export function think(world: World, one: Swimmer, dt: number): void {
     // It looks for you softly, and in the last part it sets its way and keeps to it: from then on one can get out of that.
     if (one.part < HUNT.sets) one.aims = wrap(one.aims + wrap(aim(one, you) - one.aims) * ease(dt, HUNT.looks));
     else if (!one.isSet) (one.isSet = true), (one.aims = aim(one, you));
-    face(one, one.aims, dt), go(one, -Math.cos(one.heading) * HUNT.back * own, -Math.sin(one.heading) * HUNT.back * own, 0.12, dt);
+    const back = HUNT.back * own * (one.habit === "lures" ? DARK.lure.back : 1);
+    face(one, one.aims, dt), go(one, -Math.cos(one.heading) * back, -Math.sin(one.heading) * back, 0.12, dt);
     one.part = clamp(1 - one.left / one.long), mouth = one.part;
     if (one.left < 0) one.mood = "rushes", one.left = HUNT.long, one.part = 0, one.rushes++;
   } else if (one.mood === "rushes") {
@@ -75,7 +76,8 @@ export function think(world: World, one: Swimmer, dt: number): void {
     lures(world, one, dt, !inside && !world.isHidden && world.rest <= 0 && one.calm < 0 && you.safe <= 0 && one.shown > HUNT.shown && !world.creatures.some(({ mood }) => mood === "winds" || mood === "rushes"));
     // It moves by itself there.
     mouth = 0;
-  } else if (one.habit === "floats") return floats(world, one, dt);
+  } else if (one.habit === "swarms") return;
+  else if (one.habit === "floats") return floats(world, one, dt);
   else if (one.habit === "hangs") return hangs(one, dt);
   else if (one.home) peeks(world, one, dt);
   else if (one.eats.length && !one.isPast && (one.prey || one.habit === "lurks" || !(isHunter && !inside && world.rest <= 0 && one.calm < 0 && far < CHAIN.you)) && (bites = chases(world, one, dt)) >= 0) mouth = bites;

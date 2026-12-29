@@ -2,6 +2,8 @@
 // below with the sun in it, and the farthest hills. Then the nearer hills and the ground of sugar. Half the size will do, and jellies bend it.
 in vec2 vAt;
 out vec4 outColor;
+uniform float uRainbow; // above the waves
+uniform float uAurora, uFloor; // northern lights in it, and how far there is a ground
 uniform float uRise; // how high they stand, 1 as usual
 uniform vec3 uSweets[4]; // the puddings that the hills are
 
@@ -111,6 +113,11 @@ vec3 aboveAt(vec2 shown, float over) {
     own += uLight * uSky[0] * exp(-2.4 * far) * (0.24 * lit + 0.55 * (1.0 - floss.a));
     light = mix(light, mix(light, own * (1.0 - 0.5 * uStorm), 0.62 + 0.18 * near), floss.a);
   }
+  if (uRainbow > 0.0) {
+    // After the storm, on the other side than the sun: red outside and violet inside.
+    float band = (length(vec2(x - 0.30 * wide, up + 0.10)) - 0.52) / 0.075;
+    if (abs(band) < 1.0) light += uRainbow * 0.42 * (1.0 - band * band) * clamp(0.5 + 0.5 * cos(6.2832 * (0.42 * band + vec3(-0.40, -0.08, 0.26))), 0.0, 1.0) * smoothstep(0.0, 0.10, up);
+  }
   if (uStorm > 0.0) {
     // A bolt that comes down out of the clouds with a few turns, and rain that slants.
     vec2 bolt = boltAt();
@@ -149,6 +156,12 @@ void main() {
     light.rgb = mix(light.rgb, uHigh * 0.92 + uLight * 0.22 * there, 0.50 * there);
     light.rgb += uLight * net * there * (0.10 + 1.0 * exp(-2.4 * length(sun)));
   }
+  if (uAurora > 0.0) for (int i = 0; i < 2; i++) {
+    // Northern lights: curtains with a bright hem below that fold and wander, green there and violet above.
+    float n = float(i), x = 0.034 * (0.30 * uDrift.x + vAt.x / uDrift.y) + 0.41 * n, fold = texture(uNoise, vec3(x, 0.3 + 0.3 * n, 0.010 * uTime)).r, rays = 0.5 * (texture(uNoise, vec3(2.3 * x + 1.1 * fold, 0.17 + 0.4 * n + 0.05 * high, 0.022 * uTime)).g + texture(uNoise, vec3(6.1 * x + 2.3 * fold, 0.6 + 0.3 * n + 0.10 * high, 0.031 * uTime)).b);
+    float up = high - (0.32 + 0.62 * fold + 0.10 * n + 0.03 * sin(31.0 * x + 0.2 * uTime)), curtain = smoothstep(-0.24, 0.12, up) * exp(-3.0 * max(up, 0.0)) * (0.25 + 1.2 * smoothstep(0.26, 0.76, rays));
+    light.rgb += uAurora * curtain * mix(vec3(0.06, 0.46, 0.30), vec3(0.34, 0.12, 0.62), smoothstep(-0.02, 0.36, up)) * (0.85 - 0.25 * n);
+  }
   if (uStorm > 0.0) { vec2 bolt = boltAt(); light.rgb += bolt.x * vec3(0.62, 0.66, 0.95) * (0.08 + 0.40 * high * high) * exp(-1.4 * abs(shown.x + 0.5 - bolt.y)); }
   light = puddings(light, water, vec2(uDrift.x * 0.18 + vAt.x / uDrift.y, at.y - 0.4), 8.5, 8.2, 0.0);
   // Around each lamp the water itself is a little lighter.
@@ -163,7 +176,7 @@ void main() {
   light = puddings(light, water, vec2(uDrift.x * 0.40 + vAt.x / uDrift.y + 13.0, at.y - 0.3), 7.2, 5.4, 1.0);
   light = puddings(light, water, vec2(uDrift.x * 0.62 + vAt.x / uDrift.y + 27.0, at.y), 6.0, 3.3, 2.0);
   // The ground: sugar in soft dunes with ripples, on which the net of light lies. Farther back it goes into the water.
-  float below = (duneAt(vAt.x) - uView.y - vAt.y) / uDrift.y, sand = smoothstep(-0.05, 0.05, below);
+  float below = (duneAt(vAt.x) - uView.y - vAt.y) / uDrift.y, sand = uFloor * smoothstep(-0.05, 0.05, below);
   if (sand > 0.0) {
     float back = below / 2.6, far = 1.0 / (0.22 + 0.42 * back);
     vec2 on = vec2(uDrift.x + vAt.x / uDrift.y * (0.50 + 0.30 * far), -2.4 * far);

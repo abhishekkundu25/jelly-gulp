@@ -47,7 +47,10 @@ const LATER = {
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
   ice: () => import("./lands/ice.ts"), wreck: () => import("./lands/wreck.ts"), peak: () => import("./lands/peak.ts"), cliff: () => import("./lands/cliff.ts"),
   anemone: () => import("./lands/anemone.ts"), table: () => import("./lands/table.ts"), hollow: () => import("./lands/hollow.ts"), throne: () => import("./lands/throne.ts"),
-  floe: () => import("./lands/floe.ts"), floecracked: () => import("./lands/floecracked.ts"), snowbed: () => import("./lands/snowbed.ts"), sled: () => import("./lands/sled.ts"), skate: () => import("./lands/skate.ts"),
+  school: () => import("./lands/school.ts"), rowboat: () => import("./lands/rowboat.ts"), buoy: () => import("./lands/buoy.ts"), shellbed: () => import("./lands/shellbed.ts"), glowcap: () => import("./lands/glowcap.ts"), starfan: () => import("./lands/starfan.ts"), streetlamp: () => import("./lands/streetlamp.ts"), car: () => import("./lands/car.ts"), moonbed: () => import("./lands/moonbed.ts"),
+  yacht: () => import("./lands/yacht.ts"), bus: () => import("./lands/bus.ts"), lotus: () => import("./lands/lotus.ts"), wall: () => import("./lands/wall.ts"), geode: () => import("./lands/geode.ts"), lighthouse: () => import("./lands/lighthouse.ts"), toybed: () => import("./lands/toybed.ts"), wheel: () => import("./lands/wheel.ts"), columns: () => import("./lands/columns.ts"), templebed: () => import("./lands/templebed.ts"),
+  littledoor: () => import("./lands/littledoor.ts"), warmnest: () => import("./lands/warmnest.ts"),
+  ribs: () => import("./lands/ribs.ts"), floe: () => import("./lands/floe.ts"), snowdrift: () => import("./lands/snowdrift.ts"), floecracked: () => import("./lands/floecracked.ts"), snowbed: () => import("./lands/snowbed.ts"), sled: () => import("./lands/sled.ts"), skate: () => import("./lands/skate.ts"),
   cabin: () => import("./lands/cabin.ts"), hull: () => import("./lands/hull.ts"), sailbed: () => import("./lands/sailbed.ts"), barrel: () => import("./lands/barrel.ts"), anchor: () => import("./lands/anchor.ts"),
   nest: () => import("./lands/nest.ts"), trunk: () => import("./lands/trunk.ts"), vent: () => import("./lands/vent.ts"), basin: () => import("./lands/basin.ts"),
   teacup: () => import("./lands/teacup.ts"), lostkey: () => import("./lands/lostkey.ts"), pail: () => import("./lands/pail.ts"), straw: () => import("./lands/straw.ts"),
@@ -59,7 +62,7 @@ export type LookId = keyof typeof KINDS | keyof typeof LATER;
 /** Who stands in for whom, until that one is made. */
 const STANDS: Readonly<Record<string, LookId>> = {
   coral: "candy",
-  giantsquid: "squid",
+  giantsquid: "squid", leviathan: "serpent",
 };
 const here = new Map<string, Kind>(Object.entries(KINDS));
 /** Fetches those of `kinds` that are not here yet. Until then each of them looks like a gummy fish. Tells who has come: they still have to be prepared. */
@@ -70,6 +73,8 @@ export async function bring(kinds: readonly string[]): Promise<readonly LookId[]
   LOOKS.push(...come);
   return come;
 }
+/** One that somebody else has fetched, such as the finds. */
+export const take = (id: string, kind: Kind): void => void (here.has(id) || here.set(id, kind));
 export const isHere = (kind: string): boolean => here.has(kind);
 /** Whoever has no looks of its own is a gummy fish. */
 export const lookOf = (kind: string): LookId => { const id = STANDS[kind] ?? kind; return here.has(id) ? (id as LookId) : YOU.test(kind) ? "you" : "gummy"; };

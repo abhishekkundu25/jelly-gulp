@@ -19,6 +19,8 @@ export const DARK = {
     bites: 0.62, wide: 0.18,
     /** It shows itself for so long, and only then it goes for you. */
     shows: 0.55,
+    /** Meanwhile it draws back so many times as fast as others do: whoever has bitten is close to its mouth, and is to have the room to get away. */
+    back: 3,
     /** How fast it drifts among those whose light it copies, and how far it looks for them. */
     drifts: 0.75, looks: 15,
   },
