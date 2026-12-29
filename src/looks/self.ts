@@ -10,8 +10,8 @@ export interface Lit { readonly skin: Colour; readonly shimmer: readonly number[
 
 /** Two shapes with the same points, and when each point goes from the one to the other. */
 interface Pair { readonly from: Skin; readonly to: Skin; readonly begins: Float32Array | null }
-/** A fin that opens needs so much of the whole time, and its tip comes so much later than its foot. */
-const OPENS = 0.60, TIPS = 0.30;
+/** A fin that opens needs so much of the whole time, and its tip comes so much later than its foot. An old one begins to fold so late. */
+const OPENS = 0.60, TIPS = 0.30, FOLDS = 0.40;
 
 export function createSelf() {
   let pair: Pair | null = null, name = "", at = -1, made_ = 0, moved = 0;
@@ -34,9 +34,9 @@ export function createSelf() {
   }
   function pairOf({ form, part }: Self): Pair {
     if (!part) return { from: endOf("young", form), to: endOf("old", form), begins: null };
-    // The old fins go into their feet while the others already open from theirs.
+    // The others are half open before the old fins go into their feet: you are never without.
     const from = endOf("leaves", form), to = endOf("arrives", form), begins = new Float32Array(from.position.length / 3), far = ({ position: p }: Skin, i: number): number => p[3 * i]! ** 2 + p[3 * i + 1]! ** 2 + p[3 * i + 2]! ** 2;
-    for (let i = 0; i < begins.length; i++) { const what = from.finish[4 * i + 1]!, isFin = what > 0.75 && what < 2.5; begins[i] = !isFin ? 0.10 : far(to, i) > far(from, i) ? 0.06 + TIPS * from.finish[4 * i + 3]! : 0.18; }
+    for (let i = 0; i < begins.length; i++) { const what = from.finish[4 * i + 1]!, isFin = what > 0.75 && what < 2.5; begins[i] = !isFin ? 0.10 : far(to, i) > far(from, i) ? TIPS * from.finish[4 * i + 3]! : FOLDS; }
     return { from, to, begins };
   }
   const between = (a: readonly number[], b: readonly number[], part: number): number[] => a.map((v, i) => mix(v, b[i]!, part));

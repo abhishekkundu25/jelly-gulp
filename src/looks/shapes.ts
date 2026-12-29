@@ -1,41 +1,44 @@
 import type { Shape } from "../contract.ts";
 import { bean } from "./bean.ts";
-import { bottle } from "./bottle.ts";
-import { corsair } from "./corsair.ts";
-import { croc } from "./croc.ts";
 import type { Form } from "./form.ts";
-import { eel } from "./eel.ts";
-import { formOf, made as madeYou } from "./forms.ts";
+import { formOf, loadForms, made as madeYou } from "./forms.ts";
 import { gummy } from "./gummy.ts";
-import { lochie } from "./lochie.ts";
-import { parasol } from "./parasol.ts";
-import { pearl } from "./pearl.ts";
 import { candy } from "./plants.ts";
-import { ring } from "./ring.ts";
-import { shark } from "./shark.ts";
+import { puffer } from "./puffer.ts";
 import { shrimp } from "./shrimp.ts";
-import { star } from "./star.ts";
-import { whale } from "./whale.ts";
 
 /** How a kind is made, how high its body is there, and how far it turns its face to whoever looks, as an angle. */
-export interface Kind {  /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
+export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; /** How much of its own colour it keeps although it is larger than you, 0 to 1, and the light in its middle then: the great fish are the most beautiful, and only their rim is cold. */ readonly keeps?: number; readonly light?: readonly [number, number, number]; /** It blows itself up as it winds up, to a ball so many times as high. */ readonly puffs?: number; /** It stands in the water, its nose so far up, as an angle. */ readonly stands?: number; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
 /** You are another one after each great fish. What the solver has to know is the grown up one of each form: a young one is a part of that. */
 const youAs = (n: number) => { const one = { look: formOf(n), there: 1, grown: 1 }; return { form: (): Form => madeYou([one], one), tall: 1.08 * one.look.high }; }, YOU = /^you (\d+)$/;
 /** The kind that you are as the so many-th form. */
 export const youOf = (n: number): string => `you ${n}`;
-const KINDS = {
-  bean: { make: bean, tall: 1.0, shows: 0.42 }, shrimp: { make: shrimp, tall: 1.05, shows: 0.30 }, gummy: { make: gummy, tall: 0.94, shows: 0.30, heart: [0.36, 0, 0.30] },
-  shark: { make: shark, tall: 0.66, shows: 0.34, heart: [0.40, -0.02, 0.24] }, whale: { make: whale, tall: 0.67, shows: 0.22, heart: [0.42, 0, 0.30] }, you: { make: youAs(0).form, tall: youAs(0).tall, shows: 0.46, heart: [0.26, -0.06, 0.21] },
-  corsair: { make: corsair, tall: 0.60, shows: 0.34, heart: [0.36, -0.02, 0.20] }, eel: { make: eel, tall: 0.36, shows: 0.30, isWavy: true }, 
-  pearl: { make: pearl, tall: 2.0, shows: 0.30 }, ring: { make: ring, tall: 1.96, shows: 0.34 }, bottle: { make: bottle, tall: 0.92, shows: 0.34, heart: [0.35, 0, 0.32] }, parasol: { make: parasol, tall: 1.34, shows: 0.30 }, star: { make: star, tall: 1.8, shows: 0.22 },
-  croc: { make: croc, tall: 0.42, shows: 0.34, heart: [0.02, 0, 0.17] }, lochie: { make: lochie, tall: 0.52, shows: 0.24, heart: [-0.10, 0, 0.20] },
+const KINDS: Record<string, Kind> = {
+  bean: { make: bean, tall: 1.0, shows: 0.42 },
+  shrimp: { make: shrimp, tall: 1.05, shows: 0.30 },
+  gummy: { make: gummy, tall: 0.94, shows: 0.30, heart: [0.36, 0, 0.30] },
+  puffer: { make: puffer, tall: 1.25, shows: 0.40, puffs: 1.42, heart: [0.20, 0, 0.26] },
+  you: { make: youAs(0).form, tall: youAs(0).tall, shows: 0.46, heart: [0.26, -0.06, 0.21] },
   candy: { make: candy, tall: 1.6, shows: 0 },
-} satisfies Record<string, Kind>;
-export type LookId = keyof typeof KINDS;
+};
+export type LookId = string;
+/** Who stands in for whom, until that one is made. */
+const STANDS: Readonly<Record<string, LookId>> = { coral: "candy" };
 /** Whoever has no looks of its own is a gummy fish. */
-export const lookOf = (kind: string): LookId => (kind in KINDS ? (kind as LookId) : YOU.test(kind) ? "you" : "gummy");
-export const LOOKS = Object.keys(KINDS) as readonly LookId[];
-export const kindOf = (id: LookId): Kind => KINDS[id];
+export const lookOf = (kind: string): LookId => (kind in KINDS ? (kind as LookId) : YOU.test(kind) ? "you" : STANDS[kind] ?? "gummy");
+/** Those who are there at the start. */
+export const LOOKS: readonly LookId[] = Object.keys(KINDS);
+const PACKS = [() => import("./ahead.ts"), () => import("./far.ts")] as const, asked = new Set<number>();
+/** Fetches whoever may come in this sea and in the next one, and what you become. Tells the names of those who are new. What does not come is asked for again the next time. */
+export async function loadKinds(depth: number): Promise<readonly LookId[]> {
+  const [, ...names] = await Promise.all([loadForms().catch(() => { /* You stay as you are. */ }), ...PACKS.slice(0, depth + 1).map(async (pack, i): Promise<readonly LookId[]> => {
+    if (asked.has(i)) return [];
+    asked.add(i);
+    try { const { KINDS: more } = await pack(); Object.assign(KINDS, more); return Object.keys(more); } catch { asked.delete(i); return []; }
+  })]);
+  return names.flat();
+}
+export const kindOf = (id: LookId): Kind => KINDS[id]!;
 
 /** A skin at rest, 1 high, as the contract says, with what its places are made of. */
 export interface Skin extends Required<Shape> {
@@ -45,7 +48,7 @@ export interface Skin extends Required<Shape> {
 }
 const made = new Map<string, Skin>();
 /** A form as a shape 1 high, as the contract says. */
-export function skinned({ position, normal, colour, place, loose, index, lips, eyes, body: [from, to] }: Form, tall: number): Skin {
+export function skinned({ position, normal, colour, place, loose, index, lips, eyes, body: [from, to] }: Form, tall: number, puffs = 0): Skin {
   // The last that was put in are its two eyes.
   const [one = index.length, other = one] = eyes.slice(-2);
   const count = position.length / 3, scaled = new Float32Array(position.length), finish = new Float32Array(place), told = new Float32Array(loose), turned = new Uint32Array(index);
@@ -60,13 +63,13 @@ export function skinned({ position, normal, colour, place, loose, index, lips, e
   turned.set(index.slice(other), one), turned.set(index.slice(one, other), one + index.length - other);
   return {
     position: scaled, normal: new Float32Array(normal), paint: new Uint8Array(colour), index: new Uint32Array(index), turned, finish, loose: told,
-    lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
+    puffs, lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
   };
 }
 /** The skin of a kind at rest, the same one each time. The solver binds its lattice to it. */
 export function shapeOf(kind: string): Skin {
   const form = kind === "you" ? "0" : YOU.exec(kind)?.[1], id = lookOf(kind), name = form ? formOf(Number(form)).name : id;
   let skin = made.get(name);
-  if (!skin) { const { form: make, tall } = form ? youAs(Number(form)) : { form: KINDS[id].make, tall: KINDS[id].tall }; made.set(name, (skin = skinned(make(), tall))); }
+  if (!skin) { const { form: make, tall } = form ? youAs(Number(form)) : { form: KINDS[id]!.make, tall: KINDS[id]!.tall }; made.set(name, (skin = skinned(make(), tall, KINDS[id]!.puffs))); }
   return skin;
 }

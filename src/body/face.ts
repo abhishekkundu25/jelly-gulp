@@ -1,4 +1,4 @@
-import type { Creature, GameEvent, Truth } from "../contract.ts";
+import { FORMS, type Creature, type GameEvent, type Truth } from "../contract.ts";
 import { clamp, dice, mix, noseX, noseY, smooth } from "../core.ts";
 import { EAT, FIT } from "../rules/numbers.ts";
 import { follow, type Swing } from "./clock.ts";
@@ -18,7 +18,10 @@ export const GULP = { snap: 0.155, down: 0.23, each: 0.05, least: 0.66 } as cons
 const LEAST = 0.08, MOST = 0.24, FAR = 2.6, SHOAL = 5, OVER = 0.42;
 
 /** Seconds after a great fish is in you: it melts, and then you go over into your next form for so long, and look at yourself. */
-export const EVOLVES = { melts: 0.7, begins: 1.15, goes: 1.6, looks: 1.0 } as const;
+export const EVOLVES = { melts: 0.3, begins: 0.45, goes: 1.55, looks: 1.3 } as const;
+
+/** So far gone over it begins to look at itself. And so much of growing up are the places, the rest is how wide you are. */
+const ADMIRES = 0.7, STEPS = 0.5;
 
 export interface Gulp { readonly event: Extract<GameEvent, { kind: "gulp" }>; /** As wide as it is, in widths of the body. */ readonly size: number; readonly snap: number; readonly pop: number; /** How it lay. */ readonly turn: number; age: number; hasSnapped: boolean; hasPopped: boolean }
 
@@ -34,6 +37,8 @@ export class Mine {
   readonly beats: GameEvent[] = [];
   /** What you are. See `Bodies.self`. */
   readonly self = { form: 0, grown: 0, part: 0 };
+  /** Seconds since it has begun to look at what it has become. */
+  private seen = 9;
   /** How far its head nods, in radians: up for what comes, down as it swallows. */
   nods = 0;
   private readonly lay = new Map<number, number>();
@@ -44,7 +49,7 @@ export class Mine {
   private readonly gape: Swing = { at: LEAST, speed: 0 }; private readonly x: Swing = { at: 0, speed: 0 }; private readonly y: Swing = { at: 0, speed: 0 };
 
   /** `belly` is how far behind the nose that is, in widths. */
-  step(dt: number, { you, creatures, inside, phase, since: pulls, depth, sea }: Truth, events: readonly GameEvent[], vx: number, vy: number, belly: number): void {
+  step(dt: number, { you, creatures, inside, phase, since: pulls, depth, place, sea }: Truth, events: readonly GameEvent[], vx: number, vy: number, belly: number): void {
     const { face, gulps, begins, snaps, pops, beats, startled, lay, random } = this, w = you.width, cos = noseX(you), sin = noseY(you);
     let soonest = 9, half = 0, lookX = 0, lookY = 0, near = 0, danger = 0;
     startled.clear(), begins.length = snaps.length = pops.length = beats.length = 0;
@@ -100,12 +105,15 @@ export class Mine {
     }
 
     // You grow up within a sea, and after its great fish you become something new.
-    const { self } = this, was = self.part, changes = phase === "pulling" ? pulls - EVOLVES.begins : -1;
-    self.form = depth, self.part = phase === "pulling" ? clamp(changes / EVOLVES.goes) : 0;
-    if (phase === "running") self.grown += (clamp((you.width - 1) / (sea.giant.width / FIT.sock - 1)) - self.grown) * (1 - Math.exp(-dt / 0.6));
-    if (events.some(({ kind }) => kind === "arrived" || kind === "start")) self.grown = clamp((you.width - 1) / (sea.giant.width / FIT.sock - 1));
-    if (was < 1 && self.part === 1) beats.push({ kind: "evolved", form: depth + 1 }), (this.joy = 1.6);
-    const admires = smooth(EVOLVES.goes - 0.5, EVOLVES.goes - 0.2, changes) * smooth(EVOLVES.goes + EVOLVES.looks, EVOLVES.goes + EVOLVES.looks - 0.3, changes);
+    const { self } = this, was = self.part, changes = phase === "pulling" && depth < FORMS ? pulls - EVOLVES.begins : -1;
+    self.form = Math.min(FORMS, depth), self.part = clamp(changes / EVOLVES.goes);
+    // Little by little with each meal, and a good step with each place.
+    const { length } = sea.places, wide = clamp((you.width - 1) / (sea.giant.width / FIT.sock - 1)), grown = length > 1 ? mix(wide, place / (length - 1), STEPS) : wide;
+    if (phase === "running") self.grown += (grown - self.grown) * (1 - Math.exp(-dt / 0.45));
+    for (const { kind } of events) if (kind === "arrived" || kind === "start") self.grown = grown; else if (kind === "cross") this.joy = 1.6;
+    if (was < 1 && self.part === 1) beats.push({ kind: "evolved", form: self.form + 1 }), (this.joy = 1.6);
+    if (was < ADMIRES && self.part >= ADMIRES) this.seen = 0; else this.seen += dt;
+    const admires = smooth(0, 0.3, this.seen) * smooth(EVOLVES.looks, EVOLVES.looks - 0.3, this.seen) * (1 - danger);
     // Now and then it blinks, and looks about.
     this.blink += dt;
     if ((this.next -= dt) < 0) this.next = 2.2 + 3.6 * random(), this.blink = near > 0.2 ? 9 : 0, this.glance = random() < 0.5 ? 0 : 6.283 * random();

@@ -1,4 +1,5 @@
 // Builds the game and serves it packed as on a real host, on this machine only.
+import { rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
@@ -7,7 +8,9 @@ import { build, createServer as createVite } from "vite";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm", ".json": "application/json" };
 /** `sent` is what went over the line until now, in bytes. */
 export async function serve() {
-  const folder = ".builds/check";
+  // One for each process, so that several can check at once.
+  const folder = `.builds/check-${process.pid}`;
+  process.once("exit", () => rmSync(folder, { recursive: true, force: true }));
   await build({ logLevel: "error", build: { outDir: folder, emptyOutDir: true } });
   const told = { url: "", sent: 0, files: [], close: () => server.close() };
   const server = createServer(async (request, response) => {

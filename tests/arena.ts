@@ -6,7 +6,7 @@ import { HANDS, learner, PAGE, player, type HandOf } from "./hands.ts";
 
 export interface Run {
   /** Seconds that it lasted, until the first of each, and until the first giant was swallowed. */
-  long: number; gulp: number; rush: number; sock: number; seen: number; giant: number; ready: number; first: number;
+  long: number; /** Until the first shadow. */ shadow: number; gulp: number; rush: number; sock: number; seen: number; giant: number; ready: number; first: number;
   gulps: number; rushes: number; socks: number; lost: number; caught: number; burst: number; spat: number; bumps: number; depth: number; size: number;
   /** Caught by somebody who was not on the screen for a second, or did not draw back before. */
   unfair: number;
@@ -19,7 +19,7 @@ export interface Run {
 }
 export function play(name: string | HandOf, seed: number, seconds = 300, runs = 9, step = 1 / 60): Run {
   const rules = createRules({ seed, runs, aspect: PAGE.width / PAGE.height }), by = typeof name === "string" ? HANDS[name]!(seed) : name, never = Infinity, { truth } = rules;
-  const run: Run = { long: 0, gulp: never, rush: never, sock: never, seen: never, giant: never, ready: never, first: never, gulps: 0, rushes: 0, socks: 0, lost: 0, caught: 0, burst: 0, spat: 0, bumps: 0, depth: 0, size: 0, unfair: 0, food: 0, even: 0, large: 0, hunters: 0, gap: 0, empty: 0, turns: 0, orbit: 0, width: [], ended: false };
+  const run: Run = { long: 0, shadow: never, gulp: never, rush: never, sock: never, seen: never, giant: never, ready: never, first: never, gulps: 0, rushes: 0, socks: 0, lost: 0, caught: 0, burst: 0, spat: 0, bumps: 0, depth: 0, size: 0, unfair: 0, food: 0, even: 0, large: 0, hunters: 0, gap: 0, empty: 0, turns: 0, orbit: 0, width: [], ended: false };
   const touches = new Map<number, number>(), since = new Map<number, number>(), drew = new Map<number, number>();
   let hungry = 0, count = 0, before = 0, turned = 0, past: number[] = [];
   for (let time = 0; time < seconds; time += step) {
@@ -47,6 +47,7 @@ export function play(name: string | HandOf, seed: number, seconds = 300, runs = 
       if (event.kind === "gulp") run.gulps++, (run.gulp = Math.min(run.gulp, t));
       else if (event.kind === "rush") run.rushes++, (run.rush = Math.min(run.rush, t));
       else if (event.kind === "sock") event.state === "done" ? (run.socks++, (run.sock = Math.min(run.sock, t))) : event.state === "lost" && run.lost++;
+      else if (event.kind === "giant" && event.state === "shadow") run.shadow = Math.min(run.shadow, t);
       else if (event.kind === "giant" && event.state === "body") run.seen = Math.min(run.seen, t);
       else if (event.kind === "ready") run.ready = Math.min(run.ready, t);
       else if (event.kind === "pull") run.giant = Math.min(run.giant, t);

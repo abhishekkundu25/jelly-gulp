@@ -41,12 +41,12 @@ export function createSpringLayer(gpu: Gpu, shared: Uniforms, show: (fragment: s
   const most = 12, place = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex: springVertex, fragment: show(springFragment), uniforms: shared, over: true, side: "both" });
   return {
     prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 4, 1); },
-    draw({ truth: { view, springs = [], sea, you } }: Scene) {
+    draw({ truth: { view, springs = [], tall, you } }: Scene) {
       let count = 0;
       for (const { x, wide, isJet, blows, gathers } of springs) {
         if (count >= most || Math.abs(x - view.x) > 0.5 * view.wide + wide || (isJet && blows + gathers <= 0)) continue;
         const i = 4 * count++;
-        place[i] = x - view.x, place[i + 1] = Math.max(0, view.y - 0.55 * view.tall) - view.y, place[i + 2] = 0.8 * wide, place[i + 3] = Math.min(sea.tall + (isJet ? 0.35 * wide * blows : 0), view.y + 0.55 * view.tall) - view.y;
+        place[i] = x - view.x, place[i + 1] = Math.max(0, view.y - 0.55 * view.tall) - view.y, place[i + 2] = 0.8 * wide, place[i + 3] = Math.min(tall + (isJet ? 0.35 * wide * blows : 0), view.y + 0.55 * view.tall) - view.y;
         look[i] = blows, look[i + 1] = gathers, look[i + 2] = isJet ? 1 : 0, look[i + 3] = you.width;
       }
       if (count) mesh.send("eachPlace", place, 4, 4 * count).send("eachLook", look, 4, 4 * count), gpu.strips(pass, mesh, 4, count);
@@ -61,13 +61,13 @@ export function createWeedLayer(gpu: Gpu, shared: Uniforms, near: boolean, own =
   const most = 160, place = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex: weedVertex, fragment: own, uniforms: shared, over: true, side: "both", defines: { JOINTS } });
   return {
     prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 2 * JOINTS, 1); },
-    draw({ truth: { view }, water }: Scene) {
+    draw({ truth: { view, place: now }, water }: Scene) {
       let count = 0;
       for (const one of water.weeds) {
         if (one.near !== near || count >= most) continue;
         const i = 4 * count++;
         place[i] = one.x - view.x, place[i + 1] = one.y - view.y, place[i + 2] = one.high, place[i + 3] = one.wide;
-        look[i] = one.middle, look[i + 1] = one.tip, look[i + 2] = one.seed, look[i + 3] = near ? 1 : 0;
+        look[i] = one.middle, look[i + 1] = one.tip, look[i + 2] = one.seed, look[i + 3] = (near ? 1 : 0) + (one.place < now ? 2 : 0);
       }
       if (count) mesh.send("eachPlace", place, 4, 4 * count).send("eachLook", look, 4, 4 * count), gpu.strips(pass, mesh, 2 * JOINTS, count);
     },

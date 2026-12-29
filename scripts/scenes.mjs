@@ -35,6 +35,11 @@ export function close() {
     of("gummy", -2.7, -1.3, 1.1, { sign: "food", juice: "raspberry" }), of("gummy", -0.5, -1.3, 1.1, { sign: "even", juice: "lime" }), of("shark", 2.1, -1.2, 1.3, { sign: "large", juice: "currant", heading: Math.PI, roll: -1 }),
   ] };
 }
+/** One of them beside you, as large as they are in the game: `kind:width:sign:juice`, and how high the picture is. */
+export function beside(shape, one = "carp:3.6:large:orange", tall = 9, at = {}) {
+  const [kind, width = "3.6", sign = "large", juice = "orange"] = one.split(":"), { you, meals } = youAt(X - 0.42 * tall, 6.4, { width: 2.0, ...at.you });
+  return { x: X, y: 7, tall, time: at.time ?? 7, sea: at.sea ?? "tide-pool", all: [{ kind, x: X + 0.30 * tall, y: 7.4, width: Number(width), sign, juice, beat: 1.2, bend: 0.3, ...at.one }, you, ...meals] };
+}
 /** The eel and the giant, from near by. */
 export function long() {
   const of = (kind, x, y, width, more = {}) => ({ kind, x: X + x, y: 7 + y, width, ...more });

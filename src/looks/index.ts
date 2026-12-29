@@ -1,2 +1,2 @@
-export { shapeOf, youOf } from "./shapes.ts";
-export { loadForms, nameOf } from "./forms.ts";
+export { loadKinds, LOOKS, shapeOf, youOf } from "./shapes.ts";
+export { nameOf } from "./forms.ts";

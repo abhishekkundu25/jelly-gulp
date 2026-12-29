@@ -5,7 +5,7 @@ import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const WANTED = { middle: 0.49, view: 0.53, most: 0.75, zoom: 0.10, jerk: 2.6, worst: 30 }, server = process.argv[2]?.startsWith("http") ? null : await serve(), browser = await chromium.launch();
 // A large one is a little quicker (src/rules/numbers.ts, quick).
-if (process.argv.includes("large")) for (const key of ["middle", "view", "jerk"]) WANTED[key] *= 2.8 ** 0.2;
+if (process.argv.includes("large")) for (const key of ["middle", "view", "most", "jerk"]) WANTED[key] *= 2.8 ** 0.2;
 let isBad = false;
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

@@ -21,6 +21,8 @@ export function createLesson(world: World, crowd: ReturnType<typeof createCrowd>
       if (!step) return;
       const { truth: { giant, inside }, you, creatures } = world, one = creatures.find(({ id }) => id === pupil);
       if (inside) return;
+      // What this place does not have comes later by itself.
+      if ((step === "even" && !crowd.has("even")) || (step === "sock" && !crowd.has("large"))) return void (at++, since = pupil = 0);
       since += dt, isDone ||= since > LONGEST[step];
       if (step === "beans") isDone ||= eaten >= 3;
       else if (step === "shoal") { if (!pupil) pupil = crowd.come("food", "ahead"); isDone ||= eaten >= 6; }

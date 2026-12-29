@@ -14,6 +14,10 @@ const ribbons = (x: number, long: number, wide: number): Part[] => ([[2.15, 0.82
 
 /** What you become after the first one, in the order in which it comes. It is loaded while the first sea is played. */
 export const LATER: readonly Look[] = [
+  { ...FRY, shimmer: [1, 0.78, 0.32, 1], rims: [255, 206, 104], shines: 0.55, name: "Long Fins", high: 1.0, long: 0.56, eyes: 1.06,
+    tail: [{ at: [-0.77, 0, 0], way: PI, long: 1.55, spread: 1.55, foot: 0.045, notch: 0.60, wave: 0.16, rays: 11, full: 3, rows: 48, steps: 14 }],
+    back: [{ at: [-0.04, 0.27, 0], way: 2.08, long: 1.08, spread: 0.62, foot: 0.32, curl: 0.62, wave: 0.08, rays: 9, rows: 36, steps: 12 }], belly: [{ at: [-0.34, -0.22, 0], way: -2.42, long: 0.74, spread: 0.55, foot: 0.13, curl: -0.5 }],
+    far: [{ ...FAR, long: 0.46 }, { at: [0.86, -0.30, -0.12], way: -0.95, long: 0.40, spread: 0.10, foot: 0.022, curl: -0.95, wave: 0, rays: 1 }], near: [{ ...SIDE, long: 0.92, spread: 0.85, curl: -0.40 }, { at: [0.82, -0.33, 0.16], way: -1.05, long: 0.46, spread: 0.10, foot: 0.022, curl: -0.95, wave: 0, rays: 1 }] },
   { ...FRY, shimmer: [1, 0.80, 0.36, 0.9], rims: [255, 220, 150], shines: 0.45, name: "Curl", high: 1.0, long: 0.58, eyes: 1.0,
     tail: [{ at: [-0.79, 0, 0], way: PI, long: 0.90, spread: 2.0, foot: 0.045, notch: 0.44, wave: 0.10, rays: 11, full: 3, rows: 48, steps: 14 }],
     horns: [CURL], back: [{ at: [-0.20, 0.27, 0], way: 2.2, long: 0.48, spread: 0.62, foot: 0.20, curl: 0.45, rays: 6, rows: 32, steps: 12 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.45, long: 0.44, spread: 0.6, foot: 0.12, curl: -0.4 }],

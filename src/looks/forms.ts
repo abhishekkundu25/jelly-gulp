@@ -25,21 +25,17 @@ export const FRY = { skin: [0.90, 0.985, 0.99], fins: [222, 196, 255], rims: [23
 export const SIDE: Part = { at: [0.20, -0.12, 0.40], way: -2.55, long: 0.46, spread: 1.35, foot: 0.012, out: 0.14, curl: -0.25, rays: 6, rows: 32, steps: 12 };
 export const FAR: Part = { at: [0.18, -0.24, -0.34], way: -2.45, long: 0.36, spread: 1.0, foot: 0.05, out: -0.16 };
 
-/** What you have been until now and may become next. The later ones come with `loadForms`. */
+/** What you have been until now and may become next. All after the first come with `loadForms`. */
 const forms: Look[] = [
   { ...FRY, name: "Fry", high: 1.0, long: 0.62, eyes: 1.18,
     tail: [{ at: [-0.83, 0, 0], way: Math.PI, long: 0.50, spread: 1.7, foot: 0.045, notch: 0.06, wave: 0.06, rays: 7, full: 3.4, rows: 40, steps: 10 }],
     back: [{ at: [-0.16, 0.31, 0], way: 2.0, long: 0.25, spread: 0.9, foot: 0.10, curl: 0.3, rays: 4 }], belly: [{ at: [-0.40, -0.21, 0], way: -2.3, long: 0.17, spread: 0.9, foot: 0.07 }],
     far: [{ ...FAR, long: 0.20 }], near: [{ ...SIDE, long: 0.27, spread: 1.6 }] },
-  { ...FRY, shimmer: [1, 0.78, 0.32, 1], rims: [255, 206, 104], shines: 0.55, name: "Long Fins", high: 1.0, long: 0.56, eyes: 1.06,
-    tail: [{ at: [-0.77, 0, 0], way: Math.PI, long: 1.55, spread: 1.55, foot: 0.045, notch: 0.60, wave: 0.16, rays: 11, full: 3, rows: 48, steps: 14 }],
-    back: [{ at: [-0.04, 0.27, 0], way: 2.08, long: 1.08, spread: 0.62, foot: 0.32, curl: 0.62, wave: 0.08, rays: 9, rows: 36, steps: 12 }], belly: [{ at: [-0.34, -0.22, 0], way: -2.42, long: 0.74, spread: 0.55, foot: 0.13, curl: -0.5 }],
-    far: [{ ...FAR, long: 0.46 }, { at: [0.86, -0.30, -0.12], way: -0.95, long: 0.40, spread: 0.10, foot: 0.022, curl: -0.95, wave: 0, rays: 1 }], near: [{ ...SIDE, long: 0.92, spread: 0.85, curl: -0.40 }, { at: [0.82, -0.33, 0.16], way: -1.05, long: 0.46, spread: 0.10, foot: 0.022, curl: -0.95, wave: 0, rays: 1 }] },
 ];
 export const formOf = (n: number): Look => forms[Math.min(n, forms.length - 1)]!;
 export const nameOf = (n: number): string => formOf(n).name;
 /** The others are fetched when somebody plays, and not before. */
-export const loadForms = async (): Promise<void> => { const { LATER } = await import("./later.ts"); if (forms.length < 3) forms.push(...LATER); };
+export const loadForms = async (): Promise<void> => { const { LATER } = await import("./later.ts"); if (forms.length < 2) forms.push(...LATER); };
 
 /** How much of a form is there, 0 to 1, and how far it has grown up: a young one has shorter fins, larger eyes and a shorter trunk. */
 export interface Grown { readonly look: Look; readonly there: number; readonly grown: number }

@@ -63,6 +63,9 @@ export const shaders: Plugin = {
   },
 };
 
+/** Of the looks only what the first place needs. All other kinds and forms come in files of their own while one plays (src/looks/shapes.ts, loadKinds). */
+const FIRST = /src\/(picture\/|looks\/(shaders\/|(bean|cast|draw|flash|form|forms|gummy|index|light|noise|plants|puffer|self|shapes|shrimp|thick)\.ts))/;
+
 export default defineConfig({
   base: "./",
   plugins: [shaders, inside, styles, offline],
@@ -70,7 +73,7 @@ export default defineConfig({
   build: {
     target: "es2023",
     chunkSizeWarningLimit: 700,
-    // Three files that arrive one after the other on a slow line. Each is something to eat (src/page/loading). What you become later comes while one plays.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "looks", test: /src\/(looks(?!\/later)|picture)\// }, { name: "bodies", test: /src\/(body|water)\// }] } } },
+    // Three files that arrive one after the other on a slow line. Each is something to eat (src/page/loading).
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "looks", test: FIRST }, { name: "bodies", test: /src\/(body|water)\// }] } } },
   },
 });

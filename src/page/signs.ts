@@ -1,14 +1,18 @@
 import type { GameEvent, Truth } from "../contract.ts";
+import { smooth } from "../core.ts";
 import { nameOf } from "../looks/index.ts";
 import { long, save, type Kept } from "./keep.ts";
+
+/** What you have become stands so many seconds, so many of your widths above your middle, and not higher on the page than this. */
+const NAMED = 2.6, ABOVE = 0.78, TOP = 112;
 
 /** The few words over the sea: the line at the start, how large you are, your pearls, what to do in a belly, and the end. */
 export function createSigns(page: HTMLElement, kept: Kept) {
   const make = (name: string, inside = ""): HTMLElement => { const one = document.createElement("div"); one.className = name, one.innerHTML = inside, page.append(one); return one; };
-  const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), end = make("end", "<b></b><p></p><span>Press to go again</span>"), bar = press.querySelector("i")!;
+  const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), name = make("name"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), way = make("way", `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 26 20 15 31" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`), end = make("end", "<b></b><p></p><span>Press to go again</span>"), bar = press.querySelector("i")!;
   make("pause", "<b>Press to go on</b>");
   page.classList.add("title");
-  let text = "", left = 0, saying = 0, quiet = 0, hasTitle = true, shown = "";
+  let text = "", left = 0, saying = 0, quiet = 0, hasTitle = true, shown = "", points = false, named = 0;
   const tell = (what: string, seconds: number): void => { say.textContent = what, say.classList.add("on"), (saying = seconds); };
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
   return {
@@ -17,16 +21,26 @@ export function createSigns(page: HTMLElement, kept: Kept) {
       if (state !== shown) page.dataset["phase"] = shown = state;
       // The line stands until the first meal, or until one has swum for a while.
       if (hasTitle && ((phase !== "waiting" && (truth.since > 5 || !!kept.run)) || events.some(({ kind }) => kind === "gulp"))) hasTitle = false, page.classList.remove("title");
+      // The great fish waits for you, and a soft light at the edge shows where.
+      const { giant, view } = truth, great = giant.state === "rests" && phase === "running" && !inside && !you.sockOf ? creatures.find(({ id }) => id === giant.id) : undefined, x = great ? (great.x - view.x) / (0.5 * view.wide) : 0, y = great ? (great.y - view.y) / (0.5 * view.tall) : 0, far = Math.max(Math.abs(x), Math.abs(y)), isAway = !!great && far > 1;
+      if (isAway !== points) way.classList.toggle("on", (points = isAway));
+      if (isAway) way.style.transform = `translate(${(50 + (44 * x) / far).toFixed(2)}vw, ${(50 - (42 * y) / far).toFixed(2)}vh) rotate(${Math.atan2(-y * view.tall, x * view.wide).toFixed(3)}rad)`;
       const now = long(truth.size);
       if (you.pearls !== left) pearls.dataset["left"] = String(left = you.pearls);
       if (now !== text) size.textContent = text = now;
       if (saying > 0 && (saying -= dt) <= 0) say.classList.remove("on");
+      if (named > 0) {
+        if ((named -= dt) <= 0) name.classList.remove("on");
+        // Over your back, and never over your size and your pearls: at the very top it is beside you.
+        const unit = innerHeight / view.tall, midX = innerWidth / 2 + (you.x - view.x) * unit, over = innerHeight / 2 - (you.y - view.y + ABOVE * you.width) * unit - 20, room = smooth(0, 0.6 * you.width * unit, TOP - over), aside = Math.sign(innerWidth / 2 - midX) || 1;
+        name.style.transform = `translate(${(midX + room * aside * (1.6 * you.width * unit + 60)).toFixed(1)}px, ${Math.max(TOP, over).toFixed(1)}px) translate(-50%, -50%)`;
+      }
       for (const event of events) {
         if (event.kind === "press") bar.style.transform = `scaleX(${event.part})`;
         else if (event.kind === "swallowed") (bar.style.transform = "scaleX(0)"), press.style.setProperty("--long", `${inside?.left ?? 3}s`);
         else if (event.kind === "sock" && event.state === "done") learnt("sock"), say.classList.remove("on");
-        else if (event.kind === "ready") tell("Now swallow the whale. From behind.", 6);
-        else if (event.kind === "evolved") tell(nameOf(event.form), 3.2);
+        else if (event.kind === "ready") tell(`Now swallow the ${truth.sea.giant.name}. From behind.`, 6);
+        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.add("on"), (named = NAMED);
         else if (event.kind === "pull") say.classList.remove("on");
         else if (event.kind === "start") say.classList.remove("on"), kept.runs++, save(kept);
         else if (event.kind === "over") {

@@ -118,14 +118,14 @@ export class Form {
     return this.skin(rows, round, (u, w) => [x + a * (1 - 2 * u), y + b * r(u) * Math.cos(w), z + c * r(u) * Math.sin(w)], (u) => c * r(u), () => paint);
   }
 
-  /** A string along a line, thinner towards both ends. */
-  string(at: (along: number) => Point, size: number, paint: Paint = {}, rows = 16): this {
+  /** A string along a line, thinner towards both ends. One that `hangs` loose is no part of the body itself: see `Petal`. */
+  string(at: (along: number) => Point, size: number, paint: Paint = {}, rows = 16, hangs?: 0 | 1 | 2): this {
     const all = sub(at(1), at(0)).map(Math.abs), least = all.indexOf(Math.min(...all)), aside: Point = [Number(least === 0), Number(least === 1), Number(least === 2)], unit = (p: Point): Point => { const long = Math.hypot(...p) || 1; return [p[0] / long, p[1] / long, p[2] / long]; };
     const from = this.place.length;
     this.skin(rows, 8, (u, w) => {
       const p = at(u), way = sub(at(Math.min(1, u + 0.01)), at(Math.max(0, u - 0.01))), x = unit(across([0, 0, 0], way, aside)), y = unit(across([0, 0, 0], way, x)), r = size * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 4)), c = r * Math.cos(w), s = r * Math.sin(w);
       return [p[0] + c * x[0] + s * y[0], p[1] + c * x[1] + s * y[1], p[2] + c * x[2] + s * y[2]];
-    }, () => size, () => paint);
+    }, () => size, () => paint, hangs);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = STRING;
     return this;
   }

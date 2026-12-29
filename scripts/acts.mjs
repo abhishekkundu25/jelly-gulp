@@ -21,12 +21,12 @@ export const acts = () => {
     // It comes to rest in the middle of the water, alone.
     const { you } = truth;
     const alone = (keep = []) => { for (const one of truth.creatures) if (!keep.includes(one) && !one.heldBy) one.x = you.x + 1e4; };
-    for (let i = 0; i < 70; i++) you.y += (30 - you.y) * 0.2, you.vy = 0, you.pearls = 3, alone(), point(you.x + (i < 40 ? 1.5 : 0) * you.width, you.y), step(dt);
+    for (let i = 0; i < 70; i++) you.y += (0.5 * truth.tall - you.y) * 0.2, you.vy = 0, you.pearls = 3, alone(), point(you.x + (i < 40 ? 1.5 : 0) * you.width, you.y), step(dt);
     // What there is to eat is taken from those that come.
     const meals = [];
     for (let n = 0; meals.length < food.length && n < 900; n++) { step(dt), point(you.x, you.y); for (const one of truth.creatures) if (meals.length < food.length && !one.heldBy && !meals.includes(one) && one.fit === "food" && !one.hunts) meals.push(one); alone(meals); for (const one of meals) one.x = you.x + 40 * you.width; }
     const x0 = you.x, y0 = you.y, w = you.width;
-    meals.forEach((one, i) => { one.x = x0 + food[i][0] * w, one.y = y0 + food[i][1] * w, one.vx = one.vy = 0, one.width = (food[i][2] ?? 0.5) * w; if (one.shoal) one.shoal = { x: one.x, y: one.y, heading: 0, toHeading: 0, speed: 0, next: 99 }, one.offX = one.offY = 0; });
+    meals.forEach((one, i) => { one.x = x0 + food[i][0] * w, one.y = y0 + food[i][1] * w, one.vx = one.vy = 0, one.width = one.rests = (food[i][2] ?? 0.5) * w, one.habit = undefined, one.home = null, one.kind = "gummy", one.half = 1.05; if (one.shoal) one.shoal = { x: one.x, y: one.y, heading: 0, toHeading: 0, speed: 0, next: 99, low: 0, high: 1e9, scare: 0 }, one.offX = one.offY = 0; });
     const told = { turn: 0, roll: 0, changes: 0, body: 0, gulps: 0, time: 0 }, lies = () => ({ h: you.heading, r: you.roll, at: places() });
     let was = lies(), sign = 0, px = x0, py = y0;
     const go = function* (toX, toY, seconds, isRound) {
@@ -47,7 +47,8 @@ export const acts = () => {
     return told;
   };
   window.past = ({ kind, width, hunts = false, half = 1.05, seconds, bumped = false, stays = false, giant = false, far = false }, seed) => {
-    rules.restart(seed), rules.press();
+    // At the last place of the sea, where there is room, and the giant comes.
+    rules.restart(seed), rules.press(), Object.assign(truth, { place: truth.sea.places.length - 1, borders: truth.sea.places.slice(1).map(() => [1, -1]), tall: truth.sea.places.at(-1).tall });
     const { you } = rules.truth, moods = {};
     let one = null, was = null;
     const alone = () => { for (const other of truth.creatures) if (other !== one && !other.heldBy && other.id !== truth.giant.id) other.x = truth.you.x + 1e4; };
@@ -55,7 +56,8 @@ export const acts = () => {
     for (let n = 0; n < 1500 && !(giant ? truth.giant.state === "body" : (one = truth.creatures.find((other) => !other.heldBy && other.shoal) ?? null)); n++) point(truth.you.x + 0.1, truth.you.y), (truth.you.safe = 9), step(dt), giant && alone();
     if (giant) one = truth.creatures.find(({ id }) => id === truth.giant.id);
     const me = truth.you, w = me.width;
-    if (!giant) Object.assign(one, { kind, half, hunts, flees: 0, width: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99 }, offX: 0, offY: 0 });
+    // With a number of its own, or the solver would go on with the body of whoever it was before.
+    if (!giant) Object.assign(one, { id: 1e6 + one.id, kind, half, hunts, flees: 0, habit: undefined, home: null, eats: [], isPast: false, isOutgrown: false, blows: 1, width: width * w, rests: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99, low: 0, high: 1e9, scare: 0 }, offX: 0, offY: 0 });
     for (let i = 0; i < 40; i++) alone(), point(me.x, me.y), (me.safe = 9), step(dt);
     for (let i = 0; i < seconds * 60; i++) {
       alone(), (me.safe = 9), (me.pearls = 3);
