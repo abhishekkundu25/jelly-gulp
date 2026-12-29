@@ -6,7 +6,7 @@ const SCALE: Scale = { start: 0.09, end: 0.1674, grows: 1.95 };
 /**
  * The edge of a wood of kelp, then its dark middle. Between the stems one is out of sight as long as one is calm, and so is whoever waits there. The lionfish,
  * the corsair and the carp are food here, the barracuda from its middle on, and seahorses stand about (hands-on.ts). Its own are the cloak, a leaf fish that
- * unfolds its fins, and the leopard. Rough: numbers and stand-ins, not yet played.
+ * unfolds its fins, and the leopard. Rough: numbers not yet played.
  */
 export const kelpForest = (seed: number): Sea => ({
   id: "kelp-forest", name: "Kelp Forest", seed,
@@ -22,7 +22,7 @@ export const kelpForest = (seed: number): Sea => ({
     {
       id: "middle", from: 1.35, least: 1.35, tall: 34, fears: "leopard", shadow: "turtle", rests: 50, hunters: 1, meets: 12, calm: 1.4, feeds: 0.62,
       lives: [
-        { kind: "leopard", sizes: [2.4, 2.5], shoal: [1, 1], often: 2, hunts: true, half: 1.6, habit: "patrols", eats: ["corsair", "lionfish", "cloak"] },
+        { kind: "leopard", sizes: [2.4, 2.5], shoal: [1, 1], often: 2, hunts: true, half: 1.6, thick: 0.29, habit: "patrols", eats: ["corsair", "lionfish", "cloak"] },
       ],
       ground: { weed: 0.3, blades: 6, high: 0.6, near: 0.1, stones: 0.3, rocks: 0.3, pairs: 0, corals: 0, groves: 1 },
       look: LANDS.kelpwood,

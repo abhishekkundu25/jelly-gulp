@@ -38,7 +38,7 @@ const KINDS = {
 /** Those of the later levels: each comes in a file of its own, while one still plays the level before. */
 const LATER = {
   lionfish: () => import("./deep/lionfish.ts"), barracuda: () => import("./deep/barracuda.ts"), seahorse: () => import("./deep/seahorse.ts"), turtle: () => import("./deep/turtle.ts"),
-  narwhal: () => import("./deep/narwhal.ts"), manta: () => import("./deep/manta.ts"), sunfish: () => import("./deep/sunfish.ts"),
+  narwhal: () => import("./deep/narwhal.ts"), manta: () => import("./deep/manta.ts"), sunfish: () => import("./deep/sunfish.ts"), cloak: () => import("./deep/cloak.ts"), leopard: () => import("./deep/leopard.ts"),
   flyer: () => import("./flyer.ts"), blue: () => import("./deep/blue.ts"), calf: () => import("./deep/calf.ts"), ship: () => import("./deep/ship.ts"), submarine: () => import("./deep/submarine.ts"),
   serpent: () => import("./deep/serpent.ts"), squid: () => import("./deep/squid.ts"), kraken: () => import("./deep/kraken.ts"),
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
@@ -50,7 +50,7 @@ const LATER = {
 export const COMING = Object.keys(LATER) as (keyof typeof LATER)[];
 export type LookId = keyof typeof KINDS | keyof typeof LATER;
 /** Who stands in for whom, until that one is made. */
-const STANDS: Readonly<Record<string, LookId>> = { coral: "candy", fringehead: "lionfish", cloak: "lionfish", leopard: "barracuda" };
+const STANDS: Readonly<Record<string, LookId>> = { coral: "candy", fringehead: "lionfish" };
 const here = new Map<string, Kind>(Object.entries(KINDS));
 /** Fetches those of `kinds` that are not here yet. Until then each of them looks like a gummy fish. Tells who has come: they still have to be prepared. */
 export async function bring(kinds: readonly string[]): Promise<readonly LookId[]> {
