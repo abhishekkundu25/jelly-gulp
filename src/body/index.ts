@@ -139,7 +139,11 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       Object.assign(me.body.looks, mine.face);
       for (const { solved: { id }, body } of kept.values()) { const one = body.skin.lips && id !== you.id && truth.creatures.find((other) => other.id === id); if (one) shows(body.looks, one, mine.startled.get(id) ?? 0, body.throat); }
       // Whoever can blows itself up as it winds up, and a little with fright, and lets go of it all as it rushes.
-      for (const { solved: { id }, body } of kept.values()) if (body.skin.opens) { const one = truth.creatures.find((other) => other.id === id); body.puffs = one?.blown || (one?.blown === undefined && one?.mood === "winds" ? 1 : 0) || 0.45 * (mine.startled.get(id) ?? 0); }
+      for (const { solved: { id }, body } of kept.values()) if (body.skin.opens) {
+        const one = truth.creatures.find((other) => other.id === id);
+        // An arm rolls up its tip as it winds up, reaches out straight, and lies there stretched out when it has missed.
+        if (body.skin.rolls) { body.puffs = one?.mood === "winds" ? 0.3 + 0.7 * smooth(0, 0.7, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 0 : 0.3; continue; }
+        body.puffs = one?.blown || (one?.blown === undefined && one?.mood === "winds" ? 1 : 0) || 0.45 * (mine.startled.get(id) ?? 0); }
       tremble.step(dt, truth, events, flesh.soft, (id, x, y, much) => hit(kept.get(id), x, y, 0.8 * much));
       // In somebody's belly: one fills it, and every press is a push against its skin, now here, now there.
       const host = inside && kept.get(inside.by);

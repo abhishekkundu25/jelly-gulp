@@ -92,7 +92,7 @@ vec3 traitsAt(vec3 n, vec3 sun, float turn) {
 #endif
 
 void main() {
-  float what = vFinish.y, size = vWay.z, tail = vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
+  float what = vFinish.y, size = vWay.z, tail = vLook.z < 0.0 ? -vLook.z * smoothstep(0.42, 0.24, vCalm) : vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
   float world = uView.y + vAt.y, scale = uDrift.y;
   vec2 at = patternAt(vAt);
   vec3 n = normalize(vNormal);

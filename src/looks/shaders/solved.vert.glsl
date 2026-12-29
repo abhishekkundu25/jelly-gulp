@@ -25,6 +25,7 @@ void main() {
   // A mouth goes with the skin that it lies on.
   bool isMouth = finish.y > 4.5;
   vec3 rest = position, out_ = normal;
+  rolls(rest, out_, station(3, 11, uBody).x);
   reaches(rest, eachWay.w, station(3, 11, uBody).x);
   folds(rest, finish, station(3, 11, uBody).x);
   float near = 0.0, fades = 1.0;

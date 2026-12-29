@@ -54,7 +54,7 @@ export interface Creature {
   readonly mouth: number;
   /** Where it can be bitten when that is not at its tail: its tip is golden then. An arm of the kraken. */
   readonly bitten?: "ahead";
-  /** How many arms it still has, of a kraken in a fight. Only those are drawn, and with each that it has lost the ember in it is brighter. Without it: all. */
+  /** How many arms it still has, of a kraken in a fight. Only those are drawn, and with each that it has lost the ember in it is brighter. Without it: all. Of an arm by itself: 0 once its tip is bitten off. */
   readonly arms?: number;
   /** A number for its own small differences. */
   readonly seed: number;
@@ -340,6 +340,8 @@ export interface Shape {
   readonly puffs?: number;
   /** Whether it has fins that it opens for that instead: then its skin makes that and not its width, as with a ball. */
   readonly fans?: number;
+  /** It is an arm whose tip rolls up as it winds up. */
+  readonly rolls?: boolean;
 }
 
 /**

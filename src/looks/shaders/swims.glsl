@@ -8,6 +8,16 @@ in vec4 eachHeart; // the light in its middle, and a number for its own small di
 uniform vec3 uKind; // of its kind: where its nose is, how long it is, and how much of its face it shows
 uniform vec3 uArms; // where its arms begin, how far they open and close, and how far each one waves by itself
 uniform float uFans; // how much of its fins lies folded, of a kind that can open them. Below 0: so many times as wide it can spread its arms
+uniform vec2 uRolls; // of a long arm: from where on its tip rolls up, and how far round that goes in all. 0: it does not
+// It rolls up like a leaf of fern, closer and closer towards its tip, and stretches out again.
+void rolls(inout vec3 at, inout vec3 up, float much) {
+  float far = at.x - uRolls.x, long_ = uKind.x - uRolls.x;
+  if (uRolls.y == 0.0 || far <= 0.0) return;
+  vec2 p = vec2(uRolls.x, 0.0);
+  for (int i = 0; i < 14; i++) { float a = much * uRolls.y * pow((float(i) + 0.5) / 14.0 * far / long_, 1.6); p += far / 14.0 * vec2(cos(a), sin(a)); }
+  float a = much * uRolls.y * pow(far / long_, 1.6), c = cos(a), s = sin(a);
+  at.xy = p + at.y * vec2(-s, c), up.xy = vec2(c * up.x - s * up.y, s * up.x + c * up.y);
+}
 // Arms are drawn together at once as it shoots off, and open slowly like a flower as it glides. That runs along them from their roots.
 void reaches(inout vec3 at, float beat, float open) {
   float far = uArms.x - at.x;
@@ -36,7 +46,7 @@ Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
     at.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * at.xy, up.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * up.xy;
     return Swum(at, up, 0.0);
   }
-  if (!isMeal) reaches(at, eachWay.w, 0.0);
+  if (!isMeal) { rolls(at, up, 0.30); reaches(at, eachWay.w, 0.0); }
   folds(at, finish, 0.0);
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.
   if (!isMeal && finish.y > 2.5 && finish.y < 3.2) at += 0.12 * (eachDye.a > 1.5 ? eachDye.a - 2.0 : eachDye.a < 0.5 ? eachDye.a : 0.0) * normal;
