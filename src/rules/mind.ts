@@ -78,7 +78,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
     // Whoever is about as large as you steps aside a little.
     const close = one.fit === "even" ? clamp(1 - (far - 1.1 * w) / (1.1 * w)) : 0;
     if (close) x -= (dx / far) * 0.9 * PACE * close * w, y -= (dy / far) * 0.9 * PACE * close * w, takes = 0.25;
-    go(one, x, y, takes, dt), turn(one, dt, 0.16, 7);
+    go(one, x, y, takes, dt), turn(one, dt, 0.16, 5);
   }
   if (one.mood === "swims") one.part = 0;
   one.mouth += (mouth - one.mouth) * ease(dt, 0.07);

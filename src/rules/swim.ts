@@ -36,7 +36,7 @@ export function lies(one: Swims, x: number, y: number, dt: number, most = SWIM.t
   const to = far > 1e-6 ? Math.asin(clamp(y / far, -0.98, 0.98)) : 0;
   one.pitch += clamp((to - one.pitch) * ease(dt, far > 1e-6 ? SWIM.tips : SWIM.levels), -most * dt, most * dt);
   one.roll = -one.side * Math.cos(Math.PI * smooth(0, SWIM.through, one.turning));
-  one.bend += ((one.side * (one.pitch - before)) / dt - one.bend) * ease(dt, 0.05);
+  one.bend += ((one.side * (one.pitch - before)) / dt - one.bend) * ease(dt, 0.16);
 }
 
 /** Its head goes to where it swims, softly. What one sees of that is how it lies. */
