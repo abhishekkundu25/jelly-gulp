@@ -9,12 +9,14 @@ import weedVertex from "./weed.vert.glsl?raw";
 import vertex from "./float.vert.glsl?raw";
 import { AT, EACH, MOST, type Clouds } from "./index.ts";
 
+/** So many drops of a dash there are at most (src/rules/boost.ts). */
+const TRAIL = 44;
 /** Draws clouds of juice, its drops and bubbles over the creatures, all of them flat tiles in one go. */
 export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, hasClouds = true): Layer {
-  const most = MOST.clouds + MOST.drops + MOST.spray + MOST.bubbles + MOST.grains + MOST.rings, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment: own, uniforms: shared, over: true, side: "both" });
+  const most = MOST.clouds + MOST.drops + MOST.spray + MOST.bubbles + MOST.grains + MOST.rings + TRAIL, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment: own, uniforms: shared, over: true, side: "both" });
   return {
     prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachDye", dye, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 4, 1); },
-    draw({ truth: { view }, water }: Scene) {
+    draw({ truth: { view, trail, sea: { look: { juices } } }, water }: Scene) {
       const { clouds, drops, bubbles, grains, rings } = water as Clouds;
       let count = 0;
       ([[clouds, 0], [drops, 1], [bubbles, 2], [grains, 3], [rings, 4]] as const).forEach(([{ data, count: many }, kind]) => {
@@ -29,6 +31,14 @@ export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, has
           look[i] = data[a + AT.OWN]!, look[i + 1] = part, count++;
         }
       });
+      // What you have lost: round drops of clear jelly, each in a soft light, since they can be eaten. They come out of the jet, and melt at the end.
+      for (const { x: atX, y: atY, radius, colour, left, seed } of trail) {
+        const x = atX - view.x, y = atY - view.y + 0.25 * radius * Math.sin(22 * left + 6.28 * seed), size = radius * clamp(12 * (1 - left)) * clamp(0.35 + 4 * left), tint = juices[colour]!;
+        if (count >= most || Math.abs(x) > 0.5 * view.wide + 3 * size || Math.abs(y) > 0.5 * view.tall + 3 * size) continue;
+        const i = 4 * count++;
+        place[i] = x, place[i + 1] = y, place[i + 2] = 2.6 * size, place[i + 3] = 5;
+        dye[i] = tint[0], dye[i + 1] = tint[1], dye[i + 2] = tint[2], dye[i + 3] = clamp(5 * left), look[i] = seed, look[i + 1] = 1 - left;
+      }
       if (!count) return;
       mesh.send("eachPlace", place, 4, 4 * count).send("eachDye", dye, 4, 4 * count).send("eachLook", look, 4, 4 * count);
       gpu.strips(pass, mesh, 4, count);

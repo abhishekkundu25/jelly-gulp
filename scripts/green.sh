@@ -7,6 +7,7 @@ part chromium node scripts/live.mjs
 part webkit node scripts/live.mjs webkit
 part pace node scripts/pace.mjs
 part large node scripts/pace.mjs large
+part dash node scripts/pace.mjs dash
 part scale node scripts/scale.mjs
 part swell node scripts/swell.mjs
 part turns node scripts/turns.mjs

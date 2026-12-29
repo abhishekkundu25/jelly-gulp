@@ -113,6 +113,6 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   // What swims in it comes later than its skin, the eyes a little.
   o.lags = six.xy;
   if (isEye) o.at.xy += 0.30 * o.lags;
-  if (isEye) o.normal = normalize(ahead * ball.x + back * ball.y + side * ball.z), o.at += eye * wide * o.normal * (1.0 - smoothstep(0.3, 0.9, -o.covers));
+  if (isEye) o.normal = normalize(ahead * ball.x + back * ball.y + side * ball.z), o.at += eye * wide * (o.normal - 0.42 * station(3, 6, body).x * back * ball.y) * (1.0 - smoothstep(0.3, 0.9, -o.covers));
   return o;
 }

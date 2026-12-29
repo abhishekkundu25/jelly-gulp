@@ -17,6 +17,15 @@ void main() {
     colour = vec4(pow(vDye.rgb, vec3(1.5)) * (0.85 + 0.45 * vAt.y * there + 0.25 * curls), 1.0) * much;
     return;
   }
+  if (vKind > 4.5) {
+    // What a dash has left: a bead of bright jelly, and a soft light around it that says that it can be eaten.
+    float r = sqrt(far) * 2.6, wide = fwidth(r), there = smoothstep(1.0 + wide, 1.0 - wide, r), halo = pow(max(0.0, 1.0 - max(0.0, r - 0.9) / 1.7), 2.6) * 0.42 * vDye.a;
+    vec3 m = vec3(vAt * 2.6, sqrt(max(0.0, 1.0 - r * r))), body = pow(vDye.rgb, vec3(1.25)) * (0.80 + 0.55 * max(0.0, -m.y) + 0.30 * m.z) + vec3(0.16, 0.12, 0.05) * m.z;
+    float glint = smoothstep(0.90, 0.96, dot(m, normalize(vec3(-0.40, 0.62, 0.68)))), much = mix(0.80, 0.97, 1.0 - m.z);
+    vec3 warm = mix(vDye.rgb, vec3(1.0, 0.86, 0.50), 0.6);
+    colour = mix(vec4(warm * halo, 0.55 * halo), vec4(body * much + 0.95 * glint, much), there * vDye.a);
+    return;
+  }
   vec3 n = vec3(vAt, sqrt(1.0 - far));
   float edge = 1.0 - n.z, rim = smoothstep(1.0, 0.90, far), shine = smoothstep(0.94, 0.985, dot(n, normalize(vec3(-0.40, 0.62, 0.68))));
   if (vKind < 1.5) {

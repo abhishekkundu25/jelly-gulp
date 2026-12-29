@@ -19,9 +19,9 @@ const isSoda = play === "leap" || play === "soda", sea = isSoda ? sodaSprings(7)
 // ---- Rules that somebody has made up
 let ids = 0, time = 0;
 const fresh = (more: Partial<One>): One => ({ id: ++ids, kind: "fish", x: 0, y: 0, heading: 0, pitch: 0, side: 1, turning: 9, heavy: 1, tipping: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: (0.37 * ids) % 1, vx: 0, vy: 0, ...more });
-const you = Object.assign(fresh({ kind: "you", colour: 1, width: play === "many" ? 1 : 1.1 }), { pearls: 3, row: 0, rush: 0, sockOf: 0, sock: 0 }) as One & Open<You>;
+const you = Object.assign(fresh({ kind: "you", colour: 1, width: play === "many" ? 1 : 1.1 }), { pearls: 3, row: 0, rush: 0, sockOf: 0, sock: 0, dash: 0, breath: 0 }) as One & Open<You>;
 const creatures: One[] = [], view = { x: 0, y: 30, wide: 7, tall: 4 };
-const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, unit: 1, you, creatures, inside: null, giant: { id: 0, state: "far", since: 0 }, view, pull: 1, pace: 1, juice: null, size: 0, best: 0 } as unknown as Truth;
+const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, unit: 1, you, creatures, inside: null, trail: [], giant: { id: 0, state: "far", since: 0 }, view, pull: 1, pace: 1, juice: null, size: 0, best: 0 } as unknown as Truth;
 if (play === "sock") creatures.push(fresh({ x: 3.4, y: 0.1, width: 1.7, colour: 0, vx: 1.2, speed: 1.2, fit: "sock" }));
 if (play === "many") for (let i = 0; i < 7; i++) creatures.push(fresh({ x: -4 + 1.4 * i, y: 1.6 * Math.sin(2 * i), width: 0.9 + 0.12 * i, colour: i % 6, vx: 1, speed: 1, mood: "hunts" }));
 if (["gulp", "grow", "hand"].includes(play)) for (let i = 0; i < 24; i++) creatures.push(fresh({ kind: "bean", x: 2.4 * (i + 1), y: play === "hand" ? 2.6 * Math.sin(2.3 * i) : 0.22 * Math.sin(2.1 * i), width: 0.32 + 0.12 * (i % 3), colour: [0, 3, 4, 5][i % 4]! }));
@@ -107,7 +107,7 @@ function rules(): GameEvent[] {
     near = Math.max(near, clamp(1.3 - tail / you.width));
     if (!you.sockOf && tail < 0.30 * you.width) (you.sockOf = one.id), events.push({ kind: "sock", id: one.id, state: "begins" });
     if (you.sockOf === one.id && (you.sock = Math.min(1, you.sock + TICK / (play === "giant" ? 2.2 : SOCK))) >= 1) {
-      Object.assign(you, { x: one.x, y: one.y, vx: one.vx, vy: one.vy, heading: one.heading, pitch: one.pitch, side: one.side, turning: one.turning, roll: one.roll, width: 0.96 * one.width, sockOf: 0, sock: 0 });
+      Object.assign(you, { x: one.x, y: one.y, vx: one.vx, vy: one.vy, heading: one.heading, pitch: one.pitch, side: one.side, turning: one.turning, roll: one.roll, width: 0.96 * one.width, sockOf: 0, sock: 0, dash: 0, breath: 0 });
       creatures.splice(i, 1), events.push({ kind: "sock", id: one.id, state: "done" });
     }
   }

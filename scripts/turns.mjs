@@ -18,10 +18,10 @@ const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 19 };
 const OTHERS = { "a hunter": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 14 }, "a hunter from afar": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 5, far: true }, "the crocodile": { kind: "croc", half: 2.3, width: 3.5, hunts: true, seconds: 14 }, "the corsair": { kind: "corsair", half: 1.65, width: 3.5, hunts: true, seconds: 14 }, "a large gummy": { kind: "gummy", width: 1.17, seconds: 7 }, "an eel": { kind: "eel", width: 1.5, half: 2.7, seconds: 7 }, "a bumped one": { kind: "gummy", width: 1, seconds: 5, bumped: true }, "a small one": { kind: "gummy", width: 0.6, seconds: 5, stays: true }, "the giant": { giant: true, seconds: 9 } };
 let isBad = false;
 try {
-  const open = async () => {
+  const open = async (width = 1) => {
     const page = await browser.newPage({ viewport: { width: 1200, height: 750 } });
     page.on("pageerror", (error) => (console.log("BAD ", String(error).slice(0, 200)), (isBad = true)));
-    await page.goto(`${url ?? server.url}?still&seed=7&runs=9`), await page.waitForFunction(() => window.gulp);
+    await page.goto(`${url ?? server.url}?still&seed=7&runs=9&width=${width}`), await page.waitForFunction(() => window.gulp);
     await page.evaluate(acts);
     return page;
   };
@@ -36,8 +36,8 @@ try {
     await sheet.screenshot({ path: `.shots/turn-${film.replaceAll(" ", "-")}.jpg`, type: "jpeg", quality: 88, clip: { x: 0, y: 0, width: 2000, height: 160 * Math.ceil(shots.length / 10) } });
   } else {
     // Six side by side, and each run on a page of its own: what is left of one run changes the next, so that way each is the same every time.
-    const others = Object.entries(OTHERS).flatMap(([name, asked]) => [3, 8, 21].map((seed) => [name, asked, seed])), ran = new Map(), went = new Map(), jobs = [...Object.entries(SCENES).map(([name, scene]) => async (page) => ran.set(name, await page.evaluate((scene) => window.runs(scene), scene))), ...others.map(([name, asked, seed]) => async (page) => went.set(name + seed, await page.evaluate(([asked, seed]) => window.past(asked, seed), [asked, seed])))];
-    await Promise.all(Array.from({ length: 6 }, async () => { for (let job; (job = jobs.shift()); ) { const page = await open(); await job(page), await page.close(); } }));
+    const others = Object.entries(OTHERS).flatMap(([name, asked]) => [3, 8, 21].map((seed) => [name, asked, seed])), ran = new Map(), went = new Map(), jobs = [...Object.entries(SCENES).map(([name, scene]) => Object.assign(async (page) => ran.set(name, await page.evaluate((scene) => window.runs(scene), scene)), { width: scene.dash ? 2 : 1 })), ...others.map(([name, asked, seed]) => async (page) => went.set(name + seed, await page.evaluate(([asked, seed]) => window.past(asked, seed), [asked, seed])))];
+    await Promise.all(Array.from({ length: 6 }, async () => { for (let job; (job = jobs.shift()); ) { const page = await open(job.width); await job(page), await page.close(); } }));
     for (const [name, scene] of Object.entries(SCENES)) {
       const { turn, roll, changes, body, gulps, time } = ran.get(name), a = changes / time, wants = scene.food?.length ?? 0;
       const wrong = [turn > LIMITS.turn && "turns too fast", roll > LIMITS.roll && "goes round too fast", !scene.food && name !== "left right quick" && a > LIMITS.changes && "changes its mind", body > LIMITS.body && "its body jumps", wants && gulps < (name === "swims past one" ? 0 : wants) && "did not eat"].filter(Boolean);

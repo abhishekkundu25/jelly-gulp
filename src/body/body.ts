@@ -29,6 +29,8 @@ export const FEEL = {
   long: { much: 0.010, damp: 0.15, most: 0.12 },
   /** Pressed flat by a bump and a great gulp, the same way. A turn does not press it: it goes round as it is, and its tail trails. */
   flat: { damp: 0.18 },
+  /** So much longer a jet makes it, and so much thinner where it is pressed: that runs from one place to another in so many seconds, and is so long. */
+  press: { long: 0.06, much: 0.17, from: 0.10, to: 0.36, goes: 0.28, wide: 0.20 },
   /** Half as wide a meal is in widths of the body from which on it is a great one, and from which on wholly: only that presses all of it. */
   great: [0.27, 0.38],
   /** A meal goes from the mouth to the belly within so many seconds. */
@@ -143,6 +145,9 @@ export class Body {
   private slides = 0.34;
   /** How far its fins are laid against it, since there is no room, and how much light its meals have given it. */
   tucks = 0;
+  /** How strongly a jet drives it, 0 to 1, and seconds since that began: its belly is pressed out like a tube, from its front to its back, and its eyes get narrow. */
+  dash = 0;
+  private dashes = 0;
   /** How soft it is, as many times as it should be. */
   jelly = 1;
   /** Whether it is yours: one looks at that all the time, so its outline is calmer than that of the others, and more of its jelly is in its belly. */
@@ -237,9 +242,9 @@ export class Body {
     follow(runs[0], lead.x, heavy, dt), follow(runs[1], lead.y, heavy, dt);
     this.pushX = (k * k * (lead.x - runs[0].at) - 2 * k * runs[0].speed) / w, this.pushY = (k * k * (lead.y - runs[1].at) - 2 * k * runs[1].speed) / w;
     const cos = noseX(lead), sin = noseY(lead), forward = this.pushX * cos + this.pushY * sin, { long, flat, inside, mouth } = FEEL;
-    swing(this.stretch, clamp(long.much * forward, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, 0, clock, flat.damp, dt);
+    swing(this.stretch, clamp(long.much * forward + FEEL.press.long * this.dash, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, 0, clock, flat.damp, dt);
     swing(this.lags[0], clamp(-inside.much * this.pushX * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt), swing(this.lags[1], clamp(-inside.much * this.pushY * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt);
-    this.keeps = Math.max(0, this.keeps - dt);
+    this.keeps = Math.max(0, this.keeps - dt), this.dashes = this.dash > 0.02 ? this.dashes + dt : 0;
     swing(this.mouth, over ? 1 - smooth(0.93, 1, over.part) : Math.max(lead.mouth, this.keeps > 0 ? 1 : 0), mouth.often, mouth.damp, dt), this.mouth.at = clamp(this.mouth.at, -0.30, 1.25);
     this.face += ((over ? 1 : 0) - this.face) * (1 - Math.exp(-dt / (over ? 0.05 : 0.13)));
     if (over) this.slides = mix(0.36, 0.60, smooth(0, 1, over.part));
@@ -434,6 +439,12 @@ export class Body {
     return sum;
   }
 
+  /** How much thinner it is pressed there as it squirts, 0 to 1. */
+  pressed(s: number): number {
+    const { much, from, to, goes, wide } = FEEL.press;
+    return this.dash ? much * this.dash * Math.exp(-(((s - mix(from, to, smooth(0, goes, this.dashes))) / wide) ** 2)) : 0;
+  }
+
   /** How far out its skin is at a place of the grid, in its own widths. */
   private thick(i: number, k: number): number { const j = AROUND * i + k; return (this.skin.radius[j]! + this.out[j]!) * (1 - this.folds[i]! * Math.abs(COS[k]!)); }
 
@@ -482,7 +493,7 @@ export class Body {
     to[a] = mouth.at, to[a + 1] = this.skin.long, to[a + 2] = fins[0]!.at, to[a + 3] = fins[1]!.at, to[a + 4] = fins[2]!.at, to[a + 5] = this.skin.nose, to[a + 6] = this.over ? 1 : 0, to[a + 7] = this.gape, to[a + 8] = this.time % 1000, to[a + 9] = this.flat.at, to[a + 10] = this.strain, to[a + 11] = Math.max(0, this.bursts), to[a + 12] = this.face, to[a + 13] = this.slides, to[a + 14] = Math.cos(this.rounds[0]!) < 0 ? -1 : 1, to[a + 15] = this.skin.edge;
     // How far its skin is out where the two eyes sit on the forehead.
     for (const [n, back] of [0, 0.28].entries()) { const i = Math.min(ALONG - 1, Math.round(((this.slides + back) / this.skin.long) * (ALONG - 1))); to[a + 18 + n] = this.skin.radius[AROUND * i + 2]!; }
-    to[a + 16] = this.tucks, to[a + 17] = this.glow, to[a + 20] = this.lags[0].at * w, to[a + 21] = this.lags[1].at * w, [to[a + 22], to[a + 23]] = this.lips();
+    to[a + 16] = this.tucks, to[a + 17] = this.glow, to[a + 20] = this.lags[0].at * w, to[a + 21] = this.lags[1].at * w, to[a + 24] = this.dash, [to[a + 22], to[a + 23]] = this.lips();
   }
 }
 const COS = Float32Array.from({ length: AROUND }, (_, k) => Math.cos((2 * Math.PI * k) / AROUND));

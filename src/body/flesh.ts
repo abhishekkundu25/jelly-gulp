@@ -115,7 +115,7 @@ export class Flesh {
       let more = 1 + of.lump(ends * here) * FLESH.meal;
       let swell = 0;
       for (const { age, much } of this.swells[slot]!) swell = Math.max(swell, much * Math.exp(-(((here + 0.05 - 1.15 * age) / FLESH.swell.long) ** 2)));
-      more += swell;
+      more = (more + swell) * (1 - of.pressed(ends * here));
       body[sizes + 3 * i] = long, body[sizes + 3 * i + 1] = 0.25 * (side[i]! + side[i + 1]!) * w * more, body[sizes + 3 * i + 2] = 0.125 * (high[i]! + low[i]! + high[i + 1]! + low[i + 1]!) * w * more;
     }
     body[first + 48] = ends, body[first + 49] = Math.min(1, this.soft) * (of.over ? 0.35 : 1), body[first + 51] = of.isYours ? FLESH.yours : 1, body[first + 50] = FLESH.limit * mix(1, 2.2, clamp(this.soft - 1));

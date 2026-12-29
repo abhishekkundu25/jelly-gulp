@@ -19,6 +19,8 @@ export const FEEL = {
   rests: 0.27, fullest: 0.36,
   /** So many drops come with a meal for its size, and so quickly the rest is drunk, drops a second. */
   meal: 700, least: 50, drinks: 40,
+  /** A jet takes so much of it out, within so many seconds, and after that it comes back in so many. */
+  squirts: 0.62, goes: 1.5, comes: 2.6,
 } as const;
 
 export class Juice {
@@ -37,6 +39,8 @@ export class Juice {
   private vx = 0; private vy = 0; private vz = 0; private x = 0; private y = 0; private z = 0;
   private px = 0; private py = 0;
   private wx = 0; private wy = 0; private wz = 0; private turn = 0; private round = 0;
+  /** How much of it a jet has taken, 0 to 1, and drops that are still to come back. */
+  private gone = 0; private back = 0;
   private isNew = true; private count = 0; private thirst = 0; private room = 1;
 
   private readonly code: Exports;
@@ -72,7 +76,7 @@ export class Juice {
   }
 
   /** The body has just taken a step of the rules. */
-  feels(body: Body, dt: number): void {
+  feels(body: Body, dt: number, own: Colour): void {
     const { forces } = this, w = body.width, s = 0.30, [x, y, z] = body.place(s), { ox, oy, oz, ax, ay, az } = body.frame(s);
     if (this.isNew) this.x = x, this.y = y, this.z = z, this.vx = this.vy = this.vz = 0, this.wx = ax, this.wy = ay, this.wz = az, this.px = this.py = 0, this.turn = this.round = 0, this.isNew = false;
     // Somewhere else all of a sudden: that is no throw.
@@ -90,7 +94,11 @@ export class Juice {
     const [half, edge] = body.lips(), from = 0.055 + (half > 0.02 ? edge + 0.55 * half : 0);
     forces[7]! += clamp(from - forces[7]!, -1.6 * dt, 3.5 * dt), this.drawn = clamp((forces[7]! - 0.055) / 0.12), forces[10] = 2.4 * this.drawn, this.front[0] = forces[7]!, this.front[1] = this.drawn;
     this.code.juice_step(dt, 1);
-    this.fresh *= Math.exp(-dt / 0.5), this.thirst += dt * (FEEL.drinks * clamp((this.count / this.room - FEEL.rests) / 0.08) + 6 * Math.max(0, this.count - FEEL.fullest * this.room));
+    this.gone = clamp(this.gone + dt * (body.dash > 0.02 ? body.dash / FEEL.goes : -1 / FEEL.comes));
+    const rests = FEEL.rests * (1 - FEEL.squirts * this.gone), lacks = rests - this.count / this.room;
+    // What has gone comes back little by little, in the colour that you have.
+    if (body.dash < 0.02 && lacks > 0.01 && (this.back += (dt * FEEL.rests * FEEL.squirts * this.room) / FEEL.comes) > 8) (this.count = this.code.juice_pour(8, 0.30 * body.skin.long, -0.08, 0.10, 0.6, ...light(own))), (this.back = 0);
+    this.fresh *= Math.exp(-dt / 0.5), this.thirst += dt * ((body.dash > 0.02 ? 9 : 1) * FEEL.drinks * clamp((this.count / this.room - rests) / 0.08) + 6 * Math.max(0, this.count - FEEL.fullest * this.room));
     if (this.thirst > 4) { const sip = Math.floor(this.thirst); (this.count = this.code.juice_drink(sip)), (this.thirst -= sip); }
     const size = Math.hypot(ay, oy) || 1;
     this.up[0] = -ay / size, this.up[1] = oy / size;

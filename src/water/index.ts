@@ -3,6 +3,8 @@ import { clamp, dice, ease, noseX, noseY } from "../core.ts";
 import { BURST, Juice } from "./juice.ts";
 import { createWeeds, groundAt } from "./weed.ts";
 
+/** The jet of a dash: drops a second, how far it spreads (radians), how fast it goes beside how fast you are, how wide it is in your widths, and seconds that a drop of it lasts. */
+const JET = { drops: 330, wide: 0.42, fast: 0.30, hole: 0.27, lasts: 0.46 } as const;
 const FOAM: Colour = [0.86, 0.97, 1.0], SAND: Colour = [1.0, 0.90, 0.72], SPECK: Colour = [0.95, 1.0, 0.92];
 /** So many clouds of juice, drops of it and bubbles there may be at once. */
 export const MOST = { clouds: 260, drops: 110, spray: 300, bubbles: 240, grains: 170, rings: 26 } as const;
@@ -33,6 +35,7 @@ export function createWater(): Clouds {
   /** Rings that run over the surface from where somebody went through it, and what stands out of it (`Water.waves`). */
   const rippled: { x: number; strong: number; size: number; age: number }[] = [], waves = new Float32Array(24);
   let springs: readonly Spring[] = [], tall = 1e9, tint: Colour = FOAM;
+  let jets = 0, isWorn = false;
   let time = 0, trail = 0, unit = 1, wake = 0, side = 1, was = 0, flicked = 9, specks = 0;
   /** The giant, as the water feels it: how strong it draws before one sees it, and where it is. */
   const draw = { much: 0, side: 1 }, large = { x: 0, y: 0, vx: 0, width: 0 };
@@ -114,6 +117,14 @@ export function createWater(): Clouds {
     for (let i = 0; i < 9; i++) { const a = 1.5 * (random() - 0.5), fast = width * (2.2 + 3.5 * random()), c = cos * Math.cos(a) - sin * Math.sin(a), s = sin * Math.cos(a) + cos * Math.sin(a); cloud(tx, ty, -c * fast, -s * fast, width * (0.10 + 0.10 * random()), 0.45 + 0.35 * random(), FOAM); }
     for (let i = 0; i < 4; i++) bubble(tx, ty, width * (0.03 + 0.05 * random()));
     ring(tx, ty, 0.42 * width, 0.7);
+  }
+  /** A jet of your own juice, out of the root of your tail: it goes the other way, breaks up into drops, and drags bubbles along. */
+  function squirts({ view, you, sea: { look: { juices } } }: Truth, dt: number): void {
+    if (you.dash < 0.05) return void (isWorn = false);
+    if (!isWorn) isWorn = true, juice.wear(juices), pushes.push({ x: you.x - 0.8 * you.width * noseX(you), y: you.y - 0.8 * you.width * noseY(you), strong: 3 * you.width, wide: 0.45 * you.width, age: 0 });
+    const x = you.x - 0.80 * you.width * noseX(you), y = you.y - 0.80 * you.width * noseY(you), way = Math.atan2(-noseY(you), -noseX(you)), slim = Math.min(1, view.wide / view.tall); // Its drops go by the height of the picture, which is a lot on a phone.
+    for (jets += dt * JET.drops * you.dash * slim; jets > 1; jets--) juice.jet(x - random() * dt * you.speed * noseX(you), y - random() * dt * you.speed * noseY(you), way, JET.wide, JET.fast * you.speed * you.dash, JET.hole * you.width, you.colour, 1, view, JET.lasts, 0.35 + 0.65 * slim);
+    if (random() < dt * 14 * you.dash) bubble(x, y, you.width * (0.025 + 0.05 * random()));
   }
   const ring = (x: number, y: number, size: number, life: number): void => add(rings, x, y, 0, 0, size, life, FOAM);
   const grain = (x: number, y: number, vx: number, vy: number, size: number, life: number, dye: Colour): void => add(grains, x, y, vx, vy, size, life, dye);
@@ -230,6 +241,7 @@ export function createWater(): Clouds {
       trail += dt * clamp(you.speed / you.width - 4.5, 0, 6) * (you.rush > 0 ? 3.5 : 0.8);
       for (; trail > 1; trail--) bubble(you.x - 0.9 * you.width * noseX(you), you.y - 0.9 * you.width * noseY(you), you.width * (0.02 + 0.045 * random()));
       move(clouds, dt, 0.16, 0.05), move(drops, dt, 0.24, -0.25), move(bubbles, dt, 0.20, 1.3), rains(dt), surface(dt, springs.filter(({ x }) => Math.abs(x - truth.view.x) < 0.8 * truth.view.wide)), wets(dt, truth), move(grains, dt, 0.10, -0.10), move(rings, dt, 0.5, 0);
+      squirts(truth, dt);
       juice.step(dt, view, flow, swimmers.map((one) => ({ ...one, radius: 0.5 * one.width, joined: false })));
       weed.step(dt, truth, swimmers), tumble(truth, dt);
     },

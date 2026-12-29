@@ -5,7 +5,7 @@ export const VIEW = {
   /** Along the longer side one sees at least so many times as much as along the shorter one. */
   long: 1.5,
   /** So far ahead of you it looks, in seconds of your way, and how softly it comes along: a calm point, not your head. */
-  ahead: 0.42, soft: 0.34,
+  ahead: 0.42, soft: 0.34, dashes: 1.0,
   /**
    * How long it is on its way to the next sea. You swell in the first part of that, while it goes back all the time: one movement, in which you get a little larger
    * on the screen and then tiny, and never fill more than two thirds of its height. Meanwhile you come to its middle.
@@ -40,9 +40,11 @@ export function createView() {
     },
     /** All is so many times smaller from now on. */
     shrink(by: number): void { starts = leadX = leadY = 0, view.x /= by, view.y /= by, view.wide /= by, view.tall /= by; },
-    follow(you: { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number }, tall: number, dt: number): void {
+    follow(you: { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dash: number }, tall: number, dt: number): void {
       const part = ease(dt, VIEW.soft);
-      leadX += (you.vx * VIEW.ahead - leadX) * part, leadY += (you.vy * VIEW.ahead - leadY) * part;
+      // Not farther ahead when you dash, or it would shoot past you, and back again after.
+      const ahead = VIEW.ahead / (1 + VIEW.dashes * you.dash);
+      leadX += (you.vx * ahead - leadX) * part, leadY += (you.vy * ahead - leadY) * part;
       view.x += (you.x + leadX - view.x) * part, lay(view.y + (you.y + 0.7 * leadY - view.y) * part, tall);
     },
   };
