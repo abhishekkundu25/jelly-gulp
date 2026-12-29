@@ -51,7 +51,7 @@ export interface Lead {
   readonly gape: number;
   readonly aims: number;
 }
-interface Meal { age: number; readonly radius: number }
+interface Meal { age: number; readonly radius: number; /** Whether it has got to the belly. */ isIn: boolean }
 /** Somebody pushes from inside: at a place along it, and which way as a place around it. */
 interface Poke { readonly s: number; readonly k: number; readonly much: number; age: number }
 interface Swing { at: number; speed: number }
@@ -130,7 +130,7 @@ export class Body {
 
   /** Something so wide has gone in. */
   gulp(radius: number, dye: readonly [number, number, number], much = 0.3): void {
-    this.meals.push({ age: 0, radius: Math.min(radius / this.width, 0.60) });
+    this.meals.push({ age: 0, radius: Math.min(radius / this.width, 0.60), isIn: false });
     this.mouth.speed -= FEEL.mouth.snaps * 0.5;
     // Its colour begins at the mouth and runs through it.
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) this.dye[3 * i + k]! += (dye[k]! - this.dye[3 * i + k]!) * clamp(3 * much * (1 - i / 9));
@@ -380,6 +380,18 @@ export class Body {
     }
   }
 
+  /** Half as wide the meal is that has just got to the belly, in its widths, or 0. Told once. */
+  lands(): number {
+    for (const meal of this.meals) if (!meal.isIn && meal.age > 0.55 * FEEL.meal.goes) return (meal.isIn = true), meal.radius;
+    return 0;
+  }
+  /** How much there is of its meals on their way in at a place from nose to tail, about 0 to 1. Its flesh makes room for that. */
+  lump(s: number): number {
+    let sum = 0;
+    for (const { age, radius } of this.meals) { const { goes, from, to } = FEEL.meal, t = age / goes, away = ((s - mix(from, to, 1 - (1 - clamp(t)) ** 1.7)) * this.skin.long) / (0.10 + 0.7 * radius); sum += radius * 2 * Math.exp(-away * away) * (1 - smooth(0.9, 1.8, t)); }
+    return Math.min(1, sum);
+  }
+
   /** How far out its skin is at a place of the grid, in its own widths. */
   private thick(i: number, k: number): number { const j = AROUND * i + k; return (this.skin.radius[j]! + this.out[j]!) * (1 - this.folds[i]! * Math.abs(COS[k]!)); }
 
@@ -424,7 +436,7 @@ export class Body {
   }
 
   /** Writes all that the shader has to know into its rows of the texture, four numbers for each station. */
-  write(to: Float32Array, row: number, fromX: number, fromY: number): void {
+  write(to: Float32Array, row: number, fromX: number, fromY: number, off: Float32Array): void {
     const { out, dye, beat, fins, mouth } = this, wide = 4 * ALONG, first = row * BODY_ROWS * wide, w = this.width, slim = 1 / Math.sqrt(1 + (this.over ? 0 : this.stretch.at)), deep = FEEL.beat.deep * mix(0.5, 1, clamp(Math.hypot(this.go[0]!, this.go[1]!) / (4 * w)));
     // With its mouth open it turns a little to whoever looks, or one would see only the edge of it, and leans to where it goes.
     const faces = Math.max(0, mouth.at) * (0.35 + this.gape);
@@ -436,7 +448,10 @@ export class Body {
       to[a]! += beats * (ay * oz - az * oy), to[a + 1]! += beats * (az * ox - ax * oz), to[a + 2]! += beats * (ax * oy - ay * ox);
       to[a + wide] = ox, to[a + wide + 1] = oy, to[a + wide + 2] = oz, to[a + wide + 3] = this.folds[i]!;
       to[a + 2 * wide] = dye[3 * i]!, to[a + 2 * wide + 1] = dye[3 * i + 1]!, to[a + 2 * wide + 2] = dye[3 * i + 2]!, to[a + 2 * wide + 3] = this.covers[i]!;
-      for (let k = 0; k < AROUND; k++) to[a + (4 + k) * wide] = out[AROUND * i + k]!;
+      // What the flesh does beside that: all of the station, and each place around it beside that.
+      const o = 4 * (ALONG * (AROUND + 1) * row + i), dx = off[o]!, dy = off[o + 1]!, dz = off[o + 2]!;
+      to[a]! += dx, to[a + 1]! += dy, to[a + 2]! += dz;
+      for (let k = 0; k < AROUND; k++) { const b = a + (4 + k) * wide, p = o + 4 * ALONG * (k + 1); to[b] = out[AROUND * i + k]!, to[b + 1] = off[p]! - dx, to[b + 2] = off[p + 1]! - dy, to[b + 3] = off[p + 2]! - dz; }
     }
     const a = first + 3 * wide;
     to[a] = mouth.at, to[a + 1] = this.skin.long, to[a + 2] = fins[0]!.at, to[a + 3] = fins[1]!.at, to[a + 4] = fins[2]!.at, to[a + 5] = this.skin.nose, to[a + 6] = this.over ? 1 : 0, to[a + 7] = this.gape, to[a + 8] = this.time % 1000, to[a + 9] = this.flat.at, to[a + 10] = this.strain, to[a + 11] = Math.max(0, this.bursts), to[a + 12] = this.face, to[a + 13] = this.slides, to[a + 14] = Math.cos(this.round.at) < 0 ? -1 : 1, to[a + 15] = this.skin.edge;

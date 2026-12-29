@@ -67,6 +67,6 @@ export function createCast() {
       far.push({ kind: lookOf(giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? 0.04 : Math.PI - 0.04, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
     const size = 0.46 * you.width;
-    return { far, stones: stones(view, grown), all, ...(!host && !you.sockOf && { heart: { x: you.x - view.x + 0.20 * you.width * Math.cos(you.heading), y: you.y - view.y + 0.20 * you.width * Math.sin(you.heading), size, much: truth.phase === "pulling" ? 0.12 + 0.88 * smooth(VIEW.pulls - 1.2, VIEW.pulls - 0.3, truth.since) : 1 } }) };
+    return { far, stones: stones(view, grown), all, ...(!host && !you.sockOf && { heart: { x: scene.bodies.heart[0] - view.x, y: scene.bodies.heart[1] - view.y, size, much: truth.phase === "pulling" ? 0.12 + 0.88 * smooth(VIEW.pulls - 1.2, VIEW.pulls - 0.3, truth.since) : 1 } }) };
   };
 }

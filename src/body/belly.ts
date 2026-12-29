@@ -53,7 +53,7 @@ export class Belly {
       const most = mix(one.most, 0.46, one.round);
       one.width = w * Math.min(one.size, most) * (1 - 0.62 * one.melted) * mix(Math.max(1, one.size / most), 1, part) * (1 - smooth(0.35, 1, one.flows));
       // The giant lies in there and rocks, all others turn over.
-      if (one.stays) one.turn = Math.atan2(sin, cos) + 0.16 * Math.sin(1.7 * t);
+      if (one.stays) one.turn = Math.atan2(ay, ax) + 0.16 * Math.sin(1.7 * t);
       else one.turn += (place.turning + 1.4 * one.vx) * dt * up;
     }
   }
