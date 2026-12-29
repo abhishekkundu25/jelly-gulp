@@ -50,7 +50,7 @@ export function createCast() {
       is.gold = mix(is.gold, want.gold, part), is.cold = mix(is.cold, want.cold, part), is.tail = mix(is.tail, want.tail, part), is.seen = turn;
       is.beat = (is.beat + dt * (2.4 + (3.0 * one.speed) / one.width)) % 6283.1853;
       const row = solved.get(one.id)?.row, own = juices[one.colour]!;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.heading, tumbled: row === undefined ? tumbles.get(one.id) : 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, seed: one.seed, far: row === undefined ? trembles.get(one.id) ?? 0 : 0, gold: is.gold, cold: is.cold, tail: is.tail, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }) }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.heading, tumbled: row === undefined ? tumbles.get(one.id) : 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, seed: one.seed, far: row === undefined ? trembles.get(one.id) ?? 0 : 0, gold: is.gold, cold: is.cold, tail: is.tail, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
     };
     const host = inside && creatures.find(({ id }) => id === inside.by), larger: Drawn[] = [], loose: Drawn[] = [], smaller: Drawn[] = [];
     for (const one of creatures) {

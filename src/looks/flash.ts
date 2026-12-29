@@ -5,7 +5,7 @@ import type { Patch } from "./draw.ts";
 const WHITE: Colour = [1, 0.95, 0.82];
 interface Flash { readonly x: number; readonly y: number; readonly size: number; readonly much: number; readonly light: Colour; readonly long: number; age: number }
 
-/** Light that is there for a moment: at a gulp, more at the fifth of a row, where somebody is knocked, and most of all where somebody bursts. */
+/** Light that is there for a moment, for what does not happen all the time: a large mouthful, the fifth of a row, somebody who is knocked, a sock, and most of all a burst. */
 export function createFlashes() {
   const all: Flash[] = [];
   let still = 0;
@@ -13,9 +13,8 @@ export function createFlashes() {
     if (events.some(({ kind }) => kind === "arrived")) all.length = 0;
     const dyed = (colour: number): Colour => juices[colour]!.map((v, k) => mix(v ** 2.2, WHITE[k]!, 0.35)) as unknown as Colour, add = (x: number, y: number, size: number, much: number, long: number, light: Colour): void => void all.push({ x, y, size, much, long, light, age: 0 });
     for (const event of events) {
-      if (event.kind === "gulp") add(event.x, event.y, you.width * (1.0 + 1.3 * event.weight), 0.35 + 0.75 * event.weight, 0.20 + 0.14 * event.weight, dyed(event.colour)), event.isFeast && add(you.x, you.y, 4.6 * you.width, 1.1, 0.7, WHITE);
-      else if (event.kind === "knock") add(event.x, event.y, 1.5 * (creatures.find(({ id }) => id === event.on)?.width ?? you.width), 0.9, 0.24, WHITE);
-      else if (event.kind === "sip") add(event.x, event.y, 0.8 * you.width, 0.30, 0.22, dyed(event.colour));
+      if (event.kind === "gulp") event.isFeast ? add(you.x, you.y, 3.0 * you.width, 0.42, 0.7, WHITE) : event.weight > 0.6 && add(event.x, event.y, 1.8 * you.width, 0.5 * event.weight, 0.3, dyed(event.colour));
+      else if (event.kind === "knock") add(event.x, event.y, 1.5 * (creatures.find(({ id }) => id === event.on)?.width ?? you.width), 0.55, 0.28, WHITE);
       else if (event.kind === "burst") add(event.x, event.y, 4.2 * event.width, 1.1, 0.42, WHITE);
       else if (event.kind === "sock" && event.state === "done") add(you.x, you.y, 2.6 * you.width, 0.9, 0.4, WHITE);
     }

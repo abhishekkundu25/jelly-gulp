@@ -48,40 +48,65 @@ vec4 puddings(vec4 under, vec3 water, vec2 p, float wide, float high, float near
 }
 
 #ifndef NEAR
-// Candy floss: how thick it is at a place, in soft heaps with fine threads in them.
-float flossAt(vec2 p) {
-  float a = texture(uNoise, vec3(0.085 * p, 0.31 + 0.002 * uTime)).r, b = texture(uNoise, vec3(0.21 * p + 0.3, 0.72)).g, c = texture(uNoise, vec3(0.55 * p, 0.15)).b, d = texture(uNoise, vec3(1.9 * p.x + 1.1 * p.y, 0.9 * p.y - 0.4 * p.x, 0.5)).a;
-  return 0.50 * a + 0.27 * (1.0 - abs(2.0 * b - 1.0)) + 0.15 * (1.0 - abs(2.0 * c - 1.0)) + 0.05 * d;
+// A heap of candy floss: many round tufts, each before the one behind it, soft as wool at their edges. `there` is how much of a cloud may be
+// at a height, 0 to 1. Gives its light in rgb, from the side of the sun, and how thick it is.
+vec4 flossAt(vec2 p, vec2 sun, float seed, float base, float tall) {
+  // Its threads: every place is pulled a little aside.
+  vec2 thread = vec2(texture(uNoise, vec3(0.42 * p, seed)).r, texture(uNoise, vec3(0.42 * p + 0.5, seed)).g) - 0.5, fine = vec2(texture(uNoise, vec3(1.7 * p, 0.4)).b, texture(uNoise, vec3(1.7 * p + 0.3, 0.8)).a) - 0.5;
+  p += 0.16 * thread + 0.085 * fine;
+  vec4 sum = vec4(0.0);
+  float all = 0.0, clear_ = 1.0;
+  for (int size = 0; size < 2; size++) {
+    float s = size == 0 ? 1.0 : 1.9;
+    vec2 q = p * s, cell = floor(q);
+    for (int i = 0; i < 9; i++) {
+      vec2 c = cell + vec2(i % 3, i / 3) - 1.0;
+      float a = hash12(c + seed * 17.0 + float(size) * 31.0), b = hash12(c + 5.3 + seed * 11.0), height = (c.y + 0.5) / s;
+      // Where a cloud stands: flat below, heaped up in its middle.
+      float heap = smoothstep(0.44, 0.70, texture(uNoise, vec3(0.085 * (c.x + 0.5) / s + seed * 3.7, seed, 0.2)).r), up = (height - base) / (tall * heap + 0.01), much = heap * smoothstep(-0.12, 0.02, up) * smoothstep(1.05, 0.45, up);
+      if (much < 0.10) continue;
+      vec2 o = q - c - 0.5 - 0.62 * vec2(a - 0.5, b - 0.5);
+      float r = (0.70 + 0.34 * a) * pow(much, 0.35), d = dot(o, o) / (r * r);
+      if (d >= 1.0) continue;
+      float z = sqrt(1.0 - d), weight = z * z * exp(7.0 * (z * r + 0.45 * b));
+      vec3 n = vec3(o / r, z);
+      // Round light on each tuft, and the ones low in the heap lie in the shade of the others.
+      float lit = 0.5 + 0.5 * dot(n, normalize(vec3(sun, 0.55)));
+      sum += vec4(lit, 0.55 + 0.45 * smoothstep(-0.1, 0.7, up), a, 1.0) * weight, all += weight;
+      clear_ *= 1.0 - 0.96 * smoothstep(1.0, 0.50, d);
+    }
+  }
+  return vec4(sum.rgb / max(all, 1e-3), 1.0 - clear_);
 }
 // What one sees above the water: the sea as far as the horizon with the way of the sun on it, a low sun, and clouds.
 vec3 aboveAt(vec2 shown, float over) {
   // The higher one looks from, the more of the sea lies before one.
   float line = 0.055 + 0.16 * clamp(0.5 + (uView.y - uTall) / uView.w, 0.0, 1.2), up = over / uView.w - line;
-  float wide = uView.z / uView.w, x = shown.x * wide, sunX = -0.20 * wide;
+  float wide = uView.z / uView.w, x = shown.x * wide, sunX = -0.23 * wide;
   vec2 sun = vec2(x - sunX, up - 0.085);
   float far = length(sun);
   if (up < 0.0) {
     float away = 1.0 / (-up + 0.012);
-    vec3 net = netAt(vec2(0.055 * x * away + 0.02 * uDrift.x, 0.16 * away + 0.02 * uTime)), sea = mix(uMiddle, uSky[0], 0.35 + 0.50 * smoothstep(line, 0.0, -up)) * 0.92;
-    float way = exp(-pow(abs(sun.x) / (0.05 + 0.9 * (-up)), 2.0));
-    return sea + uLight * uSky[0] * (0.10 * net + (1.5 * net + 0.32) * way);
+    vec3 net = netAt(vec2(0.055 * x * away + 0.02 * uDrift.x, 0.16 * away + 0.02 * uTime)), sea = mix(mix(uMiddle, uHigh, 0.45), uSky[1], 0.25 + 0.55 * smoothstep(line, 0.0, -up));
+    float way = exp(-pow(abs(sun.x) / (0.055 + 0.75 * (-up)), 2.0));
+    return sea + uLight * uSky[0] * (0.12 * net + (4.5 * net + 0.95) * way);
   }
   vec3 light = skyAt(up + 0.02);
-  light += uLight * uSky[0] * (0.85 * exp(-5.5 * far) + 0.34 * exp(-1.9 * far));
-  // Two rows of clouds, the farther ones low and small.
-  for (int i = 0; i < 2; i++) {
-    float near = float(i), size = 3.4 + 5.2 * (1.0 - near);
-    vec2 p = vec2(x + (0.010 + 0.012 * near) * uDrift.x + 0.004 * uTime + 3.0 * near, up * (1.35 - 0.2 * near)) * size + vec2(0.0, 7.0 * near);
-    float bank = near < 0.5 ? 0.50 + 0.9 * abs(up - 0.13) : 0.545 + 0.55 * abs(up - 0.52), thick = flossAt(p) - bank, there = smoothstep(0.0, 0.10, thick);
-    if (there <= 0.0) continue;
-    // Lit from the low sun: bright on that side, and glowing where they are thin.
-    vec2 to = normalize(-sun + vec2(0.0, 0.05));
-    float lit = clamp(0.5 + 5.5 * (thick - (flossAt(p + 0.75 * to) - bank)), 0.0, 1.0);
-    vec3 own = mix(uClouds[1], uClouds[0], lit) * (0.80 + 0.35 * lit) + uLight * uSky[0] * (0.55 * exp(-2.6 * far) * (1.0 - smoothstep(0.03, 0.22, thick)) + 0.22 * lit * exp(-1.6 * far));
-    light = mix(light, own, there * (0.72 + 0.23 * near));
+  // A soft sun in a wide haze, and round it a ring as fine sugar in the air makes it.
+  light += uLight * uSky[0] * (1.15 * exp(-6.0 * far) + 0.36 * exp(-1.8 * far) + 0.10 * exp(-pow((far - 0.27) / 0.035, 2.0)));
+  light = mix(light, uLight * mix(uSky[0], vec3(1.0), 0.55) * 1.7, 0.92 * smoothstep(0.100, 0.060, far));
+  // Three rows of clouds, the farther ones low, small and pale.
+  for (int i = 0; i < 3; i++) {
+    float near = float(i), size = 13.0 - 3.6 * near;
+    vec2 p = vec2(x + (0.006 + 0.008 * near) * uDrift.x + 0.003 * uTime + 3.0 * near, up) * size;
+    vec4 floss = flossAt(p, normalize(-sun + vec2(0.0, 0.10)), 0.21 + 0.27 * near, (near < 0.5 ? 0.020 : near < 1.5 ? 0.150 : 0.44) * size, near < 0.5 ? 1.5 : near < 1.5 ? 3.3 : 2.6);
+    if (floss.a <= 0.0) continue;
+    float lit = smoothstep(0.22, 0.90, floss.r) * floss.g;
+    // Each heap is of two sugars, and where it is thin the sun shines through.
+    vec3 other = mix(uSky[1], uSky[2], 0.45) * 1.25 + 0.12, own = mix(mix(uClouds[1], other, 0.55 * smoothstep(0.35, 0.8, floss.b)), uClouds[0], lit) * (0.80 + 0.36 * lit);
+    own += uLight * uSky[0] * exp(-2.4 * far) * (0.24 * lit + 0.55 * (1.0 - floss.a));
+    light = mix(light, mix(light, own, 0.62 + 0.18 * near), floss.a);
   }
-  float disc = smoothstep(0.072, 0.066, far);
-  light = mix(light, uLight * uSky[0] * 2.4 + 0.5, disc * 0.95);
   // The first stars.
   vec2 grid = vec2(x, up) * 26.0, cell = floor(grid);
   float star = hash12(cell);
@@ -92,7 +117,7 @@ vec3 aboveAt(vec2 shown, float over) {
 
 void main() {
   vec2 at = patternAt(vAt), shown = vAt / uView.zw;
-  vec3 water = waterAt(uView.y + vAt.y);
+  vec3 water = waterAt(min(uView.y + vAt.y, uTall));
   float high = clamp(0.5 + shown.y, 0.0, 1.0);
   float over_ = uView.y + vAt.y - surfaceAt(vAt.x);
 #ifndef NEAR

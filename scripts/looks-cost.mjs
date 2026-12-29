@@ -1,11 +1,11 @@
-// What the picture costs the graphics chip: node scripts/looks-cost.mjs. Many pictures in a row until all are done, in turns, and the quicker tenth of them.
+// What the picture costs the graphics chip: node scripts/looks-cost.mjs [still|soda|leap]. Many pictures in a row until all are done, in turns, and the quicker tenth of them.
 import { chromium } from "./silent.mjs";
-import { still } from "./scenes.mjs";
+import * as scenes from "./scenes.mjs";
 const browser = await chromium.launch(), pages = [];
 for (const [name, viewport, deviceScaleFactor] of [["1440x900, double", { width: 1440, height: 900 }, 2], ["390x844, triple", { width: 390, height: 844 }, 3], ["390x844, double", { width: 390, height: 844 }, 2]]) {
   const page = await browser.newPage({ viewport, deviceScaleFactor });
   await page.goto(process.env.URL ?? "http://localhost:5293/bench/looks.html"), await page.waitForFunction(() => window.bench);
-  const scene = still(name.startsWith("390") ? "phone" : "desk"), crowd = { ...scene, all: [...Array.from({ length: 120 }, (_, i) => ({ ...scene.all[4], x: scene.x + scene.tall * (((i * 0.618) % 1) - 0.5) * (viewport.width / viewport.height), y: scene.y + scene.tall * (((i * 0.382) % 1) - 0.5) })), ...scene.all] };
+  const scene = scenes[process.argv[2] ?? "still"](name.startsWith("390") ? "phone" : "desk"), crowd = { ...scene, all: [...Array.from({ length: 120 }, (_, i) => ({ ...scene.all[4], x: scene.x + scene.tall * (((i * 0.618) % 1) - 0.5) * (viewport.width / viewport.height), y: scene.y + scene.tall * (((i * 0.382) % 1) - 0.5) })), ...scene.all] };
   pages.push({ name, page, scenes: { "the still": scene, "with 120 beans more": crowd }, took: {} });
 }
 for (let round = 0; round < 8; round++) for (const { page, scenes, took } of pages) for (const [name, scene] of Object.entries(scenes)) {

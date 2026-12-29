@@ -23,7 +23,7 @@ void main() {
       vec2 p = vec2(at.x * (0.55 + 0.22 * near) - uDrift.x * (0.55 + 0.22 * near) + uDrift.x * own, at.y * (0.6 + 0.2 * near)) * size;
       p.x += 0.07 * sin(1.6 * p.y - 1.3 * uTime + 5.0 * near);
       float column = floor(p.x), a = hash12(vec2(column, 3.0 + near)), rises = (1.0 + 0.8 * a) * uTime, y = p.y * (2.6 + 1.6 * a) - rises * 1.8, cell = floor(y), b = hash12(vec2(column + 0.5, cell));
-      if (a > 0.52 || b > 0.80) continue;
+      if (a > 0.34 || b > 0.80) continue;
       float r = (0.050 + 0.075 * b * b) * (0.8 + 0.5 * near), k = 2.6 + 1.6 * a;
       vec2 o = vec2(p.x - column - 0.35 - 0.3 * a, (y - cell - 0.5) / k) / r;
       float far = length(o), blur = clamp(1.6 * pixel * size / r + 0.35 * (2.0 - near) * 0.4, 0.06, 0.9);

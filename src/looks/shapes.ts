@@ -33,17 +33,23 @@ export const LOOKS = Object.keys(KINDS) as readonly LookId[];
 export const kindOf = (id: LookId): Kind => KINDS[id];
 
 /** A skin at rest, 1 high, as the contract says, with what its places are made of. */
-export interface Skin extends Required<Shape> { readonly finish: Float32Array }
+export interface Skin extends Required<Shape> {
+  readonly finish: Float32Array;
+  /** The same corners as `index`, but the body from its tail to its nose: nothing here has a depth, so its farther end has to come first. */
+  readonly turned: Uint32Array;
+}
+/** Three corners at a time, the last three first. */
+const backwards = (index: readonly number[]): number[] => index.map((_, i) => index[index.length - 3 - 3 * Math.floor(i / 3) + (i % 3)]!);
 const made = new Map<LookId, Skin>();
 /** The skin of a kind at rest, the same one each time. The solver binds its lattice to it. */
 export function shapeOf(kind: string): Skin {
   const id = lookOf(kind);
   let skin = made.get(id);
   if (!skin) {
-    const { make, tall } = KINDS[id], { position, normal, colour, place, loose, index } = make();
+    const { make, tall } = KINDS[id], { position, normal, colour, place, loose, index, body: [from, to] } = make();
     made.set(id, (skin = {
-      position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index),
-      finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1] === 0 ? v / tall : v)), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
+      position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index), turned: Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to)),
+      finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5 ? v / tall : v)), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
     }));
   }
   return skin;
