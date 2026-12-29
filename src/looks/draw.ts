@@ -45,6 +45,8 @@ export interface Drawn extends Sign {
   readonly own?: Colour;
   /** Where its spine is then: places beside the middle of the view, x and y, near its nose, in its middle and near its tail. */
   readonly spine?: readonly number[];
+  /** Only the near half of its lips, 1, or only its eyes, 2. */
+  readonly part?: 1 | 2;
   /** Its nose is nearer to whoever looks than its tail. */
   readonly isTurned?: boolean;
 }
@@ -103,7 +105,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear), wet = gpu.target(4, 4, { format: BYTES, filter: "linear" });
   const rows = new Float32Array(4 * 32 * BODY_ROWS * MOST_BODIES), bodies = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: rows });
   const inBelly = new Uint8Array(4 * JUICE.wide * JUICE.high), sloshes = gpu.texture(JUICE.wide, JUICE.high, { format: BYTES, data: inBelly, filter: "linear" });
-  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKind: { value: [1, 2, 0] }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] }, uMyRim: { value: 0 } };
+  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKind: { value: [1, 2, 0] }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
   const whole = (own: string, more: { over?: boolean; adds?: boolean } = {}, ...defines: string[]) => gpu.pass({ vertex: text(full), fragment: text(own, ...defines), uniforms: shared, ...more });
   const netPass = whole(netFragment, {}, "TILE"), water = whole(seaFragment), ground = whole(seaFragment, { over: true }, "NEAR"), show = whole(showFragment, {}, "SHOWN"), raysPass = whole(raysFragment), lay = whole(layFragment, { adds: true });
@@ -130,7 +132,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   /** Those of a kind that follow each other go in one go, but for those that are solved. */
   function draw(all: readonly Drawn[], pass: typeof near): void {
     for (let i = 0; i < all.length; ) {
-      const { kind, row, own } = all[i]!, { tall, shows, isWavy = false, heart: place } = kindOf(kind), isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind, all[i]!.isTurned ?? false);
+      const { kind, row, own, part = 0 } = all[i]!, { tall, shows, isWavy = false, heart: place } = kindOf(kind), isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind, all[i]!.isTurned ?? false);
       some.count = 0;
       do {
         const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, VIOLET, 0.34 * cold) : DARK } = all[i]!;
@@ -138,20 +140,21 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
         some.add({ place: [x, y, width, roll], way: [Math.cos(up), Math.sin(up), bend * side, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, isWavy ? 2 : isMe ? 1 : 0], heart: [...heart, seed] });
       } while (++i < all.length && row === undefined && all[i]!.kind === kind && all[i]!.row === undefined);
       shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0];
-      if (row !== undefined) shared["uBody"]!.value = row, shared["uOwn"]!.value = own ?? DARK;
+      if (row !== undefined) shared["uPart"]!.value = part, shared["uBody"]!.value = row, shared["uOwn"]!.value = own ?? DARK;
       gpu.copies(row === undefined ? pass : solved, some.send(), some.count);
     }
   }
   /** What each one throws into the water around it, and on what is near. What fits is a lamp, what is large takes light away. */
-  const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading, gold, cold, tail, dye, heart, spine, seed = 0.5 }) => {
-    if (seed > 1) return [];
-    const { tall } = kindOf(kind), long = width / tall, out: Patch[] = [], more = Math.max(0.62 * width, 9 * pixel), own = dye.map((v) => v ** 2.2) as unknown as Colour, at = { x, y, way: heading };
+  const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }) => {
+    if (seed > 1 || part) return [];
+    // As it turns round its light turns with it, through level, and does not jump over to the other side.
+    const sin = Math.sin(asked), heading = Math.asin(sin) * roll, tailX = roll * Math.sqrt(1 - sin * sin), { tall } = kindOf(kind), long = width / tall, out: Patch[] = [], more = Math.max(0.62 * width, 9 * pixel), own = dye.map((v) => v ** 2.2) as unknown as Colour, at = { x, y, way: heading };
     if (cold > 0) out.push({ ...at, wide: 1.6 * long, high: 1.5 * width, light: VIOLET, much: 0.10 * cold, takes: 0.55 * cold });
     // Somebody long who bends has its light where it lies.
     if (gold > 0 && spine && long > 2.2 * width) for (let i = 0; i < 6; i += 2) out.push({ x: spine[i]!, y: spine[i + 1]!, way: 0, wide: 0.42 * long + 1.5 * more, high: 0.42 * long + 1.5 * more, light: mixed(GOLD, own, 0.12), much: 0.62 * gold * breath(seed), takes: 0.28 * gold });
     else if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.05 * gold * breath(seed), takes: 0.5 * gold });
     if (heart) out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: isWarm() ? 0.34 : 0.42, takes: isWarm() ? 0.42 : 0 });
-    if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * Math.cos(heading), y: spine ? spine[5]! : y - 0.80 * long * Math.sin(heading), way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
+    if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * tailX, y: spine ? spine[5]! : y - 0.80 * long * sin, way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
   });
   /** Juice in the water throws its colours on all that is near. Every sixth spot of it will do. */

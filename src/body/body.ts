@@ -1,4 +1,4 @@
-import { clamp, mix, smooth } from "../core.ts";
+import { clamp, mix, smooth, noseX, noseY } from "../core.ts";
 import { BODY_ROWS } from "./rows.ts";
 import { ALONG, AROUND, EDGES, LIP, type Skin } from "./skin.ts";
 
@@ -17,6 +17,8 @@ export const FEEL = {
   stiff: [5.0, 2.4],
   /** No sharper than this between two joints, in radians. */
   bends: 0.20,
+  /** No link of the spine turns faster than so many radians a second: a beat of the tail needs 15. Without that its end snaps over from one side to the other within one picture. */
+  whips: 17,
   /** What the water holds back in a second, across the body and along it. */
   water: [11, 1.1],
   /** It beats its tail: beats a second at rest and for each width a second, how far it bends (radians for its whole length), and how much of that is towards whoever looks. */
@@ -47,8 +49,9 @@ export const FEEL = {
 export interface Lead {
   /** Its middle. */
   readonly x: number; readonly y: number; readonly vx: number; readonly vy: number;
-  readonly heading: number; readonly bend: number; readonly width: number;
-  /** How far the mouth is open, how wide that is (half of it, in widths), and where to: an angle beside its heading. */
+  /** How it lies, as in the contract. */
+  readonly pitch: number; readonly roll: number; readonly bend: number; readonly width: number;
+  /** How far the mouth is open, how wide that is (half of it, in widths), and where to: an angle beside where its nose points. */
   readonly mouth: number;
   readonly gape: number;
   readonly aims: number;
@@ -70,7 +73,6 @@ export class Body {
   /** Where each joint looks: 0 to the right, half round to the left, and in between at whoever looks. The head is a spring. */
   private readonly round: Swing = { at: 0, speed: 0 };
   /** Where the head is to look, which comes softly. */
-  private wishes = 0;
   private readonly rounds = new Float64Array(JOINTS);
   /** How far each joint leans to whoever looks in a turn, which way its back looks, and which way it goes on ahead there. */
   private readonly roll = new Float64Array(JOINTS);
@@ -123,13 +125,15 @@ export class Body {
   over: { readonly prey: Body; part: number; readonly from: number; /** Where on that one its lips were at first. */ readonly start: number } | null = null;
   /** How much slower than the smallest it moves. */
   private slow = 1;
+  /** Which way each link of the spine went last. */
+  private readonly links = new Float64Array(3 * JOINTS);
 
   /** Half as wide a mouth may open at most: no wider than the snout is, or all of a long one would be drawn in. */
   private readonly widest: number;
   constructor(skin: Skin, lead: Lead, dye: readonly [number, number, number]) {
     this.own = dye, this.skin = skin, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.size = { at: lead.width, speed: 0 }, this.wasX = lead.vx, this.wasY = lead.vy;
-    for (let i = 0; i < JOINTS; i++) this.at[2 * i] = lead.x - ((i / (JOINTS - 1)) * this.long - this.ahead) * Math.cos(lead.heading), this.at[2 * i + 1] = lead.y - ((i / (JOINTS - 1)) * this.long - this.ahead) * Math.sin(lead.heading);
-    this.round.at = Math.cos(lead.heading) < 0 ? Math.PI : 0, this.wishes = this.round.at, this.rounds.fill(this.round.at), this.frames();
+    for (let i = 0; i < JOINTS; i++) this.at[2 * i] = lead.x - ((i / (JOINTS - 1)) * this.long - this.ahead) * noseX(lead), this.at[2 * i + 1] = lead.y - ((i / (JOINTS - 1)) * this.long - this.ahead) * noseY(lead);
+    this.round.at = Math.acos(clamp(lead.roll, -1, 1)), this.rounds.fill(this.round.at), this.frames();
     for (let i = 0; i < ALONG; i++) this.dye.set(dye, 3 * i);
   }
   get width(): number { return this.size.at; }
@@ -189,7 +193,7 @@ export class Body {
   step(lead: Lead, dt: number): void {
     this.time += dt, this.slow = clamp(this.width ** -0.35, 0.25, 1.6);
     this.glow *= Math.exp(-dt / 1.1);
-    const { heading, bend, width } = lead, cos = Math.cos(heading), sin = Math.sin(heading);
+    const { bend, width } = lead, cos = noseX(lead), sin = noseY(lead);
     swing(this.size, width, FEEL.grows.often, FEEL.grows.damp, dt);
     const w = this.width, ax = (lead.vx - this.wasX) / (dt * w), ay = (lead.vy - this.wasY) / (dt * w), part = 1 - Math.exp(-dt / 0.03);
     this.wasX = lead.vx, this.wasY = lead.vy, this.pushX += (clamp(ax, -60, 60) - this.pushX) * part, this.pushY += (clamp(ay, -60, 60) - this.pushY) * part;
@@ -207,7 +211,7 @@ export class Body {
     swing(this.flat, clamp(-FEEL.flat.much * Math.abs(aside) + 0.4 * FEEL.flat.much * Math.min(0, forward) * -1, -FEEL.flat.most, FEEL.flat.most), FEEL.flat.often * this.slow, FEEL.flat.damp, dt), this.flat.at = clamp(this.flat.at, -0.26, 0.20);
     swing(this.lags[0], clamp(-FEEL.inside.much * this.pushX * this.jelly, -FEEL.inside.most, FEEL.inside.most), FEEL.inside.often * this.slow, FEEL.inside.damp, dt), swing(this.lags[1], clamp(-FEEL.inside.much * this.pushY * this.jelly, -FEEL.inside.most, FEEL.inside.most), FEEL.inside.often * this.slow, FEEL.inside.damp, dt);
     this.rolls(lead, bend, dt);
-    if (this.over) this.pull(lead, dt);
+    if (this.over) this.links.fill(0), this.pull(lead, dt);
     else this.bend(lead, dt);
     this.frames();
     this.fill();
@@ -217,11 +221,11 @@ export class Body {
 
   /** The spine: its head is led, the rest hangs on, beats, and is held by the water. */
   private bend(lead: Lead, dt: number): void {
-    const { at, go, deep, goDeep, rounds, width: w, slow } = this, { x, y, heading, bend: turn } = lead, link = this.long / (JOINTS - 1), h = dt / SUBSTEPS, fast = Math.hypot(lead.vx, lead.vy) / w, { beat, stiff, water } = FEEL;
-    const works = clamp(fast / 5 + 0.025 * Math.hypot(this.pushX, this.pushY)), much = mix(beat.least, beat.most, works), side = Math.cos(heading) < 0 ? -1 : 1, flips = clamp(Math.abs(this.round.speed) / 7);
+    const { at, go, deep, goDeep, rounds, links, width: w, slow } = this, { x, y, bend: turn } = lead, link = this.long / (JOINTS - 1), h = dt / SUBSTEPS, fast = Math.hypot(lead.vx, lead.vy) / w, { beat, stiff, water } = FEEL;
+    const works = clamp(fast / 5 + 0.025 * Math.hypot(this.pushX, this.pushY)), much = mix(beat.least, beat.most, works), side = lead.roll < 0 ? -1 : 1, flips = clamp(Math.abs(this.round.speed) / 7);
     this.beat += 6.2832 * (beat.rest + beat.more * fast) * slow * dt;
     // The head swings a little against the tail. It goes up or down, and looks to a side.
-    const pitch = Math.asin(clamp(Math.sin(heading), -1, 1)) - 0.10 * much * Math.sin(this.beat + 0.6), flat = Math.cos(pitch), aheadX = flat * Math.cos(this.round.at), aheadY = Math.sin(pitch), aheadZ = flat * Math.sin(this.round.at);
+    const pitch = lead.pitch - 0.10 * much * Math.sin(this.beat + 0.6), flat = Math.cos(pitch), aheadX = flat * Math.cos(this.round.at), aheadY = Math.sin(pitch), aheadZ = flat * Math.sin(this.round.at);
     for (let i = 0; i < STIFF; i++) {
       const back = (i / (JOINTS - 1)) * this.long - this.ahead, a = 2 * i, px = x - back * aheadX, py = y - back * aheadY, pz = -back * aheadZ;
       go[a] = (px - at[a]!) / dt, go[a + 1] = (py - at[a + 1]!) / dt, goDeep[i] = (pz - deep[i]!) / dt, at[a] = px, at[a + 1] = py, deep[i] = pz;
@@ -254,6 +258,14 @@ export class Body {
         const off = Math.hypot(ex, ey, ez) || 1, e = Math.sin(most) / off, f = Math.cos(most);
         ex *= e, ey *= e, ez *= e, dx = f * bx + ex, dy = f * by + ey, dz = f * bz + ez;
       } else dx /= far, dy /= far, dz /= far;
+      // It swings, and never snaps over.
+      const old = 3 * i, wx = links[old]!, wy = links[old + 1]!, wz = links[old + 2]!, same = clamp(dx * wx + dy * wy + dz * wz, -1, 1), whip = FEEL.whips * h;
+      if (wx * wx + wy * wy + wz * wz > 0.5 && same < Math.cos(whip)) {
+        let ex = dx - same * wx, ey = dy - same * wy, ez = dz - same * wz;
+        const off = Math.hypot(ex, ey, ez) || 1, e = Math.sin(whip) / off, f = Math.cos(whip);
+        ex *= e, ey *= e, ez *= e, dx = f * wx + ex, dy = f * wy + ey, dz = f * wz + ez;
+      }
+      links[old] = dx, links[old + 1] = dy, links[old + 2] = dz;
       const nx = at[a - 2]! + dx * link, ny = at[a - 1]! + dy * link, nz = deep[i - 1]! + dz * link;
       go[a] = (nx - at[a]!) / h, go[a + 1] = (ny - at[a + 1]!) / h, goDeep[i] = (nz - deep[i]!) / h, at[a] = nx, at[a + 1] = ny, deep[i] = nz;
     }
@@ -332,15 +344,15 @@ export class Body {
   }
 
   /** It looks to the side that it swims to: its head flips round first, and the tail comes after it like a whip. And it leans into a turn. */
-  private rolls({ heading }: Lead, turn: number, dt: number): void {
-    const { roll, rounds, round, slow } = this, side = Math.cos(heading) < 0 ? -1 : 1;
-    this.wishes += ((side < 0 ? Math.PI : 0) - this.wishes) * (1 - Math.exp(-dt / 0.045));
-    swing(round, this.wishes, FEEL.round.often * slow ** 0.6, FEEL.round.damp, dt), rounds[0] = round.at;
+  private rolls(lead: Lead, turn: number, dt: number): void {
+    const { roll, rounds, round, slow } = this, side = lead.roll < 0 ? -1 : 1, to = Math.acos(clamp(lead.roll, -1, 1));
+    // The rules say how far round it is, in one soft movement. Nothing swings here by itself.
+    round.speed = (to - round.at) / dt, round.at = to, rounds[0] = to;
     for (let i = 1; i < JOINTS; i++) rounds[i]! += (rounds[i - 1]! - rounds[i]!) * (1 - Math.exp((-dt * slow) / FEEL.round.late));
     const want = this.over ? 0 : clamp(FEEL.lean * turn * side, -0.5, 0.5);
     roll[0]! += (want - roll[0]!) * (1 - Math.exp(-FEEL.rolls * slow * dt));
     for (let i = 1; i < JOINTS; i++) roll[i]! += (roll[i - 1]! - roll[i]!) * (1 - Math.exp((-dt * slow * JOINTS) / FEEL.late / 6));
-    const ways = [Math.sin(this.beat - 5.4) * 0.9, 0.4 * Math.sin(0.55 * this.beat) - 0.03 * (this.pushX * Math.cos(heading) + this.pushY * Math.sin(heading)), Math.sin(0.5 * this.beat + 1)] as const;
+    const ways = [Math.sin(this.beat - 5.4) * 0.9, 0.4 * Math.sin(0.55 * this.beat) - 0.03 * (this.pushX * noseX(lead) + this.pushY * noseY(lead)), Math.sin(0.5 * this.beat + 1)] as const;
     this.fins.forEach((fin, i) => swing(fin, clamp(ways[i]!, -1.2, 1.2), 3 * slow, 0.5, dt));
   }
 

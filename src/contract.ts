@@ -28,13 +28,18 @@ export interface Creature {
   /** Its middle. */
   readonly x: number;
   readonly y: number;
-  /** Where its head points. Its back is always up: to turn round it flips sideways, in one step here, and `roll` says how far one sees that: 1 it looks to the right, -1 to the left, 0 at whoever looks. */
+  /** Which way it goes, for whoever steers by that. **Nothing that one sees goes by it**: as it turns round it sweeps over the top or below. */
   readonly heading: number;
+  /**
+   * How it lies, for all that one sees. `pitch`: how far its nose is up, as an angle. `roll`: how far it has turned round, 1 it looks to the right, -1 to the left,
+   * 0 at whoever looks; its back is always up. Its nose lies at `noseX`, `noseY` (src/core.ts) from its middle, its tail the other way. Neither of them ever jumps.
+   */
+  readonly pitch: number;
   readonly roll: number;
   /** How high its body is. All of its shape goes by that. */
   readonly width: number;
   readonly speed: number;
-  /** How it turns just now, radians a second: the body bends that way. */
+  /** How its nose goes up or down just now, radians a second, to the left turn: the body bends that way. */
   readonly bend: number;
   /** Which of the juices of the sea it is full of. */
   readonly colour: number;

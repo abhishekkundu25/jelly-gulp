@@ -4,7 +4,7 @@ import { ride, springsOf } from "../src/rules/springs.ts";
 import { swim } from "../src/rules/swim.ts";
 import { sodaSprings } from "../src/seas/soda-springs.ts";
 
-const sea = sodaSprings(7), dt = 1 / 120, fish = (x: number, y: number, width = 1) => ({ x, y, vx: 0, vy: 0, heading: 0, roll: 1, speed: 0, bend: 0, width });
+const sea = sodaSprings(7), dt = 1 / 120, fish = (x: number, y: number, width = 1) => ({ x, y, vx: 0, vy: 0, heading: 0, pitch: 0, roll: 1, side: 1, turning: 9, speed: 0, bend: 0, width });
 /** Lets one swim, ride and fly, and tells how high above the water it came, for how long, and what it was told. */
 function goes(one: ReturnType<typeof fish>, wish: { x: number; y: number } | null, seconds: number, still = false) {
   let high = 0, air = 0, leaps = 0, splashes = 0;
