@@ -3,7 +3,7 @@ import { Body } from "../src/body/body.ts";
 import { Flesh, FLESH } from "../src/body/flesh.ts";
 import { skinOf } from "../src/body/skin.ts";
 import { shapeOf } from "../src/looks/shapes.ts";
-const kind = process.argv[2] ?? "you", flesh = new Flesh(), lead = { x: 0, y: 0, vx: 0, vy: 0, heading: 0, bend: 0, width: Number(process.argv[3] ?? 1), mouth: 0, gape: 0.2, aims: 0 };
+const kind = process.argv[2] ?? "you", flesh = Object.assign(new Flesh(), { jelly: Number(process.argv[4] ?? 0.5) }), lead = { x: 0, y: 0, vx: 0, vy: 0, heading: 0, bend: 0, width: Number(process.argv[3] ?? 1), mouth: 0, gape: 0.2, aims: 0 };
 const body = new Body(skinOf(shapeOf(kind)), lead, [1, 0, 0]);
 flesh.takes(0, body);
 const h = 1 / 120, far = (): string => { flesh.show(); let most = 0, sum = 0; for (let k = 1; k < 13; k++) for (let i = 0; i < 22; i++) { const a = 4 * (32 * k + i), d = Math.hypot(flesh.out[a]!, flesh.out[a + 1]!, flesh.out[a + 2]!); most = Math.max(most, d), sum += d; } return `${(100 * most / lead.width).toFixed(1)}/${(100 * sum / 264 / lead.width).toFixed(1)}`; };

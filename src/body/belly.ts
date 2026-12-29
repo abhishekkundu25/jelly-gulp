@@ -48,7 +48,7 @@ export class Belly {
       // The wall of the belly.
       const roomU = Math.max(0.06, 0.50 - 0.4 * is), roomV = Math.max(0.05, 0.36 - 0.45 * is), out = Math.hypot(place.u / roomU, place.v / roomV);
       if (out > 1) { place.u /= out, place.v /= out; const n = [place.u / roomU ** 2, place.v / roomV ** 2] as const, long = Math.hypot(...n) || 1, hits = (one.vx * n[0] + one.vy * n[1]) / long; if (hits > 0) one.vx -= (1.3 * hits * n[0]) / long, one.vy -= (1.3 * hits * n[1]) / long; }
-      const part = smooth(0, SINKS, t), inX = mx + w * (place.u * ax + place.v * ox), inY = my + w * (place.u * ay + place.v * oy);
+      const part = smooth(0, SINKS, t), inX = mx + w * (place.u * ax + place.v * ox + 1.6 * body.lags[0].at), inY = my + w * (place.u * ay + place.v * oy + 1.6 * body.lags[1].at);
       one.x = mix(by.x + one.fromX, inX, part), one.y = mix(by.y + one.fromY, inY, part), one.z = w * one.depth * 0.3 * part;
       const most = mix(one.most, 0.46, one.round);
       one.width = w * Math.min(one.size, most) * (1 - 0.62 * one.melted) * mix(Math.max(1, one.size / most), 1, part) * (1 - smooth(0.35, 1, one.flows));

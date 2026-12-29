@@ -8,7 +8,8 @@
 use crate::cells::{PER, ROW, Stiffness, full, sweep};
 use crate::lane::V;
 
-pub const BODIES: usize = 8;
+/// Eight that are seen, and one on which a kind is measured.
+pub const BODIES: usize = 9;
 pub const SLICES: usize = 12;
 const NODES: usize = PER * SLICES;
 const ALL: usize = NODES * BODIES;
@@ -37,9 +38,10 @@ struct Body {
     width: f32,
     /// 1 while it is in use, and 2 in its first step.
     is_on: u32,
-    /// What the water around it does, and how much of that it feels in a second.
+    /// What pushes all of it, for each second.
     flow: [f32; 3],
-    feels: f32,
+    /// How much heavier the flesh is than its spine: so many times it feels each jolt of that.
+    heavy: f32,
     /// Rest sizes of each slab: along, to the side and up.
     size: [[f32; 3]; SLICES],
     /// From nose to tail, where the slices end, 0 to 1.
@@ -71,6 +73,9 @@ static mut FROM: [Pose; SLICES * BODIES] = [Pose { at: V::ZERO, side: V::ZERO, b
 static mut TO: [Pose; SLICES * BODIES] = [Pose { at: V::ZERO, side: V::ZERO, back: V::ZERO }; SLICES * BODIES];
 static mut BODY: [Body; BODIES] = unsafe { core::mem::zeroed() };
 static mut PAIR: [[u32; 4]; PAIRS] = [[0; 4]; PAIRS];
+/// How fast each slice of the spine went, and how it is flung about, smoothly.
+static mut GOES: [V; SLICES * BODIES] = [V::ZERO; SLICES * BODIES];
+static mut FLUNG: [V; SLICES * BODIES] = [V::ZERO; SLICES * BODIES];
 static mut KICK: Kick = unsafe { core::mem::zeroed() };
 /// For the picture: how far each place of the skin is from where the spine has it, and before them the middle of each station.
 static mut OUT: [[V; ALONG * (AROUND + 1)]; BODIES] = [[V::ZERO; ALONG * (AROUND + 1)]; BODIES];
@@ -134,6 +139,20 @@ const HOLD: [f32; PER] = {
     hold
 };
 
+/// How much of a jolt a node feels beside what its spine does: what lies far out more, and the belly most.
+const HEAVY: [f32; PER] = {
+    let mut heavy = [0.0; PER];
+    let mut n = 0;
+    while n < PER {
+        let (j, k) = (n % ROW, n / ROW);
+        let (a, b) = (if j < 2 { 2 - j } else { j - 2 }, if k < 2 { 2 - k } else { k - 2 });
+        let far = if a > b { a } else { b };
+        heavy[n] = [0.15, 0.6, 1.0][far] * [1.35, 1.2, 1.0, 0.85, 0.75][k];
+        n += 1;
+    }
+    heavy
+};
+
 /// One over the mass of each node, from the jelly in the cells around it.
 unsafe fn weigh(b: usize) {
     unsafe {
@@ -168,6 +187,8 @@ pub extern "C" fn flesh_lay(b: usize, finds: u32) {
             X[base + i] = goal(i) + if finds == 0 { turned(b, i) } else { V::ZERO };
             SPEED[base + i] = V::ZERO;
         }
+        GOES[SLICES * b..SLICES * (b + 1)].fill(V::ZERO);
+        FLUNG[SLICES * b..SLICES * (b + 1)].fill(V::ZERO);
         CREEP[SLICES * b..SLICES * (b + 1)].fill([V::ZERO; 32]);
         weigh(b);
         if finds == 0 {
@@ -240,10 +261,9 @@ pub extern "C" fn flesh_kick() {
             }
             let p = &TO[SLICES * b + i];
             for n in 0..PER {
-                let to = p.side * off(n % ROW) + p.back * off(n / ROW);
-                let far = long(to);
                 let edge = (off(n % ROW).abs().max(off(n / ROW).abs())) * 0.5;
-                let more = if far > 1e-9 { to * (out * edge / far) } else { V::ZERO };
+                // It gets taller and slimmer, since it cannot get more, and so it swings.
+                let more = (p.back * (off(n / ROW) / long(p.back)) - p.side * (0.8 * off(n % ROW) / long(p.side))) * (0.5 * out);
                 SPEED[NODES * b + PER * i + n] += (V::new(way[0], way[1], way[2], 0.0) * (0.35 + 0.65 * edge) + more) * much;
             }
         }
@@ -258,6 +278,9 @@ pub extern "C" fn flesh_scale(by: f32, x: f32, y: f32) {
         for i in 0..ALL {
             X[i] = X[i] * k + d;
             SPEED[i] = SPEED[i] * V::new(by, by, by, 0.0);
+        }
+        for v in GOES.iter_mut().chain(FLUNG.iter_mut()) {
+            *v = *v * by;
         }
         for p in FROM.iter_mut().chain(TO.iter_mut()) {
             *p = Pose { at: p.at * by * XYZ + d, side: p.side * by, back: p.back * by };
@@ -398,6 +421,23 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
                 weigh(b);
             }
         }
+        let all = steps as f32 * dt;
+        for b in 0..BODIES {
+            if BODY[b].is_on == 0 {
+                continue;
+            }
+            let most = 70.0 * BODY[b].width;
+            for s in SLICES * b..SLICES * (b + 1) {
+                let goes = (TO[s].at - FROM[s].at) * (1.0 / all);
+                let mut flung = (goes - GOES[s]) * (1.0 / all) * XYZ;
+                let size = long(flung);
+                if size > most {
+                    flung = flung * (most / size);
+                }
+                GOES[s] = goes;
+                FLUNG[s] += (flung - FLUNG[s]) * (all / (all + 0.022));
+            }
+        }
         for step in 0..steps {
             let part = (step + 1) as f32 / steps as f32;
             for b in 0..BODIES {
@@ -414,6 +454,7 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
                     // The head is led more firmly than the rest.
                     let firm = if s < 3 { 1.6 } else { 1.0 };
                     let limit = own.limit * own.width;
+                    let jolt = FLUNG[SLICES * b + s] * -own.heavy;
                     for n in 0..PER {
                         let i = NODES * b + PER * s + n;
                         let (j, k) = (n % ROW, n / ROW);
@@ -422,7 +463,7 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
                         let far = off_.dot(off_) / (limit * limit);
                         let hold = own.holds * (HOLD[n] * firm + 0.10 * far * far.min(9.0));
                         let damp = own.damps * (HOLD[n] * firm + 0.02 + 0.10 * far.min(4.0));
-                        let v = SPEED[i] + (off_ * hold.min(0.25 / (dt * dt)) + (speed - SPEED[i]) * damp.min(0.4 / dt) + flow * own.feels) * dt;
+                        let v = SPEED[i] + (off_ * hold.min(0.25 / (dt * dt)) + (speed - SPEED[i]) * damp.min(0.4 / dt) + jolt * HEAVY[n] + flow) * dt;
                         PREV[i] = X[i];
                         X[i] += v * V::new(dt, dt, dt, 0.0);
                     }
@@ -455,6 +496,48 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
     }
 }
 
+/// So much one sees of how back and belly slide along each other.
+const SLIDES: f32 = 0.22;
+
+/// The four longest waves along a body, as polynomials that have nothing to do with each other.
+fn waves() -> &'static [[f32; SLICES]; 4] {
+    static mut WAVES: [[f32; SLICES]; 4] = [[0.0; SLICES]; 4];
+    unsafe {
+        if WAVES[0][0] == 0.0 {
+            for n in 0..4 {
+                for s in 0..SLICES {
+                    let t = 2.0 * s as f32 / (SLICES - 1) as f32 - 1.0;
+                    WAVES[n][s] = [1.0, t, t * t, t * t * t][n];
+                }
+                for m in 0..n {
+                    let same = (0..SLICES).fold(0.0, |sum, s| sum + WAVES[n][s] * WAVES[m][s]);
+                    for s in 0..SLICES {
+                        WAVES[n][s] -= same * WAVES[m][s];
+                    }
+                }
+                let size = V::splat((0..SLICES).fold(0.0, |sum, s| sum + WAVES[n][s] * WAVES[n][s])).sqrt().x();
+                for s in 0..SLICES {
+                    WAVES[n][s] /= size;
+                }
+            }
+        }
+        &*(&raw const WAVES)
+    }
+}
+
+/// Each slice becomes more like those before and behind it.
+fn smooth<const N: usize>(all: &mut [[V; N]; SLICES], times: usize) {
+    for _ in 0..times {
+        let was = *all;
+        for s in 0..SLICES {
+            let (p, q) = (s.saturating_sub(1), (s + 1).min(SLICES - 1));
+            for m in 0..N {
+                all[s][m] = was[p][m] * 0.25 + was[s][m] * 0.5 + was[q][m] * 0.25;
+            }
+        }
+    }
+}
+
 /// How far the flesh is from where the spine has it, on the grid of the picture.
 #[unsafe(no_mangle)]
 pub extern "C" fn flesh_show() {
@@ -465,6 +548,7 @@ pub extern "C" fn flesh_show() {
                 continue;
             }
             let mut slice = [[V::ZERO; AROUND + 1]; SLICES];
+            let mut whole = [[V::ZERO; 3]; SLICES];
             let limit = own.limit * own.width * 1.6;
             for s in 0..SLICES {
                 let mut away = [V::ZERO; PER];
@@ -475,22 +559,53 @@ pub extern "C" fn flesh_show() {
                     let far = long(d) / limit;
                     away[n] = d * (own.shows / (1.0 + far * far * far).max(1.0));
                 }
-                slice[s][0] = away[PER / 2];
+                // As a whole a slice moves, gets taller, wider or slanted: that is what one is to see. What is left over are small folds.
+                let (mut middle, mut side, mut back) = (V::ZERO, V::ZERO, V::ZERO);
+                for n in 0..PER {
+                    middle += away[n] * (1.0 / PER as f32);
+                    side += away[n] * (off(n % ROW) / 50.0);
+                    back += away[n] * (off(n / ROW) / 50.0);
+                }
+                // Back and belly do not slide against each other much: a blunt body would look like a stone cut aslant.
+                let to = ahead(&TO[SLICES * b + s]);
+                side = side - to * (side.dot(to) * (1.0 - SLIDES));
+                back = back - to * (back.dot(to) * (1.0 - SLIDES));
+                whole[s] = [middle, side, back];
                 for m in 0..AROUND {
                     let spot = &SPOT[m];
-                    slice[s][m + 1] = (0..4).fold(V::ZERO, |sum, c| sum + away[spot.node + NEXT[c]] * spot.part[c]);
+                    let here = (0..4).fold(V::ZERO, |sum, c| sum + away[spot.node + NEXT[c]] * spot.part[c]);
+                    let here = here - to * (here.dot(to) * (1.0 - SLIDES));
+                    let middle = middle - to * (middle.dot(to) * (1.0 - SLIDES));
+                    slice[s][m + 1] = here - middle - back * (2.0 * TURN[m].0) - side * (2.0 * TURN[m].1);
                 }
             }
-            // The tip of its nose is a cap that goes with what is behind it, or it would get a point.
-            for m in 0..=AROUND {
-                slice[0][m] = slice[1][m] * 0.6 + slice[1][0] * 0.3 + slice[0][0] * 0.1;
+            // What one is to see are waves as long as the body: a smooth line through all slices. Of what is shorter only a part is left, softly, or it would be corners.
+            let mut long_ = [[V::ZERO; 3]; SLICES];
+            for wave in &*waves() {
+                for m in 0..3 {
+                    let much = (0..SLICES).fold(V::ZERO, |sum, s| sum + whole[s][m] * wave[s]);
+                    for s in 0..SLICES {
+                        long_[s][m] += much * wave[s];
+                    }
+                }
             }
-            // Waves shorter than two slices would be corners.
-            let sharp = slice;
             for s in 0..SLICES {
-                let (p, q) = (s.saturating_sub(1), (s + 1).min(SLICES - 1));
-                for m in 0..=AROUND {
-                    slice[s][m] = sharp[p][m] * 0.25 + sharp[s][m] * 0.5 + sharp[q][m] * 0.25;
+                for m in 0..3 {
+                    whole[s][m] = whole[s][m] - long_[s][m];
+                }
+            }
+            smooth(&mut whole, 4);
+            for s in 0..SLICES {
+                for m in 0..3 {
+                    whole[s][m] = long_[s][m] + whole[s][m] * 0.45;
+                }
+            }
+            smooth(&mut slice, 6);
+            for s in 0..SLICES {
+                let [middle, side, back] = whole[s];
+                slice[s][0] = middle;
+                for m in 0..AROUND {
+                    slice[s][m + 1] = slice[s][m + 1] * 0.6 + middle + back * (2.0 * TURN[m].0) + side * (2.0 * TURN[m].1);
                 }
             }
             for i in 0..ALONG {
