@@ -16,7 +16,7 @@ export function createFlashes() {
       if (event.kind === "gulp") add(event.x, event.y, you.width * (1.0 + 1.3 * event.weight), 0.35 + 0.75 * event.weight, 0.20 + 0.14 * event.weight, dyed(event.colour)), event.isFeast && add(you.x, you.y, 4.6 * you.width, 1.1, 0.7, WHITE);
       else if (event.kind === "knock") add(event.x, event.y, 1.5 * (creatures.find(({ id }) => id === event.on)?.width ?? you.width), 0.9, 0.24, WHITE);
       else if (event.kind === "sip") add(event.x, event.y, 0.8 * you.width, 0.30, 0.22, dyed(event.colour));
-      else if (event.kind === "burst") add(event.x, event.y, 4.2 * event.width, 1.7, 0.42, WHITE);
+      else if (event.kind === "burst") add(event.x, event.y, 4.2 * event.width, 1.1, 0.42, WHITE);
       else if (event.kind === "sock" && event.state === "done") add(you.x, you.y, 2.6 * you.width, 0.9, 0.4, WHITE);
     }
     for (const one of all) one.age += dt;
