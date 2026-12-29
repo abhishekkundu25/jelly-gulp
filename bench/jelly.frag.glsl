@@ -1,4 +1,4 @@
-in vec3 vNormal; in vec3 vDye; in float vThick; in float vBag; in float vEye; flat in float vSock;
+in vec3 vNormal; in vec3 vDye; in float vThick; in float vBag; in float vEye; in vec3 vRest; in float vOpen; flat in float vSock;
 out vec4 outColor;
 uniform sampler2D uBehind;
 uniform vec2 uPixels;
@@ -23,13 +23,20 @@ return; }
   float away = max(-dot(vec3(n.xy, n.z * 0.35), LAMP), 0.0), gathers = 0.75 * pow(away, 1.6) * smoothstep(0.0, 0.35, thick);
   vec3 c = beyond * left + exp(-takes * 0.16) * (gathers + 0.26 * (1.0 - exp(-1.6 * thick)) + 0.12 * turn);
   c *= exp(-takes * 0.10 * smoothstep(0.5, 1.0, turn));
+  c *= 1.0 - 0.62 * smileAt(vRest, 0.72, vOpen);
   // Wet.
   vec3 off = reflect(vec3(0, 0, -1), n);
   float high = off.y * 0.5 + 0.5;
   c += (0.02 + 0.55 * pow(turn, 3.5)) * mix(vec3(0.10, 0.38, 0.50), vec3(0.85, 1.0, 1.0), smoothstep(0.35, 0.95, high));
   c += vec3(1.0, 1.0, 0.95) * (0.50 * smoothstep(0.90, 0.965, dot(off, LAMP)) + 0.6 * smoothstep(0.988, 0.996, dot(off, LAMP)));
-  // Into the open mouth one sees deep jelly, and its rim is lit.
-  if (vSock > 0.5 && vBag > 0.04) discard;
-  if (vBag > 0.0) c = mix(c, exp(-takes * 0.30) * (0.34 + 0.40 * smoothstep(0.1, -0.9, n.y)), 0.92 * smoothstep(0.0, 0.10, vBag)) + exp(-takes * 0.08) * 0.35 * smoothstep(0.0, 0.03, vBag) * smoothstep(0.10, 0.03, vBag);
+  // The open mouth is the thin clear wall of a bag: what is in it and behind it is seen through that. Only its lip is lit.
+  if (vSock > 0.5 && vBag > 0.03) discard;
+  if (vBag > 0.0) {
+    float in_ = smoothstep(0.0, 0.10, vBag);
+    vec3 clear = texture(uBehind, uv - n.xy * 0.020).rgb;
+    clear = mix(clear, vec3(dot(clear, vec3(0.3, 0.5, 0.2)) * 1.3 + 0.12), 0.35) * exp(-takes * 0.10) + exp(-takes * 0.10) * (0.10 + 0.22 * pow(max(n.y, 0.0), 1.5));
+    c = mix(c, clear + 0.25 * smoothstep(0.93, 0.985, dot(off, LAMP)), in_);
+    c += exp(-takes * 0.05) * 0.45 * smoothstep(0.0, 0.035, vBag) * smoothstep(0.13, 0.035, vBag);
+  }
   outColor = vec4(c, 1);
 }

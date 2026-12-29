@@ -7,7 +7,8 @@ import { shapeOf } from "../src/looks/index.ts";
 import { BYTES, createGpu, FLOATS, Mesh, type PassOptions } from "../src/picture/gl.ts";
 import { swim, turn } from "../src/rules/swim.ts";
 import { tidePool } from "../src/seas/tide-pool.ts";
-import jellyFragment from "./jelly.frag.glsl?raw";
+import smile from "../src/body/smile.glsl?raw";
+import jellyPlain from "./jelly.frag.glsl?raw";
 import jellyVertex from "./jelly.vert.glsl?raw";
 import seaFragment from "./sea.frag.glsl?raw";
 
@@ -51,16 +52,16 @@ function rules(): GameEvent[] {
     const one = creatures[i]!, dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy);
     if (one.kind === "bean") {
       if (Math.cos(you.heading) * dx + Math.sin(you.heading) * dy > 0) near = Math.max(near, clamp(1 - (far - 1.0 * you.width) / (1.1 * you.width)));
-      if (far < 0.75 * you.width + 0.3 * one.width) creatures.splice(i, 1), (you.width *= play === "grow" ? 1.14 : 1.012), events.push({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: 0 });
+      if (far < 0.62 * you.width + 0.28 * one.width) creatures.splice(i, 1), (you.width *= play === "grow" ? 1.14 : 1.012), events.push({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: 0 });
       continue;
     }
     const way = play === "many" ? 0.6 * time + one.seed * 9 : 0.12 * Math.sin(1.7 * time), fast = (play === "many" ? 1.6 : prey ? 0.8 : 1.3) * one.width;
     one.vx += (fast * Math.cos(way) - one.vx) * 0.02, one.vy += (fast * Math.sin(way) - one.vy) * 0.02, one.x += one.vx * TICK, one.y += one.vy * TICK, turn(one, TICK, 0.15);
     if (play !== "sock") continue;
     // From behind, over its tail.
-    const tail = Math.hypot(one.x - 1.3 * one.width * Math.cos(one.heading) - (you.x + 0.9 * you.width * Math.cos(you.heading)), one.y - 1.3 * one.width * Math.sin(one.heading) - (you.y + 0.9 * you.width * Math.sin(you.heading)));
+    const tail = Math.hypot(one.x - 1.2 * one.width * Math.cos(one.heading) - (you.x + 0.70 * you.width * Math.cos(you.heading)), one.y - 1.2 * one.width * Math.sin(one.heading) - (you.y + 0.70 * you.width * Math.sin(you.heading)));
     near = Math.max(near, clamp(1.3 - tail / you.width));
-    if (!you.sockOf && tail < 0.45 * you.width) (you.sockOf = one.id), events.push({ kind: "sock", id: one.id, state: "begins" });
+    if (!you.sockOf && tail < 0.30 * you.width) (you.sockOf = one.id), events.push({ kind: "sock", id: one.id, state: "begins" });
     if (you.sockOf === one.id && (you.sock = Math.min(1, you.sock + TICK / SOCK)) >= 1) {
       Object.assign(you, { x: one.x, y: one.y, vx: one.vx, vy: one.vy, heading: one.heading, roll: one.roll, width: 0.96 * one.width, sockOf: 0, sock: 0 });
       creatures.splice(i, 1), events.push({ kind: "sock", id: one.id, state: "done" });
@@ -76,6 +77,7 @@ function rules(): GameEvent[] {
 const gpu = createGpu(canvas), bodies = createBodies(), rows = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: bodies.rows }), still = gpu.target(1, 1, { format: BYTES }), behind = gpu.target(1, 1, { format: BYTES, depth: true, samples: 4 }), picture = gpu.target(1, 1, { format: BYTES, depth: true, samples: 4 });
 const seen = [0, 0, 1, 1], pixels = [1, 1];
 const uniforms = { uBodies: { value: rows }, uView: { value: seen }, uBody: { value: 0 }, uDeep: { value: 0 }, uBehind: { value: still.texture }, uPixels: { value: pixels }, uClock: { value: 0 }, uPicture: { value: picture.texture }, uAt: { value: [0, 0, 0, 1] as number[] }, uTurn: { value: [1, 0, 0, 0] as number[] }, uDye: { value: [1, 1, 1] as readonly number[] } };
+const jellyFragment = `${smile}\n${jellyPlain}`;
 const head = "precision highp float;\nprecision highp int;\n", pass = (vertex: string, fragment: string, more: Partial<PassOptions> = {}) => gpu.pass({ vertex: head + vertex, fragment: head + fragment, uniforms, ...more });
 const full = "out vec2 vUv; void main() { vUv = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(vUv * 2.0 - 1.0, 0.0, 1.0); }";
 const water = pass(full, seaFragment), jelly = pass(`${bodied}\n${jellyVertex}`, jellyFragment, { depth: true, side: "both" }), floats = pass(jellyVertex, jellyFragment, { depth: true, side: "both", defines: { FLOATS: 1 } }), show = pass(full, "in vec2 vUv; out vec4 outColor; uniform sampler2D uPicture; void main() { outColor = texture(uPicture, vUv); }");
@@ -104,6 +106,7 @@ function draw(): void {
   uniforms.uBehind.value = still.texture, gpu.into(still), gpu.draw(water, 3);
   // What one sees through you: the water, whoever is in you, and your meals.
   gpu.into(behind), gpu.draw(water, 3), others.forEach((one) => drawBody(one, -3)), uniforms.uDeep.value = 0;
+  for (const one of beans) drawFloating(one.kind, one.x, one.y, 0, one.width, 0.4 * Math.sin(time + 9 * one.seed), one.colour);
   for (const { kind, x, y, z, width, turn: angle, colour } of bodies.floating) drawFloating(kind, x, y, z, width, angle, colour);
   gpu.into(picture), gpu.draw(water, 3), others.forEach((one) => drawBody(one, -6)), uniforms.uDeep.value = -3;
   for (const one of beans) drawFloating(one.kind, one.x, one.y, 0, one.width, 0.4 * Math.sin(time + 9 * one.seed), one.colour);

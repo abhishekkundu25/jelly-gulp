@@ -16,18 +16,17 @@ interface Outline {
   readonly tail: number;
 }
 
-/** A round, friendly fish: a large head, a full belly, a slim waist, and a soft fan for a tail. */
+/** A plump drop with fins: nearly a ball, that runs out into a slim waist and a soft fan. */
 const FISH: Outline = {
-  long: 2.35, nose: 0.92, fork: 0.12, tail: 0.74,
-  above: (s) => body(s, 0.50, 0.075) + fan(s, 0.40),
-  below: (s) => body(s, 0.50, 0.075) * (1 + 0.06 * Math.sin(Math.PI * clamp(s / 0.7))) + fan(s, 0.40),
-  aside: (s) => body(s, 0.42, 0.085) * (1 - 0.72 * smooth(0.70, 0.86, s)),
+  long: 2.02, nose: 0.72, fork: 0.09, tail: 0.72,
+  above: (s) => body(s, 0.49, 0.075) + fan(s, 0.34),
+  below: (s) => body(s, 0.51, 0.075) + fan(s, 0.34),
+  aside: (s) => body(s, 0.47, 0.085) * (1 - 0.70 * smooth(0.68, 0.84, s)),
 };
-/** From the round nose over the widest place at a third to the waist. */
+/** A ball in front, as round before its widest place as a circle, and then in one soft line down to the waist. */
 function body(s: number, wide: number, waist: number): number {
-  const t = clamp(s / 0.76), nose = Math.sqrt(clamp(1 - (1 - clamp(t / 0.42)) ** 2)), back = 0.5 + 0.5 * Math.cos(Math.PI * clamp((t - 0.42) / 0.58));
-  const full = t < 0.42 ? wide * nose ** 0.92 : mix(waist, wide, back ** 0.92);
-  return full * (s > 0.76 ? 1 - 0.55 * smooth(0.76, 1, s) : 1);
+  const t = clamp(s / 0.73), most = 0.37, before = Math.sqrt(clamp(1 - (1 - clamp(t / most)) ** 2)), after = clamp((t - most) / (1 - most)), back = 0.5 + 0.5 * Math.cos(Math.PI * after ** 1.12);
+  return (t < most ? wide * before : mix(waist, wide, back)) * (s > 0.73 ? 1 - 0.55 * smooth(0.73, 1, s) : 1);
 }
 function fan(s: number, wide: number): number {
   const t = clamp((s - 0.72) / 0.28);
@@ -58,19 +57,19 @@ function skinOf(outline: Outline, rows = 84, round = 56): Shape {
       if (r < m && i < n) { const a = first + r * (n + 1) + i, b = a + n + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
     }
   };
-  leaf(1, [0.42 * long, 0.34, 0], [0, 1, 0], 0.34, 0.42, 0.34, 0.055);
-  for (const side of [1, -1]) leaf(2, [0.36 * long, -0.12, 0.33 * side], [0, -0.55, 0.85 * side], 0.30, 0.44, 0.17, 0.04);
+  leaf(1, [0.40 * long, 0.36, 0], [0, 1, 0], 0.30, 0.36, 0.27, 0.06);
+  for (const side of [1, -1]) leaf(2, [0.40 * long, -0.13, 0.37 * side], [0, -0.55, 0.85 * side], 0.26, 0.40, 0.17, 0.045);
   const points = Float32Array.from(position), corners = Uint32Array.from(index), normal = normals(points, corners, (rows + 1) * (round + 1), round);
   // Its head shall look to the right: until here all was told from the nose backwards.
   for (let i = 0; i < points.length; i += 3) points[i] = outline.nose - points[i]!, normal[i]! *= -1;
   for (let i = 0; i < corners.length; i += 3) { const a = corners[i + 1]!; corners[i + 1] = corners[i + 2]!, corners[i + 2] = a; }
   // Two glossy beads.
-  const at = [...points], out = [...normal], all = [...corners], size = 0.115;
+  const at = [...points], out = [...normal], all = [...corners], size = 0.125;
   for (const side of [1, -1]) {
     const first = at.length / 3;
     for (let r = 0; r <= 12; r++) for (let i = 0; i <= 18; i++) {
       const a = (Math.PI * r) / 12, b = (2 * Math.PI * i) / 18, n = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
-      at.push(outline.nose - 0.175 * long + size * n[0]!, 0.10 + size * n[1]!, 0.335 * side + size * n[2]!), out.push(...n), fin.push(size, 3), paint.push(30, 16, 24, 0);
+      at.push(outline.nose - 0.165 * long + size * n[0]!, 0.07 + size * n[1]!, 0.375 * side + size * n[2]!), out.push(...n), fin.push(size, 3), paint.push(30, 16, 24, 0);
       if (r < 12 && i < 18) { const k = first + 19 * r + i; all.push(k, k + 1, k + 19, k + 19, k + 1, k + 20); }
     }
   }

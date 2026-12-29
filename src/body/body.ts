@@ -16,7 +16,7 @@ export const FEEL = {
   /** How hard the spine is to bend, behind the head and at the tail, as swings a second. */
   stiff: [5.0, 2.4],
   /** No sharper than this between two joints, in radians. */
-  bends: 0.24,
+  bends: 0.20,
   /** What the water holds back in a second, across the body and along it. */
   water: [11, 1.1],
   /** It beats its tail: beats a second at rest and for each width a second, how far it bends (radians for its whole length), and how much of that is towards whoever looks. */
@@ -24,12 +24,14 @@ export const FEEL = {
   /** It leans into a turn, by so much for each radian a second, and rolls so quickly, later towards the tail. */
   lean: 0.075, rolls: 13, late: 0.16,
   /** The skin: how fast a wave runs through it, how often it swings by itself, how soon that dies, how hard its volume is kept, and how much it hangs back. */
-  skin: { runs: 2.5, swings: 2.3, dies: 3.4, keeps: 260, hangs: 0.050 },
+  skin: { runs: 2.3, swings: 2.1, dies: 2.2, keeps: 240, hangs: 0.085 },
   /** Along its length: longer as it shoots off, with its own swing. */
-  long: { often: 2.6, damp: 0.30, much: 0.030, most: 0.30 },
+  long: { often: 2.5, damp: 0.17, much: 0.030, most: 0.30 },
+  /** Pressed flat by a hard turn, a bump and a gulp, and it swings after: how much of its height for each width a second, squared. */
+  flat: { often: 2.9, damp: 0.13, much: 0.013, most: 0.26 },
   /** A meal goes from the mouth to the belly within so many seconds. */
   meal: { goes: 0.34, from: 0.06, to: 0.42 },
-  mouth: { often: 4.2, damp: 0.55, snaps: 34 },
+  mouth: { often: 6.5, damp: 0.42, snaps: 26 },
   grows: { often: 2.0, damp: 0.55 },
 } as const;
 
@@ -40,7 +42,10 @@ export interface Lead {
   readonly heading: number; readonly bend: number; readonly width: number;
   /** 1 when its back is up while it swims to the right, -1 to the left. */
   readonly roll: number;
+  /** How far the mouth is open, how wide that is (half of it, in widths), and where to: an angle beside its heading. */
   readonly mouth: number;
+  readonly gape: number;
+  readonly aims: number;
 }
 interface Meal { age: number; readonly radius: number }
 interface Swing { at: number; speed: number }
@@ -67,6 +72,12 @@ export class Body {
   readonly mouth: Swing = { at: 0, speed: 0 };
   private readonly stretch: Swing = { at: 0, speed: 0 };
   readonly size: Swing;
+  private readonly flat: Swing = { at: 0, speed: 0 };
+  /** How wide the mouth is when it is open, as half of that, and where it leans to: up is more than 0. */
+  gape = 0.2;
+  private readonly leans: Swing = { at: 0, speed: 0 };
+  /** How far it lies over somebody: then its own jelly is only a veil. */
+  private readonly covers = new Float32Array(ALONG);
   private readonly fins: Swing[] = [{ at: 0, speed: 0 }, { at: 0, speed: 0 }, { at: 0, speed: 0 }];
   private readonly meals: Meal[] = [];
   private beat = 0;
@@ -97,7 +108,7 @@ export class Body {
     this.mouth.speed -= FEEL.mouth.snaps * 0.5;
     // Its colour begins at the mouth and runs through it.
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) this.dye[3 * i + k]! += (dye[k]! - this.dye[3 * i + k]!) * clamp(3 * much * (1 - i / 9));
-    this.stretch.speed -= 1.2 * radius / this.width;
+    this.stretch.speed -= 1.6 * radius / this.width, this.flat.speed += 6 * Math.min(0.5, radius / this.width);
   }
 
   /** It has pulled itself over the other one, and is that large from now on. Nothing moves by that. */
@@ -124,7 +135,12 @@ export class Body {
     const forward = this.pushX * cos + this.pushY * sin;
     swing(this.stretch, clamp(FEEL.long.much * forward, -0.16, FEEL.long.most), FEEL.long.often * this.slow, FEEL.long.damp, dt), this.stretch.at = clamp(this.stretch.at, -0.22, 0.40);
     const { over } = this;
-    swing(this.mouth, over ? 1.15 * (1 - smooth(0.93, 1, over.part)) : 1.05 * lead.mouth, FEEL.mouth.often, FEEL.mouth.damp, dt), this.mouth.at = clamp(this.mouth.at, -0.25, 1.3);
+    swing(this.mouth, over ? 1 - smooth(0.93, 1, over.part) : lead.mouth, FEEL.mouth.often, FEEL.mouth.damp, dt), this.mouth.at = clamp(this.mouth.at, -0.30, 1.25);
+    if (over) this.gape += (0.40 - this.gape) * (1 - Math.exp(-dt / 0.04));
+    else if (lead.mouth > 0.02) this.gape += (lead.gape - this.gape) * (1 - Math.exp(-dt / 0.02));
+    swing(this.leans, over ? 0 : lead.mouth * clamp(lead.aims, -0.8, 0.8), 6, 0.6, dt);
+    const aside = this.pushY * cos - this.pushX * sin;
+    swing(this.flat, clamp(-FEEL.flat.much * Math.abs(aside) + 0.4 * FEEL.flat.much * Math.min(0, forward) * -1, -FEEL.flat.most, FEEL.flat.most), FEEL.flat.often * this.slow, FEEL.flat.damp, dt), this.flat.at = clamp(this.flat.at, -0.30, 0.34);
     if (this.over) this.pull(lead, dt);
     else this.bend(lead, dt);
     this.rolls(lead, bend, dt);
@@ -200,6 +216,7 @@ export class Body {
   private fill(): void {
     const { held, meals, over, skin } = this, w = this.width;
     held.fill(-9);
+    for (let i = 0; i < ALONG; i++) this.covers[i]! *= 0.955;
     for (let m = meals.length - 1; m >= 0; m--) {
       const meal = meals[m]!, { goes, from, to } = FEEL.meal, t = meal.age / goes;
       if (t > 2.6) { meals.splice(m, 1); continue; }
@@ -214,6 +231,7 @@ export class Body {
       for (let i = 0; i < ALONG; i++) {
         const there = (rim + (i / (ALONG - 1)) * long) / prey.long;
         if (there > 1.02) break;
+        this.covers[i]! += (smooth(1.0, 0.90, there) - this.covers[i]!) * 0.25;
         const u = clamp(there) * (ALONG - 1), a = Math.min(ALONG - 2, Math.floor(u)), t = u - a;
         for (let k = 0; k < AROUND; k++) held[AROUND * i + k] = (mix(prey.thick(a, k), prey.thick(a + 1, k), t) * pw * 1.05 + 0.045 * w) / w - skin.radius[AROUND * i + k]!;
       }
@@ -271,17 +289,17 @@ export class Body {
   /** Writes all that the shader has to know into its rows of the texture, four numbers for each station. */
   write(to: Float32Array, row: number, fromX: number, fromY: number): void {
     const { out, dye, beat, fins, mouth } = this, wide = 4 * ALONG, first = row * BODY_ROWS * wide, w = this.width, slim = 1 / Math.sqrt(1 + (this.over ? 0 : this.stretch.at)), deep = FEEL.beat.deep * mix(0.5, 1, clamp(Math.hypot(this.go[0]!, this.go[1]!) / (4 * w)));
-    // With its mouth open it turns a little to whoever looks, or one would see only the edge of it.
-    const faces = Math.max(0, mouth.at);
+    // With its mouth open it turns a little to whoever looks, or one would see only the edge of it, and leans to where it goes.
+    const faces = Math.max(0, mouth.at) * (0.35 + this.gape);
     for (let i = 0; i < ALONG; i++) {
-      const s = i / (ALONG - 1), a = first + 4 * i, [x, y] = this.place(s), [ox, oy] = this.turns(s), roll = this.rollAt(s);
-      to[a] = x - fromX, to[a + 1] = y - fromY, to[a + 2] = w * (deep * 0.45 * s * s * s * Math.sin(beat - 5.0 * s + 1.2) + 0.36 * faces * Math.max(0, 1 - s / 0.30) ** 2), to[a + 3] = w * mix(1, slim, smooth(0, 0.2, s));
+      const s = i / (ALONG - 1), a = first + 4 * i, [x, y] = this.place(s), [ox, oy] = this.turns(s), roll = this.rollAt(s), front = Math.max(0, 1 - s / 0.30) ** 2, lean = 0.42 * w * this.leans.at * front;
+      to[a] = x + ox * lean - fromX, to[a + 1] = y + oy * lean - fromY, to[a + 2] = w * (deep * 0.45 * s * s * s * Math.sin(beat - 5.0 * s + 1.2) + 0.34 * faces * front), to[a + 3] = w * mix(1, slim, smooth(0, 0.2, s));
       to[a + wide] = ox * Math.cos(roll), to[a + wide + 1] = oy * Math.cos(roll), to[a + wide + 2] = Math.sin(roll), to[a + wide + 3] = this.folds[i]!;
-      to[a + 2 * wide] = dye[3 * i]!, to[a + 2 * wide + 1] = dye[3 * i + 1]!, to[a + 2 * wide + 2] = dye[3 * i + 2]!, to[a + 2 * wide + 3] = 0;
+      to[a + 2 * wide] = dye[3 * i]!, to[a + 2 * wide + 1] = dye[3 * i + 1]!, to[a + 2 * wide + 2] = dye[3 * i + 2]!, to[a + 2 * wide + 3] = this.covers[i]!;
       for (let k = 0; k < AROUND; k++) to[a + (4 + k) * wide] = out[AROUND * i + k]!;
     }
     const a = first + 3 * wide;
-    to[a] = mouth.at, to[a + 1] = this.skin.long, to[a + 2] = fins[0]!.at, to[a + 3] = fins[1]!.at, to[a + 4] = fins[2]!.at, to[a + 5] = this.skin.nose, to[a + 6] = this.over ? 1 : 0;
+    to[a] = mouth.at, to[a + 1] = this.skin.long, to[a + 2] = fins[0]!.at, to[a + 3] = fins[1]!.at, to[a + 4] = fins[2]!.at, to[a + 5] = this.skin.nose, to[a + 6] = this.over ? 1 : 0, to[a + 7] = this.gape, to[a + 8] = this.time % 1000, to[a + 9] = this.flat.at;
   }
 }
 const COS = Float32Array.from({ length: AROUND }, (_, k) => Math.cos((2 * Math.PI * k) / AROUND));
