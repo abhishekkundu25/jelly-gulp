@@ -28,7 +28,7 @@ export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly se
   let you: Me;
 
   function begin(from: number): void {
-    (now = from), (world.random = dice(from)), (creatures.length = 0), (ids = 0), (last = quickly = 0), (lastMeal = bumped = pressed = -9), (isPressed = false), (tired = world.rest = 0);
+    (now = from), (world.random = dice(from)), (creatures.length = 0), (last = quickly = 0), (lastMeal = bumped = pressed = -9), (isPressed = false), (tired = world.rest = 0);
     Object.assign(truth, { sea: seaOf(0, from), phase: "waiting", time: 0, since: 0, depth: 0, next: null, unit: SMALL, pull: 1, inside: null });
     you = world.you = Object.assign(make({ kind: "you", colour: 2, y: 9, width, fit: "even" }), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, full: width } satisfies Partial<You> & { full: number });
     truth.you = you, truth.size = you.width * SMALL;
@@ -171,6 +171,17 @@ export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly se
     }
   }
 
+  /** Whoever is about as large as you or larger keeps off from the others like that. */
+  function apart(dt: number): void {
+    const large = creatures.filter((one) => !one.heldBy && one.id !== you.sockOf && one.id !== truth.inside?.by && one.width > 0.8 * you.width);
+    for (let i = 0; i < large.length; i++) for (let j = i + 1; j < large.length; j++) {
+      const a = large[i]!, b = large[j]!, dx = b.x - a.x, dy = (b.y - a.y) * 1.7, far = Math.hypot(dx, dy) || 1e-6, deep = 1.05 * (a.width + b.width) - far;
+      if (deep <= 0) continue;
+      const share = b.width ** 2 / (a.width ** 2 + b.width ** 2), by = Math.min(deep, 2.4 * you.width * dt), x = (dx / far) * by, y = (dy / far) * by;
+      a.x -= x * share, a.y -= y * share, b.x += x * (1 - share), b.y += y * (1 - share);
+    }
+  }
+
   function tick(wish: Wish | null): void {
     truth.since += TICK;
     if (truth.phase === "pulling") return pulling();
@@ -188,6 +199,7 @@ export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly se
     const low = 0.5 * you.width, high = truth.sea.tall - 0.6 * you.width;
     if (!truth.inside && (you.y < low || you.y > high)) you.y = clamp(you.y, low, high), you.vy *= 0.8;
     others(TICK, isGiant ? 0.15 : 1), isRunning && giant.step(TICK), crowd.step(TICK, !isRunning || !!truth.inside || isGiant);
+    apart(TICK);
     let open = 0;
     if (isRunning && !truth.inside) {
       for (let i = creatures.length - 1; i >= 0; i--) {

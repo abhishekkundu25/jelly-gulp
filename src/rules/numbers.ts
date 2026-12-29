@@ -29,18 +29,18 @@ export const SOCK = {
 } as const;
 export const HUNT = {
   /** It comes nearer until it is so far off, draws back for a while, which gets shorter (`hard`), and rushes. */
-  near: 6.2, comes: 4.3, winds: [1.2, 0.75], back: 1.3, rush: 9.4, long: 0.85, bends: 1.35,
+  near: 6.2, comes: 4.3, winds: [1.2, 0.72], back: 1.3, rush: 9.4, long: 0.85, bends: [1.3, 1.75],
   /** It rushes to where you are going to be, for so much of the way that it takes. */
   leads: 0.65,
-  /** Then it is out of breath, and leaves you alone for a while. After so many rushes it goes. */
-  tired: 1.5, calm: [8, 14], rushes: 3,
+  /** Then it is out of breath, and leaves you alone for a while. After so many rushes it goes. The pause is so much shorter when it is hard. */
+  tired: 1.5, calm: [8, 14], sooner: 0.45, rushes: 3,
   /** Its mouth is so far before its middle and catches your middle in so much of its width and of yours. */
   mouth: 0.6, catches: 0.36, wider: 0.42,
 } as const;
 export const BELLY = {
   long: 3.5,
   /** Presses for one that is just larger, for each width more, and for each sea. */
-  least: 9, more: 4.5, deeper: 1.2, most: 18,
+  least: 9, more: 4.5, deeper: 1.7, most: 26,
   /** So many more when you were in a belly a short while ago, and how long that counts. */
   again: 2.5, forgets: 25,
   /** Two presses count when there is so much between them. */
@@ -64,8 +64,8 @@ export const GIANT = {
   beside: 1.6,
   stretch: 2.4,
 } as const;
-/** How hard it is, 0 to 1: with your size in the first sea, and all of it from so many seas on. */
-export const hard = (depth: number, width: number, giant: number): number => Math.min(1, 0.35 * depth + (0.6 * Math.log(Math.max(1, width))) / Math.log(giant / FIT.sock));
+/** How hard it is: 0 at first, 0.5 at the end of the first sea, and 1 from the third or fourth on. */
+export const hard = (depth: number, width: number, giant: number): number => Math.min(1, 0.22 * depth + (0.5 * Math.log(Math.max(1, width))) / Math.log(giant / FIT.sock));
 /** Who comes. Counted on the screen and just beyond it. */
 export const CROWD = {
   food: 10, most: 17, even: 2, large: 1,
