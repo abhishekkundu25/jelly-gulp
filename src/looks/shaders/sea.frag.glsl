@@ -2,10 +2,13 @@
 // below with the sun in it, and the farthest hills. Then the nearer hills and the ground of sugar. Half the size will do, and jellies bend it.
 in vec2 vAt;
 out vec4 outColor;
+uniform float uRise; // how high they stand, 1 as usual
 uniform vec3 uSweets[4]; // the puddings that the hills are
 
 // A row of puddings, each over the one on its left: turned out of a mould, clear, with light that gathers in them.
 vec4 puddings(vec4 under, vec3 water, vec2 p, float wide, float high, float near) {
+  if (uRise < 0.02) return under;
+  high *= uRise;
   float cell = floor(p.x / wide), seed = 11.0 * near + 3.0, soft = 0.12 - 0.04 * near + 1.5 * uPixel / uDrift.y;
   for (int i = -1; i <= 1; i++) {
     float c = cell + float(i), a = hash12(vec2(c, seed)), b = hash12(vec2(c, seed + 7.3)), g = hash12(vec2(c, seed + 3.1));

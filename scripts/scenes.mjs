@@ -2,6 +2,7 @@
 const AREA = 215, X = 100, some = (n) => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
 const groundAt = (x) => 0.9 + 0.35 * Math.sin(0.31 * x) + 0.2 * Math.sin(0.83 * x + 1);
 const weedsOf = (from, to, count, seed) => Array.from({ length: count }, (_, i) => { const a = some(i + 17 * seed), b = some(i + 31 * seed), high = 3.0 + 4.6 * a, x = from + ((to - from) * (i + 0.7 * b)) / count; return { x, y: groundAt(x) - 0.2, high, wide: 0.055 * high + 0.1, middle: 0.10 * high * (b - 0.5), tip: 0.34 * high * (a - 0.5), near: i % 5 === 4, seed: b }; });
+export const weedsAt = weedsOf;
 const beans = (x, y, places, juice, size = 1, kind = "bean") => places.map(([a, b], i) => ({ kind, x: x + a * size, y: y + b * size, width: size * (0.46 + 0.05 * (i % 3)), sign: "food", juice, beat: 1.7 * i, seed: (0.37 * i) % 1, heading: 0.14 * Math.sin(2 * i) }));
 const SHOAL = [[0, 0], [1.15, 0.55], [1.35, -0.62], [2.45, 0.05], [-1.05, 0.72], [0.35, 1.25], [-0.95, -0.60]];
 /** You with three meals in your belly, which are drawn into the sea behind you. */

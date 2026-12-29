@@ -44,6 +44,7 @@ void show(vec3 light, float alpha) {
 #else
   // Plants stand in the sugar of the ground.
   if (vHeart.w < 0.0) alpha *= smoothstep(-0.65, -0.05, (uView.y + vAt.y - duneAt(vAt.x)) / uDrift.y);
+  if (vHeart.w < 0.0) light = mix(light, waterAt(uView.y + vAt.y), vLook.w);
   outColor = vec4(developed(light) * alpha, alpha);
 #endif
 }
@@ -66,9 +67,11 @@ void main() {
   // Somebody large far away: only as dark as the water between lets it be, with light along the back.
   float face_ = what < 0.75 ? max(n.z, 0.0) : 1.0, edge_ = what < 0.75 ? smoothstep(0.0, 0.30, face_) : smoothstep(0.0, 0.30, what - 1.0) * smoothstep(0.0, 0.35, vFinish.w);
   if (what > 4.5) discard;
+  if (what > 3.2 && what < 3.5) { show(vDye * vDye * (0.70 + 0.80 * n.z) * (1.0 - 0.5 * vLook.w), smoothstep(0.0, 0.25, n.z)); return; }
   if (what > 2.5) { show(mix(water, sun, 0.55 * smoothstep(0.80, 0.95, dot(n, normalize(vec3(-0.4, 0.5, 0.76))))), 0.50 * edge_); return; }
   if (what < 0.75 && n.z <= 0.0) discard;
-  float above = what < 0.75 ? smoothstep(0.10, 1.0, n.y) : 0.0;
+  // The far shapes of a land have no light of the waves on them.
+  float above = what < 0.75 && vHeart.w >= 0.0 ? smoothstep(0.10, 1.0, n.y) : 0.0;
   vec3 deep_ = mix(water * vec3(0.30, 0.46, 0.58), water, vLook.w);
   if (what < 2.5 && what > 0.75) deep_ *= 1.0 - 0.10 * smoothstep(0.1, 0.8, vFinish.w);
   deep_ += sun * above * (0.14 + 0.16 * netAt(0.08 * vec2(at.x + 0.3 * at.y, 0.3 * at.y + 2.0 * n.z))) + uLow * 0.10 * (1.0 - face_) * smoothstep(0.2, -0.8, n.y);
@@ -116,6 +119,7 @@ void main() {
     light = mix(light, light * 0.42 + uKeeps.rgb * (0.50 + 0.75 * ray * (1.0 - 0.4 * out_) + 0.75 * edge) + COLD * 0.55 * larger * edge * edge * edge, 0.85 * step(1e-3, uKeeps.a) * (1.0 - 0.6 * dim));
     light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
     light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
+    light = mix(light, vec3(1.42, 0.92, 0.08) * (0.30 + 0.34 * ray + 0.55 * edge), 0.86 * tail);
     if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.62 * uMyRim * smoothstep(0.16, 0.03, rim));
 #ifdef SOLVED
     // Those beside a belly are no more than a veil while somebody sits in there.
@@ -204,6 +208,8 @@ void main() {
   vec3 left = exp(-dense * mix(0.06 + 0.80 * thick * thick, 0.30 + 0.90 * thick, cold)), pale = exp(-dense * (0.26 + 0.30 * thick)), net = netAt(0.13 * vec2(at.x + SLANT * at.y, 0.4 * at.y + 1.6 * size / scale * n.z)) * smoothstep(0.0, 0.8, n.y);
   vec3 light = 0.95 * behind * left + 0.42 * caught + sun * pale * (0.80 * gathers + 0.34 * net) + near.rgb * pale * (0.35 + 0.65 * turn);
   light = mix(light, exp(-takes * 0.30) * (sun * (0.20 + 0.50 * max(dot(n, LIGHT), 0.0) + 0.4 * net) + 0.35 * water), 0.8 * vFinish.z);
+  // A coral has a light of its own, or it would be only grey in blue water.
+  if (vHeart.w < 0.0) light += vFinish.z * exp(-takes * 0.24) * sun * (0.16 + 0.34 * face);
   light += uKeeps.rgb * (1.0 - 0.8 * dim) * (0.10 + 0.95 * vFinish.z) * (0.45 + 0.55 * face);
 
   float full = 0.0; // how far one looks into juice here

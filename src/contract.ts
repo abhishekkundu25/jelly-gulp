@@ -256,6 +256,9 @@ export interface Sea {
   readonly look: SeaLook;
 }
 /** Colours are red, green and blue from 0 to 1, as they are seen. */
+/** A sort of thing that stands around. One may stand in each stretch `each` units long, as often as `often` says (0 to 1), `high` units high. */
+export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number }
+
 export type Colour = readonly [number, number, number];
 export interface SeaLook {
   /** The water high up, in the middle and near the ground, the ground, and the light from above. */
@@ -273,6 +276,11 @@ export interface SeaLook {
   readonly terraces: number;
   /** How strong the light stands in the water in beams, 1 as usual. */
   readonly beams: number;
+  /** How high the hills stand, 1 as usual, 0 none at all, and how much glows by itself in the water, 0 to 1. */
+  readonly rise?: number;
+  readonly sparks?: number;
+  /** What stands around, beside the weed and the stones of `Ground`. */
+  readonly stands?: readonly Stand[];
   /** Two jellies that its weed is made of. */
   readonly weed: readonly [Colour, Colour];
   /** The juices that its creatures are full of (`Creature.colour`), as dyes: what is left of white light. */
