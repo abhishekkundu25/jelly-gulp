@@ -40,3 +40,13 @@ export function long() {
   const of = (kind, x, y, width, more = {}) => ({ kind, x: X + x, y: 7 + y, width, ...more });
   return { x: X, y: 7, tall: 5, time: 7, all: [of("whale", 1.0, 0.7, 2.6, { sign: "large", juice: "sky", beat: 0.4 }), of("eel", -1.9, -1.0, 0.44, { sign: "food", juice: "raspberry", beat: 1 }), of("eel", 1.9, -1.05, 0.44, { sign: "large", juice: "sky", beat: 3 }), of("eel", -1.9, -1.9, 0.44, { sign: "even", juice: "lime", beat: 2 }), of("eel", 1.9, -1.9, 0.44, { sign: "sock", juice: "grape", beat: 5 })] };
 }
+
+/** Everybody of Soda Springs, from near by. */
+export function sodaNear() {
+  const of = (kind, x, y, width, more = {}) => ({ kind, x: X + x, y: 7 + y, width, ...more });
+  return { sea: "soda-springs", x: X, y: 7, tall: 6, time: 7, all: [
+    of("lochie", 0.4, 1.75, 1.05, { sign: "large", juice: "raspberry", beat: 0.4 }), of("croc", 2.0, -0.35, 0.72, { sign: "large", juice: "lime", beat: 1 }), of("croc", -2.7, -2.4, 0.5, { sign: "food", juice: "lime", beat: 2 }),
+    of("pearl", -4.1, 0.2, 0.9, { sign: "food", juice: "sky" }), of("ring", -2.6, 0.1, 1.1, { sign: "food", juice: "orange" }), of("bottle", -0.9, -0.9, 0.95, { sign: "food", juice: "grape" }), of("parasol", 1.0, -2.1, 1.1, { sign: "food", juice: "raspberry" }), of("star", 3.3, -2.0, 1.2, { sign: "food", juice: "lemon" }),
+    of("ring", -4.0, -1.5, 0.8, { sign: "even", juice: "lime" }),
+  ] };
+}
