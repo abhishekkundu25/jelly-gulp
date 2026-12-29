@@ -7,6 +7,8 @@ import { createHand } from "../src/hand/index.ts";
 export type HandOf = (rules: Rules, dt: number) => Wish | null;
 /** The page that they play on. */
 export const PAGE = { width: 1440, height: 900 };
+/** Lets them play on another one, a phone say. */
+export const plays = (width: number, height: number): void => void Object.assign(PAGE, { width, height });
 const toSea = (x: number, y: number, { view }: Truth): readonly [number, number] => [view.x + (x / PAGE.width - 0.5) * view.wide, view.y + (0.5 - y / PAGE.height) * view.tall];
 
 /** How somebody plays. Seconds, and points of the page. */
@@ -106,7 +108,7 @@ export function player(skill: Skill, seed: number): HandOf {
       // A wall in between: first to the nearest of its caves, and then through.
       const wall = solidsIn(truth, you.x - 14, you.x + 14).find(({ kind, x, long }) => kind === "wall" && (seaX - x) * (you.x - x) < 0 || (kind === "wall" && Math.abs(you.x - x) < long));
       if (wall) {
-        const side = Math.sign(seaX - you.x) || 1, cave = truth.tall * (Math.abs(you.y - 0.24 * truth.tall) < Math.abs(you.y - 0.64 * truth.tall) ? 0.24 : 0.64), isBefore = Math.abs(you.x - wall.x) > wall.long - 0.3 * w, isLevel = Math.abs(you.y - cave) < 0.6;
+        const side = Math.sign(seaX - you.x) || 1, high = 4 * wall.long, cave = high * (Math.abs(you.y - 0.24 * high) < Math.abs(you.y - 0.64 * high) ? 0.24 : 0.64), isBefore = Math.abs(you.x - wall.x) > wall.long - 0.3 * w, isLevel = Math.abs(you.y - cave) < 0.6;
         seaX = isBefore && !isLevel ? wall.x - side * (wall.long + 1.1 * w) : wall.x + side * (wall.long + 2 * w), seaY = cave;
       }
       // Where that is on the page. Nobody points beyond it.

@@ -1,6 +1,6 @@
 // The places of a sea by hands of code: node tests/places.ts [runs] [names,...], and DEPTH=1 for the second sea. Who is on the screen in each, how long one is there, what one finds to eat, how often one is caught.
 import { createRules } from "../src/rules/index.ts";
-import { HANDS, learner, PAGE, player } from "./hands.ts";
+import { HANDS, learner, PAGE, player, plays } from "./hands.ts";
 
 export interface Stay { readonly id: string; seconds: number; caught: number; early: number; gap: number; snaps: number; rushes: number; /** How much of what you have grown came from behind, and in all, by area. */ behind: number; grown: number; socks: number; chases: number; food: number; kinds: Map<string, number>; past: number; reached: number }
 /** One run through the first sea: how long somebody was at each place and what was there. */
@@ -36,6 +36,9 @@ export function stays(name: string, seed: number, seconds = 400, depth = 0): { r
   return { places, giant, finds: giant - ready, ended: isOver };
 }
 if (import.meta.filename === process.argv[1]) {
+  // SIZE=390x844 is a phone.
+  const [wide, high] = (process.env["SIZE"] ?? "1440x900").split("x").map(Number);
+  plays(wide!, high!);
   const [runs = "12", names = "good,middle,beginner,first"] = process.argv.slice(2), middle = (all: number[]): number => all.toSorted((a, b) => a - b)[all.length >> 1]!;
   for (const name of names.split(",")) {
     const all = Array.from({ length: Number(runs) }, (_, i) => stays(name, 100 + i, 400, Number(process.env["DEPTH"] ?? 0)));

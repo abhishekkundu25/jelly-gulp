@@ -61,3 +61,7 @@ While you hide (`Truth.shade`) it gets dim around you, in the deep colour of the
 In a dark sea (`Truth.dark`) what stands near is only as clear as `lightAt` says, and its own lamps shine all the same. What `sways` leans with a current. Whatever is far goes by more slowly up and down as well, so that one still sees mountains from high above them.
 
 Pictures from `lands.mjs` and numbers from `seen.mjs` after a merge: start the server on 5293 again first, or old and new modules stand side by side and the numbers are wrong.
+
+`node scripts/tour.mjs 7 phone` plays a level by the real rules with a hand of code and lays its pictures on one sheet, `desk` or `phone`; it tells how long one saw nothing but water. `node scripts/glows.mjs` tells how much the gold light of food says in each land.
+
+A second place takes from the first one of its sea whatever it does not say itself: so every look says all, by way of `DAY`. What grows up from the ground ends at the waves; only what `hangs` stands out of the water.
