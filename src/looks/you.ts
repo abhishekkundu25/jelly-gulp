@@ -1,0 +1,14 @@
+import { capped, Form, smile, through, type Paint, type Surface } from "./form.ts";
+
+const HIGH = through(0.44, 0.50, 0.53, 0.52, 0.465, 0.36, 0.235, 0.125, 0.06), DEEP = through(0.42, 0.48, 0.50, 0.48, 0.42, 0.31, 0.19, 0.10, 0.05), VEIL: Paint = { dye: [222, 196, 255] };
+const body: Surface = (u, a) => { const end = capped(u, 0.36, 0.06), low = Math.cos(a) < 0 ? 1.05 : 1; return [1 - 1.32 * u, HIGH(u) * end * Math.cos(a) * low, DEEP(u) * end * Math.sin(a)]; };
+/** You: as clear as water, round in front, with fins like veils that light runs along. */
+export const you = (): Form => new Form()
+  .petal([-0.22, 0, 0], { way: Math.PI, long: 0.84, spread: 2.0, foot: 0.045, notch: 0.42, wave: 0.10, rays: 11, full: 3, paint: VEIL, rows: 34, steps: 10 })
+  .petal([0.28, -0.24, -0.34], { way: -2.45, long: 0.36, spread: 1.0, foot: 0.05, out: -0.16, paint: VEIL })
+  .petal([0.16, 0.26, 0], { way: 2.05, long: 0.54, spread: 0.6, foot: 0.26, curl: 0.35, wave: 0.05, rays: 8, paint: VEIL, rows: 26 })
+  .petal([-0.02, -0.22, 0], { way: -2.30, long: 0.34, spread: 0.7, foot: 0.12, curl: -0.3, paint: VEIL })
+  .skin(48, 44, body, DEEP)
+  .petal([0.30, -0.12, 0.40], { way: -2.55, long: 0.46, spread: 1.35, foot: 0.012, out: 0.14, curl: -0.25, rays: 6, paint: VEIL })
+  .string(smile(body, 0.060, 0.70, 0.020), 0.013, { dye: [236, 92, 128], milk: 0.95 })
+  .eye([0.74, 0.12, -0.235], 0.096).eye([0.695, 0.11, 0.330], 0.108);
