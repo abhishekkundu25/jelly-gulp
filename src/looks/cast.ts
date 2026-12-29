@@ -4,6 +4,7 @@ import { ease, mix, smooth } from "../core.ts";
 import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
+import { light } from "./light.ts";
 import { standing } from "./stands.ts";
 import { createThick } from "./thick.ts";
 import { lookOf } from "./shapes.ts";
@@ -12,8 +13,11 @@ import { lookOf } from "./shapes.ts";
 const CLEAR: Colour = [0.90, 0.985, 0.99], HEART: Colour = [1.25, 0.27, 0.12];
 /** So many seconds until one sign has become another one, and so many seconds the shadow of the giant takes across the picture. */
 const TURNS = 0.16, GLIDES = 5.6;
-/** So wide it is dim around you when you hide, in units, and in this colour. */
-const SHADES = 15, SHADED: Colour = [0.06, 0.34, 0.16];
+/**
+ * Around you, when you hide, the light of the sea goes: so wide, in units, so much of it, and so much of the sea's own deep water comes for it. Between the stems of a
+ * grove it is dim, and below a coral only a soft cool shade, in which the sand stays sand.
+ */
+const SHADES = { grove: { wide: 15, takes: 0.85, much: 0.12 }, roof: { wide: 9.5, takes: 0.50, much: 0.42 } } as const;
 /** So many seconds the far shapes of a place take to come out of the water. */
 const COMES = 1.2;
 /** So much of its size a meal has in the belly, which leaves room for the heart. */
@@ -95,8 +99,9 @@ export function createCast() {
       const isGiant = giant.of === giantKind, up = (isGiant && truth.sea.giant.stands) || 0.04, width = isGiant ? Math.min(0.52 * view.tall, 0.75 * large) : 0.2 * view.tall, part = gone / GLIDES;
       far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? up : Math.PI - up, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
-    // Hidden between stems or below a roof the light around you gets dim and green.
-    const lights = flashes(scene), hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: SHADES, high: SHADES, light: SHADED, much: 0.12 * truth.shade, takes: 0.85 * truth.shade }] : [];
+    // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
+    const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
+    const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
     return { far, stones: [...stones(truth, grown), ...stood.near], under, all, self, clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...hidden] } };
   };
 }
