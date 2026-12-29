@@ -316,7 +316,7 @@ export interface Place {
   readonly look?: Partial<SeaLook>;
 }
 
-/** A sea is a record with a seed. Whatever is only for the eye is `look`. The rules read of it only what is solid (src/seas/solids.ts) and where the bed of the great fish is, since that has to be just as one sees it. */
+/** A sea is a record with a seed. Whatever is only for the eye is `look`. The rules read of it only what is solid (src/seas/bars.ts) and where the bed of the great fish is, since that has to be just as one sees it. */
 /**
  * The whole game has one true scale: everybody is as large in one sea as in the next. Within a sea the picture is as high from its beginning to its end.
  * So wide are you, as a part of the shorter side of the picture, when it begins, and when its giant fits. The giant makes you exactly `grows` times as wide

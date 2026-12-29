@@ -52,7 +52,7 @@ A place ends where its hunter fits into you: `from` of the next one is the width
 | `currents` | Bands of water that carry everybody, and the song | [currents.ts](../src/rules/currents.ts) |
 | `scale.slow` | One grows truly only to this power of how much wider one gets | [rounds.ts](../src/seas/rounds.ts) |
 
-What is solid comes from the look (`SOLIDS` in [solids.ts](../src/seas/solids.ts)): floes that crack ([ice.ts](../src/rules/ice.ts)), rooms, and walls with caves that are shut for hunters (`WALLS`). A line of help for what only one level has stands in `ONLY` in [signs.ts](../src/page/signs.ts).
+What is solid comes from the look (`BARS` in [bars.ts](../src/seas/bars.ts)): floes that crack ([ice.ts](../src/rules/ice.ts)), rooms, and walls with caves that are shut for hunters (`WALLS`). A line of help for what only one level has stands in `ONLY` in [signs.ts](../src/page/signs.ts).
 
 From the fourth level on most is said by the short words of [place.ts](../src/seas/place.ts): `pair` gives two places with all that is usual, `first` and `second` their hunters, `food` whoever is eaten. A level is then a few lines in [levels.ts](../src/seas/levels.ts).
 

@@ -1,12 +1,12 @@
 import { Form, type Paint, type Point } from "../form.ts";
 import type { Kind } from "../shapes.ts";
-import { SOLIDS } from "../../seas/solids.ts";
+import { BARS } from "../../seas/bars.ts";
 
 const ROCK: Paint = { milk: 0.62, sugar: 0.25 }, LEDGE: Paint = { dye: [132, 226, 206], share: 0.30, milk: 0.75, sugar: 0.7 }, DEEP: Paint = { dye: [16, 40, 60], milk: 0.9 };
 const square = (v: number, p: number): number => Math.sign(v) * Math.abs(v) ** p;
-/** A wall of the trench, from the ground up to the waves: blocks of rock with ledges, just those of SOLIDS, and between them two caves that go through it, dark within: who lives there lights them up. */
+/** A wall of the trench, from the ground up to the waves: blocks of rock with ledges, just those of BARS, and between them two caves that go through it, dark within: who lives there lights them up. */
 export function wall(): Form {
-  const form = new Form(), bars = SOLIDS["wall"]!, wide = bars[0]!.to;
+  const form = new Form(), bars = BARS["wall"]!, wide = bars[0]!.to;
   for (const [i, { y, half }] of bars.entries()) {
     const next = bars[i + 1], top = y + half, isLow = i === 0, isHigh = !next, low = isLow ? y - half - 0.04 : y - half, high = top;
     // The back of the cave above it: one sees that something is there, and swims before it.

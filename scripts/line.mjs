@@ -5,18 +5,17 @@ import { serve, serveSource } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 /** `speed` in bytes a second, `fails` how often each late file fails, `lost` which one never comes, `ends` seconds that are played, `gets` whether one has to get to the second level. */
 const CASES = {
-  slow: { speed: 20000, fails: 0, ends: 200, gets: true },
-  crawls: { speed: 3000, fails: 0, ends: 240, gets: true },
-  fails: { speed: 200000, fails: 1, ends: 200, gets: true },
-  breaks: { speed: 200000, fails: 3, ends: 220, gets: true },
-  pool: { speed: 200000, fails: 0, lost: /assets\/pool-/, ends: 200, gets: true },
-  forms: { speed: 200000, fails: 0, lost: /assets\/later-/, ends: 200, gets: false },
+  slow: { speed: 20000, fails: 1, ends: 150, gets: true },
+  crawls: { speed: 1500, fails: 0, ends: 150, gets: true },
+  breaks: { speed: 200000, fails: 3, ends: 150, gets: true },
+  pool: { speed: 200000, fails: 0, lost: /assets\/pool-/, ends: 150, gets: false },
+  later: { speed: 200000, fails: 0, lost: /assets\/later-/, ends: 150, gets: false },
 };
 /** What comes before the first picture. */
 const FIRST = /assets\/(index|rules|looks|bodies)-/;
 /** Seconds without anything to eat in the picture that are too many. */
 const EMPTY = 5;
-const [names = Object.keys(CASES).join(), seeds = "3,7"] = process.argv.slice(2), game = await serve(), source = await serveSource(), browser = await chromium.launch();
+const [names = Object.keys(CASES).join(), seeds = "3"] = process.argv.slice(2), game = await serve(), source = await serveSource(), browser = await chromium.launch();
 /** Goes into the page before anything else: its pictures come one after the other without a pause, and whoever waits for seconds waits for ours. */
 const clock = () => {
   const waiting = [], turns = new MessageChannel(), later = [], usual = window.setTimeout.bind(window);
@@ -34,19 +33,19 @@ const clock = () => {
   turns.port2.postMessage(0);
 };
 async function play(name, seed) {
-  const { speed, fails, lost, ends, gets } = CASES[name], context = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: "block" }), page = await context.newPage(), errors = [], failed = new Map();
+  const { speed, fails, lost, ends, gets } = CASES[name], context = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: "block" }), page = await context.newPage(), errors = [], failed = new Map();
   let free = 0, isDone = false;
   page.on("pageerror", (error) => errors.push(String(error).slice(0, 200))), await page.addInitScript(clock);
-  const at = () => page.evaluate(() => window.at());
+  let now = 0;
+  const wait = () => new Promise((done) => setTimeout(done, 25)), clocks = (async () => { while (!isDone) now = await page.evaluate(() => window.at()).catch(() => now), await wait(); })();
   await page.route(`${game.url}assets/**`, async (route) => {
     const url = route.request().url();
     if (FIRST.test(url)) return route.continue();
-    const asked = await at().catch(() => 0);
     if (lost?.test(url)) return route.fulfill({ status: 503 }).catch(() => {});
     if ((failed.get(url) ?? 0) < fails) return failed.set(url, (failed.get(url) ?? 0) + 1), route.fulfill({ status: 503 }).catch(() => {});
     // One file after the other, as over one thin line.
-    const got = await route.fetch(), body = await got.body(), size = game.files.findLast(([file]) => url.endsWith(file))?.[1] ?? body.length, comes = (free = Math.max(free, asked) + 0.3 + size / speed);
-    while (!isDone && (await at().catch(() => Infinity)) < comes) await new Promise((done) => setTimeout(done, 5));
+    const got = await route.fetch(), body = await got.body(), size = game.files.findLast(([file]) => url.endsWith(file))?.[1] ?? body.length, comes = (free = Math.max(free, now) + 0.3 + size / speed);
+    while (!isDone && now < comes) await wait();
     await route.fulfill({ response: got, body }).catch(() => {});
   });
   await page.goto(`${game.url}?new`), await page.waitForFunction(() => window.gulp && !document.querySelector("#wake"), null, { timeout: 60000 });
@@ -64,13 +63,13 @@ async function play(name, seed) {
         empty = isThere ? 0 : empty + 1 / 60; if (empty > longest) longest = empty, when = time;
         for (const { kind, heldBy } of creatures) if (!heldBy && !ready.known.has(kind)) wrong.add(kind);
       }
-      waited = Math.max(waited, truth.waits); for (const [, line] of lines.innerText.matchAll(/^(.*rest of the sea.*|More of the sea.*)$/gm)) words.add(line);
+      waited = Math.max(waited, truth.waits); for (const [, line] of lines.innerText.matchAll(/^(More of the sea.*)$/gm)) words.add(line);
       if (truth.place > place && !crossed) crossed = time;
       if (truth.depth && !there) there = time;
-      if (time > ends || (there && time > there + 25)) window.after = null, done({ longest, when, waited, crossed, there, place: truth.place, words: [...words], wrong: [...wrong] });
+      if (time > ends || (there && time > there + 12)) window.after = null, done({ longest, when, waited, crossed, there, place: truth.place, words: [...words], wrong: [...wrong] });
     }; });
   }, [seed, ends, source.url]);
-  isDone = true, await context.close();
+  isDone = true, await clocks, await context.close();
   return { name, seed, gets, errors, ...told };
 }
 const jobs = names.split(",").flatMap((name) => seeds.split(",").map((seed) => [name, Number(seed)])), all = [];

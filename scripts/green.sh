@@ -10,6 +10,6 @@ part large node scripts/pace.mjs large
 part dash node scripts/pace.mjs dash
 part chromium node scripts/live.mjs
 part webkit node scripts/live.mjs webkit; stop
-part scale node scripts/scale.mjs & part swell node scripts/swell.mjs & part turns node scripts/turns.mjs & part words node scripts/words.mjs & part first node scripts/first.mjs --check & part shelf node scripts/shelf.mjs & part seen node scripts/seen.mjs & wait
+part scale node scripts/scale.mjs & part line node scripts/line.mjs & part swell node scripts/swell.mjs & part turns node scripts/turns.mjs & part words node scripts/words.mjs & part first node scripts/first.mjs --check & part shelf node scripts/shelf.mjs & part seen node scripts/seen.mjs & wait
 part crossing node scripts/crossing.mjs & part calm node scripts/calm.mjs & part shape node scripts/shape.mjs & part tests npx vitest run --maxWorkers=4 & wait
 stop; echo "ALL GREEN"

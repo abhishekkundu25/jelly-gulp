@@ -52,14 +52,14 @@ export function solidsIn(where: Pick<Truth, "sea" | "place" | "borders" | "tall"
   return all;
 }
 const each = (kinds: readonly KindId[]): KindId[] => [...new Set(kinds)];
-/** Whoever a fight needs besides the great fish itself. */
+/** Whoever a fight needs besides the great fish itself. They are made ready while one plays, and it waits for them. */
 export const FIGHTERS: readonly KindId[] = ["arm", "tip"];
 /** Who may come at one place of a sea, its great fish only at the last. */
-export const livesAt = (sea: Sea, place: number): KindId[] => each([...sea.places[place]!.lives.map(({ kind }) => kind), ...(place === sea.places.length - 1 ? [sea.giant.kind, ...(sea.isFight ? FIGHTERS : [])] : [])]);
+export const livesAt = (sea: Sea, place: number): KindId[] => each([...sea.places[place]!.lives.map(({ kind }) => kind), ...(place === sea.places.length - 1 ? [sea.giant.kind] : [])]);
 /** Who goes about there and is food for you from the first moment on. */
-export const feeds = (sea: Sea, place: number): KindId[] => { const { lives, from } = sea.places[place]!, wide = Math.max(1, from); return each(lives.filter(({ hunts, sizes: [low, high], habit }) => !hunts && 0.5 * (low + high) < FIT.food * wide && !["hops", "peeks", "hangs", "swarms"].includes(habit ?? "")).map(({ kind }) => kind)); };
+export const feeds = (sea: Sea, place: number): KindId[] => { const { lives, from } = sea.places[place]!, wide = Math.max(1, from); return each(lives.filter(({ hunts, sizes: [low, high], habit }) => !hunts && 0.5 * (low + high) < FIT.food * wide && !/hops|peeks|hangs|swarms/.test(habit ?? "")).map(({ kind }) => kind)); };
 /** Everybody from there on, in the order in which one meets them, and then those of the places before. */
-export const livesFrom = (sea: Sea, place: number): KindId[] => each([...sea.places.slice(place).flatMap((one, i) => [...livesAt(sea, place + i), one.shadow]), sea.giant.kind, ...sea.places.flatMap((_, i) => livesAt(sea, i))]);
+export const livesFrom = (sea: Sea, place: number): KindId[] => each([...sea.places.slice(place).flatMap((one, i) => [...livesAt(sea, place + i), ...(sea.isFight && place + i === sea.places.length - 1 ? FIGHTERS : []), one.shadow]), sea.giant.kind, ...sea.places.flatMap((_, i) => livesAt(sea, i))]);
 /** What only stands there. */
 export const thingsIn = (sea: Sea): KindId[] => each([...sea.places.flatMap((_, i) => (lookIn(sea, i).stands ?? []).flatMap(({ kind }) => (kind === "floe" ? [kind, "floecracked"] : [kind]))), ...(sea.springs ? ["vent"] : [])]);
 /** Everybody and everything that a sea needs. */

@@ -3,7 +3,7 @@ import { limb } from "../deep/limb.ts";
 import type { Kind } from "../shapes.ts";
 
 const PLATE: Paint = { milk: 0.80, sugar: 0.5 }, BELOW: Paint = { milk: 0.55 };
-/** A table coral: a broad plate on one foot, which stands behind whoever swims below it. Only the small fit under it (src/seas/solids.ts). */
+/** A table coral: a broad plate on one foot, which stands behind whoever swims below it. Only the small fit under it (src/seas/bars.ts). */
 function table(): Form {
   const form = new Form();
   limb(form, (u) => [0.05 * Math.sin(3 * u), -0.08 + 0.92 * u, -0.1], (u) => 0.10 + 0.05 * (1 - u) ** 3 + 0.16 * u ** 5, { rows: 12, round: 12, paint: () => BELOW });

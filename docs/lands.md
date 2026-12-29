@@ -29,7 +29,7 @@ They are drawn in the order in which they are told, so the large ones come first
 A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line in `LATER` in shapes.ts. It is fetched a sea ahead (`ahead` in main.ts, `kindsIn`), and until it is there nothing stands in its place.
 
 ## Solid, and room for the small
-`SOLIDS` in `src/seas/solids.ts` tells what nobody gets through: bars along the ground, in heights of the thing. Two have a roof that `shelters`: one sees at once who fits under it, and no hunter and nobody large gets in there.
+`BARS` in `src/seas/bars.ts` tells what nobody gets through: bars along the ground, in heights of the thing. Two have a roof that `shelters`: one sees at once who fits under it, and no hunter and nobody large gets in there.
 - `table`: a flat plate on one foot, room below it for 0.76 of its height, 2.8 heights wide
 - `hollow`: a rock of round corals with a dark hollow, open to the left and right, room for 0.48 of its height, 2 heights wide
 
