@@ -12,10 +12,12 @@ out vec4 vFinish;
 out vec2 vAt;
 out float vCalm;
 flat out float vYou; // 1 for you
+out vec2 vIn;
 flat out vec4 vLook, vHeart;
 out vec3 vWay; // where its head points, and how large it is
 uniform vec3 uKind; // of its kind: where its nose is, how long it is, and how much of its face it shows
 void main() {
+  vIn = position.xy;
   float width = eachPlace.z, side = eachPlace.w < 0.0 ? -1.0 : 1.0, roll = eachPlace.w, back = max(uKind.x - position.x, 0.0);
   vec3 at = position, up = normal;
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.
@@ -24,6 +26,10 @@ void main() {
     vec3 ball = normalize(position + 1e-4);
     at = finish.y > 2.5 ? (eachWay.z < 0.06 ? position : vec3(0.0)) : mix(position, finish.y > 0.5 ? vec3(0.0) : 0.42 * ball, eachWay.z), up = normalize(mix(normal, ball, eachWay.z));
   }
+#ifndef FAR
+  // It trembles: taller and shorter, and flatter and longer.
+  if (!isMeal && finish.y < 2.5) { float q = eachLook.w; at.y *= 1.0 + q, at.xz /= 1.0 + 0.6 * q, up.y /= 1.0 + q, up.xz *= 1.0 + 0.6 * q, up = normalize(up); }
+#endif
   // Where the middle line of its body is at this place, and which way that goes there.
   float calm = back / uKind.y, wave = eachDye.a > 1.5 ? 7.5 : 2.1, beat = eachWay.w - wave * calm, much = eachDye.a > 1.5 ? 0.062 * uKind.y * calm * (1.4 - 0.4 * calm) : 0.17 * uKind.y * calm * calm, swing = much * sin(beat), slope = (eachDye.a > 1.5 ? 1.0 : 2.0) * much / max(back, 0.05) * sin(beat) - much * wave / uKind.y * cos(beat);
   if (isMeal) swing = slope = 0.0;

@@ -1,6 +1,6 @@
 import { clamp } from "../core.ts";
 import type { Lesson } from "./lesson.ts";
-import { CROWD, HALF } from "./numbers.ts";
+import { CROWD, HALF, PACE } from "./numbers.ts";
 import { wander } from "./mind.ts";
 import { between, fitOf, kindFor, type Shoal, type World } from "./world.ts";
 
@@ -19,12 +19,12 @@ export function createCrowd(world: World) {
     const many = role === "food" ? Math.round(between(random, lives.shoal)) : role === "even" && !how && random() < 0.4 ? 2 : 1, room = role === "food" ? 2.2 * w : Math.max(2, (lives.half ?? 0) + 0.3) * size;
     let x = 0, y = 0, best = -1;
     for (let i = 0; i < 5; i++) {
-      const isAhead = random() < 0.75, goes = Math.hypot(you.vx, you.vy) > 1.5 * w, isAcross = !goes || Math.abs(you.vx) * tall > Math.abs(you.vy) * wide * 0.7 || random() < 0.3;
+      const isAhead = random() < 0.75, goes = Math.hypot(you.vx, you.vy) > 1.5 * PACE * w, isAcross = !goes || Math.abs(you.vx) * tall > Math.abs(you.vy) * wide * 0.7 || random() < 0.3;
       const side = goes && isAhead ? Math.sign(isAcross ? you.vx : you.vy) || 1 : random() < 0.5 ? -1 : 1;
       const atX = isAcross ? view.x + side * (wide + room) : view.x + (2 * random() - 1) * wide, atY = isAcross ? view.y + (2 * random() - 1) * 0.85 * tall : view.y + side * (tall + room);
       if (atY < 0.7 * size + 0.3 * room || atY > sea.tall - 0.7 * size - 0.3 * room) continue;
       let free = 30 * w;
-      for (const one of creatures) free = Math.min(free, Math.hypot(one.x - atX, one.y - atY) - one.width);
+      for (const one of creatures) if (one.id !== world.truth.giant.id) free = Math.min(free, Math.hypot(one.x - atX, one.y - atY) - one.width);
       if (free > best) best = free, x = atX, y = atY;
     }
     const goes = you.vx < -0.5 * w ? -1 : you.vx > 0.5 * w ? 1 : Math.sign(Math.cos(you.heading)) || 1;
@@ -33,7 +33,7 @@ export function createCrowd(world: World) {
     if (best < 1.5 * w) return 0;
     // Across the picture, not at you.
     const isOn = how === "ahead" && role === "large", heading = isOn ? (goes > 0 ? 0 : Math.PI) : x > view.x + 0.6 * wide ? Math.PI : x < view.x - 0.6 * wide ? 0 : random() < 0.5 ? 0 : Math.PI, colours = sea.look.juices.length, colour = Math.floor(random() * colours), other = Math.floor(random() * colours);
-    const shoal: Shoal = { x, y, heading, toHeading: heading, speed: isOn ? 2.4 * w : (role === "food" ? 0.9 : role === "hunter" ? 2 : 1.2) * w * (0.8 + 0.5 * random()), next: how ? 20 : 2 + 2 * random() };
+    const shoal: Shoal = { x, y, heading, toHeading: heading, speed: isOn ? 2.4 * PACE * w : (role === "food" ? 0.9 : role === "hunter" ? 2 : 1.2) * PACE * w * (0.8 + 0.5 * random()), next: how ? 20 : 2 + 2 * random() };
     shoals.push(shoal), (since[role] = 0);
     let first = 0;
     for (let i = 0; i < many; i++) {
@@ -54,7 +54,7 @@ export function createCrowd(world: World) {
     first(many = 1): void {
       const { you, truth: { sea } } = world, w = you.width;
       for (let i = 0; i < many; i++) {
-        const shoal: Shoal = { x: you.x + (5.2 + 4.4 * i) * w, y: you.y + (i % 2 ? -0.7 : 0.6) * w, heading: Math.PI, toHeading: Math.PI, speed: 0.15 * w, next: 30 };
+        const shoal: Shoal = { x: you.x + (5.2 + 4.4 * i) * w, y: you.y + (i % 2 ? -0.7 : 0.6) * w, heading: Math.PI, toHeading: Math.PI, speed: 0.1 * w, next: 30 };
         shoals.push(shoal), world.creatures.push(world.make({ kind: sea.lives[0]!.kind, x: shoal.x, y: shoal.y, width: 0.55 * w, colour: 1, shoal, fit: "food" }));
       }
     },
@@ -79,7 +79,7 @@ export function createCrowd(world: World) {
       if (shoals.length > 24) shoals = shoals.filter((shoal) => creatures.some((one) => one.shoal === shoal));
       if (isCalm || only === "beans" || only === "shoal") return;
       const isFirst = depth === 0, { from, gap } = CROWD, late = (role: Exclude<Role, "food">): boolean => !isFirst || time > from[role];
-      if (since.food > gap.food && time > (isFirst ? 1.2 : 0) && (count.food < CROWD.food || (seen < 3 && count.food < CROWD.most))) come("food");
+      if (since.food > gap.food && time > (isFirst ? 1.2 : 0) && (count.food < CROWD.food || (seen < 4 && count.food < CROWD.most))) come("food");
       if (only) return;
       if (since.even > gap.even && late("even") && count.even < CROWD.even) come("even");
       if (since.large > gap.large && late("large") && count.large < CROWD.large) come("large");

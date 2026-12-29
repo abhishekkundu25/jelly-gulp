@@ -82,6 +82,9 @@ export interface Giant { readonly id: number; readonly state: "far" | "shadow" |
 /** pulling: the giant is swallowed, and the picture goes back until the sea is a pool in the next one. */
 export type Phase = "waiting" | "running" | "pulling" | "over";
 
+/** A place on the ground from which bubbles rise up to the surface, in seas that have such: a column lifts whoever swims in, a jet throws one out of the water. */
+export interface Spring { readonly x: number; /** How wide it is. */ readonly wide: number; readonly isJet: boolean; /** How strong it blows just now, 0 to 1. A column always does, a jet for a moment. */ readonly blows: number; /** How far a jet has gathered strength for that, 0 to 1: one sees it before. */ readonly gathers: number }
+
 /** What is true. Owned by src/rules, which knows nothing of jelly or pictures and runs in Node. */
 export interface Truth {
   readonly phase: Phase;
@@ -99,6 +102,8 @@ export interface Truth {
   /** All others that are near. The same record as long as it lives, but its place in the list changes. */
   readonly creatures: readonly Creature[];
   readonly inside: Inside | null;
+  /** Those that are near, in a sea that has any. */
+  readonly springs?: readonly Spring[];
   readonly giant: Giant;
   readonly view: View;
   /** How large the sea that one comes from still is while it is pulling: 1 at first, about `1 / PULL` at the end. The view has it already. */
@@ -130,6 +135,8 @@ export type GameEvent =
   /** Two that are about as large have touched. */
   | { readonly kind: "bump"; readonly id: number; readonly x: number; readonly y: number; readonly speed: number }
   | { readonly kind: "rush" }
+  /** You shoot out of the water, or fall back in. `speed` is up or down, in units a second. */
+  | { readonly kind: "leap" | "splash"; readonly x: number; readonly y: number; readonly speed: number; readonly width: number }
   /** You begin to stretch over somebody, have it in, or it got away. */
   | { readonly kind: "sock"; readonly id: number; readonly state: "begins" | "done" | "lost" }
   /** Somebody has seen you. */
@@ -180,6 +187,8 @@ export interface Sea {
   readonly tall: number;
   readonly lives: readonly Lives[];
   readonly giant: { readonly kind: KindId; readonly width: number };
+  /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
+  readonly springs?: { readonly apart: number; readonly jets: number };
   readonly look: SeaLook;
 }
 /** Colours are red, green and blue from 0 to 1, as they are seen. */
@@ -198,6 +207,8 @@ export interface SeaLook {
   readonly fizz: number;
   /** How far its hills are terraces with sugared rims, and not puddings, 0 to 1. */
   readonly terraces: number;
+  /** Two jellies that its weed is made of. */
+  readonly weed: readonly [Colour, Colour];
   /** The juices that its creatures are full of (`Creature.colour`), as dyes: what is left of white light. */
   readonly juices: readonly Colour[];
 }
@@ -249,8 +260,14 @@ export interface Bodies {
   /** Red, green, blue and alpha of a texture, 32 points wide: `BODY_ROWS` rows for each of eight. Places in it are beside the middle of the view. */
   readonly rows: Float32Array;
   readonly floating: readonly Floating[];
+  /** What sloshes in your clear belly, as a map over your straight body (src/body/juice.ts): red, green, blue, and how much is there. Air in it: how far behind the nose, how high, how large. Where up is there, and how fresh the last meal is. */
+  readonly juice: { readonly map: Uint8Array; readonly bubbles: Float32Array; readonly up: readonly [number, number]; readonly fresh: number; /** Where its front is behind the nose, and whether it has drawn back from an open mouth. */ readonly front: readonly [number, number] };
+  /** All that the solver does not move are jelly too: how much taller each is just now, as it trembles, below 0 flatter. */
+  readonly trembles: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
+  /** Measures the skin and the flesh of these kinds, one in each call, before anybody plays. True when all are done. */
+  prepare(kinds: readonly KindId[]): boolean;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }
 
@@ -261,6 +278,8 @@ export interface Weed { readonly x: number; readonly y: number; readonly high: n
 export interface Water {
   /** Units a second at a place, written into `out`. */
   flow(x: number, y: number, out: [number, number]): void;
+  /** What stands out of the surface or runs over it, six times four numbers: where in the sea, how wide, how high, and how far a ring has run from there. */
+  readonly waves: Float32Array;
   /** All blades that one can see. */
   readonly weeds: readonly Weed[];
   /** Small ones that the current turns over and over: how far, as an angle to add to their heading. */

@@ -1,5 +1,5 @@
 // What is seen in the pictures of the bench. Places in widths of you, the ground at 0. The view is as large as src/rules/view.ts makes it when a sea begins.
-const AREA = 350, X = 100, some = (n) => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
+const AREA = 215, X = 100, some = (n) => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
 const groundAt = (x) => 0.9 + 0.35 * Math.sin(0.31 * x) + 0.2 * Math.sin(0.83 * x + 1);
 const weedsOf = (from, to, count, seed) => Array.from({ length: count }, (_, i) => { const a = some(i + 17 * seed), b = some(i + 31 * seed), high = 3.0 + 4.6 * a, x = from + ((to - from) * (i + 0.7 * b)) / count; return { x, y: groundAt(x) - 0.2, high, wide: 0.055 * high + 0.1, middle: 0.10 * high * (b - 0.5), tip: 0.34 * high * (a - 0.5), near: i % 5 === 4, seed: b }; });
 const beans = (x, y, places, juice, size = 1, kind = "bean") => places.map(([a, b], i) => ({ kind, x: x + a * size, y: y + b * size, width: size * (0.46 + 0.05 * (i % 3)), sign: "food", juice, beat: 1.7 * i, seed: (0.37 * i) % 1, heading: 0.14 * Math.sin(2 * i) }));
@@ -67,16 +67,31 @@ export function soda(shape) {
     { kind: "bottle", ...at(isPhone ? 0.5 : 0.84, isPhone ? 0.42 : -0.34), width: 1.02, sign: "even", juice: "grape", beat: 2, heading: Math.PI, roll: -1 },
     ...beans(...Object.values(at(isPhone ? -0.50 : -0.62, isPhone ? -0.34 : -0.30)), SHOAL, "sky", 1, "pearl"), you, ...meals,
   ];
-  return { sea: "soda-springs", x: X, y, tall, time: 7, far, stones, bubbles, all };
+  return { sea: "soda-springs", x: X, y, tall, time: 7, far, stones, bubbles, juice: juiceOf([0.12, 1], [0.04, 0.02], -0.10), all };
 }
+
+/** Juice as it lies in you: `up` is where above is for it. */
+const juiceOf = (up, waves, level) => ({ slosh: [...up.map((v) => v / Math.hypot(...up)), ...waves], level, blobs: [0.30, -0.10, 0.34, 0.9, -0.05, 0.05, 0.30, 0.8, 0.45, 0.10, 0.22, 0.8, ...Array(3).fill([0, 0, 1, 0]).flat()], dyes: [1, 0.10, 0.22, 0.2, 0.32, 0.12, 1, 0.2, 1, 0.75, 0.05, 0.6, ...Array(12).fill(0)] });
 
 /** You in the air above Soda Springs, in the last light. */
 export function leap(shape) {
-  const isPhone = shape === "phone", aspect = isPhone ? 390 / 844 : 1.6, tall = Math.sqrt(AREA / aspect), wide = tall * aspect, high = 115, y = high + 0.17 * tall, x = X + (isPhone ? 0.02 : 0.06) * wide;
-  const { you, meals } = youAt(x, y + 0.10 * tall, { heading: 0.42, bend: -1.5, beat: 0.6 }), DYE = [1, 0.62, 0.74];
-  // The water that came along: a crown where one has shot out, and a tail of drops on the way.
-  const from = x - (isPhone ? 0.30 : 0.20) * wide, crown = Array.from({ length: 46 }, (_, i) => { const a = some(i + 0.21), b = some(i + 0.57), side = (a - 0.5) * 2; return [from + 1.7 * side, high + (0.25 + 1.9 * b) * (1 - 0.55 * side * side), 0.05 + 0.13 * some(i + 0.9) ** 2, ...DYE]; });
-  const trail = Array.from({ length: 30 }, (_, i) => { const t = (i + some(i + 0.4)) / 30; return [from + (you.x - 0.6 - from) * t + 0.35 * (some(i + 0.1) - 0.5), high + (you.y - 0.3 - high) * Math.sin(1.57 * t) + 0.5 * (some(i + 0.8) - 0.5), 0.04 + 0.10 * some(i + 0.6) ** 2, ...DYE]; });
-  const under = [{ kind: "croc", x: X + 0.28 * wide, y: high - 0.16 * tall, width: 1.5, heading: Math.PI - 0.12, roll: -1, sign: "large", juice: "lime", beat: 2 }, ...beans(X - 0.36 * wide, high - 0.13 * tall, SHOAL.slice(0, 5), "lemon", 0.9, "pearl")];
-  return { sea: "soda-springs", high, x: X, y, tall, time: 7, drops: [...crown, ...trail], all: [...under, you, ...meals] };
+  const isPhone = shape === "phone", aspect = isPhone ? 390 / 844 : 1.6, tall = isPhone ? 15.5 : 8.6, wide = tall * aspect, high = 115, y = high + (isPhone ? 0.20 : 0.24) * tall, W = 1.55;
+  const { you } = youAt(X + (isPhone ? 0.10 : 0.09) * wide, y + (isPhone ? 0.03 : 0.10) * tall, { heading: 0.46, bend: -0.9, beat: 0.5, width: W }), SODA = [[1, 0.42, 0.62], [1, 0.62, 0.40], [1, 0.82, 0.45], [0.86, 0.55, 1]];
+  const from = X - (isPhone ? 0.26 : 0.24) * wide, tailX = you.x - 1.05 * W * Math.cos(0.5), tailY = you.y - 1.05 * W * Math.sin(0.5), clouds = [], drops = [];
+  const spot = (x, y, size, much, i) => clouds.push([x, y, size, ...SODA[i % 4], much]);
+  // A crown where one has shot out: a ring of jets that lean outwards and end in drops.
+  for (let i = 0; i < 11; i++) {
+    const side = (i - 5) / 5, tallest = (1.25 - 0.55 * side * side) * (0.75 + 0.5 * some(i + 0.2));
+    for (let k = 0; k < 9; k++) { const t = k / 8; spot(from + 1.15 * side + 0.95 * side * t * t, high - 0.12 + tallest * t, 0.42 * (1 - 0.62 * t), 0.62, i + (k >> 2)); }
+    spot(from + 2.30 * side, high + tallest * 1.18 + 0.1 * some(i), 0.20 + 0.10 * some(i + 0.7), 0.85, i);
+  }
+  // The rope of soda that still hangs on you, thinner in its middle and torn into drops.
+  for (let k = 0; k < 34; k++) { const t = k / 33, gap = 0.5 + 0.5 * Math.sin(19 * t + 1), x = from + (tailX - from) * t, y = high + 0.4 + (tailY - high - 0.4) * Math.sin(1.45 * t) / Math.sin(1.45); spot(x, y, (0.40 - 0.24 * Math.sin(3.14 * t)) * (0.55 + 0.6 * gap), 0.40 + 0.5 * gap, k >> 2); }
+  // And drops that fly off your fins and your back: some large ones, and a spray of fine ones.
+  for (let i = 0; i < 15; i++) { const a = some(i + 0.31), way = 2.0 + 3.2 * a, far = W * (0.95 + 0.9 * some(i + 0.77)); spot(you.x - 0.2 + far * Math.cos(way), you.y + 0.8 * far * Math.sin(way), 0.17 + 0.15 * some(i + 0.13), 0.95, i); }
+  for (let i = 0; i < 40; i++) { const way = 1.9 + 3.4 * some(i + 0.21), far = W * (0.8 + 1.4 * some(i + 0.57)); drops.push([you.x - 0.25 + far * Math.cos(way), you.y + 0.75 * far * Math.sin(way), 0.018 + 0.045 * some(i + 0.9) ** 2, 1, 0.72, 0.66]); }
+  // Below it the water is still open where one came out.
+  for (let i = 0; i < 9; i++) { const side = (i - 4) / 4; spot(from + 1.0 * side, high - 0.30 - 0.42 * (1 - side * side), 0.55, 0.40, i); }
+  const under = [{ kind: "croc", x: X + 0.27 * wide, y: high - 0.19 * tall, width: 0.95, heading: Math.PI - 0.12, roll: -1, sign: "large", juice: "lime", beat: 2 }, ...beans(X - 0.40 * wide, high - 0.17 * tall, SHOAL.slice(0, 4), "lemon", 0.62, "pearl")];
+  return { sea: "soda-springs", high, x: X, y, tall, time: 7, drift: 540, clouds, drops, juice: juiceOf([-0.55, 0.8], [0.13, -0.07], 0.02), all: [...under, you] };
 }

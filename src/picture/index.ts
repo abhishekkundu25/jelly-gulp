@@ -3,10 +3,11 @@ import { PULL } from "../contract.ts";
 import { clamp } from "../core.ts";
 import { createCast } from "../looks/cast.ts";
 import { createLooks, madeShown, weedShown } from "../looks/draw.ts";
-import { numbersOf, SEA_NUMBERS } from "../looks/light.ts";
+import { numbersOf } from "../looks/light.ts";
+import { seaOf } from "../seas/index.ts";
 import { noise } from "../looks/noise.ts";
 import floats from "../water/float.frag.glsl?raw";
-import { createWaterLayer, createWeedLayer } from "../water/layer.ts";
+import { createSpringLayer, createWaterLayer, createWeedLayer } from "../water/layer.ts";
 import { BYTES, createGpu, type Uniforms } from "./gl.ts";
 import { pace } from "./pace.ts";
 
@@ -47,11 +48,11 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
   const gpu = createGpu(canvas), quick = pace(), pattern = createPattern(), cast = createCast();
   /** The same for all layers. `uSea` turns a place beside the middle of the view into one on the screen. */
   const shared: Uniforms = {
-    uSea: { value: [1, 1] }, uView: { value: [0, 0, 1, 1] }, uDrift: { value: [0, 1] }, uGroundAt: { value: [0, 0, 1] }, uGrown: { value: 1 }, uTime: { value: 0 }, uTall: { value: 1 }, uPixel: { value: 1 },
-    ...Object.fromEntries(SEA_NUMBERS.map((name) => [name, { value: [] }])),
+    uSea: { value: [1, 1] }, uView: { value: [0, 0, 1, 1] }, uDrift: { value: [0, 1] }, uGroundAt: { value: [0, 0, 1] }, uGrown: { value: 1 }, uTime: { value: 0 }, uTall: { value: 1 }, uWaves: { value: new Float32Array(24) }, uPixel: { value: 1 },
+    ...Object.fromEntries(Object.entries(numbersOf(seaOf(0, 1).look, undefined, 0)).map(([name, value]) => [name, { value }])),
     uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
   };
-  const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats), false), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
+  const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats), false), springs = createSpringLayer(gpu, shared, madeShown), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
   let width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true;
   function size(): void {
     canvas.width = Math.max(1, Math.round(width * ratio * quick.share)), canvas.height = Math.max(1, Math.round(height * ratio * quick.share));
@@ -79,7 +80,10 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
       tell("uGroundAt", [(0.31 * view.x) % TURN, (0.83 * view.x + 1) % TURN, grown]), tell("uGrown", grown);
       tell("uTall", next ? sea.tall * ((next.tall * you.width) / sea.tall) ** part : sea.tall);
       for (const [name, value] of Object.entries(numbersOf(sea.look, next?.look, part))) tell(name, value);
-      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies.rows, (isBefore) => (isBefore ? before : behind).draw(now), () => juice.draw(now));
+      const waves = shared["uWaves"]!.value as Float32Array;
+      waves.set(now.water.waves);
+      for (let i = 0; i < waves.length; i += 4) waves[i]! -= view.x;
+      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies, (isBefore) => (isBefore ? before.draw(now) : (springs.draw(now), behind.draw(now))), () => juice.draw(now));
     },
     toSea: (x: number, y: number, { view }: Truth) => [view.x + (x / width - 0.5) * view.wide, view.y + (0.5 - y / height) * view.tall],
   };

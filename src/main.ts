@@ -1,4 +1,5 @@
 import { createBodies } from "./body/index.ts";
+import { LOOKS } from "./looks/shapes.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import { createHand } from "./hand/index.ts";
 import { firstWords, load, save } from "./page/keep.ts";
@@ -66,9 +67,9 @@ const RESTS = 30, AWAKE = 10000;
 let last = -1, isStale = true, isOpen = false;
 /** Makes all shapes and shaders, a little at a time, behind the loading screen, and then the first picture. */
 function open(): void {
-  const part = picture.prepare();
-  window.loading?.at(part);
-  if (part < 1) return;
+  const part = picture.prepare(), isMeasured = part === 1 && bodies.prepare(LOOKS);
+  window.loading?.at(0.9 * part + (isMeasured ? 0.1 : 0));
+  if (!isMeasured) return;
   draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);

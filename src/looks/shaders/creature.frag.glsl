@@ -7,15 +7,18 @@ in vec4 vFinish;
 in vec2 vAt;
 in float vCalm;
 flat in float vYou;
+in vec2 vIn; // its place on the straight body, for what lies in it
 flat in vec4 vLook, vHeart;
 in vec3 vWay;
 #ifdef SOLVED
 in vec3 vMouth;
 in float vGlow;
+flat in vec2 vInner;
 flat in vec3 vTorn;
-uniform vec3 uKind;
 #endif
 out vec4 outColor;
+uniform float uMyRim; // how far your own rim is dark
+uniform float uStill; // how far time stands still: then all that is wet flashes
 uniform vec4 uHeart; // of its kind: where the light in its middle is, how large, and how thick it is there
 #ifndef FAR
 uniform sampler2D uBehind;
@@ -89,6 +92,7 @@ void main() {
     light = mix(light, night, cold);
     light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
     light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
+    if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.62 * uMyRim * smoothstep(0.16, 0.03, rim));
     show(light, sharp * smoothstep(0.0, 0.22, out_) * clamp(0.72 + 0.28 * max(edge, ray) + 0.16 * cold, 0.0, 1.0));
     return;
   }
@@ -105,6 +109,12 @@ void main() {
       light = mix(white, light, smoothstep(0.62 - wide, 0.62 + wide, pupil));
     }
     light += vec3(2.4) * smoothstep(0.885, 0.925, dot(n, normalize(vec3(-0.34, 0.46, 0.80)))) + vec3(0.55) * smoothstep(0.965, 0.985, dot(n, normalize(vec3(0.34, -0.28, 0.88))));
+#ifdef SOLVED
+    // Just before it bursts it blinks: two lids of its own jelly, and a line where they meet.
+    float shut = smoothstep(0.80, 0.94, vTorn.y), meets = -0.10 + 0.30 * n.x * n.x, lid = smoothstep(1.02 - 1.04 * shut, 0.98 - 1.04 * shut, abs(n.y - meets) - 0.02);
+    if (shut > 0.0) light = mix(light, water * 0.45 + sun * (0.22 + 0.30 * max(dot(n, LIGHT), 0.0)), (1.0 - lid) * step(0.01, shut));
+    if (shut > 0.6) light *= 1.0 - 0.85 * smoothstep(0.10, 0.04, abs(n.y - meets));
+#endif
     show(light, alpha);
     return;
   }
@@ -140,8 +150,9 @@ void main() {
   if (vYou > 0.5) {
     // Between the juice and the water there is a clear skin.
     float nearest = sqrt(max(1.0 - face * face, 0.0)) / 0.86, soft = max(fwidth(nearest), 0.01), room = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, nearest), half_ = sqrt(max(1.0 - nearest * nearest, 0.0));
-    float above = aboveJuice(vAt), point = max(fwidth(above), 1e-4), back = 0.22 * half_ * deep * 2.0;
-    vec4 dyed = juiceDye(vRest.xy + 0.10 * n.xy);
+    vec2 inIt = bellyAt(vIn);
+    float back = 0.22 * half_ * deep * 2.0, above = aboveJuice(inIt), behindIt = aboveJuice(inIt - back * uUp), point = max(fwidth(above), 1e-4);
+    vec4 dyed = juiceDye(above < 0.03 ? inIt : inIt - back * uUp);
     vec3 takesIn = absorbOf(dyed.rgb / max(max(dyed.r, max(dyed.g, dyed.b)), 0.01) * 0.98), denseIn = takesIn * (1.75 + 1.0 * stir.x) + 0.05;
     float way = 2.0 * deep * 0.86 * half_;
     // Light on its way through it, in four steps, and what each of them catches.
@@ -157,16 +168,17 @@ void main() {
     // It has a light of its own, most where something fresh has just come in.
     inside += clearIn * clearIn * (0.14 + 0.90 * dyed.a) * (0.35 + 0.65 * half_);
     // Its surface: a bright line where it meets the skin before one, behind that the surface itself, and the line at the far side.
-    float under = smoothstep(point, -point, above), top = smoothstep(-point, point, above) * smoothstep(back + point, back - point, above);
-    inside *= 1.0 - 0.22 * smoothstep(-0.075, -0.012, above);
-    inside += (sun * clearIn * 1.1 + 0.25 * uLight) * smoothstep(0.026 + point, 0.008, abs(above + 0.012));
-    vec3 surface = sun * clearIn * (0.80 + 0.75 * netAt(0.5 * vRest.xy + 0.05 * at).g) + 0.30 * uHigh + uLight * 0.55 * smoothstep(0.020 + point, 0.006, abs(above - back));
+    float level = looksUp(inIt), under = smoothstep(point, -point, above), top = (1.0 - under) * smoothstep(point, -point, behindIt);
+    inside *= 1.0 - 0.22 * level * smoothstep(-0.075, -0.012, above);
+    inside += (sun * clearIn * 1.1 + 0.25 * uLight) * level * smoothstep(0.026 + point, 0.008, abs(above + 0.012));
+    vec3 surface = sun * clearIn * (0.80 + 0.75 * netAt(0.5 * vRest.xy + 0.05 * at).g) + 0.30 * uHigh + uLight * 0.55 * smoothstep(0.020 + point, 0.006, abs(behindIt));
     // Fizz along the line.
-    vec2 cells = vec2(dot((vAt - uLevel.xy) / uLevel.z, vec2(uSlosh.y, -uSlosh.x)), above + 0.02) * 17.0, cell = floor(cells);
+    vec2 cells = vec2(dot(inIt, vec2(uUp.y, -uUp.x)), above + 0.02) * 17.0, cell = floor(cells);
     float fizz = hash12(cell + floor(1.3 * uTime + 7.0 * hash12(cell))), bead = length(cells - cell - 0.5) / (0.18 + 0.28 * fizz);
     full = room * under;
     light = mix(light, inside, full), light = mix(light, surface, room * top * 0.86);
-    if (points > 40.0) light += room * uLight * 0.40 * step(0.62, fizz) * step(abs(cells.y), 1.1) * smoothstep(1.15, 0.85, bead) * smoothstep(0.35, 0.95, bead);
+    if (points > 40.0) light += room * level * uLight * 0.40 * step(0.62, fizz) * step(abs(cells.y), 1.1) * smoothstep(1.15, 0.85, bead) * smoothstep(0.35, 0.95, bead);
+    light = airIn(light, inIt, sun, room);
     // The skin in which it lies: a fine dark line, and a bright one.
     light *= 1.0 - 0.26 * smoothstep(0.90, 0.985, nearest) * smoothstep(1.06, 1.0, nearest) * full;
   }
@@ -175,6 +187,9 @@ void main() {
   // A light in its middle, seen through all of the jelly before it.
   float beats = 1.0 + 0.10 * sin(1.9 * uTime + TAU * vHeart.w);
   vec2 off = (vRest.xy + 0.16 * n.xy * thick - uHeart.xy) / uHeart.z;
+#ifdef SOLVED
+  off -= vInner / uHeart.z;
+#endif
   float heart = exp(-1.5 * dot(off, off)) * beats, core = exp(-9.0 * dot(off, off));
   light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));
   light += vHeart.rgb * (1.30 * heart * (1.0 + 0.3 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);
@@ -188,8 +203,8 @@ void main() {
     lamp += max(0.80 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.12), vec3(1.15, 0.90, 0.50), 0.22) * (0.25 + 0.75 * face * face);
     light = mix(light, lamp, min(1.0, 1.4 * gold));
   }
-  // It is as large as you: as light as the water is there, and only a breath of colour.
-  if (dim > 0.0) { vec3 grey = mix(light, vec3(luminance(light)), 0.50); light = mix(light, mix(grey * (0.72 * around / max(luminance(grey), 1e-3)), behind * mix(vec3(1.0), pale, 0.6) * 0.80, 0.50), 0.92 * dim); }
+  // It is as large as you: as light as the water is there and nearly of its colour. Grey would be brown in a warm sea.
+  if (dim > 0.0) { vec3 grey = mix(light, luminance(light) * water / max(around, 1e-3), 0.58); light = mix(light, mix(grey * (0.72 * around / max(luminance(grey), 1e-3)), behind * mix(vec3(1.0), mix(vec3(luminance(pale)), pale, 0.45), 0.6) * 0.80, 0.50), 0.92 * dim); }
 
   // Air in it: a dark ring, light on the other side, and a glint.
   if (points > 34.0 && deep > 0.12 && vHeart.w >= 0.0) {
@@ -218,7 +233,7 @@ void main() {
   // Wet: the surface above lies on its back as a long line that swells and breaks, and below it a faint one of the ground.
   vec4 uneven = texture(uNoise, vec3(0.55 * vRest.x, 0.25 * vRest.y, 0.3 + vHeart.w));
   vec3 m = normalize(n + vec3(0.30, 0.34, 0.20) * (uneven.rgb - 0.5));
-  float shines = (1.0 - 0.93 * dim), line = smoothstep(0.60, 0.70, m.y) * smoothstep(0.90, 0.80, m.y) * smoothstep(0.10, 0.40, m.z), broken = 0.45 + 0.75 * smoothstep(0.40, 0.62, uneven.a);
+  float shines = (1.0 - 0.93 * dim) * (1.0 + 0.4 * uStill), line = smoothstep(0.60, 0.70, m.y) * smoothstep(0.90, 0.80, m.y) * smoothstep(0.10, 0.40, m.z), broken = 0.45 + 0.75 * smoothstep(0.40, 0.62, uneven.a);
   light += uLight * shines * mix(vec3(1.0), COLD * 0.55, cold) * (0.78 * line * broken + 0.14 * smoothstep(0.30, 0.56, m.y) * smoothstep(0.64, 0.56, m.y) * m.z);
   light += uGround * 0.13 * shines * smoothstep(-0.55, -0.72, m.y) * smoothstep(-0.94, -0.80, m.y) * smoothstep(0.1, 0.4, m.z);
   light += uLight * shines * 2.2 * smoothstep(0.9935, 0.998, dot(n, normalize(vec3(-0.36, 0.62, 0.70))));
@@ -230,14 +245,19 @@ void main() {
   // And at the very edge the rim of the sign, at least two points wide.
   float inside = deep * size * (1.0 - sqrt(max(1.0 - face * face, 0.0))), rim = max(smoothstep(2.6 * uPixel, 0.6 * uPixel, inside), 0.85 * pow(turn, 3.2));
   light += rim * (COLD * 0.72 * cold + GOLD * 0.45 * gold + (sun * 0.55 + vHeart.rgb * 0.5) * step(1e-3, luminance(vHeart.rgb)) * (1.0 - cold));
+  if (vYou > 0.5) light = mix(light, vec3(0.055, 0.035, 0.16), 0.80 * uMyRim * smoothstep(0.62, 0.90, turn));
 #ifdef SOLVED
-  // An open mouth is a clear bag, as bright as all of it. One sees into it through the cheeks.
-  light = mix(light, 0.55 * behind * pale + sun * pale * 0.32 + vHeart.rgb * 0.25 + 0.30 * sun * inner, 0.85 * smoothstep(0.0, 0.25, vMouth.x));
+  // The lips of an open mouth are a clear thick ring, brighter than the rest.
+  light += sun * pale * (0.10 + 0.30 * inner) * vMouth.x;
   alpha *= 1.0 - 0.45 * clamp(vMouth.z, 0.0, 1.0) * smoothstep(0.50, 0.15, uKind.x - vRest.x) * (1.0 - edge);
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
   light += (1.0 - vYou) * vGlow * (0.45 * pale + 0.12);
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));
   light += clamp(torn.x, 0.0, 1.0) * vec3(1.9, 1.5, 0.85);
+#endif
+  // A mouth that opens is no line any more.
+#ifdef SOLVED
+  if (what > 0.2 && vCalm < 0.25) alpha *= 1.0 - smoothstep(0.05, 0.30, vMouth.z);
 #endif
   if (vHeart.w > 1.5) alpha *= 0.86 - 0.75 * vLook.w * vLook.w;
   show(light, alpha);

@@ -13,9 +13,11 @@ export interface Skin {
   readonly radius: Float32Array;
   /** So far behind the nose it is `LIP` wide: there the lip lies when it is pulled over somebody. */
   readonly edge: number;
+  /** The same for other widths, one for each `EDGES` part of a width: there the lip of an open mouth lies. */
+  readonly edges: Float32Array;
 }
 /** Half as wide the mouth is that a body pulls over another one, before it stretches, in widths. */
-export const LIP = 0.30;
+export const LIP = 0.30, EDGES = 32;
 
 const known = new WeakMap<Shape, Skin>();
 /** Measures a shape, once. */
@@ -47,6 +49,13 @@ export function skinOf(shape: Shape): Skin {
     if (now >= LIP) { edge = (long * (i - 1 + (LIP - before) / (now - before))) / (ALONG - 1); break; }
     before = now;
   }
-  known.set(shape, (skin = { long, nose, radius, edge }));
+  // Of all points on the front that are about so far from the middle, how far behind the nose they lie.
+  const edges = new Float32Array(EDGES);
+  for (let e = 0; e < EDGES; e++) {
+    let sum = 0, all = 0;
+    for (let i = 0; i < position.length / 3; i++) { const back = nose - position[3 * i]!; if (!isBody(i) || back > 0.42 * Math.min(1.2, long)) continue; const off = (Math.hypot(position[3 * i + 1]!, position[3 * i + 2]!) - e / EDGES) / 0.022, much = Math.exp(-off * off); sum += much * back, all += much; }
+    edges[e] = Math.max(e ? edges[e - 1]! : 0, all > 1e-3 ? sum / all : e ? edges[e - 1]! + 0.01 : 0);
+  }
+  known.set(shape, (skin = { long, nose, radius, edge, edges }));
   return skin;
 }

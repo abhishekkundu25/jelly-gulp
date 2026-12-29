@@ -4,10 +4,11 @@ in vec3 vOut;
 in vec2 vSeed;
 out vec4 outColor;
 uniform sampler2D uBehind;
+uniform vec3 uWeed[2]; // as dyes
 void main() {
   float v = vAt.x, face = sqrt(max(0.0, 1.0 - v * v)), turn = 1.0 - face;
   vec2 beside = gl_FragCoord.xy * uPixel - 0.5 * uView.zw, at = patternAt(beside);
-  vec3 n = normalize(vec3(vOut.xy * v, face + 0.05)), dye = mix(vec3(0.36, 0.84, 0.52), vec3(0.62, 0.92, 0.28), fract(7.0 * vSeed.x)), takes = absorbOf(dye), sun = sunAt(uView.y + beside.y);
+  vec3 n = normalize(vec3(vOut.xy * v, face + 0.05)), dye = mix(uWeed[0], uWeed[1], fract(7.0 * vSeed.x)), takes = absorbOf(dye), sun = sunAt(uView.y + beside.y);
   vec3 behind = textureLod(uBehind, clamp((beside - uDrift.y * n.xy * (0.30 + 1.6 * turn)) / uView.zw + 0.5, 0.004, 0.996), 0.0).rgb;
   behind = mix(behind, vec3(1.1 * luminance(behind)), 0.35);
   float thick = face * mix(0.75, 0.35, vAt.y), lit = max(dot(n, LIGHT), 0.0), gathers = pow(max(dot(vec3(n.xy, -face), -LIGHT), 0.0), 3.0);
@@ -21,5 +22,7 @@ void main() {
   float alpha = smoothstep(1.0, 1.0 - 1.5 * max(fwidth(v), 0.02), abs(v)) * smoothstep(-0.65, -0.05, (uView.y + beside.y - duneAt(beside.x)) / uDrift.y);
   // Whoever swims behind one that is near is still seen.
   alpha *= mix(1.0, 0.62 + 0.30 * smoothstep(0.55, 0.95, abs(v)), vSeed.y);
+  vec4 there = glowAt(beside);
+  alpha *= 1.0 - 0.75 * vSeed.y * clamp(1.6 * there.a + 1.8 * luminance(there.rgb), 0.0, 1.0);
   outColor = vec4(developed(light) * alpha, alpha);
 }

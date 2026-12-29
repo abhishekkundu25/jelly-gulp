@@ -1,10 +1,11 @@
 import type { Creature, Wish } from "../contract.ts";
 import { clamp, ease, wrap } from "../core.ts";
+import { PACE } from "./numbers.ts";
 
 /** How you swim. Lengths in your own widths, seconds. */
 export const SWIM = {
   /** Widths a second with a whole wish, and how much more a rush gives. */
-  fast: 7.2, rush: 1.4,
+  fast: 7.2 * PACE, rush: 1.4,
   /** A flick of the hand may ask for so much more for a moment. */
   flick: 1.35,
   /** Seconds until it has taken up what is wished, longer when that goes against where it swims, and until it has glided out. */
@@ -12,7 +13,7 @@ export const SWIM = {
   /** The head goes round to where it swims, at most so quickly. */
   round: 0.07, most: 13,
   /** Slower than this it levels out again. */
-  level: 1.0, levels: 0.6,
+  level: 1.0 * PACE, levels: 0.6,
   /** When so much of its way goes to the other side it turns round, and what one sees of that takes about so many seconds. */
   flips: 0.26, rolls: 0.10,
 } as const;

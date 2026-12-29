@@ -1,5 +1,5 @@
 import { clamp, ease } from "../core.ts";
-import { FIT, GIANT } from "./numbers.ts";
+import { FIT, GIANT, PACE } from "./numbers.ts";
 import { turn } from "./swim.ts";
 import { between, type Swimmer, type World } from "./world.ts";
 
@@ -35,8 +35,10 @@ export function createGiant(world: World) {
         const speed = (view.wide + 2.6 * large) / (isReady ? GIANT.slowly : GIANT.crosses);
         body.age += dt, body.vx += (side * speed - body.vx) * ease(dt, 0.6), body.vy = 0.12 * speed * Math.sin(0.9 * body.age);
         body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, sea.tall - 0.45 * large), turn(body, dt, 0.5, 1);
-        if (side * (body.x - view.x) > 0.5 * view.wide + 1.5 * large) {
-          creatures.splice(creatures.indexOf(body), 1), body = null, next = between(random, isReady ? GIANT.ready : GIANT.between), say("far");
+        // It has passed, or somebody has swum so far ahead that it would never come: then it comes again soon.
+        const ahead = side * (body.x - view.x), isLeft = ahead < -(1.1 * view.wide + 1.6 * large) || Math.abs(body.y - view.y) > 1.2 * view.tall + 1.5 * large;
+        if (isLeft || ahead > 0.5 * view.wide + 1.5 * large) {
+          creatures.splice(creatures.indexOf(body), 1), body = null, next = (isLeft ? 0.4 : 1) * between(random, isReady ? GIANT.ready : GIANT.between), say("far");
         }
       }
     },
@@ -44,10 +46,10 @@ export function createGiant(world: World) {
     push(x: number, y: number, out: [number, number]): void {
       out[0] = out[1] = 0;
       const { giant: { state, since } } = truth, { you } = world;
-      if (state === "current") out[0] = side * 1.5 * you.width * clamp(since / 1.2);
+      if (state === "current") out[0] = side * 1.5 * PACE * you.width * clamp(since / 1.2);
       else if (state === "body" && body && !isReady) {
         const dx = x - body.x, dy = y - body.y, near = clamp(1.6 - Math.hypot(dx / (1.3 * body.width), dy / (0.8 * body.width)));
-        out[0] = side * (0.6 + 2.2 * near) * you.width, out[1] = Math.sign(dy) * 2.4 * near * you.width;
+        out[0] = side * (0.6 + 2.2 * near) * PACE * you.width, out[1] = Math.sign(dy) * 2.4 * PACE * near * you.width;
       }
     },
   };

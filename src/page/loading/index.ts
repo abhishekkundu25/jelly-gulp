@@ -27,6 +27,7 @@ const STRIPS = 44;
 const wake = document.getElementById("wake")!, canvas = wake.querySelector("canvas")!, pen = canvas.getContext("2d")!, words = document.querySelector<HTMLElement>("#page .first")!, trouble = document.getElementById("trouble")!, isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const query = new URLSearchParams(location.search), { run } = ["still", "seed", "width", "new"].some((key) => query.has(key)) ? { run: null } : load(), water = WATER[(run?.depth ?? 0) % WATER.length]!;
 const pictureOf = ({ url }: Cut): HTMLImageElement => Object.assign(new Image(), { src: url }), me = pictureOf(YOU), food = pictureOf(BEAN);
+const whole = document.createElement("canvas"), strips = whole.getContext("2d")!;
 /** Points of the page for one width of you, and where your middle is. */
 let unit = 100, x = 0, y = 0, isDone = false, isGone = false, last = 0, time = 0, news = performance.now(), files = 0, share = 0, given = 0, turn = 0, swell = 0, speed = 0;
 let at: readonly [number, number] | null = null, isPressed = false;
@@ -45,18 +46,21 @@ function resize(): void {
 
 function draw(): void {
   pen.clearRect(0, 0, innerWidth, innerHeight);
-  const bean = (dx: number, dy: number, size: number): void => { const wide = BEAN.wide * unit * 0.55 * size, tall = BEAN.tall * unit * 0.55 * size; pen.drawImage(food, x + dx * unit - wide, y + dy * unit - tall, 2 * wide, 2 * tall); };
+  const bean = (dx: number, dy: number, size: number): void => { const wide = BEAN.wide * unit * size, tall = BEAN.tall * unit * size; pen.drawImage(food, x + dx * unit - wide, y + dy * unit - tall, 2 * wide, 2 * tall); };
   // The first one lies where it will lie.
   if (!run && food.complete) bean(FIRST[0], -FIRST[1], 1);
-  for (const { age, from } of beans) { const t = age / 0.5, near = 1 - t ** 1.6; bean(0.75 + 5.5 * near, from * near, clamp(1.6 - 1.2 * t)); }
+  for (const { age, from } of beans) { const t = age / 0.5, near = 1 - t ** 1.6; bean(0.75 + 5.5 * near, from * near, 0.85 * clamp(1.6 - 1.2 * t)); }
   if (!me.complete || !me.naturalWidth) return;
-  pen.save(), pen.translate(x, y), pen.rotate(turn);
-  const wide = 2 * YOU.wide * unit, tall = 2 * YOU.tall * unit, step = me.naturalWidth / STRIPS, much = isCalm ? 0.2 : 1;
+  // The strips are put together on whole points first, where none lies over another, and then all of it is turned.
+  const ratio = Math.min(2, devicePixelRatio), wide = Math.round(2 * YOU.wide * unit * ratio), tall = Math.round(2.6 * YOU.tall * unit * ratio), much = isCalm ? 0.2 : 1, edge = (i: number): number => Math.round((i * wide) / STRIPS);
+  if (whole.width !== wide || whole.height !== tall) (whole.width = wide), (whole.height = tall);
+  else strips.clearRect(0, 0, wide, tall);
   for (let i = 0; i < STRIPS; i++) {
     // From the nose to the tail it swings more and more, and the belly is wider after a meal.
-    const s = clamp(0.86 - (i + 0.5) / STRIPS, 0, 1), off = much * 0.13 * unit * s * s * 1.6 * Math.sin(5.2 * time - 3.4 * s), belly = 1 + swell * Math.max(0, 1 - Math.abs(s - 0.22) / 0.3), high = tall * belly;
-    pen.drawImage(me, i * step, 0, step, me.naturalHeight, -wide / 2 + (i * wide) / STRIPS, -high / 2 + off, wide / STRIPS + 0.6, high);
+    const s = clamp(0.86 - (i + 0.5) / STRIPS, 0, 1), off = much * 0.13 * unit * ratio * s * s * 1.6 * Math.sin(5.2 * time - 3.4 * s), high = (tall / 1.3) * (1 + swell * Math.max(0, 1 - Math.abs(s - 0.22) / 0.3)), from = (i * me.naturalWidth) / STRIPS;
+    strips.drawImage(me, from, 0, me.naturalWidth / STRIPS, me.naturalHeight, edge(i), (tall - high) / 2 + off, edge(i + 1) - edge(i), high);
   }
+  pen.save(), pen.translate(x, y), pen.rotate(turn), pen.drawImage(whole, -wide / ratio / 2, -tall / ratio / 2, wide / ratio, tall / ratio);
   pen.restore();
 }
 

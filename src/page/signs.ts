@@ -15,7 +15,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
       const { phase, you, inside, creatures } = truth, state = `${phase}${inside ? " belly" : ""}`;
       if (state !== shown) page.dataset["phase"] = shown = state;
       // The line stands until the first meal, or until one has swum for a while.
-      if (hasTitle && (truth.time > 5 || (phase !== "waiting" && !!kept.run) || events.some(({ kind }) => kind === "gulp"))) hasTitle = false, page.classList.remove("title");
+      if (hasTitle && ((phase !== "waiting" && (truth.since > 5 || !!kept.run)) || events.some(({ kind }) => kind === "gulp"))) hasTitle = false, page.classList.remove("title");
       const now = long(truth.size);
       if (you.pearls !== left) pearls.dataset["left"] = String(left = you.pearls);
       if (now !== text) size.textContent = text = now;

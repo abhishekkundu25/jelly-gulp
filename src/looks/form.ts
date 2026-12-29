@@ -33,8 +33,8 @@ function across(p: Point, q: Point, s: Point): Point {
   return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 }
 
-/** What the shader tells apart: a round body, a thin fin (1 at its rim to 2), an eye, a facet of rock candy. */
-const BODY = 0, FIN = 1, EYE = 3, FACET = 4;
+/** What the shader tells apart: a round body, a string on it such as a mouth, a thin fin (1 at its rim to 2), an eye, a facet of rock candy. */
+const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, FACET = 4;
 
 /**
  * The shape of a creature as it lies straight: its nose at x = 1, the end of its tail at x = -1, y up, z to whoever looks. What is
@@ -48,6 +48,8 @@ export class Form {
   /** How far out it is on something that hangs loose, and what that is, as `Shape.loose` says. */
   readonly loose: number[] = [];
   readonly index: number[] = [];
+  /** Where in `index` the skin of the body itself is, from its nose to its tail. */
+  body: readonly [from: number, to: number] = [0, 0];
 
   private point([x, y, z]: Point, [a, b, c]: Point, { dye, share = 0, milk = 0, sugar = 0 }: Paint, deep: number, what: number, out = 0, which = 0): void {
     this.position.push(x, y, z), this.normal.push(a, b, c);
@@ -90,7 +92,9 @@ export class Form {
       const long = (Math.hypot(...n) || 1) * out;
       this.point(places[k]!, [n[0]! / long, n[1]! / long, n[2]! / long], paint(along, angleAt(k % wide)), deep(along), BODY, hangs === undefined ? 0 : Math.max(along, 0.01), hangs);
     }
+    const from = this.index.length;
     for (const corner of corners) this.index.push(first + corner);
+    if (hangs === undefined && corners.length > this.body[1] - this.body[0]) this.body = [from, this.index.length];
     return this;
   }
 
@@ -111,10 +115,13 @@ export class Form {
   /** A string along a line, thinner towards both ends. */
   string(at: (along: number) => Point, size: number, paint: Paint = {}, rows = 16): this {
     const all = sub(at(1), at(0)).map(Math.abs), least = all.indexOf(Math.min(...all)), aside: Point = [Number(least === 0), Number(least === 1), Number(least === 2)], unit = (p: Point): Point => { const long = Math.hypot(...p) || 1; return [p[0] / long, p[1] / long, p[2] / long]; };
-    return this.skin(rows, 8, (u, w) => {
+    const from = this.place.length;
+    this.skin(rows, 8, (u, w) => {
       const p = at(u), way = sub(at(Math.min(1, u + 0.01)), at(Math.max(0, u - 0.01))), x = unit(across([0, 0, 0], way, aside)), y = unit(across([0, 0, 0], way, x)), r = size * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 4)), c = r * Math.cos(w), s = r * Math.sin(w);
       return [p[0] + c * x[0] + s * y[0], p[1] + c * x[1] + s * y[1], p[2] + c * x[2] + s * y[2]];
     }, () => size, () => paint);
+    for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = STRING;
+    return this;
   }
 
   /** A thin fin like a petal: from its foot it spreads around `way`, an angle, and its rim is round. Rays of light run outwards in it. */
