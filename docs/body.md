@@ -9,7 +9,8 @@
 6. **Two that touch** push each other with a soft force that comes out of all slices that are near. No point is ever moved by hand, or one sees it.
 7. **In and out.** Whom the solver takes or leaves goes over within 0.3 s from the way in which it bends by itself (`swims.glsl`) to what the solver makes of it (`Solved.shows`). Somebody else who suddenly holds a spine, or a spine that is let go, fades too (`beside`).
 8. **A usual meal** makes a small bulge that runs from mouth to belly, and the belly swings a little. Only a great one (`FEEL.great`) presses all of the body. Many quickly do not add up: each adds only what it is harder than what still swings. The outline of yours swings less than that of the others (`FLESH.yours`), since one looks at it all the time.
-9. **The mouth and the eyes** (`face.ts`, `mouth.glsl`). `Mine` decides what your face does: it opens the mouth so many seconds before the rules give you a meal, and the meal is drawn before the lips, in between them and then down. Open, the ring of lips stands in the world by itself (`Body.mouthAt`), so that no wobble of the flesh ever turns it over. A kind has such a mouth when its form has `mouth()`; all others roll up their nose as before.
+9. **The mouth and the eyes** (`face.ts`, `mouth.glsl`). `Mine` tells what your face does. The skin of the head runs out into the rim of the lips (`faces` and `opens` ask the same curve, `rimAt`, so there is no seam). Open, the mouth stands in the world by itself, so that no wobble of the flesh turns it over. A kind has such a mouth when its form has `mouth()`; all others roll up their nose as before.
+10. **A gulp is one story** (`Gulp` in `face.ts`): pull, snap, bulge, pop, with its own times, quicker in a row. `Belly.goes` moves the meal by it. The snap is the beat: `Bodies.beats` tells `snap`, `pop` and `content` for the sound and the bubbles. You are seen to grow with the pop (`worn` in `index.ts`).
 
 | Check | What it says |
 |---|---|

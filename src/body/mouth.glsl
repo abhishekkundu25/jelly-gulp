@@ -2,7 +2,7 @@
 // in the world by itself, so that it stays round. It looks where the head looks, and a little to whoever sees it. What it is made of comes from Form.mouth: `place.x` is how far
 // round, `finish.x` how far round the lip itself or, inside, how far out.
 uniform vec4 uLips; // where its middle is on the body at rest, how thick its lips are when it is open, and whether there is one
-struct Mouth { vec3 at; vec3 to; vec3 up; vec3 side; float open; float gape; float beam; float cheeks; float wide; };
+struct Mouth { vec3 at; vec3 to; vec3 up; vec3 side; float open; float gape; float beam; float wide; };
 Mouth mouthOf(int body) {
   vec4 a = station(3, 6, body), b = station(3, 9, body);
   vec2 ahead = normalize(station(0, 0, body).xy - station(0, 3, body).xy + 1e-5);
@@ -10,13 +10,21 @@ Mouth mouthOf(int body) {
   m.wide = b.w, m.open = a.x * uLips.w;
   // It looks a little down, as the head does there, and comes forward as it opens.
   vec3 back = normalize(station(1, 1, body).xyz);
-  m.to = normalize(vec3(0.90 * ahead, 0.44) - 0.16 * back), m.at = b.xyz + 0.045 * m.wide * m.open * m.to, m.gape = a.y, m.beam = a.z * uLips.w, m.cheeks = a.w * uLips.w;
+  m.to = normalize(vec3(0.90 * ahead, 0.44) - 0.16 * back), m.at = b.xyz + (0.045 + 0.075 * station(3, 8, body).z) * m.wide * m.open * m.to, m.gape = a.y, m.beam = a.z * uLips.w;
   // Up is where its back is, so that the smile becomes the ring and not one turned over.
   m.up = normalize(back - m.to * dot(back, m.to)), m.side = cross(m.to, m.up);
   return m;
 }
-// The cheeks are full for a moment: something round grows out of the skin.
-void cheeks(inout vec3 p, inout vec3 normal, float much) {
+// What is swallowed makes a round bulge that runs down inside, and before that the cheeks are full: something round grows out of the skin.
+void bulges(inout vec3 p, inout vec3 normal, int body) {
+  float much = station(3, 6, body).w * uLips.w;
+  vec4 two = station(3, 10, body) * uLips.w;
+  for (int i = 0; i < 2; i++) {
+    vec2 one = i == 0 ? two.xy : two.zw;
+    if (one.y < 0.002) continue;
+    float d = (uKind.x - p.x - one.x) / 0.17, high = one.y * exp(-d * d);
+    p += normal * high, normal = normalize(normal - 2.0 * d * high / 0.17 * (vec3(1.0, 0.0, 0.0) - normal * normal.x));
+  }
   if (much < 0.01) return;
   for (float s = -1.0; s < 2.0; s += 2.0) {
     vec3 d = (p - vec3(uLips.x - 0.17, uLips.y - 0.03, 0.34 * s)) / 0.17;
