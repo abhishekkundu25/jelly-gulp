@@ -1,5 +1,5 @@
-import { capped, Form, hill, smooth, through, type Dye, type Surface } from "./form.ts";
-import type { Kind } from "./shapes.ts";
+import { capped, Form, hill, smooth, through, type Dye, type Surface } from "../form.ts";
+import type { Kind } from "../shapes.ts";
 
 const HIGH = through(0.185, 0.215, 0.226, 0.226, 0.218, 0.202, 0.180, 0.150, 0.116, 0.084, 0.060, 0.045, 0.038), DEEP = through(0.185, 0.212, 0.222, 0.222, 0.212, 0.196, 0.172, 0.140, 0.106, 0.076, 0.052, 0.038, 0.030);
 const skin: Surface = (u, a) => { const cos = Math.cos(a), front = capped(u, 0.13, 0.02); return [1 - 1.80 * u, HIGH(u) * front * cos * (cos < 0 ? 1.05 : 0.98) + 0.020 * hill(u - 0.10, 0.05) * Math.max(0, cos) + 0.10 * smooth(0.60, 1.05, u), DEEP(u) * front * Math.sin(a)]; };

@@ -1,5 +1,5 @@
-import { capped, Form, smooth, through, type Dye, type Surface } from "./form.ts";
-import type { Kind } from "./shapes.ts";
+import { capped, Form, smooth, through, type Dye, type Surface } from "../form.ts";
+import type { Kind } from "../shapes.ts";
 
 const HIGH = through(0.120, 0.185, 0.225, 0.240, 0.235, 0.210, 0.170, 0.120, 0.075, 0.048), DEEP = through(0.080, 0.115, 0.135, 0.140, 0.135, 0.120, 0.095, 0.065, 0.040, 0.026);
 /** Its sides are nearly flat, so all of one flashes at once as it turns. */

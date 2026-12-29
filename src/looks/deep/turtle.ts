@@ -1,5 +1,5 @@
-import { capped, Form, hill, smooth, through, type Dye, type Surface } from "./form.ts";
-import type { Kind } from "./shapes.ts";
+import { capped, Form, hill, smooth, through, type Dye, type Surface } from "../form.ts";
+import type { Kind } from "../shapes.ts";
 
 const HIGH = through(0.105, 0.140, 0.150, 0.130, 0.100, 0.100, 0.150, 0.190, 0.200, 0.190, 0.165, 0.120, 0.070, 0.030), LIFT = through(0.000, 0.010, 0.015, 0.005, -0.015, -0.045, -0.070, -0.090, -0.100, -0.100, -0.095, -0.085, -0.080, -0.085);
 /** Head, neck and belly: what looks out of its shell. */

@@ -1,5 +1,5 @@
-import { Form, hill, smooth, type Dye, type Point, type Surface } from "./form.ts";
-import type { Kind } from "./shapes.ts";
+import { Form, hill, smooth, type Dye, type Point, type Surface } from "../form.ts";
+import type { Kind } from "../shapes.ts";
 
 /** One sees it a little from above: so far its wings are tipped to whoever looks. */
 const TIPS = 0.66, C = Math.cos(TIPS), S = Math.sin(TIPS), REACH = 0.95;

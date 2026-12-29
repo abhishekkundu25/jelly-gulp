@@ -1,5 +1,5 @@
-import { capped, Form, smooth, through, type Dye, type Surface } from "./form.ts";
-import type { Kind } from "./shapes.ts";
+import { capped, Form, smooth, through, type Dye, type Surface } from "../form.ts";
+import type { Kind } from "../shapes.ts";
 
 /** Round ahead, and cut off softly behind. */
 const HIGH = (u: number): number => 0.600 * (u < 0.5 ? (1 - (1 - 2 * u) ** 2) ** 0.5 : (1 - ((u - 0.5) / 0.60) ** 3) ** 0.5), DEEP = through(0.170, 0.225, 0.250, 0.260, 0.255, 0.240, 0.210, 0.170, 0.120, 0.070);

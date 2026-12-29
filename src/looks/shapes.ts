@@ -32,8 +32,8 @@ const KINDS = {
 } satisfies Record<string, Kind>;
 /** Those of the later levels: each comes in a file of its own, while one still plays the level before. */
 const LATER = {
-  silver: () => import("./silver.ts"), seahorse: () => import("./seahorse.ts"), turtle: () => import("./turtle.ts"),
-  narwhal: () => import("./narwhal.ts"), manta: () => import("./manta.ts"), sunfish: () => import("./sunfish.ts"),
+  silver: () => import("./deep/silver.ts"), seahorse: () => import("./deep/seahorse.ts"), turtle: () => import("./deep/turtle.ts"),
+  narwhal: () => import("./deep/narwhal.ts"), manta: () => import("./deep/manta.ts"), sunfish: () => import("./deep/sunfish.ts"),
   blue: () => import("./deep/blue.ts"), calf: () => import("./deep/calf.ts"), ship: () => import("./deep/ship.ts"), submarine: () => import("./deep/submarine.ts"),
   serpent: () => import("./deep/serpent.ts"), squid: () => import("./deep/squid.ts"), kraken: () => import("./deep/kraken.ts"),
 } satisfies Record<string, () => Promise<{ readonly kind: Kind }>>;

@@ -1,5 +1,5 @@
-import { capped, Form, smooth, through, type Dye, type Surface } from "./form.ts";
-import type { Kind } from "./shapes.ts";
+import { capped, Form, smooth, through, type Dye, type Surface } from "../form.ts";
+import type { Kind } from "../shapes.ts";
 
 // It stands upright in the water (`stands` in shapes.ts): here it lies, its crown ahead, its face down and its back up, as everybody else lies.
 const X = through(0.640, 0.700, 0.765, 0.815, 0.800, 0.700, 0.560, 0.400, 0.220, 0.030, -0.170, -0.360, -0.530, -0.670, -0.775), Y = through(-0.560, -0.430, -0.290, -0.130, 0.020, 0.105, 0.095, 0.020, -0.060, -0.085, -0.045, 0.005, 0.028, 0.034, 0.030);
