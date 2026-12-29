@@ -238,7 +238,7 @@ export interface Shape {
  * One that the solver moves. It is not sent point by point: the solver writes some rows of numbers, and `bent()` in
  * src/body/bodied.glsl bends any `Shape` along with them, in every pass that needs it. `row` is what that wants to be told.
  */
-export interface Solved { readonly id: number; readonly row: number }
+export interface Solved { readonly id: number; readonly row: number; /** How far the picture is to follow that, 0 to 1. Whom the solver takes or leaves goes over softly from the way in which it bends by itself. */ readonly shows: number }
 
 /** A meal that floats in a belly, small and slowly melting. It is there longer than the creature that it was. */
 export interface Floating {
@@ -287,7 +287,7 @@ export interface Water {
   readonly waves: Float32Array;
   /** All blades that one can see. */
   readonly weeds: readonly Weed[];
-  /** Small ones that the current turns over and over: how far, as an angle to add to their heading. */
+  /** Small ones that the current turns over and over: how far, as an angle to add to how far their nose points up. */
   readonly tumbles: ReadonlyMap<number, number>;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }

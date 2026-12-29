@@ -2,12 +2,12 @@
 // The time stands between two pictures, so each run is the same. A hand turns round, circles, and eats: before it, beside it, behind it, out of a shoal, and two
 // at once. Told: how fast it turns, how often it changes the way it turns, how fast its side goes round, and how fast the quickest place of its drawn body
 // goes beside its middle, in widths a second. Turn and side: what the first version did that somebody liked (15b0826). Its tail snapped over at every beat, at 42 to 69
-// widths a second; a tail that swings needs 12, and a quick turn 21.
+// widths a second; now it swings, and the quickest turn round needs 14.
 import { mkdirSync } from "node:fs";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), film = args.includes("--film") ? args[args.indexOf("--film") + 1] : "", server = url ? null : await serve(), browser = await chromium.launch();
-const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 26 };
+const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 16 };
 /** Where the pointer goes, in widths beside the fish: x, y, and seconds it stays; and what there is to eat, where. */
 const SCENES = {
   "long ways": { way: [[6, 0, 1.2], [-6, 1, 1.2], [5, 3, 1.2], [-4, -2, 1.2]] },
