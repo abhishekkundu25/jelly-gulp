@@ -13,18 +13,20 @@ export function fitTo(world: Pick<World, "truth" | "you">, kind: KindId, width: 
 }
 
 /** You grow out of one part of the sea into the next: without a cut, a word or another picture. What is in the picture stays, and all around it is the next place already. */
-export function createPlaces(world: World, crowd: ReturnType<typeof createCrowd>) {
+export function createPlaces(world: World, crowd: ReturnType<typeof createCrowd>, high: () => number) {
   const { truth } = world;
+  /** How high the water stands here. On an upright page one sees twice as high, and there is to be water, too. */
+  const tallOf = (place: Place): number => Math.max(place.tall, PLACES.sees * high() + PLACES.over);
   return {
     /** At the place for somebody so wide, with none before it to be seen. */
     begin(width: number): void {
       const { places } = truth.sea;
-      truth.place = Math.max(0, places.findLastIndex(({ from }) => from <= width)), truth.borders = Array.from({ length: truth.place }, () => [1, -1] as const), truth.tall = hereOf(world).tall;
+      truth.place = Math.max(0, places.findLastIndex(({ from }) => from <= width)), truth.borders = Array.from({ length: truth.place }, () => [1, -1] as const), truth.tall = tallOf(hereOf(world));
     },
     step(dt: number, isFree: boolean): void {
       const { you, creatures } = world, { view, sea: { places } } = truth;
       // The tide comes in, quickly only where nobody sees it.
-      truth.tall = Math.min(hereOf(world).tall, truth.tall + dt * PLACES.rises * (view.y + view.tall < truth.tall ? 5 : 1));
+      truth.tall = Math.min(tallOf(hereOf(world)), truth.tall + dt * PLACES.rises * (view.y + view.tall < truth.tall ? 5 : 1));
       // What has gone out of the picture of an earlier place is gone: who turns back finds the next one there.
       const reach = 0.5 * view.wide + PLACES.beyond, isWider = ([from, to]: readonly [number, number]): boolean => from <= to && (from < view.x - reach || to > view.x + reach);
       if (truth.borders.some(isWider)) truth.borders = truth.borders.map((one) => (isWider(one) ? [Math.max(one[0], view.x - reach), Math.min(one[1], view.x + reach)] : one));

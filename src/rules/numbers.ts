@@ -114,7 +114,7 @@ export const LEVEL = {
 /** Whoever is about as large as you is a toy: so fast it flies off, for so many seconds, and whoever it hits is dazed for so long. When somebody large lies roughly in its way (radians), at most so far off, it flies there. */
 export const BUMP = { flies: 5.5, more: 0.75, long: 1.1, daze: 2.4, keeps: 0.85, helps: 1, far: 7 } as const;
 /** From one place of a sea to the next: you swell once by so much, the water rises so fast, what was in the picture stays and so much more beside it, and for a while nobody hunts you. */
-export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 12, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
+export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 12, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
 /** Who startles, and how. `past`: from so much farther off whoever you once feared keeps away from you. `looks`: so long somebody looks round at you. */
 export const SCARE = { past: 2.6, looks: 0.42, keeps: 0.7 } as const;
 /** Hunters go for others too: from so far off, but for nobody so near to you, and never when there are fewer than `many` of them. So often it gets one, and then it is full for a while. */

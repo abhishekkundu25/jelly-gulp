@@ -27,6 +27,8 @@ export function createView() {
   }
   return {
     view,
+    /** How high the picture is in this shape of the page. */
+    high,
     shape(to: number): void { aspect = clamp(to, 0.4, 3.4); },
     /** At once, without going there. */
     put(x: number, y: number, tall: number): void { starts = leadX = leadY = 0, view.x = x, lay(y, tall); },
