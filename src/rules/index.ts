@@ -114,7 +114,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
   }
   /** What is near to your mouth: food goes in, others are bumped, and a tail that glows can be had. */
   function meet(one: Swimmer, dt: number): number {
-    if ((one.isBehind && one.fit !== "food") || (one.home && one.habit === "hangs" && !truth.sea.isOpen)) return 0;
+    if ((one.isBehind && one.fit !== "food") || (one.habit === "hangs" && tables.near.some(({ id, kind }) => kind === "floe" && id === one.home?.id))) return 0;
     const w = you.width, wide = you.rush > 0 ? EAT.wider : 1, [dx, dy] = nearest(one), far = Math.hypot(dx, dy) || 1e-6, cos = noseX(you), sin = noseY(you);
     const mouthX = dx - EAT.mouth * w * cos, mouthY = dy - EAT.mouth * w * sin, off = Math.hypot(mouthX, mouthY) || 1e-6, ahead = (dx * cos + dy * sin) / far, half = 0.5 * one.width;
     if (one.fit === "food") {
