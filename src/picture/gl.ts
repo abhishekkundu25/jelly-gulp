@@ -19,6 +19,8 @@ interface TextureOptions {
   /** So many layers, for one that goes on without an end in all directions. */
   readonly layers?: number;
   readonly cube?: boolean;
+  /** Whether it goes on without an end to its sides. */
+  readonly repeats?: boolean;
 }
 
 export class Texture {
@@ -65,7 +67,7 @@ export class Pass {
 }
 
 /** The names of all numbers that a point can have, and `each...` those of every copy of a shape. They have the same places in every program. */
-const NAMES = ["position", "normal", "paint", "rest", "colour", "which", "finish", "place", "eachPlace", "eachWay", "eachLook", "eachDye"] as const;
+const NAMES = ["position", "normal", "paint", "rest", "colour", "which", "finish", "place", "eachPlace", "eachWay", "eachLook", "eachDye", "eachHeart"] as const;
 type Name = (typeof NAMES)[number];
 
 interface Part { array: Float32Array | Uint8Array | Uint32Array; size: number; count: number; isNew: boolean; buffer: WebGLBuffer | null; /** So many numbers fit into it. */ room: number }
@@ -96,14 +98,14 @@ export function createGpu(canvas: HTMLCanvasElement) {
   const kindOf = ({ options }: Texture): number => (options.cube ? gl.TEXTURE_CUBE_MAP : options.layers ? gl.TEXTURE_3D : gl.TEXTURE_2D);
 
   function makeTexture(texture: Texture): void {
-    const { width, height, unit, options: { format: [inside, type], data, filter = "nearest", halvings = 16, layers } } = texture, kind = kindOf(texture);
+    const { width, height, unit, options: { format: [inside, type], data, filter = "nearest", halvings = 16, layers, repeats } } = texture, kind = kindOf(texture);
     gl.deleteTexture(texture.handle);
     texture.handle = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(kind, texture.handle);
     gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, filter === "nearest" ? gl.NEAREST : gl.LINEAR);
     gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, filter === "nearest" ? gl.NEAREST : filter === "mips" ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(kind, side, layers ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(kind, side, layers || repeats ? gl.REPEAT : gl.CLAMP_TO_EDGE);
     const steps = filter === "mips" ? Math.min(halvings, Math.floor(Math.log2(Math.max(width, height)))) + 1 : 1;
     if (layers) gl.texStorage3D(kind, steps, inside, width, height, layers);
     else gl.texStorage2D(kind, steps, inside, width, height);

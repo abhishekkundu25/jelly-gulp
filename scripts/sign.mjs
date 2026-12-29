@@ -19,7 +19,7 @@ const { numbers, sheet } = await page.evaluate(async () => {
   const PLACES = { high: 60, low: 6.5, ground: 0.4 };
   function shoot(sign, size, where, juices) {
     const tall = 14.8, unit = size ? size / (innerHeight / tall) : 1.5, step = size ? 3.2 * unit : 4.6;
-    bench.draw({ x: 100, y: PLACES[where] + (where === "high" ? 4 : 0), tall, time: 7, distant: [], all: KINDS.map((kind, i) => ({ kind, x: 100 + (i - 1.5) * step, y: PLACES[where] + (where === "high" ? 4 : 0), width: unit, sign, juice: juices[i], beat: 1 + i })) });
+    bench.draw({ x: 100, y: PLACES[where] + (where === "high" ? 4 : 0), tall, time: 7, all: KINDS.map((kind, i) => ({ kind, x: 100 + (i - 1.5) * step, y: PLACES[where] + (where === "high" ? 4 : 0), width: unit, sign, juice: juices[i], beat: 1 + i })) });
     const wide = Math.ceil((4 * step * canvas.height) / tall), high = Math.ceil((1.9 * unit * canvas.height) / tall), copy = new OffscreenCanvas(wide, high), to = copy.getContext("2d");
     to.drawImage(canvas, (canvas.width - wide) / 2, (canvas.height - high) / 2, wide, high, 0, 0, wide, high);
     return to.getImageData(0, 0, wide, high);

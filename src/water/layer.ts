@@ -8,8 +8,8 @@ import vertex from "./float.vert.glsl?raw";
 import { AT, EACH, MOST, type Clouds } from "./index.ts";
 
 /** Draws clouds of juice, its drops and bubbles over the creatures, all of them flat tiles in one go. */
-export function createWaterLayer(gpu: Gpu, shared: Uniforms): Layer {
-  const most = MOST.clouds + MOST.drops + MOST.bubbles + MOST.grains + MOST.rings, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment, uniforms: shared, over: true, side: "both" });
+export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment): Layer {
+  const most = MOST.clouds + MOST.drops + MOST.bubbles + MOST.grains + MOST.rings, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment: own, uniforms: shared, over: true, side: "both" });
   return {
     draw({ truth: { view }, water }: Scene) {
       const { clouds, drops, bubbles, grains, rings } = water as Clouds;
@@ -35,8 +35,8 @@ export function createWaterLayer(gpu: Gpu, shared: Uniforms): Layer {
 /** Points along a blade. */
 const JOINTS = 15;
 /** Weed, those behind the creatures or those before them: each blade is a ribbon of clear jelly that bends as the water does. */
-export function createWeedLayer(gpu: Gpu, shared: Uniforms, near: boolean): Layer {
-  const most = 160, place = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex: weedVertex, fragment: weedFragment, uniforms: shared, over: true, side: "both", defines: { JOINTS } });
+export function createWeedLayer(gpu: Gpu, shared: Uniforms, near: boolean, own = weedFragment): Layer {
+  const most = 160, place = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex: weedVertex, fragment: own, uniforms: shared, over: true, side: "both", defines: { JOINTS } });
   return {
     draw({ truth: { view }, water }: Scene) {
       let count = 0;

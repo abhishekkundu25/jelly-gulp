@@ -1,0 +1,38 @@
+import type { Shape } from "../contract.ts";
+import { bean } from "./bean.ts";
+import type { Form } from "./form.ts";
+import { gummy } from "./gummy.ts";
+import { candy } from "./plants.ts";
+import { shark } from "./shark.ts";
+import { shrimp } from "./shrimp.ts";
+import { whale } from "./whale.ts";
+import { you } from "./you.ts";
+
+/** How a kind is made, how high its body is there, and how far it turns its face to whoever looks, as an angle. */
+export interface Kind { readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
+const KINDS = {
+  bean: { make: bean, tall: 1.0, shows: 0.42 }, shrimp: { make: shrimp, tall: 1.05, shows: 0.30 }, gummy: { make: gummy, tall: 0.94, shows: 0.30, heart: [0.36, 0, 0.30] },
+  shark: { make: shark, tall: 0.66, shows: 0.34, heart: [0.40, -0.02, 0.24] }, whale: { make: whale, tall: 0.67, shows: 0.22 }, you: { make: you, tall: 1.08, shows: 0.46, heart: [0.28, -0.03, 0.35] },
+  candy: { make: candy, tall: 1.6, shows: 0 },
+} satisfies Record<string, Kind>;
+export type LookId = keyof typeof KINDS;
+/** Whoever has no looks of its own is a gummy fish. */
+export const lookOf = (kind: string): LookId => (kind in KINDS ? (kind as LookId) : "gummy");
+export const kindOf = (id: LookId): Kind => KINDS[id];
+
+/** A skin at rest, 1 high, as the contract says, with what its places are made of. */
+export interface Skin extends Required<Shape> { readonly finish: Float32Array }
+const made = new Map<LookId, Skin>();
+/** The skin of a kind at rest, the same one each time. The solver binds its lattice to it. */
+export function shapeOf(kind: string): Skin {
+  const id = lookOf(kind);
+  let skin = made.get(id);
+  if (!skin) {
+    const { make, tall } = KINDS[id], { position, normal, colour, place, loose, index } = make();
+    made.set(id, (skin = {
+      position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index),
+      finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1] === 0 ? v / tall : v)), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
+    }));
+  }
+  return skin;
+}

@@ -181,6 +181,8 @@ export interface SeaLook {
   readonly water: readonly [Colour, Colour, Colour];
   readonly ground: Colour;
   readonly light: Colour;
+  /** What the puddings on the horizon are made of. */
+  readonly hills: readonly [Colour, Colour, Colour, Colour];
   /** The juices that its creatures are full of (`Creature.colour`), as dyes: what is left of white light. */
   readonly juices: readonly Colour[];
 }
