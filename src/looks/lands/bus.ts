@@ -4,7 +4,7 @@ import { WHITE } from "./lathe.ts";
 
 const JELLY: Paint = { dye: [238, 66, 92], milk: 0.55 }, GLASS: Paint = { dye: [186, 230, 255], milk: 0.35 }, TYRE: Paint = { dye: [70, 52, 92], milk: 0.8 };
 /** A bus of two floors out of raspberry jelly, with icing between them, half sunk in the sand. 1 high and well over twice as long. */
-function bus(): Form {
+export function bus(): Form {
   const form = new Form(), square = (v: number, p: number): number => Math.sign(v) * Math.abs(v) ** p, LIES = 0.10, at = (x: number, y: number, z: number): readonly [number, number, number] => [x - LIES * y, y + LIES * x, z];
   form.skin(30, 24, (u, a) => { const r = Math.sin(Math.PI * u) ** 0.16; return at(1.12 * square(Math.cos(Math.PI * u), 0.8), 0.52 + 0.45 * r * square(Math.cos(a), 0.45), 0.30 * r * Math.sin(a)); }, () => 0.3, () => JELLY);
   for (const [y, n] of [[0.72, 6], [0.36, 5]] as const) for (let i = 0; i < n; i++) form.ball(at(-0.82 + 0.33 * i, y, 0.29), [0.125, 0.10, 0.03], GLASS, 8, 14);

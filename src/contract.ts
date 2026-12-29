@@ -360,6 +360,8 @@ export interface SeaLook {
   readonly snow?: number;
   readonly aurora?: number;
   readonly floor?: number;
+  /** A rainbow above the waves, 0 to 1. */
+  readonly rainbow?: number;
   /** What stands around, beside the weed and the stones of `Ground`. */
   readonly stands?: readonly Stand[];
   /** Two jellies that its weed is made of. */

@@ -6,7 +6,7 @@ import { glows } from "./lathe.ts";
 
 const BARS: Paint = { dye: [236, 236, 255], milk: 0.92 }, LAMPS: readonly Dye[] = [[255, 128, 190], [120, 246, 226], [186, 150, 255], [255, 134, 104]], CABINS: readonly Dye[] = [[255, 120, 160], [130, 220, 210], [180, 150, 255], [255, 160, 130]];
 /** The great wheel of a fair that has sunk, its lamps still lit, gondolas of gumdrop on its rim. 1 high. */
-function wheel(): Form {
+export function wheel(): Form {
   const form = new Form(), Y = 0.55, R = 0.40, on = (a: number, r: number, z = 0): Point => [r * Math.cos(a), Y + r * Math.sin(a), z];
   for (const side of [-1, 1]) limb(form, (u): Point => [side * 0.28 * (1 - u), -0.05 + (Y + 0.05) * u, -0.1], () => 0.019, { rows: 16, round: 8, paint: (u, a) => ({ dye: CANE[Math.floor(9 * u + a / (2 * Math.PI)) & 1]!, milk: 0.95 }) });
   for (let i = 0; i < 5; i++) { const a = (Math.PI * i) / 5 + 0.16; form.string((t) => on(a, R * (2 * t - 1)), 0.0085, BARS, 5); }

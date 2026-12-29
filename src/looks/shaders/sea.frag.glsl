@@ -2,6 +2,7 @@
 // below with the sun in it, and the farthest hills. Then the nearer hills and the ground of sugar. Half the size will do, and jellies bend it.
 in vec2 vAt;
 out vec4 outColor;
+uniform float uRainbow; // above the waves
 uniform float uAurora, uFloor; // northern lights in it, and how far there is a ground
 uniform float uRise; // how high they stand, 1 as usual
 uniform vec3 uSweets[4]; // the puddings that the hills are
@@ -111,6 +112,11 @@ vec3 aboveAt(vec2 shown, float over) {
     vec3 other = mix(uSky[1], uSky[2], 0.45) * 1.25 + 0.12, own = mix(mix(uClouds[1], other, 0.55 * smoothstep(0.35, 0.8, floss.b)), uClouds[0], lit) * (0.80 + 0.36 * lit);
     own += uLight * uSky[0] * exp(-2.4 * far) * (0.24 * lit + 0.55 * (1.0 - floss.a));
     light = mix(light, mix(light, own * (1.0 - 0.5 * uStorm), 0.62 + 0.18 * near), floss.a);
+  }
+  if (uRainbow > 0.0) {
+    // After the storm, on the other side than the sun: red outside and violet inside.
+    float band = (length(vec2(x - 0.30 * wide, up + 0.10)) - 0.52) / 0.075;
+    if (abs(band) < 1.0) light += uRainbow * 0.42 * (1.0 - band * band) * clamp(0.5 + 0.5 * cos(6.2832 * (0.42 * band + vec3(-0.40, -0.08, 0.26))), 0.0, 1.0) * smoothstep(0.0, 0.10, up);
   }
   if (uStorm > 0.0) {
     // A bolt that comes down out of the clouds with a few turns, and rain that slants.
