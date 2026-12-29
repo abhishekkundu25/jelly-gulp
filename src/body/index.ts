@@ -165,8 +165,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         for (const { body, lead } of torn) body.step({ ...lead, x: (lead as { x: number }).x += lead.vx * h, y: (lead as { y: number }).y += lead.vy * h, mouth: 0 }, h);
         if (n === 1) for (const { its, jumps } of all) if (jumps) flesh.lay(its.solved.row);
         // A meal that gets to the belly makes all of it swing: out, and to the way that it came.
-        const lands = me.body.lands(), { ax, ay, az } = me.body.frame(0.3), great = me.body.isGreat(lands), hard = lands && 0.7 + 1.2 * lands + great * (1.7 + 6.8 * lands);
-        if (lands) flesh.swell(me.solved.row, 0.16 + 0.3 * lands + great * (0.34 + 1.1 * lands));
+        const lands = me.body.lands(), { ax, ay, az } = me.body.frame(0.3), great = me.body.isGreat(lands), hard = lands && 0.6 + 1.0 * lands + great * (1.1 + 3.4 * lands);
+        if (lands) flesh.swell(me.solved.row, 0.10 + 0.2 * lands + great * (0.05 + 0.1 * lands));
         // As long as it still swings from the last one, the next adds only what it is harder than that: many small ones are not a great one.
         const kicks = Math.max(0, hard - kicked);
         kicked = Math.max(kicked, hard) * Math.exp(-h * 1.2 * clockOf(you.width));

@@ -103,10 +103,10 @@ export class Mine {
     // One round bulge runs with each meal from the cheeks to the belly, the last two of them.
     const down = gulps.filter(({ hasSnapped }) => hasSnapped).slice(-2), rowed = 1 + 0.06 * Math.min(this.row, 6);
     face.bulges.fill(0);
-    down.forEach((one, i) => { const part = clamp((one.age - one.snap) / (one.pop - one.snap)); face.bulges[2 * i] = mix(0.20, belly, part ** 0.85), face.bulges[2 * i + 1] = (0.022 + 0.045 * Math.min(one.size, 1)) * rowed * smooth(0, 0.25, part) * smooth(1, 0.72, part); });
-    if (this.long < 0.5 && down.length < 2) face.bulges[2] = mix(0.16, belly, (this.long / 0.5) ** 0.85), face.bulges[3] = 0.065 * smooth(0, 0.1, this.long) * smooth(0.5, 0.36, this.long);
+    down.forEach((one, i) => { const part = clamp((one.age - one.snap) / (one.pop - one.snap)); face.bulges[2 * i] = mix(0.30, belly, part ** 0.85), face.bulges[2 * i + 1] = (0.018 + 0.026 * Math.min(one.size, 1)) * rowed * smooth(0, 0.25, part) * smooth(1, 0.72, part); });
+    if (this.long < 0.5 && down.length < 2) face.bulges[2] = mix(0.16, belly, (this.long / 0.5) ** 0.85), face.bulges[3] = 0.055 * smooth(0, 0.1, this.long) * smooth(0.5, 0.36, this.long);
     const open = smooth(0, 1, this.way), small = this.fear * (1 - open), swallows = down.length ? Math.sin(Math.PI * clamp((down.at(-1)!.age - down.at(-1)!.snap) / 0.2)) : 0;
-    this.nods = 0.12 * open - 0.13 * swallows * Math.min(1, 0.35 + this.size) - 0.10 * Math.sin(Math.PI * clamp(this.long / 0.5));
+    this.nods = 0.12 * open - 0.08 * swallows * Math.min(1, 0.35 + this.size) - 0.10 * Math.sin(Math.PI * clamp(this.long / 0.5));
     face.open = open + 0.40 * small, face.gape = mix(this.gape.at, 0.026, u < 0.4 ? snaps_ : 0) + (0.07 - this.gape.at) * small, face.beam = this.glad * (1 - open);
     face.pout = smooth(0, 0.06, u) * smooth(0.27, 0.10, u), face.cheeks = Math.min(1.25, (0.55 + 0.6 * this.size) * rowed) * smooth(0, 0.05, u) * smooth(0.26, 0.10, u);
     face.lookX = this.x.at, face.lookY = this.y.at;

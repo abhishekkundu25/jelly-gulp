@@ -186,7 +186,7 @@ export class Body {
     else this.mouth.speed -= FEEL.mouth.snaps * 0.5;
     // Its colour begins at the mouth and runs through it.
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) this.dye[3 * i + k]! += (dye[k]! - this.dye[3 * i + k]!) * clamp(3 * much * (1 - i / 9));
-    { const hard = 6.2832 * this.clock * this.isGreat(radius / this.width); strike(this.stretch, -0.05 * hard), strike(this.flat, 0.14 * hard); }
+    { const hard = 6.2832 * this.clock * this.isGreat(radius / this.width); strike(this.stretch, -0.02 * hard), strike(this.flat, 0.035 * hard); }
   }
 
   /** How far a meal, half as wide, is a great one, 0 to 1. */
@@ -374,6 +374,8 @@ export class Body {
     for (let m = meals.length - 1; m >= 0; m--) {
       const meal = meals[m]!, { goes, from, to } = FEEL.meal, t = meal.age / goes;
       if (t > 2.6) { meals.splice(m, 1); continue; }
+      // Yours has a round bulge of its own (mouth.glsl): held out by a ball from within its front would be flat, with a corner above and below.
+      if (skin.lips) continue;
       const s = mix(from, to, 1 - (1 - clamp(t)) ** 1.7), still = 1 - smooth(1, 2.6, t), radius = meal.radius * mix(1.12, 1.0, clamp(t)) * still;
       for (let i = 0; i < ALONG; i++) {
         const away = ((i / (ALONG - 1) - s) * skin.long) / 1.25, there = radius * radius - away * away;
