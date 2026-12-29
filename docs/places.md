@@ -2,7 +2,7 @@
 A sea is one file in `src/seas`. It names its places, its great fish and its look. The rules, the picture and the water read that and nothing else. Types: `Sea`, `Place`, `Lives`, `SeaLook` in [contract.ts](../src/contract.ts). The best example: [tide-pool.ts](../src/seas/tide-pool.ts).
 
 ## Sizes
-One unit is as wide as you are when a sea begins. `scale` of a sea says the rest: `start` and `end` are how wide you are as a part of the shorter side of the picture, when it begins and when its great fish fits, and `grows` is how far the picture goes back then. The picture is `1 / start` units high, 14 in the Tide Pool and 12 in the Coral Garden, and stays so. An upright page sees twice as much. Every kind has one true size through the whole game: in the next sea it is divided by `grows`. The great fish is `great(scale)` wide.
+One unit is as wide as you are when a sea begins. `scale` of a sea says the rest: `start` and `end` are how wide you are as a part of the shorter side of the picture, when it begins and when its great fish fits, and `grows` is how far the picture goes back then. The picture is `1 / start` units high, 14 in the Tide Pool and 11 in the Coral Garden, and stays so. An upright page sees twice as much. Every kind has one true size through the whole game: in the next sea it is divided by `grows`. The great fish is `great(scale)` wide. `end / start` times 1.07 has to stay below `grows`, or you would be larger before the level up than after it: after the first level that is 0.09, 0.1674 and 1.95.
 
 ## A place
 | Field | What it says |
@@ -15,9 +15,10 @@ One unit is as wide as you are when a sea begins. `scale` of a sea says the rest
 | `shadow` | Whose shadow passes far away. The great fish itself comes only in the last place, and rests there once it fits (`giant` of the sea: `kind`, `name` as one says it, `width`, `half`) |
 | `rests`, `once` | Seconds without a hunter after you were caught. Until second `once` of a run you are caught only once |
 | `hunters` | So many of its hunter are about at a time. Only one goes for you at once |
+| `meets` | Seconds after the crossing until its hunter comes. Without it that is soon |
 | `calm` | So many times as long as usual a hunter waits between two rushes |
 | `feeds` | How much a meal gives. With this one sets how long a place lasts |
-| `ground` | `weed`: how many stretches of 5.5 units have some, 0 to 1. `blades`: up to so many in one. `high`: times 9.5 units. `near`: how many stand in front. `stones`, `rocks`: small ones each 9 units, large ones each 47. `pairs`: two large ones each 24 units, with a home behind them. `corals`: how many of the stones are corals. `tables`: how many stretches of 26 units have a roof on one foot (kind `table`), with `room` units below it. Hunters and large ones never get in below, and there nobody hunts you. You get in up to 1.08 times that room |
+| `ground` | `weed`: how many stretches of 5.5 units have some, 0 to 1. `blades`: up to so many in one. `high`: times 9.5 units. `near`: how many stand in front. `stones`, `rocks`: small ones each 9 units, large ones each 47. `pairs`: two large ones each 24 units, with a home behind them. `corals`: how many of the stones are corals. `tables`: how many stretches of 26 units have a roof on one foot (kind `table`), with `room` units below it. Hunters and large ones never get in below, and there nobody hunts you. You get in up to 1.08 times that room. `groves`: how many stretches of 20 units have a grove, 2.6 to 3.8 units to both sides of its middle (`grovesIn` in ground.ts). Whoever is calm between its stems is out of sight, whoever darts is not. `Truth.shade`, 0 to 1, says how far, for the look |
 | `look` | Whatever is different here from the look of the sea |
 
 A place ends where its hunter fits into you: `from` of the next one is the width of the hunter divided by 0.83.

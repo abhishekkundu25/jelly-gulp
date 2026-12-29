@@ -1,10 +1,11 @@
 import { clamp, ease } from "../core.ts";
-import { tablesIn, type Table } from "../seas/ground.ts";
+import { grovesIn, tablesIn, type Grove, type Table } from "../seas/ground.ts";
+import { quick, SHADE } from "./numbers.ts";
 import type { Swimmer, World } from "./world.ts";
 
 /** Roofs over the ground. You slip in below as long as you are small enough, and there nobody gets you. Whoever hunts or is large has to go over it. */
 export function createTables(world: World) {
-  let near: Table[] = [], left = 0;
+  let near: Table[] = [], groves: Grove[] = [], left = 0;
   const { truth } = world;
   /** Pushes somebody softly out of a roof, or, when nobody of that kind gets in below, out of all that lies under it too. */
   function keepsOut({ x, room, long, thick }: Table, one: Swimmer, isShut: boolean, dt: number): void {
@@ -21,13 +22,16 @@ export function createTables(world: World) {
   return {
     step(dt: number): void {
       const { you, creatures } = world, { view } = truth;
-      if ((left -= dt) < 0) left = 0.25, near = tablesIn(truth, view.x - 0.5 * view.wide - 12, view.x + 0.5 * view.wide + 12);
-      world.isHidden = false;
+      if ((left -= dt) < 0) left = 0.25, near = tablesIn(truth, view.x - 0.5 * view.wide - 12, view.x + 0.5 * view.wide + 12), groves = grovesIn(truth, view.x - 0.5 * view.wide, view.x + 0.5 * view.wide);
+      // Between the stems one is out of sight, unless one darts about there.
+      const isCalm = Math.hypot(you.vx, you.vy) < SHADE.calm * quick(you.width) && you.dash < 0.3, isIn = isCalm && groves.some(({ x, half }) => Math.abs(you.x - x) < half - 0.3 * you.width);
+      let isUnder = false;
       for (const table of near) {
         if (!truth.inside && !you.sockOf) keepsOut(table, you, 0.92 * you.width > table.room, dt);
-        if (Math.abs(you.x - table.x) < table.long && you.y < table.room) world.isHidden = true;
+        if (Math.abs(you.x - table.x) < table.long && you.y < table.room) isUnder = true;
         for (const one of creatures) if (!one.heldBy && (one.hunts || one.fit === "large" || one.fit === "sock") && one.id !== truth.giant.id && one.id !== you.sockOf && one.id !== truth.inside?.by) keepsOut(table, one, true, dt);
       }
+      truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = isUnder || truth.shade > SHADE.hides;
     },
   };
 }

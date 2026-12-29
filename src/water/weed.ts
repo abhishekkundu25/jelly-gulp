@@ -1,6 +1,6 @@
 import type { Truth, Weed } from "../contract.ts";
 import { clamp } from "../core.ts";
-import { groundAt, placeAt, STRETCH, tuftOf } from "../seas/ground.ts";
+import { groundAt, grovesIn, placeAt, STRETCH, tuftOf } from "../seas/ground.ts";
 
 /** Never more blades than so many are worked out. */
 const MOST = 160;
@@ -16,8 +16,8 @@ type Blade = { -readonly [K in keyof Weed]: Weed[K] } & { goesMiddle: number; go
 export function createWeeds(flow: (x: number, y: number, out: [number, number]) => void) {
   const stands = new Map<number, { readonly place: number; readonly blades: Blade[] }>(), shown: Blade[] = [], water: [number, number] = [0, 0];
   let seed = -1, round = 0;
-  function grow(sea: Truth["sea"], place: number, stretch: number, isBed: boolean): Blade[] {
-    const tuft = tuftOf(sea, place, stretch), { random, x: middle } = tuft, many = isBed ? 9 : tuft.many, large = isBed ? 1.15 : tuft.large, ground = isBed ? { high: 0.9, near: 0.12 } : sea.places[place]!.ground, close = many > 7 ? 0.36 : 0.55;
+  function grow(sea: Truth["sea"], place: number, stretch: number, isBed: boolean, isGrove: boolean): Blade[] {
+    const tuft = tuftOf(sea, place, stretch), { random, x: middle } = tuft, many = isGrove ? 12 : isBed ? 9 : tuft.many, large = isBed || isGrove ? 1.15 : tuft.large, ground = isGrove ? { high: 1.9, near: 0.25 } : isBed ? { high: 0.9, near: 0.12 } : sea.places[place]!.ground, close = many > 7 ? 0.36 : 0.55;
     return Array.from({ length: many }, (_, i) => {
       const x = middle + close * (i - 0.5 * (many - 1)) + 0.4 * (random() - 0.5), high = 9.5 * ground.high * large * (0.55 + 0.6 * random());
       // Hardly any stands before the creatures, and only a low thin blade: one has to see oneself and one's food.
@@ -33,13 +33,14 @@ export function createWeeds(flow: (x: number, y: number, out: [number, number]) 
       // So small that nobody would see them, or none of the ground is in the picture.
       if (view.tall > 130 || view.y - 0.5 * view.tall > 12) return;
       const from = Math.floor((view.x - 0.5 * view.wide - 4) / STRETCH), to = Math.ceil((view.x + 0.5 * view.wide + 4) / STRETCH);
+      const groves = grovesIn({ sea, place: now, borders }, from * STRETCH, to * STRETCH);
       for (let n = from; n <= to; n++) {
         // Out of the picture another place may have come.
         const place = placeAt({ place: now, borders }, (n + 0.5) * STRETCH);
         // Around the bed of the great fish it is tall, whatever stands elsewhere.
-        const off = bed === undefined ? 99 : Math.abs((n + 0.5) * STRETCH - bed), isBed = off > 0.6 * STRETCH && off < 2.4 * STRETCH, key = isBed ? -1 - place : place;
+        const off = bed === undefined ? 99 : Math.abs((n + 0.5) * STRETCH - bed), isBed = off > 0.6 * STRETCH && off < 2.4 * STRETCH, isGrove = !isBed && groves.some(({ x, half }) => Math.abs((n + 0.5) * STRETCH - x) < half), key = isBed ? -1 - place : isGrove ? 100 + place : place;
         let tuft = stands.get(n);
-        if (tuft?.place !== key) stands.set(n, (tuft = { place: key, blades: grow(sea, place, n, isBed) }));
+        if (tuft?.place !== key) stands.set(n, (tuft = { place: key, blades: grow(sea, place, n, isBed, isGrove) }));
         const { blades } = tuft;
         for (const one of blades) {
           if (shown.length >= MOST) return;
