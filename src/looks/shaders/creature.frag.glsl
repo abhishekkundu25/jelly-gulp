@@ -43,14 +43,17 @@ vec3 behindAt(vec2 at) {
   return textureLod(uBehind, clamp(at / uView.zw + 0.5, 0.004, 0.996), 0.0).rgb;
 #endif
 }
+// How much of what is drawn just now glows by itself.
+float burns = 0.0;
 void show(vec3 light, float alpha) {
 #ifdef FAR
+  if (uDark > 0.0) light = mix(light, max(0.6 * light, 1.6 * shadeAt(uView.y + vAt.y)), uDark);
   outColor = vec4(light * alpha, alpha);
 #else
   // Plants stand in the sugar of the ground.
   if (vHeart.w < 0.0) alpha *= smoothstep(-0.65, -0.05, (uView.y + vAt.y - duneAt(vAt.x)) / uDrift.y);
   if (vHeart.w < 0.0) light = mix(light, waterAt(uView.y + vAt.y), vLook.w);
-  outColor = vec4(developed(light) * alpha, alpha);
+  outColor = vec4(developed(inDark(light, vAt, burns)) * alpha, alpha);
 #endif
 }
 
@@ -183,6 +186,8 @@ void main() {
   float face = n.z;
   if (face <= 0.0) discard;
   float alpha = clamp(face / max(fwidth(face), 1e-4), 0.0, 1.0);
+  // In the dark one sees lamps and eyes of themselves, and a glimmer of what fits.
+  burns = what > 3.2 && what < 3.5 ? 1.0 : what > 2.5 && what < 3.2 ? 0.75 : 0.30 * gold;
   if (what > 3.2) {
     // A light under its skin: cold, and brighter when its heart is.
     vec3 dye = vDye * vDye;
