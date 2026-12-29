@@ -18,6 +18,8 @@ export interface Petal {
   readonly way: number; readonly long: number; readonly spread: number;
   /** Half as wide as its foot, how far its tip leans to the eye, how deep it is cut in the middle, and how it bends. */
   readonly foot?: number; readonly out?: number; readonly notch?: number; readonly curl?: number; readonly wave?: number;
+  /** So many soft tongues its rim runs out in, and how much higher or lower it is at its end than where it begins. */
+  readonly tongues?: number; /** Its sides come out of its foot as softly as its middle. */ readonly isLeaf?: boolean; readonly lean?: number;
   readonly rays?: number; /** The more, the squarer. */ readonly full?: number; readonly paint?: Paint; readonly rows?: number; readonly steps?: number;
   /** As what it hangs loose: 0 the tail, 1 a fin above or below, 2 one at its side. */ readonly hangs?: 0 | 1 | 2;
 }
@@ -33,8 +35,8 @@ function across(p: Point, q: Point, s: Point): Point {
   return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 }
 
-/** What the shader tells apart: a round body, a string on it such as a mouth, a thin fin (1 at its rim to 2), an eye, a facet of rock candy. */
-const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, FACET = 4;
+/** What the shader tells apart: a round body, a string on it such as a mouth, a thin fin (1 at its rim to 2), an eye, a light, a facet of rock candy. */
+const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, LAMP = 3.3, FACET = 4;
 
 /**
  * The shape of a creature as it lies straight: its nose at x = 1, the end of its tail at x = -1, y up, z to whoever looks. What is
@@ -125,25 +127,33 @@ export class Form {
   }
 
   /** A thin fin like a petal: from its foot it spreads around `way`, an angle, and its rim is round. Rays of light run outwards in it. */
-  petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1 }: Petal): this {
+  petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, tongues = 0, lean = 0, isLeaf = false }: Petal): this {
     const first = this.position.length / 3, e = 1e-3;
     const at = (s: number, t: number): Point => {
-      const k = 2 * s - 1, reach = long * Math.max(1e-3, 1 - Math.abs(k) ** full) ** 0.5 * (1 - notch * Math.exp(-((k / 0.42) ** 2))), turned = way + 0.5 * spread * k + curl * t;
+      const k = 2 * s - 1, reach = long * Math.max(1e-3, 1 - Math.abs(k) ** full) ** 0.5 * (1 - notch * Math.exp(-((k / 0.42) ** 2))) * (1 + lean * k) * (tongues ? 0.80 + 0.20 * Math.abs(Math.cos(Math.PI * tongues * s)) ** 0.7 : 1), turned = way + 0.5 * spread * k + curl * t;
       return [foot[0] - Math.sin(way) * wide * k + Math.cos(turned) * reach * t, foot[1] + Math.cos(way) * wide * k + Math.sin(turned) * reach * t, foot[2] + out * t + wave * t * Math.sin(4.2 * k + 2.6 * t)];
     };
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
       const s = 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
-      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
+      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: isLeaf ? t * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5 : t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
       if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
     }
     return this;
   }
 
-  /** A small glossy bead, or a white one with a dark bead in it. */
-  eye([x, y, z]: Point, size: number, isWhite = false): this {
+  /** A light under the skin. It is loose as an eye is, so it stays round. */
+  lamp(at: Point, size: number, dye: Dye): this {
+    const from = this.place.length;
+    this.eye(at, size);
+    for (let i = from; i < this.place.length; i += 4) this.colour.splice(i, 3, ...dye), this.place[i + 1] = LAMP;
+    return this;
+  }
+
+  /** A small glossy bead, or a white one with a dark bead in it. A heavy `lid` that lies slanting over it, 0 to 1, makes it mean. */
+  eye([x, y, z]: Point, size: number, { isWhite = false, lid = 0 } = {}): this {
     const from = this.place.length;
     this.ball([x, y, z], [size, size, size], { dye: isWhite ? [255, 255, 255] : [20, 10, 14] }, 16, 24);
-    for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE;
+    for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE, this.place[i + 1] = lid;
     for (let i = from / 2; i < this.loose.length; i += 2) this.loose[i] = size, this.loose[i + 1] = 3;
     return this;
   }

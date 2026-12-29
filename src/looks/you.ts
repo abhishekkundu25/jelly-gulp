@@ -11,4 +11,4 @@ export const you = (): Form => new Form()
   .skin(48, 44, body, DEEP)
   .petal([0.30, -0.12, 0.40], { way: -2.55, long: 0.46, spread: 1.35, foot: 0.012, out: 0.14, hangs: 2, curl: -0.25, rays: 6, paint: VEIL, rows: 32, steps: 12 })
   .string(smile(body, 0.060, 0.70, 0.020), 0.013, { dye: [236, 92, 128], milk: 0.95 })
-  .eye([0.745, 0.13, -0.235], 0.112, true).eye([0.69, 0.12, 0.335], 0.126, true);
+  .eye([0.745, 0.13, -0.235], 0.112, { isWhite: true }).eye([0.69, 0.12, 0.335], 0.126, { isWhite: true });

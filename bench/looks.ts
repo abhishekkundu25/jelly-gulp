@@ -14,7 +14,7 @@ import { createWaterLayer, createWeedLayer } from "../src/water/layer.ts";
 
 const canvas = document.querySelector("canvas")!, gpu = createGpu(canvas), SEAS = [tidePool(7), coralGarden(7), sodaSprings(7)];
 const uniforms: Uniforms = {
-  uView: { value: [0, 0, 1, 1] }, uSea: { value: [1, 1] }, uDrift: { value: [0, 1] }, uGroundAt: { value: [0, 0, 1] }, uGrown: { value: 1 }, uTime: { value: 0 }, uTall: { value: 90 }, uPixel: { value: 0.01 },
+  uView: { value: [0, 0, 1, 1] }, uSea: { value: [1, 1] }, uDrift: { value: [0, 1] }, uGroundAt: { value: [0, 0, 1] }, uGrown: { value: 1 }, uTime: { value: 0 }, uTall: { value: 90 }, uPixel: { value: 0.01 }, uWaves: { value: new Float32Array(24) },
   ...Object.fromEntries(SEA_NUMBERS.map((name) => [name, { value: [] }])),
   uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
 };

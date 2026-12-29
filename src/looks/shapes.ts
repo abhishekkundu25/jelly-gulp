@@ -1,6 +1,7 @@
 import type { Shape } from "../contract.ts";
 import { bean } from "./bean.ts";
 import { bottle } from "./bottle.ts";
+import { corsair } from "./corsair.ts";
 import { croc } from "./croc.ts";
 import type { Form } from "./form.ts";
 import { eel } from "./eel.ts";
@@ -21,7 +22,7 @@ export interface Kind { /** It bends up and down, and not to the eye and away. *
 const KINDS = {
   bean: { make: bean, tall: 1.0, shows: 0.42 }, shrimp: { make: shrimp, tall: 1.05, shows: 0.30 }, gummy: { make: gummy, tall: 0.94, shows: 0.30, heart: [0.36, 0, 0.30] },
   shark: { make: shark, tall: 0.66, shows: 0.34, heart: [0.40, -0.02, 0.24] }, whale: { make: whale, tall: 0.67, shows: 0.22, heart: [0.42, 0, 0.30] }, you: { make: you, tall: 1.08, shows: 0.46, heart: [0.26, -0.06, 0.21] },
-  eel: { make: eel, tall: 0.36, shows: 0.30, isWavy: true }, 
+  corsair: { make: corsair, tall: 0.60, shows: 0.34, heart: [0.36, -0.02, 0.20] }, eel: { make: eel, tall: 0.36, shows: 0.30, isWavy: true }, 
   pearl: { make: pearl, tall: 2.0, shows: 0.30 }, ring: { make: ring, tall: 1.96, shows: 0.34 }, bottle: { make: bottle, tall: 0.92, shows: 0.34, heart: [0.35, 0, 0.32] }, parasol: { make: parasol, tall: 1.34, shows: 0.30 }, star: { make: star, tall: 1.8, shows: 0.22 },
   croc: { make: croc, tall: 0.42, shows: 0.34, heart: [0.02, 0, 0.17] }, lochie: { make: lochie, tall: 0.52, shows: 0.24, heart: [-0.10, 0, 0.20] },
   candy: { make: candy, tall: 1.6, shows: 0 },

@@ -96,12 +96,26 @@ void main() {
     light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
     light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
     if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.62 * uMyRim * smoothstep(0.16, 0.03, rim));
+#ifdef SOLVED
+    // Those beside a belly are no more than a veil while somebody sits in there.
+    sharp *= 1.0 - 0.85 * vMouth.y * smoothstep(0.12, 0.30, abs(vRest.z));
+#endif
     show(light, sharp * smoothstep(0.0, 0.22, out_) * clamp(0.72 + 0.28 * max(edge, ray) + 0.16 * cold, 0.0, 1.0));
     return;
   }
   float face = n.z;
   if (face <= 0.0) discard;
   float alpha = clamp(face / max(fwidth(face), 1e-4), 0.0, 1.0);
+  if (what > 3.2) {
+    // A light under its skin: cold, and brighter when its heart is.
+    vec3 dye = vDye * vDye;
+    show(dye * (0.42 + 1.1 * face * face) * (0.55 + 5.0 * luminance(vHeart.rgb)) + vec3(0.8) * pow(face, 9.0) * (0.4 + 4.0 * luminance(vHeart.rgb)), alpha * smoothstep(0.0, 0.55, face)
+#ifdef SOLVED
+      * (1.0 - 0.6 * vMouth.y)
+#endif
+    );
+    return;
+  }
   if (what > 2.5) {
     // An eye is a wet dark bead with a warm light in its depth and the sky in it. Yours lie in white, so that one finds them.
     float low = max(dot(n, normalize(vec3(0.5, -0.6, 0.55))), 0.0);
@@ -112,6 +126,12 @@ void main() {
       light = mix(white, light, smoothstep(0.62 - wide, 0.62 + wide, pupil));
     }
     light += vec3(2.4) * smoothstep(0.885, 0.925, dot(n, normalize(vec3(-0.34, 0.46, 0.80)))) + vec3(0.55) * smoothstep(0.965, 0.985, dot(n, normalize(vec3(0.34, -0.28, 0.88))));
+    if (vFinish.z > 0.0) {
+      // A heavy lid of its own jelly, which lies lower towards its nose. It only is as heavy as long as one had better keep away.
+      vec2 ahead = normalize(vWay.xy + 1e-5), above = ahead.x < 0.0 ? vec2(ahead.y, -ahead.x) : vec2(-ahead.y, ahead.x);
+      float high = dot(n.xy, above) + 0.55 * dot(n.xy, ahead), edge = 1.0 - vFinish.z * (0.4 + 1.3 * cold), wide = fwidth(high) + 0.01;
+      light = mix(light, mix(0.30 * water, vec3(0.040, 0.014, 0.090), cold) + 0.10 * sun * max(dot(n, LIGHT), 0.0) + COLD * 0.55 * smoothstep(0.16, 0.02, abs(high - edge - 0.06)), smoothstep(edge - wide, edge + wide, high));
+    }
 #ifdef SOLVED
     // Just before it bursts it blinks: two lids of its own jelly, and a line where they meet.
     float shut = smoothstep(0.80, 0.94, vTorn.y), meets = -0.10 + 0.30 * n.x * n.x, lid = smoothstep(1.02 - 1.04 * shut, 0.98 - 1.04 * shut, abs(n.y - meets) - 0.02);

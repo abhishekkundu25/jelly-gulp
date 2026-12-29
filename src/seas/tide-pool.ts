@@ -10,8 +10,7 @@ export const tidePool = (seed: number): Sea => ({
     { kind: "gummy", sizes: [1.12, 1.22], shoal: [2, 4], often: 3, flees: 0.45 },
     { kind: "eel", sizes: [1.50, 1.60], shoal: [1, 1], often: 1, half: 2.7 },
     { kind: "shark", sizes: [1.85, 1.97], shoal: [1, 2], often: 2, hunts: true, flees: 0.3, half: 1.45 },
-    // A stand-in, until there is one of its own for here.
-    { kind: "croc", sizes: [3.4, 3.6], shoal: [1, 1], often: 2, hunts: true, half: 2.3 },
+    { kind: "corsair", sizes: [3.4, 3.6], shoal: [1, 1], often: 2, hunts: true, half: 1.65 },
   ],
   giant: { kind: "whale", width: 5 },
   look: {
