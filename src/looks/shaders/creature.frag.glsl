@@ -125,6 +125,9 @@ void main() {
   vec4 near = glowAt(vAt + 0.55 * size * n.xy);
   // A mouth. Its rim is the jelly of the head and goes on below; shut it is only a line.
   bool isLips = what > 4.5 && what < 5.5;
+  // The light that is its own, as a colour alone.
+  float brightest = max(vHeart.r, max(vHeart.g, vHeart.b));
+  vec3 own = brightest > 1e-3 ? max(vHeart.rgb, 0.0) / brightest : vec3(0.46, 0.10, 1.0);
 #ifdef SOLVED
   if (what > 5.5) {
     // One looks into a hollow, through its clear jelly, which bends the light inwards: from the opening on to its far wall. It glows from its depth, and at its edge there is a breath of rose.
@@ -133,7 +136,7 @@ void main() {
     float along = dot(from - middle, ray), wall = -along + sqrt(max(along * along - dot(from - middle, from - middle) + 1.5625, 0.0));
     vec3 hit = from + wall * ray, inwards = (middle - hit) / 1.25;
     float deep = clamp(-hit.z / 2.0, 0.0, 1.0), ends = length(hit - vec3(0.0, -0.15, -1.9)), glow = exp(-1.6 * ends * ends), lit = 0.72 + 0.34 * inwards.y + 0.20 * inwards.z, edge = smoothstep(0.72, 1.0, length(vIn));
-    vec3 light = vYou > 0.5 ? mix(vec3(0.95, 0.42, 0.42), vec3(1.55, 0.58, 0.26), smoothstep(0.15, 0.80, deep)) * lit + vec3(2.0, 1.75, 0.95) * glow : mix(vec3(0.045, 0.010, 0.13), vec3(0.36, 0.07, 0.90), smoothstep(0.15, 0.80, deep)) * lit + vec3(1.05, 0.48, 1.70) * glow;
+    vec3 light = vYou > 0.5 ? mix(vec3(0.95, 0.42, 0.42), vec3(1.55, 0.58, 0.26), smoothstep(0.15, 0.80, deep)) * lit + vec3(2.0, 1.75, 0.95) * glow : mix(0.05 * own * own, 0.62 * own * own, smoothstep(0.20, 0.90, deep)) * lit + (0.16 + 1.25 * own) * own * glow;
     show(mix(light, light * mix(vec3(0.92, 0.66, 0.70), vec3(0.45), cold), edge) * (0.80 + 0.20 * around), 1.0);
     return;
   }
@@ -393,8 +396,8 @@ void main() {
 #ifdef SOLVED
     // Shut it is no more than a shade of rose in the jelly, soft at its edges, and gone where the skin turns away. Open, what glows in there shines on its inner side.
     float opens = smoothstep(0.05, 0.40, vLips.x), shade = smoothstep(0.05, 0.95, vShade.a) * smoothstep(0.10, 0.42, face);
-    vec3 rose = mix(mix(light, vShade.rgb * vShade.rgb * 0.98, 0.80), mix(vShade.rgb, vec3(0.5, 0.3, 1.0), 0.5) * 0.55, cold);
-    light = mix(rose, light + vMouth.x * mix(vec3(0.34, 0.12, 0.08), vec3(0.34, 0.12, 0.80), cold), opens), alpha *= mix(shade, vLips.y, opens);
+    vec3 rose = mix(mix(light, vShade.rgb * vShade.rgb * 0.98, 0.80), mix(vShade.rgb, 0.25 + 0.75 * own, 0.5) * 0.55, cold);
+    light = mix(rose, light + vMouth.x * mix(vec3(0.34, 0.12, 0.08), 0.75 * own + 0.05, cold), opens), alpha *= mix(shade, vLips.y, opens);
 #else
     light = mix(light, vDye * vDye, 0.8);
 #endif

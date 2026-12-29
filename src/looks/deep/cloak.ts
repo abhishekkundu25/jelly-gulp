@@ -26,6 +26,6 @@ const cloak = (): Form => new Form()
   .veil(half(1), { rays: 10, full: 3, paint: inside(5), rows: 96, steps: 24 })
   .skin(120, 60, skin, DEEP, (u, a) => { const lit = vein(u, a), belly = smooth(-0.55, -1, Math.cos(a)); return { dye: between(LEAF, LIGHT, Math.max(lit, 0.5 * belly)), share: 0.10, milk: 0.10 + 0.34 * lit + 0.16 * belly }; })
   .petal([0.34, -0.02, 0.140], { way: -2.75, long: 0.40, spread: 1.3, foot: 0.03, out: 0.14, full: 2.8, rays: 5, tongues: 3, hangs: 2, isLeaf: true, paint: { dye: LEAF, share: 0.10 }, rows: 34, steps: 12 })
-  .mouth(skin, { cap: 0.11, wide: 0.60, low: 0.36, up: -0.04, along: 0.036, thin: 0.015, thick: 0.024, rises: 0.55, dye: [214, 255, 190] })
+  .mouth(skin, { fits: true, cap: 0.11, wide: 0.60, low: 0.36, up: -0.04, along: 0.06, thin: 0.015, thick: 0.014, rises: 0.15, dye: [214, 255, 190] })
   .eye([0.800, 0.085, -0.172], 0.044, { lid: 0.38 }).eye([0.800, 0.085, 0.172], 0.044, { lid: 0.38 });
 export const kind: Kind = { make: cloak, tall: 0.84, shows: 0.26, fans: 0.82, keeps: 0.70, light: [0.035, 0.12, 0.035], heart: [0.30, 0.05, 0.18] };

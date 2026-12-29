@@ -28,7 +28,7 @@ const leopard = (): Form => {
   // Those along its flank are lamps, and shine in the dark of the groves too.
   for (let i = 0; i < 9; i++) for (const [row, size, off] of [[1.42, 0.027, 0], [0.80, 0.020, 0.5]] as const) { const u = 0.25 + 0.072 * (i + off); form.lamp(skin(u, row), size * (1 - 0.055 * i), SPOT); }
   return form.petal([0.430, -0.075, 0.160], { way: -2.40, long: 0.48, spread: 0.62, foot: 0.045, out: 0.17, curl: -0.42, hangs: 2, rays: 4, isLeaf: true, paint: FIN, rows: 26, steps: 10 })
-    .mouth(skin, { cap: 0.13, wide: 0.78, low: 0.46, up: 0.04, along: 0.040, thin: 0.013, thick: 0.022, rises: 0.60, dye: [150, 112, 74] })
+    .mouth(skin, { fits: true, cap: 0.13, wide: 0.78, low: 0.46, up: 0.04, along: 0.066, thin: 0.013, thick: 0.014, rises: 0.1, dye: [150, 112, 74] })
   .eye([0.800, 0.055, -0.168], 0.031, { lid: 0.36 }).eye([0.800, 0.055, 0.168], 0.031, { lid: 0.36 });
 };
 export const kind: Kind = { make: leopard, tall: 0.60, shows: 0.30, night: [3.0, 3.7, 3.9], light: [1.0, 0.50, 0.12], heart: [0.36, 0, 0.17] };
