@@ -26,7 +26,7 @@ const queen = (): Form => {
   // Her crown: five plumes of honey, the middle one the tallest.
   for (let i = 4; i >= 0; i--) { const u = 0.27 + 0.085 * i, [x, y] = skin(u, 0), tallest = 1 - 0.18 * Math.abs(i - 2); form.leaf([x, y - 0.03, 0], { way: 0.92 + 0.27 * i, long: 0.32 * tallest, wide: 0.040, thick: 0.5, hangs: 1, paint: { dye: GOLD, share: 0.04, milk: 0.60 } }); }
   form.skin(48, 56, skin, (u) => 0.36 * smooth(1.05, 0.4, u) + 0.03, (u) => ({ dye: mixed(BLUSH, ROSE, smooth(0.05, 0.60, u)), share: 0.10, milk: 0.05 + 0.30 * smooth(0.60, 0.80, u) }));
-  return form.mouth(skin, { cap: 0.36, wide: 0.42, low: 0.26, up: 0.02, along: 0.10, thin: 0.018, thick: 0.030, rises: 0.6, dye: [255, 180, 205] })
+  return form.mouth(skin, { fits: true, cap: 0.36, wide: 0.42, low: 0.26, up: 0.02, along: 0.118, thin: 0.018, thick: 0.022, rises: 0.12, dye: [255, 180, 205] })
     .eye([0.800, 0.080, -0.270], 0.062, { lid: 0.40 }).eye([0.800, 0.080, 0.270], 0.062, { lid: 0.40 });
 };
 export const kind: Kind = { make: queen, tall: 0.92, shows: 0.34, fans: 0.62, keeps: 0.45, light: [0.34, 0.05, 0.24], heart: [0.55, 0, 0.22] };

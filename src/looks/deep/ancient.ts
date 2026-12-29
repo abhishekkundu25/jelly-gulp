@@ -20,7 +20,7 @@ const ancient = (): Form => {
   // A long bow of small lights above, and a second one below that, to its tail.
   for (let i = 0; i < 9; i++) for (const [row, off, size] of [[0.92, 0, 0.0135], [1.34, 0.5, 0.0105]] as const) { const u = 0.46 + 0.052 * (i + off); form.lamp(skin(u, row + 0.03 * i), size * (1 - 0.06 * i), PALE); }
   return form.leaf([0.40, -0.150, 0.285], { paint: FIN, way: -2.25, long: 0.74, wide: 0.115, out: 0.26, curl: -0.60, thick: 0.18 })
-    .mouth(skin, { axis: -0.03, cap: 0.14, wide: 0.94, low: 0.52, up: 0.06, along: 0.050, thin: 0.013, thick: 0.028, rises: 0.50, dye: [255, 196, 160] })
+    .mouth(skin, { fits: true, axis: -0.03, cap: 0.14, wide: 0.94, low: 0.52, up: 0.06, along: 0.076, thin: 0.013, thick: 0.02, rises: 0.14, dye: [255, 196, 160] })
     .eye([0.755, 0.040, -0.262], 0.030, { lid: 0.42 }).eye([0.755, 0.040, 0.262], 0.030, { lid: 0.42 });
 };
 export const kind: Kind = { make: ancient, tall: 0.92, shows: 0.30, keeps: 0.55, light: [0.09, 0.17, 0.36], heart: [0.40, -0.02, 0.26] };

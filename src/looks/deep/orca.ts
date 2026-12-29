@@ -20,6 +20,6 @@ const orca = (): Form => new Form()
   .skin(110, 64, skin, DEEP, (u, a) => { const pale = vanilla(u, a); return { dye: mixed(BERRY, CREAM, pale), share: 0.04 * (1 - pale), milk: 0.84 * pale }; })
   .leaf([1 - LONG * 0.985, 0.045, 0.02], { paint: LEAF, way: 3.20, long: 0.40, wide: 0.075, out: 0.15, curl: -0.70, hangs: 0 })
   .leaf([0.45, -0.150, 0.225], { paint: LEAF, way: -2.20, long: 0.44, wide: 0.125, out: 0.15, curl: -0.45 })
-  .mouth(skin, { cap: 0.15, wide: 0.80, low: 0.40, up: 0.10, along: 0.045, thin: 0.013, thick: 0.026, rises: 0.60, dye: [214, 206, 255] })
+  .mouth(skin, { fits: true, cap: 0.15, wide: 0.80, low: 0.40, up: 0.10, along: 0.064, thin: 0.013, thick: 0.018, rises: 0.16, dye: [214, 206, 255] })
   .eye([0.730, 0.045, -0.225], 0.034, { lid: 0.34 }).eye([0.730, 0.045, 0.225], 0.034, { lid: 0.34 });
 export const kind: Kind = { make: orca, tall: 0.92, shows: 0.28, keeps: 0.80, light: [0.62, 0.60, 0.58] };

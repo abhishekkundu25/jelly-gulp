@@ -27,7 +27,7 @@ const RELIEF: f32 = 0.1;
 /// Part of its speed against the water that a particle loses in a second: deep in a lump, and more where it lies open. So the middle of a
 /// throw goes on when its edge stands already, and curls back around it.
 const DRAGS: f32 = 1.1;
-const DRAGS_OPEN: f32 = 6.5;
+const DRAGS_OPEN: f32 = 4.2;
 /// How much more a wall drags than liquid behind it would, which makes the liquid stand still at the wall.
 const STICK: f32 = 1.5;
 /// The jelly behind a wall presses back about as much as the particle does itself.

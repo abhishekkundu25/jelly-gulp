@@ -24,7 +24,7 @@ const nautilus = (): Form => {
   arm(0.50, -1.02, 0.62, -0.14, 0.12), arm(0.62, -1.45, 0.58, -0.16), arm(0.42, -2.00, 0.50, -0.14), arm(0.44, -0.88, 0.68, 0.10, 0.08), arm(0.46, -1.24, 0.66, 0.12, 0.25), arm(0.52, -1.70, 0.62, 0.14), arm(0.32, -2.25, 0.46, 0.12);
   form.skin(44, 44, head, (u) => HEAD * capped(u, 0.42), (_, a) => { const belly = smooth(0.0, -0.8, Math.cos(a)); return { dye: mixed(CORAL, ROSE, belly), share: 0.06, milk: 0.12 + 0.22 * belly }; })
     .skin(230, 44, shell, (u) => 0.33 * OUT * Math.exp(-GROWS * TURNS * (1 - u)), (u, a) => { const lit = flames(u, a); return { dye: mixed(CREAM, TIGER, lit), share: 0.04, milk: 0.58 * (1 - lit) + 0.10 }; });
-  return form.mouth(head, { axis: AXIS, cap: 0.34, wide: 0.52, low: 0.36, up: 0.04, along: 0.10, thin: 0.016, thick: 0.028, rises: 0.6, dye: [255, 200, 180] })
+  return form.mouth(head, { fits: true, axis: AXIS, cap: 0.34, wide: 0.52, low: 0.36, up: 0.04, along: 0.155, thin: 0.016, thick: 0.018, rises: 0.15, dye: [255, 200, 180] })
     .eye([0.735, -0.040, -0.255], 0.085, { lid: 0.40 }).eye([0.735, -0.040, 0.255], 0.085, { lid: 0.40 });
 };
 export const kind: Kind = { make: nautilus, tall: 1.42, shows: 0.34, fans: 0.86, keeps: 0.82, light: [0.62, 0.11, 0.40] };
