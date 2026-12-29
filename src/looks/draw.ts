@@ -77,7 +77,7 @@ export interface Shown {
 const SHOWN = `#define SHOWN\n${common}\n`;
 /** The weed that src/water bends, in our jelly, and one of its shaders that gives light, for the same screen. */
 export const weedShown = SHOWN + weedFragment;
-export const madeShown = (fragment: string): string => `${SHOWN}${fragment.replace(/precision \w+ float;/, "").replace("void main()", "void given()")}\nvoid main() { given(); vec3 most = 1.2 * colour.aaa, over = max(colour.rgb - most, 0.0); colour.rgb = developed(min(colour.rgb, most) / max(colour.a, 1e-3)) * colour.a + over; }`;
+export const madeShown = (fragment: string): string => `${SHOWN}${fragment.replace(/precision \w+ float;/, "").replace("void main()", "void given()")}\nvoid main() { given(); colour *= 0.55 + 0.45 * colour.a; vec3 most = 1.2 * colour.aaa, over = max(colour.rgb - most, 0.0); colour.rgb = developed(min(colour.rgb, most) / max(colour.a, 1e-3)) * colour.a + over; }`;
 
 /**
  * All of the sea that is not juice: `behind` is the water with the hills and what is far, at half the size. The page shows it, and each jelly bends it.

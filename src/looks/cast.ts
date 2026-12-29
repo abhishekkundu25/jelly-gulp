@@ -20,7 +20,7 @@ export function createCast() {
   /** Rock candy: small ones, and far apart from each other large ones. They come out of their place alone, so they are there again when one comes back. */
   function stones({ x, y, wide, tall }: View, grown: number): Drawn[] {
     const all: Drawn[] = [], pixel = tall / 900;
-    for (const [each, often, size] of [[9, 0.42, 1.7], [47, 0.6, 7]] as const) {
+    for (const [each, often, size] of [[9, 0.42, 1.7], [47, 0.5, 5.2]] as const) {
       if (size < 12 * pixel) continue;
       for (let c = Math.floor((x - 0.5 * wide - 1.5 * size) / each); c <= (x + 0.5 * wide + 1.5 * size) / each; c++) {
         const own = c + 0.001 * each;
