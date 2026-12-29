@@ -74,6 +74,8 @@ export function player(skill: Skill, seed: number): HandOf {
           const cross = Math.sign(-dx * Math.sin(one.heading) + dy * Math.cos(one.heading)) || 1, much = (reach - far) / reach + 0.3;
           (awayX += (-dx / (far * w) + cross * Math.sin(one.heading) * 1.2) * much), (awayY += (-dy / (far * w) - cross * Math.cos(one.heading) * 1.2) * much);
         }
+        // The sign at the edge of the picture shows the way to the great fish.
+        if (truth.giant.id === one.id && truth.giant.state === "rests" && !isSeen && truth.giant.since > 1.5) { if (best < 15) (best = 15), (seaX = one.x), (seaY = one.y), (goal = one.id); continue; }
         if (!isSeen) continue;
         const isFood = skill.guesses ? ratio < 0.95 + skill.guesses * (one.seed - 0.5) && truth.giant.id !== one.id : one.fit === "food", isTail = one.fit === "sock" && (skill.dares > 0 || (truth.giant.id === one.id && truth.giant.since > 3)) && one.mood !== "rushes" && one.mood !== "winds";
         let worth = -Infinity, atX = one.x, atY = one.y;

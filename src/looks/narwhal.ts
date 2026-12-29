@@ -21,6 +21,6 @@ export function narwhal(): Form {
   horn(form).skin(96, 56, skin, DEEP, (u, a) => { const cos = Math.cos(a), spots = smooth(0.62, 0.86, Math.sin(23 * u + 1.3 * Math.sin(5 * a)) * Math.sin(4.1 * a + 9 * u)) * smooth(-0.1, 0.4, cos) * smooth(0.12, 0.25, u); return { dye: PALE, share: 0.42 + 0.50 * spots, milk: 0.22 + 0.20 * smooth(0, -0.8, cos) - 0.12 * spots }; });
   return form.leaf([-0.735, 0.085, 0.02], { ...FIN, way: 3.70, long: 0.38, wide: 0.076, out: 0.14, curl: -0.65, hangs: 0 })
     .leaf([0.45, -0.14, 0.175], { ...FIN, way: -2.30, long: 0.38, wide: 0.084, out: 0.10, curl: -0.65 })
-    .mouth(skin, { along: 0.036, wide: 0.90, up: 0.022, thin: 0.010, thick: 0.024, rises: 0.50, dye: [210, 226, 255] })
+    .mouth(skin, { cap: 0.17, wide: 0.75, low: 0.42, up: 0.22, along: 0.036, thin: 0.015, thick: 0.024, rises: 0.50, dye: [210, 226, 255] })
     .eye([0.790, 0.015, -0.175], 0.032).eye([0.765, 0.010, 0.222], 0.037);
 }

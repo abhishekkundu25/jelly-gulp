@@ -29,6 +29,6 @@ export const carp = (): Form => new Form()
   .string(bow([0.900, -0.135, -0.085], [1.06, -0.24, -0.10], [0.93, -0.50, -0.09]), 0.017, { dye: GILT, share: 0.1, milk: 0.5 }, 22, 1)
   .skin(150, 100, skin, DEEP, (u, a) => { const lit = light(u, a), belly = smooth(-0.30, -0.90, Math.cos(a)); return { dye: between(AMBER, GILT, Math.max(lit, 0.9 * belly)), share: 0.10, milk: 0.10 + 0.62 * lit + 0.34 * belly * (1 - lit) }; })
   .petal([0.42, -0.17, 0.235], { way: -2.45, long: 0.46, spread: 0.95, foot: 0.02, out: 0.12, curl: -0.35, wave: 0, rays: 6, hangs: 2, paint: GOLD, isLeaf: true, rows: 34, steps: 11 })
-  .mouth(skin, { along: 0.045, wide: 0.80, up: 0.016, thin: 0.013, thick: 0.030, rises: 0.40, dye: [255, 214, 150] })
+  .mouth(skin, { cap: 0.17, wide: 0.72, low: 0.40, up: 0.22, along: 0.045, thin: 0.020, thick: 0.030, rises: 0.40, dye: [255, 236, 190] })
   .string(bow([0.880, -0.140, 0.110], [1.07, -0.27, 0.15], [0.86, -0.60, 0.15]), 0.020, { dye: GILT, share: 0.1, milk: 0.5 }, 24, 1)
-  .eye([0.765, 0.085, -0.150], 0.040, { lid: 0.20 }).eye([0.730, 0.080, 0.205], 0.046, { lid: 0.20 });
+  .eye([0.750, 0.085, -0.215], 0.044, { lid: 0.20 }).eye([0.750, 0.085, 0.215], 0.044, { lid: 0.20 });

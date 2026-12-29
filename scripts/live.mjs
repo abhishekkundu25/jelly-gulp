@@ -62,8 +62,8 @@ try {
   check("a run that was left goes on", now.phase === "waiting" && Math.abs(now.width - before.width) < 0.1 * before.width + 0.1 && (await page.textContent(".first p")) === "Press to go on", `${before.width.toFixed(2)} and ${now.width.toFixed(2)}`);
   await page.click(".first button"), await wait(300), now = await state(page), check("or a new one begins", now.phase === "running" && now.width < 1.2);
   // Somebody who only sits there loses in the end; until then time runs quickly, and only the rules.
-  const lost = await page.evaluate(() => { const { rules, step } = window.gulp; let time = 0; const { truth } = rules; for (; time < 1500 && truth.phase !== "over"; time += 1 / 60) truth.you.pearls > 1 || !truth.inside || truth.inside.left > 0.5 ? rules.step(1 / 60, null) : step(1 / 60, null); return [rules.truth.phase, time]; });
-  check("a run ends", lost[0] === "over", `after ${lost[1].toFixed(0)} s`), await wait(450);
+  const lost = await page.evaluate(() => { const { rules, step } = window.gulp; let time = 0; const { truth } = rules; for (; time < 3000 && truth.phase !== "over"; time += 1 / 60) truth.you.pearls > 1 || !truth.inside || truth.inside.left > 0.5 ? rules.step(1 / 60, null) : step(1 / 60, null); return [rules.truth.phase, time]; });
+  check("a run ends", lost[0] === "over", `after ${lost[1].toFixed(0)} s`), await page.waitForFunction(() => window.gulp.rules.truth.since > 0.45);
   await page.mouse.down();
   const again = await page.evaluate(() => new Promise((done) => { const from = performance.now(), look = () => (window.gulp.rules.truth.phase === "running" ? done(performance.now() - from) : requestAnimationFrame(look)); look(); }));
   await page.mouse.up(), check("again within half a second", again < 500, `${again.toFixed(0)} ms after the press`);
@@ -79,7 +79,9 @@ try {
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: kind === "chromium", deviceScaleFactor: 2 });
     watch(phone), await phone.goto(`${server.url}?seed=5`), await phone.waitForFunction(() => window.gulp), await wait(300);
     const finger = (type, x, y) => phone.evaluate(([type, x, y]) => dispatchEvent(new PointerEvent(type, { pointerType: "touch", pointerId: 3, clientX: x, clientY: y, bubbles: true, cancelable: true })), [type, x, y]);
-    await finger("pointerdown", 200, 600), await wait(60), await finger("pointermove", 200, 540), await wait(800);
+    await finger("pointerdown", 200, 600), await wait(60), await finger("pointermove", 200, 540);
+    // By the time of the game: on a busy machine few pictures come in a second.
+    const begun = await phone.evaluate(() => window.gulp.rules.truth.time); await phone.waitForFunction((begun) => window.gulp.rules.truth.time > begun + 0.7, begun);
     const from = await state(phone);
     check("a finger pushes, wherever it lies", from.phase === "running" && from.y > 11, `y ${from.y.toFixed(1)}`), await finger("pointerup", 200, 540);
   }

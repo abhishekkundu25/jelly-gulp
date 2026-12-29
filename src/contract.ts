@@ -58,6 +58,8 @@ export interface Creature {
   readonly isBehind?: boolean;
   /** How far it has blown itself up, 0 to 1. Its `width` has that already. */
   readonly blown?: number;
+  /** As wide as it is without that: its one true size. */
+  readonly rests?: number;
   /** You have feared it once, and now it fears you. */
   readonly isPast?: boolean;
 }
@@ -87,8 +89,8 @@ export interface Inside {
 /** What is seen of the sea: a place and how wide and high that is. It follows you softly. */
 export interface View { readonly x: number; readonly y: number; readonly wide: number; readonly tall: number }
 
-/** shadow: only its shade glides over the sea. current: the water moves. body: it is there. */
-export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body"; /** Seconds in this state. */ readonly since: number; /** Where it swims to, 1 right or -1 left: the water goes there before one sees it. */ readonly side: number; /** Whose shadow that is. It may be somebody of a later place. */ readonly of: KindId }
+/** shadow: only its shade glides over the sea. current: the water moves. body: it is there and passes. rests: it fits into you, and lies at its bed until you come. */
+export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body" | "rests"; /** Seconds in this state. */ readonly since: number; /** Where it swims to, 1 right or -1 left: the water goes there before one sees it. */ readonly side: number; /** Whose shadow that is. It may be somebody of a later place. */ readonly of: KindId; /** Where on the ground its bed is, once it has one. Tall weed stands around it. */ readonly bed?: number }
 
 /** pulling: the giant is swallowed, and the picture goes back until the sea is a pool in the next one. */
 export type Phase = "waiting" | "running" | "pulling" | "over";
@@ -235,6 +237,8 @@ export interface Place {
   /** Seconds in which nobody hunts you after you were caught, and until when in a run that happens only once. */
   readonly rests: number;
   readonly once?: number;
+  /** So many of its hunter are about at a time. Only one goes for you at once. */
+  readonly hunters: number;
   /** How much a meal gives, 1 as usual. */
   readonly feeds: number;
   /** What stands on the ground: how many of its stretches have weed, 0 to 1, of up to so many blades, so many times as high as usual, how many of them stand in front, how many small and large stones, and how many pairs of large ones, with room for somebody behind. */
@@ -250,7 +254,8 @@ export interface Sea {
   readonly seed: number;
   /** In the order in which one grows through them, at least one. */
   readonly places: readonly Place[];
-  readonly giant: { readonly kind: KindId; readonly width: number };
+  /** Its great fish. `name` is how one says it: "Now swallow the carp." `half` as with `Lives`. */
+  readonly giant: { readonly kind: KindId; readonly name: string; readonly width: number; readonly half?: number };
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
   readonly springs?: { readonly apart: number; readonly jets: number };
   readonly look: SeaLook;

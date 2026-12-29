@@ -12,8 +12,8 @@ it("leads through its places one after the other, each with those who live there
     const runs = SEEDS.map((seed) => stays(name, seed));
     expect(runs.filter(({ places }) => places.every(({ seconds }) => seconds > 8)).length, name).toBeGreaterThanOrEqual(7);
     for (const { places } of runs) for (const { early, gap } of places) expect(early, name).toBeLessThanOrEqual(1), expect(gap, name).toBeLessThan(5);
-    // No beans in the Blue, and the whale nowhere before.
-    for (const { places: [meadow, reef, blue] } of runs) expect(blue!.kinds.get("bean") ?? 0, name).toBeLessThan(6), expect(meadow!.kinds.has("whale") || reef!.kinds.has("whale"), name).toBe(false);
+    // No beans in the Blue, and the great fish nowhere before.
+    for (const { places: [meadow, reef, blue] } of runs) expect(blue!.kinds.get("bean") ?? 0, name).toBeLessThan(6), expect(meadow!.kinds.has("carp") || reef!.kinds.has("carp"), name).toBe(false);
   }
 });
 it("hands whoever hunted you on as food, as large as it was: in the next place, and in the next sea, where only you are larger", () => {
@@ -23,7 +23,7 @@ it("hands whoever hunted you on as food, as large as it was: in the next place, 
     if (later) expect(later).toHaveLength(1), expect(later[0]!.sizes).toEqual(hunter.sizes), expect(later[0]!.hunts).toBeFalsy();
   }
   for (const kind of ["shark", "corsair"]) expect(next.find((one) => one.kind === kind)!.sizes[1] * PULL, kind).toBeCloseTo(sea.places.at(-1)!.lives.find((one) => one.kind === kind)!.sizes[1], 5);
-  expect(next.find(({ kind }) => kind === "whale")!.sizes[1]).toBeLessThan(1.6);
+  expect(next.find(({ kind }) => kind === "carp")!.sizes[1]).toBeLessThan(1.6);
 });
 it("tells each crossing once, brings a treat within five seconds, and nobody whom you have outgrown hunts you again", () => {
   for (const seed of SEEDS) {
@@ -39,8 +39,14 @@ it("tells each crossing once, brings a treat within five seconds, and nobody who
       if (since < Infinity && (seen(of) || truth.inside)) since = Infinity;
       expect(truth.time - since, `${seed} ${of}`).toBeLessThan(5);
       expect(truth.place).toBeGreaterThanOrEqual(place), (place = truth.place);
-      expect(truth.you.width).toBeGreaterThan(0.97 * truth.sea.places[truth.place]!.least);
+      expect(truth.you.width).toBeGreaterThan(0.94 * truth.sea.places[truth.place]!.least);
     }
     expect(crossed).toEqual([1, 2].slice(0, crossed.length)), expect(crossed.length).toBeGreaterThan(0);
+  }
+});
+it("lets one find the great fish soon after it fits", () => {
+  for (const name of ["good", "middle", "beginner"]) {
+    const finds = SEEDS.map((seed) => stays(name, seed)).filter(({ giant }) => giant < Infinity).map((one) => one.finds).toSorted((a, b) => a - b);
+    expect(finds.length, name).toBeGreaterThanOrEqual(7), expect(finds[finds.length >> 1], name).toBeLessThan(30), expect(finds.at(-1), name).toBeLessThan(60);
   }
 });

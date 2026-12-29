@@ -6,7 +6,7 @@ import { chromium } from "./silent.mjs";
 const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), first = args.includes("--seed") ? Number(args[args.indexOf("--seed") + 1]) : 7, server = url ? null : await serve(), browser = await chromium.launch();
 const { output: [{ code }] } = await (await rolldown({ input: "tests/hands.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "hands" });
 /** What is to be seen: its kind, whether it hunts just then, how wide you begin, and in which place and sea. */
-const SCENES = [["puffer, a hunter", "puffer", true, 1.1, 0, 0], ["the same puffer, food", "puffer", false, 1.62, 1, 0], ["shark, a hunter", "shark", true, 1.8, 1, 0], ["the same shark, food", "shark", false, 2.42, 2, 0], ["the shark in the next sea", "shark", false, 1, 0, 1], ["corsair, a hunter", "corsair", true, 2.5, 2, 0], ["the same corsair in the next sea, food", "corsair", false, 1.4, 0, 1], ["the giant of the first sea in the next one, food", "whale", false, 2, 0, 1]];
+const SCENES = [["puffer, a hunter", "puffer", true, 1.1, 0, 0], ["the same puffer, food", "puffer", false, 1.62, 1, 0], ["shark, a hunter", "shark", true, 1.8, 1, 0], ["the same shark, food", "shark", false, 2.42, 2, 0], ["the shark in the next sea", "shark", false, 1, 0, 1], ["corsair, a hunter", "corsair", true, 2.5, 2, 0], ["the same corsair in the next sea, food", "corsair", false, 1.4, 0, 1], ["the giant of the first sea in the next one, food", "carp", false, 2, 0, 1]];
 mkdirSync(".shots", { recursive: true });
 try {
   const shots = await Promise.all(SCENES.map(async ([name, kind, hunts, width, place, depth]) => {

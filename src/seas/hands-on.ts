@@ -24,7 +24,7 @@ export function handsOn(sea: Sea, before: Sea | null): Sea {
       const { often } = one, was = FADES[since - 1]!;
       return [{ ...(one.hunts ? { ...tamed(one, PULL), shoal: [1, 2] as const } : { ...one, sizes: [one.sizes[0] / PULL, one.sizes[1] / PULL] as const }), often: (often * fades) / was, since }];
     });
-    if (!own.has(before.giant.kind)) come.push({ kind: before.giant.kind, sizes: [0.97 * width, 1.03 * width], shoal: [1, 2], often: 3, wasFeared: true, since: 1, flees: 0.3, habit: "glides" });
+    if (!own.has(before.giant.kind)) come.push({ kind: before.giant.kind, half: before.giant.half, sizes: [0.97 * width, 1.03 * width], shoal: [1, 2], often: 3, wasFeared: true, since: 1, flees: 0.3, habit: "glides" });
     places[0] = { ...places[0]!, lives: [...places[0]!.lives, ...come] };
   }
   return { ...sea, places };

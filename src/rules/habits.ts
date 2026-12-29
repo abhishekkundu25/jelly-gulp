@@ -24,7 +24,7 @@ export function chases(world: World, one: Swimmer, dt: number): number {
   let prey = one.prey ? creatures.find(({ id, heldBy }) => id === one.prey && !heldBy) : undefined;
   if (!prey) {
     one.prey = 0;
-    if ((one.meal -= dt) > 0 || !one.shown || one.mood !== "swims") return -1;
+    if ((one.meal -= dt) > 0 || !one.shown || (one.mood !== "swims" && !(one.mood === "hunts" && one.habit === "lurks"))) return -1;
     let least = CHAIN.sees as number, many = 0;
     for (const other of creatures) {
       if (other.heldBy || other.isBehind || !one.eats.includes(other.kind)) continue;
@@ -33,10 +33,10 @@ export function chases(world: World, one: Swimmer, dt: number): number {
       if (far < least && Math.hypot(other.x - you.x, other.y - you.y) > CHAIN.off + you.width) least = far, prey = other;
     }
     if (!prey) return (one.meal = 0.7), -1;
-    one.prey = prey.id, one.left = CHAIN.long, one.isLucky = many >= CHAIN.many && random() < CHAIN.lucky;
+    one.mood = "swims", one.prey = prey.id, one.left = CHAIN.long, one.isLucky = (many >= CHAIN.many || one.habit === "lurks") && random() < (one.habit === "lurks" ? 0.65 : CHAIN.lucky);
   }
   const mouth = (one.half > 1.2 ? 0.8 : 0.5) * one.width, side = Math.cos(one.heading) >= 0 ? 1 : -1, dx = prey.x - one.x - 0.6 * side * mouth, dy = prey.y - one.y, far = Math.hypot(dx, dy) || 1e-6, isClose = far < CHAIN.darts + 0.5 * one.width;
-  const ends = (): number => ((one.prey = 0), (one.meal = between(random, CHAIN.again)), -1);
+  const ends = (): number => ((one.prey = 0), (one.meal = between(random, CHAIN.again) * (one.habit === "lurks" ? 0.5 : 1)), -1);
   if (one.left < 0 || Math.hypot(prey.x - you.x, prey.y - you.y) < 0.6 * CHAIN.off) return ends();
   if (far < 0.35 * one.width + 0.3 * prey.width) {
     if (one.isLucky) prey.heldBy = one.id, prey.held = 0, one.calm = Math.max(one.calm, CHAIN.full), world.told.push({ kind: "takes", by: one.id, id: prey.id, x: prey.x, y: prey.y });

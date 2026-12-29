@@ -68,7 +68,7 @@ export const kindOf = (id: LookId): Kind => here.get(id)!;
 /** A skin at rest, 1 high, as the contract says, with what its places are made of. */
 export interface Skin extends Required<Shape> {
   readonly finish: Float32Array;
-  /** The same corners as `index`, but the body from its tail to its nose: nothing here has a depth, so its farther end has to come first. */
+  /** The same corners as `index`, but the body from its tail to its nose and the other eye last: nothing here has a depth, so its farther end has to come first. */
   readonly turned: Uint32Array;
 }
 /** Three corners at a time, the last three first. */
@@ -79,11 +79,13 @@ export function shapeOf(kind: string): Skin {
   const id = lookOf(kind);
   let skin = made.get(id);
   if (!skin) {
-    const { make, tall, puffs = 0 } = kindOf(id), { position, normal, colour, place, loose, index, lips, body: [from, to] } = make();
+    const { make, tall, puffs = 0 } = kindOf(id), { position, normal, colour, place, loose, index, lips, eyes, body: [from, to] } = make();
+    // The last that was put in are its two eyes.
+    const [one = index.length, other = one] = eyes.slice(-2);
     made.set(id, (skin = {
-      position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index), turned: Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to)),
+      position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index), turned: Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to, one), ...index.slice(other), ...index.slice(one, other)),
       puffs, lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
-      finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5 ? v / tall : v)), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
+      finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5) || (i % 4 === 2 && place[i - 1]! > 4.5) ? v / tall : v), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
     }));
   }
   return skin;

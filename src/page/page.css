@@ -15,6 +15,10 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 #page .say { bottom: 17%; font-size: clamp(18px, 2.4vw, 24px) }
 #page .say.on { opacity: 1 }
 #page[data-phase$="belly"] .say, #page[data-phase="over"] .say { opacity: 0 }
+#page .way { left: 0; top: 0; right: auto; width: 0; height: 0; transition: opacity .6s }
+.way.on { opacity: 1 !important }
+.way svg { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle, #ffd76bcc, #ffc83e55 45%, #ffc83e00 70%); animation: calls 1.6s ease-in-out infinite alternate }
+@keyframes calls { from { opacity: .55 } to { opacity: 1 } }
 #page .press { bottom: 9%; transition: none }
 .press b { display: block; font-size: clamp(30px, 5vw, 46px); animation: beat .32s ease-in-out infinite alternate }
 .press u { display: block; width: min(280px, 60vw); height: 12px; margin: 10px auto 0; border-radius: 9px; background: #ffffff44; overflow: hidden }
