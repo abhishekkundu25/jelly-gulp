@@ -11,9 +11,9 @@ const songs: Record<string, number[]> = {
   manta:    [.33, 2, 1, 3, 5, 6, 5, 3, 1],
   lochie:   [.21, 2, 5, 1, 1, 3, 6, 8, 6, 5],
   sunfish:  [.35, 2, 0, 0, 5, 5, 5, 3],
-  whale:    [.38, 2, 0, 1, 6, 6, 5, 3, 0, 1, 1],
+  blue:     [.38, 2, 0, 1, 6, 6, 5, 3, 0, 1, 1],
   serpent:  [.19, 2, 3, 5, 3, 1, 3, 5, 6, 5, 3, 0],
-  squid:    [.13, 2, 8, 6, 5, 5, 3, 5, 3, 1, 0],
+  giantsquid: [.13, 2, 8, 6, 5, 5, 3, 5, 3, 1, 0],
   kraken:   [.41, 4, 3, 0, 0, 3, 5, 3, 0],
 };
 
@@ -23,7 +23,7 @@ export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => num
 
   function sing(at: number, of: string, side: number, rests: boolean) {
     if (!songs[of]) return;
-    const [step, octave, ...notes] = songs[of], whale = of === "whale";
+    const [step, octave, ...notes] = songs[of], whale = of === "blue";
     const length = step * (notes.length - 1), level = (rests ? .54 : 1) * (octave === 4 ? .27 : octave === 1 ? .135 : .19);
     next = at + (whale ? 5.3 : 10.6);
     singing.length = 0;

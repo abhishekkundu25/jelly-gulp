@@ -2,17 +2,17 @@ import { clockOf } from "../body/clock.ts";
 import type { GameEvent, Truth } from "../contract.ts";
 import { clamp, dice, smooth } from "../core.ts";
 import { FIT, GIANT, SOCK } from "../rules/numbers.ts";
+import { beds, seas } from "./beds.ts";
 import { calls } from "./calls.ts";
 import { meals } from "./meals.ts";
 import { voices } from "./voices.ts";
 
-const morning = [0, 2, 4, 7, 9], coral = [0, 3, 5, 7, 10];
-const tide = [0, 3, 5, 2, 4, 3, 1, 5, 3, 2, 0, 4];
-const garden = [0, 4, 3, 6, 3, 1, 5, 4, 0, 3, 2, 1];
+type Scene = Omit<Truth, "phase"> & { phase: Truth["phase"] | "rests" };
+
 export function score(ctx: BaseAudioContext, hasBeats = false) {
   const band = voices(ctx), { tone, noise, plop } = band, random = dice(9102);
-  let scale = morning, tune = tide, root = 196, beat = 0, nextWave = 0, nextNote = 0;
-  let place = 0, from = 0, crossed = -6;
+  let scale: readonly number[] = seas[0][1], root: number = 196;
+  let place = 0, from = 0, crossed = -6, answer = 0;
   let hunter = 0, puffer = false, inside = false;
   let wind: ReturnType<typeof tone>, stretch: ReturnType<typeof tone>;
   let holding = false, nextJet = 0, jetX = 0;
@@ -21,45 +21,27 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   const great = (to: number) => to === 4 || to === 7 || to === 10 || to === 12;
   const pitch = (n: number) => root * 2 ** (Math.floor(n / 5) + scale[n % 5]! / 12);
 
-  const eating = meals(band, pitch, hasBeats), giants = calls(band, pitch);
+  const eating = meals(band, pitch, hasBeats), giants = calls(band, pitch), bed = beds(band, pitch);
 
-  // Let the old notes ring out. New ones move outwards, with the reef's
-  // higher answers giving way to the same tune an octave lower in the blue.
   const mood = (at: number) => from + (place - from) * smooth(0, 6, at - crossed);
-  function bed(at: number) {
-    if (at < nextWave && at < nextNote) return;
-    const here = mood(at), reef = 1 - Math.abs(here - 1), blue = Math.max(0, here - 1);
-    const width = .37 + .26 * here;
-    if (at >= nextWave) {
-      const x = (random() * 2 - 1) * width;
-      noise(at, x, 210 + 170 * random() - 90 * blue, 565 + 250 * random() + 330 * reef - 240 * blue, .135, 1.3, 1.2);
-      nextWave = at + 1.7 + random();
-    }
-    if (at >= nextNote) {
-      const d = tune[beat++ % tune.length]!, x = width * Math.sin(beat * 2.4), hz = pitch(d);
-      if (blue < 1) tone(at, x, hz, .052 * (1 - blue), .71 - .42 * reef, .88);
-      if (blue > 0) tone(at, x, hz / 2, .066 * blue, .91, 1.28);
-      if (beat % 3 === 1 || blue > .5) tone(at + .29, -x, pitch(3 + d) / 2, .039, .86, 1.08);
-      if (reef > 0) {
-        tone(at + .17, -x, hz * 2, .024 * reef, .045, .33);
-        tone(at + .49, x, pitch(d + 7), .016 * reef, .073, .41);
-      }
-      nextNote = at + 2.3 + random() * 2.6 - .58 * reef;
-    }
-  }
-
   function cross(at: number, to: 1 | 2) {
     from = mood(at);
     place = to;
     crossed = at;
-    nextNote = Math.min(nextNote, at + 1.3);
+    bed.cross(at);
     const level = to === 1 ? .093 : .132, spread = to === 1 ? .58 : .84;
     const low = to === 1 ? pitch(3) / 2 : root / 2;
     tone(at, 0, low, 1.8 * level, .115, .38, low * 1.36, .058);
     tone(at + .025, -spread, root, level, .31, .53, root * .96, .115);
-    tone(at + .086, spread, pitch(3), level, .32, .55);
-    tone(at + .155, -.28, pitch(to === 1 ? 5 : 7), level * .73, .29, .48);
-    if (to === 2) tone(at + .21, .45, pitch(5), .082, .32, .65);
+    answer = to;
+  }
+
+  function answerCross(at: number) {
+    const to = answer, level = to === 1 ? .093 : .132;
+    tone(at, to === 1 ? .58 : .84, pitch(3), level, .32, .55);
+    tone(at + .069, -.28, pitch(to === 1 ? 5 : 7), level * .73, .29, .48);
+    if (to === 2) tone(at + .124, .45, pitch(5), .082, .32, .65);
+    answer = 0;
   }
 
   // The colour travels from the belly out to both fin tips. Let the last
@@ -124,27 +106,24 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   }
 
   function shadow(at: number, giant: Truth["giant"]) {
-    if ("of" in giant && giant.of === "corsair") {
+    bed.hush(at);
+    if (giant.of === "corsair") {
       // Leave a gap in the reef so there is no answer to the falling call.
-      nextNote = Math.max(nextNote, at + 2.3);
-      nextWave = Math.max(nextWave, at + 1.7);
       tone(at, -.58 * giant.side, pitch(3) / 4, .225, .86, .85, root / 2, .53);
       noise(at, -.35 * giant.side, 290, 138, .13, .88, .65);
     } else {
-      nextNote = Math.max(nextNote, at + 2.6);
       giants.sing(at, giant.of, -.74 * giant.side, false);
     }
   }
 
-  function hear(at: number, truth: Truth, events: readonly GameEvent[]) {
+  function hear(at: number, truth: Scene, events: readonly GameEvent[]) {
     band.trim(at);
     const { you, view, giant, creatures, phase } = truth;
     const growth = clamp((you.width - 1) / Math.max(1, truth.sea.giant.width / FIT.sock - 1));
     const pan = (x: number) => clamp(1.6 * (x - view.x) / view.wide, -.82, .82);
-    const day = truth.sea.id === "tide-pool";
-    root = day ? 196 : 220;
-    scale = day ? morning : coral;
-    tune = day ? tide : garden;
+    const depth = truth.depth ?? (truth.sea.id === "tide-pool" ? 0 : 1);
+    const level = phase === "rests" ? 12 : depth % 12;
+    [root, scale] = seas[level];
     if (inside !== !!truth.inside) band.inside(at, inside = !!truth.inside);
     for (const e of events) {
       switch (e.kind) {
@@ -153,10 +132,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           giants.clear();
           eating.clear();
           holding = false;
-          from = place = 0;
-          beat = 0;
-          nextWave = at + .16;
-          nextNote = at + .36;
+          answer = from = place = 0;
+          bed.begin(at);
           reveal = -1;
           break;
         case "cross":
@@ -275,12 +252,14 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
       }
     }
     eating.step(at);
+    if (answer && at - crossed >= .04) answerCross(Math.max(at, crossed + .086));
+    if (phase === "rests") bed.play(at, level, 0);
     if ((holding || (you.dash ?? 0) > .1) && !inside && phase === "running") jet(at, you.dash ?? 1, you.breath ?? 1);
     if (phase === "running" && !inside && !you.sockOf) {
       if (giant.state === "rests" && giant.bed !== undefined) {
         giants.guide(at, giant.of, clamp(1.9 * (giant.bed - you.x) / view.wide, -.91, .91));
       }
-      bed(at);
+      bed.play(at, level, mood(at));
     }
     if (reveal >= 0 && phase === "pulling") {
       if (note < chord.length && at - reveal >= when[note]!) open(at);
@@ -295,7 +274,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     eating.clear();
     holding = false;
     wind = stretch = undefined;
-    hunter = nextJet = nextWave = nextNote = 0;
+    answer = hunter = nextJet = 0;
+    bed.begin(at);
     reveal = -1;
   }
   return { hear, rest, get most() { return band.most; }, get mostMeals() { return band.mostMeals; } };
