@@ -7,8 +7,11 @@ export const SCENES = {
   circles: { circle: 5 },
   "eats ahead": { food: [[2.6, 0]], way: [[2.6, 0, 1.4]] }, "eats above": { food: [[0.2, 1.5]], way: [[0.2, 1.5, 1.4]] }, "eats below": { food: [[-0.1, -1.5]], way: [[-0.1, -1.5, 1.4]] },
   "eats behind": { food: [[-2.2, 0.1]], way: [[-2.2, 0.1, 1.6]] }, "eats close behind": { food: [[-1.25, -0.2]], way: [[-1.25, -0.2, 1.4]] }, "swims past one": { food: [[1.8, 0.75]], way: [[4.5, 0, 1.4]] },
-  "eats a shoal": { food: [[2, 0.5], [2.6, -0.4], [3.1, 0.6], [2.4, 1.3]], way: [[2, 0.5, 0.35], [2.6, -0.4, 0.35], [3.1, 0.6, 0.35], [2.4, 1.3, 1]] }, "two at once": { food: [[1.5, 0.1], [-1.5, 0.1]], way: [[1.5, 0.1, 0.45], [-1.5, 0.1, 1.4]] },
+  "eats a shoal": { food: [[2, 0.5], [2.6, -0.4], [3.1, 0.6], [2.4, 1.3]], way: [[2, 0.5, 0.35], [2.6, -0.4, 0.35], [3.1, 0.6, 0.35], [2.4, 1.3, 1]] }, 
+  "two at once": { food: [[1.5, 0.1], [-1.5, 0.1]], way: [[1.5, 0.1, 0.45], [-1.5, 0.1, 1.4]] },
   "a mouthful": { food: [[2.6, 0, 0.8]], way: [[2.6, 0, 1.6]] }, "a mouthful from above": { food: [[0.4, 2.2, 0.8]], way: [[0.4, 2.2, 1.6]] }, "three mouthfuls": { food: [[2.2, 0.2, 0.72], [3.6, -0.2, 0.72], [5.0, 0.2, 0.72]], way: [[2.2, 0.2, 0.3], [3.6, -0.2, 0.3], [5.0, 0.2, 1.4]] },
+  // Last, since what is left of one scene changes the next on the same page.
+  "dashes along": { dash: true, way: [[14, 0, 1.0], [14, 9, 1.2]] }, "dashes to and fro": { dash: true, way: [[8, 0, 0.6], [-8, 2, 0.8], [8, -2, 0.8]] },
 };
 /** Goes into the page of the game (?still). `runs(scene)` plays one of the scenes, `scene(scene)` picture by picture, `past(asked, seed)` one of the others. */
 export const acts = () => {
@@ -17,7 +20,7 @@ export const acts = () => {
   /** The places of its drawn body beside its middle, in its widths. */
   const places = () => { const row = bodies.solved.get(truth.you.id).row, first = row * (bodies.rows.length / 8), out = [], { you, view } = truth; for (let i = 0; i < 32; i += 2) out.push([(bodies.rows[first + 4 * i] + view.x - you.x) / you.width, (bodies.rows[first + 4 * i + 1] + view.y - you.y) / you.width]); return out; };
   rules.press();
-  window.scene = function* ({ way = [], food = [], circle = 0 }) {
+  window.scene = function* ({ way = [], food = [], circle = 0, dash = false }) {
     // It comes to rest in the middle of the water, alone.
     const { you } = truth;
     const alone = (keep = []) => { for (const one of truth.creatures) if (!keep.includes(one) && !one.heldBy) one.x = you.x + 1e4; };
@@ -42,11 +45,13 @@ export const acts = () => {
         was = now, yield told;
       }
     };
+    hand.hold("dash", dash);
     for (const [x, y, stays] of way) yield* go(x0 + x * w, y0 + y * w, 0.28 + stays, false);
     if (circle) yield* go(0, 0, circle, true);
+    hand.hold("dash", false);
     return told;
   };
-  window.past = ({ kind, width, hunts = false, half = 1.05, seconds, bumped = false, stays = false, giant = false, far = false }, seed) => {
+  window.past = ({ kind, width, hunts = false, half = 1.05, seconds, bumped = false, stays = false, giant = false, far = false, blows = 1 }, seed) => {
     // At the last place of the sea, where there is room, and the giant comes.
     rules.restart(seed), rules.press(), Object.assign(truth, { place: truth.sea.places.length - 1, borders: truth.sea.places.slice(1).map(() => [1, -1]), tall: truth.sea.places.at(-1).tall });
     const { you } = rules.truth, moods = {};
@@ -56,8 +61,10 @@ export const acts = () => {
     for (let n = 0; n < 1500 && !(giant ? truth.giant.state === "body" : (one = truth.creatures.find((other) => !other.heldBy && other.shoal) ?? null)); n++) point(truth.you.x + 0.1, truth.you.y), (truth.you.safe = 9), step(dt), giant && alone();
     if (giant) one = truth.creatures.find(({ id }) => id === truth.giant.id);
     const me = truth.you, w = me.width;
+    // Whoever blows itself up for its hunt dares that only where it is the one to be feared.
+    if (blows > 1) truth.sea = { ...truth.sea, places: truth.sea.places.map((place) => ({ ...place, fears: kind })) };
     // With a number of its own, or the solver would go on with the body of whoever it was before.
-    if (!giant) Object.assign(one, { id: 1e6 + one.id, kind, half, hunts, flees: 0, habit: undefined, home: null, eats: [], isPast: false, isOutgrown: false, blows: 1, width: width * w, rests: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99, low: 0, high: 1e9, scare: 0 }, offX: 0, offY: 0 });
+    if (!giant) Object.assign(one, { id: 1e6 + one.id, kind, half, hunts, flees: 0, habit: undefined, home: null, eats: [], isPast: false, isOutgrown: false, blows, width: width * w, rests: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99, low: 0, high: 1e9, scare: 0 }, offX: 0, offY: 0 });
     for (let i = 0; i < 40; i++) alone(), point(me.x, me.y), (me.safe = 9), step(dt);
     for (let i = 0; i < seconds * 60; i++) {
       alone(), (me.safe = 9), (me.pearls = 3);

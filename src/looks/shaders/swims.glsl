@@ -6,11 +6,36 @@ in vec4 eachLook; // gold: 1 it fits, -1 it is only dim. How cold it is, how gol
 in vec4 eachDye; // its juice, and 1 for you, 2 when it waves up and down as an eel does, not to the eye and away. Up to 0.4 more: how large its eyes are with fright
 in vec4 eachHeart; // the light in its middle, and a number for its own small differences
 uniform vec3 uKind; // of its kind: where its nose is, how long it is, and how much of its face it shows
+uniform vec3 uArms; // where its arms begin, how far they open and close, and how far each one waves by itself
+// Arms are drawn together at once as it shoots off, and open slowly like a flower as it glides. That runs along them from their roots.
+void reaches(inout vec3 at, float beat) {
+  float far = uArms.x - at.x;
+  if (uArms.y == 0.0 || far <= 0.0) return;
+  float along = far / (uArms.x - uKind.x + uKind.y), turn = 0.62 * beat - 1.5 * along;
+  float waves = uArms.z * along * along * sin(0.45 * beat - 2.6 * along + 4.0 * at.y + 3.0 * at.z);
+  at.yz *= 1.0 + uArms.y * smoothstep(0.0, 0.5, along) * cos(turn + 0.7 * sin(turn));
+  at.y += waves;
+}
+uniform float uFans; // how much of its fins lies folded, of a kind that can open them
+// Folded they lie back along its body, the more the farther out. Their roots stay. `open` 0 to 1, and a little more as they spring open.
+void folds(inout vec3 at, vec4 finish, float open) {
+  if (uFans == 0.0 || finish.y < 1.0 || finish.y > 2.0) return;
+  float much = uFans * (1.0 - open) * finish.w;
+  at.yz *= 1.0 - much, at.x -= 0.34 * uKind.x * much * smoothstep(0.0, 0.5, abs(at.y) + abs(at.z));
+}
 // `at` beside its middle, in its widths, and which way is out there.
 struct Swum { vec3 at; vec3 up; float calm; };
 Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
   float width = eachPlace.z, side = eachPlace.w < 0.0 ? -1.0 : 1.0, roll = eachPlace.w, back = max(uKind.x - position.x, 0.0);
   vec3 at = position, up = normal;
+  // What stands on the ground keeps its foot there, and the water sways it: the higher the more.
+  if (eachHeart.w < 0.0) {
+    at.x += eachWay.z * at.y * at.y * sin(eachWay.w - 1.6 * at.y + 0.8 * at.x), at.x *= side, up.x *= side;
+    at.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * at.xy, up.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * up.xy;
+    return Swum(at, up, 0.0);
+  }
+  if (!isMeal) reaches(at, eachWay.w);
+  folds(at, finish, 0.0);
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.
   if (!isMeal && finish.y > 2.5 && finish.y < 3.2) at += 0.12 * (eachDye.a > 1.5 ? eachDye.a - 2.0 : eachDye.a < 0.5 ? eachDye.a : 0.0) * normal;
   if (isMeal) {

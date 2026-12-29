@@ -77,7 +77,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   /** As wide as one sees you: you get larger with the pop in your belly, and not evenly over the time. Never more than so much behind. */
   let worn = 0;
   const BEHIND = 0.08;
-  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? held.x : 0), y: one.y + (one.id === self ? held.y : 0), vx: speedX, vy: speedY, pitch: one.pitch + (one.id === self ? lift.at : 0), roll: one.roll, bend: one.bend, width: one.id === self ? worn : /* A ball is made by the skin. */ skinOf(shape(one.kind)).ball ? one.rests ?? one.width : one.width, isLed: one.id === self, mouth: one.id === self ? 0 : one.mouth * 0.9, gape: 0.34, aims: 0 });
+  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? held.x : 0), y: one.y + (one.id === self ? held.y : 0), vx: speedX, vy: speedY, pitch: one.pitch + (one.id === self ? lift.at : 0), roll: one.roll, bend: one.bend, width: one.id === self ? worn : /* A ball is made by the skin. */ skinOf(shape(one.kind)).opens ? one.rests ?? one.width : one.width, isLed: one.id === self, mouth: one.id === self ? 0 : one.mouth * 0.9, gape: 0.34, aims: 0 });
 
   const juice = new Juice(flesh.code);
   let isFull = false, isReady = false;
@@ -141,7 +141,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       Object.assign(me.body.looks, mine.face);
       for (const { solved: { id }, body } of kept.values()) { const one = body.skin.lips && id !== you.id && truth.creatures.find((other) => other.id === id); if (one) shows(body.looks, one, mine.startled.get(id) ?? 0); }
       // Whoever can blows itself up as it winds up, and a little with fright, and lets go of it all as it rushes.
-      for (const { solved: { id }, body } of kept.values()) if (body.skin.ball) { const one = truth.creatures.find((other) => other.id === id); body.puffs = one?.blown || (one?.blown === undefined && one?.mood === "winds" ? 1 : 0) || 0.45 * (mine.startled.get(id) ?? 0); }
+      for (const { solved: { id }, body } of kept.values()) if (body.skin.opens) { const one = truth.creatures.find((other) => other.id === id); body.puffs = one?.blown || (one?.blown === undefined && one?.mood === "winds" ? 1 : 0) || 0.45 * (mine.startled.get(id) ?? 0); }
       tremble.step(dt, truth, events, flesh.soft, (id, x, y, much) => hit(kept.get(id), x, y, 0.8 * much));
       // In somebody's belly: one fills it, and every press is a push against its skin, now here, now there.
       const host = inside && kept.get(inside.by);
@@ -149,7 +149,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         const turn = PUSHES[pushes++ % PUSHES.length]!;
         host.body.poke(IN + 0.16 * Math.sin(2.4 * pushes), turn, 1), push.x = Math.sin(turn + 9 * pushes) * 0.5, push.y = Math.cos(turn), push.age = 0, me.body.poke(0.1, 0, -0.4);
       }
-      push.age += dt, me.body.tucks += ((inside ? 1 : 0) - me.body.tucks) * (1 - Math.exp(-dt / 0.08));
+      push.age += dt, me.body.dash = you.dash, me.body.tucks += ((inside ? 1 : 0.8 * you.dash) - me.body.tucks) * (1 - Math.exp(-dt / 0.08));
       if (events.some(({ kind }) => kind === "pull")) me.belly!.flow(1.1);
       if (host) {
         const { body } = host, size = (0.5 * you.width) / body.width, much = push.age < 0.4 ? Math.sin(Math.PI * clamp(push.age / 0.26)) : 0;
@@ -186,7 +186,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         const kicks = Math.max(0, hard - kicked);
         kicked = Math.max(kicked, hard) * Math.exp(-h * 1.2 * clockOf(you.width));
         if (kicks) flesh.kick(me.solved.row, 0.30, 0.34, -0.5 * kicks * ax, -0.5 * kicks * ay - 0.35 * kicks, -0.5 * kicks * az, kicks);
-        flesh.step(h, you.x, you.y), juice.feels(me.body, h);
+        flesh.step(h, you.x, you.y), juice.feels(me.body, h, juices[you.colour]!);
       }
       flesh.show(dt), juice.show();
       for (const { one, its, now } of all) its.lead = now, its.belly?.step(its.body, one, dt), its.body.write(rows, its.solved.row, view.x, view.y, flesh.out);

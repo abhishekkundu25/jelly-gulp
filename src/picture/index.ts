@@ -1,5 +1,4 @@
 import type { Layer, Picture, Scene, Truth } from "../contract.ts";
-import { PULL } from "../contract.ts";
 import { clamp, mix } from "../core.ts";
 import { createCast } from "../looks/cast.ts";
 import { createLooks, madeShown, weedShown } from "../looks/draw.ts";
@@ -8,7 +7,7 @@ import { lookIn, placeAt } from "../seas/ground.ts";
 import { seaOf } from "../seas/index.ts";
 import { noise } from "../looks/noise.ts";
 import floats from "../water/float.frag.glsl?raw";
-import { createSpringLayer, createWaterLayer, createWeedLayer } from "../water/layer.ts";
+import { createRibbonLayer, createSpringLayer, createWaterLayer, createWeedLayer } from "../water/layer.ts";
 import { BYTES, createGpu, type Uniforms } from "./gl.ts";
 import { pace } from "./pace.ts";
 
@@ -55,9 +54,9 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
     ...Object.fromEntries(Object.entries(numbersOf(lookIn(seaOf(0, 1), 0), undefined, 0)).map(([name, value]) => [name, { value }])),
     uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
   };
-  const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats), false), springs = createSpringLayer(gpu, shared, madeShown), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
-  let lit: Scene["truth"]["sea"] | null = null, width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true, made = 0, atOnce = 1, asked = 0;
-  const layers: Layer[] = [juice, springs, behind, before];
+  const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats), false), ribbons = createRibbonLayer(gpu, shared, madeShown), springs = createSpringLayer(gpu, shared, madeShown), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
+  let grownBy = 1, lit: Scene["truth"]["sea"] | null = null, width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true, made = 0, atOnce = 1, asked = 0;
+  const layers: Layer[] = [juice, ribbons, springs, behind, before];
   function size(): void {
     canvas.width = Math.max(1, Math.round(width * ratio * quick.share)), canvas.height = Math.max(1, Math.round(height * ratio * quick.share));
     looks.resize(canvas.width, canvas.height);
@@ -73,17 +72,18 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
       gpu.mark();
       return Math.min(made, 0.99);
     },
-    meets(kind) { looks.meets(kind); },
+    meets: looks.meets,
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },
     setPace(isOn) { if (isOn !== isPaced) (isPaced = isOn), quick.rest(); },
     draw(now: Scene) {
       const { dt, truth, truth: { view, sea, next, pull, you, tall }, bodies } = now, tell = (name: string, value: number | readonly number[]): void => void (shared[name]!.value = value);
       if (isPaced && quick.took(dt, true, ratio)) size();
       time = (time + dt) % 3600, pattern.follow(now);
-      // In a new sea the ground and all that stands on it grows, since the old one was there a moment ago, ten times as small.
-      grown = now.events.some(({ kind }) => kind === "arrived") ? 1 / PULL : 1 - (1 - grown) * Math.exp(-dt / GROWS);
+      // In a new sea the ground and all that stands on it grows, since the old one was there a moment ago, and it was so much smaller.
+      grown = now.events.some(({ kind }) => kind === "arrived") ? grownBy : 1 - (1 - grown) * Math.exp(-dt / GROWS);
       // On the way to the next sea its water comes in little by little.
-      const part = next ? clamp(-Math.log(pull) / Math.log(PULL)) : 0;
+      const part = next ? clamp(-Math.log(pull) / Math.log((sea.scale.grows * sea.scale.start) / next.scale.start)) : 0;
+      if (next) grownBy = 1 / sea.scale.grows;
       tell("uView", [view.x % 1000, view.y, view.wide, view.tall]), tell("uSea", [2 / view.wide, 2 / view.tall]), tell("uPixel", view.tall / canvas.height), tell("uTime", time), tell("uDrift", [pattern.drift, pattern.scale]);
       tell("uGroundAt", [(0.31 * view.x) % TURN, (0.83 * view.x + 1) % TURN, grown]), tell("uGrown", grown);
       tell("uTall", next ? tall * ((next.places[0]!.tall * you.width) / tall) ** part : tall);
@@ -100,7 +100,7 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
       const waves = shared["uWaves"]!.value as Float32Array;
       waves.set(now.water.waves);
       for (let i = 0; i < waves.length; i += 4) waves[i]! -= view.x;
-      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies, (isBefore) => (isBefore ? before.draw(now) : (springs.draw(now), behind.draw(now))), () => juice.draw(now));
+      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies, (isBefore) => (isBefore ? before.draw(now) : (springs.draw(now), behind.draw(now))), () => (ribbons.draw(now), juice.draw(now)));
     },
     toSea: (x: number, y: number, { view }: Truth) => [view.x + (x / width - 0.5) * view.wide, view.y + (0.5 - y / height) * view.tall],
   };

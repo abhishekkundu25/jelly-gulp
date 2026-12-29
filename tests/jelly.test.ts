@@ -4,17 +4,17 @@ import { createBodies } from "../src/body/index.ts";
 import { BODY_ROWS } from "../src/body/rows.ts";
 import { skinOf } from "../src/body/skin.ts";
 import type { Creature, GameEvent, Truth } from "../src/contract.ts";
-import { loadKinds, shapeOf } from "../src/looks/shapes.ts";
+import { bring, COMING, shapeOf } from "../src/looks/shapes.ts";
 import { tidePool } from "../src/seas/tide-pool.ts";
-await loadKinds(9);
+await bring(COMING);
 
 const DT = 1 / 60;
 type Open = { -readonly [K in keyof Creature]: Creature[K] };
 const make = (id: number, kind: string, width: number, x: number): Open => ({ id, kind, x, y: 30, heading: 0, pitch: 0, roll: 1, width, speed: 0, bend: 0, colour: 1, fit: "even", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: 0.4 });
 /** Lets one body rest, lets something happen to it, and tells how it swings after: how high it stands from belly to back beside how it stood, in its widths, picture by picture. */
 function rings(kind: string, width: number, happens: (one: Open, you: Open) => GameEvent, times = 1): number[] {
-  const bodies = createBodies(), you = Object.assign(make(1, "you", kind === "you" ? width : 0.6 * width, 0), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0 }), one = kind === "you" ? you : make(2, kind, width, 5 * width), sea = tidePool(7), creatures = kind === "you" ? [] : [one];
-  const truth = { phase: "running", sea, place: 0, borders: [], tall: 115, you, creatures, inside: null, giant: { id: 0, state: "far", since: 0, side: 1 }, view: { x: one.x, y: 30, wide: 30 * width, tall: 20 * width } } as unknown as Truth, { radius } = skinOf(shapeOf(kind));
+  const bodies = createBodies(), you = Object.assign(make(1, "you", kind === "you" ? width : 0.6 * width, 0), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, dash: 0, breath: 0 }), one = kind === "you" ? you : make(2, kind, width, 5 * width), sea = tidePool(7), creatures = kind === "you" ? [] : [one];
+  const truth = { phase: "running", sea, place: 0, borders: [], tall: 115, you, creatures, inside: null, trail: [], giant: { id: 0, state: "far", since: 0, side: 1 }, view: { x: one.x, y: 30, wide: 30 * width, tall: 20 * width } } as unknown as Truth, { radius } = skinOf(shapeOf(kind));
   /** Where along it the body is highest. */
   const i = Array.from({ length: 32 }, (_, at) => at).reduce((most, at) => (radius[12 * at]! + radius[12 * at + 6]! > radius[12 * most]! + radius[12 * most + 6]! ? at : most), 0);
   const high = (): number => {

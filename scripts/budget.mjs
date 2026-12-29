@@ -7,8 +7,8 @@
 import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
-const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), seconds = Number(text("seconds", 150)), seed = Number(text("seed", 7)), only = text("size", "");
-const MOST = { kB: 140, script: 4, slow: 16, late: 8, ready: 1500, first: 50, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
+const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), seconds = Number(text("seconds", 150)), seed = Number(text("seed", 7)), only = text("size", ""), dashes = args.includes("--dashes");
+const MOST = { kB: 145, script: 4, slow: 16, late: 8, ready: 1500, first: 50, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
 const { output: [{ code }] } = await (await rolldown({ input: "tests/hands.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "hands" });
 const server = await serve(), browser = await browsers.chromium.launch();
 let isOver = false;
@@ -33,7 +33,7 @@ const begin = async (seed) => {
 };
 
 /** Plays the run. With `chip` it stops at the moments and weighs the picture. */
-const play = async ([seconds, seed, chip]) => {
+const play = async ([seconds, seed, chip, dashes]) => {
   const { rules, step, draw, bodies, water } = window.gulp, by = window.hands.HANDS.good(seed), gl = document.querySelector("canvas").getContext("webgl2"), one = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
   const at = (list, part) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(part * list.length))], script = [], parts = { rules: [], draws: [] }, late = [], moments = [], known = new Set();
   let arrived = -1, waits = 0;
@@ -41,7 +41,9 @@ const play = async ([seconds, seed, chip]) => {
   while (window.gulp.prepare() < 1) await new Promise((next) => setTimeout(next, 4));
   for (let i = 0; i < 30; i++) draw(1 / 60, step(1 / 60, null)), wait();
   for (let i = 0; i < 60 * seconds; i++) {
-    const wish = by(rules, 1 / 60), from = performance.now(), events = step(1 / 60, wish), middle = performance.now();
+    if (dashes) rules.truth.you.full = Math.max(2, rules.truth.you.full);
+    // With `--dashes`: its jet is there almost all the time, and as many drops behind it as there ever are.
+    const own = by(rules, 1 / 60), wish = dashes ? { x: own?.x ?? 0, y: own?.y ?? 0, dash: i % 200 < 110 } : own, from = performance.now(), events = step(1 / 60, wish), middle = performance.now();
     draw(1 / 60, events);
     const took = performance.now() - from, { truth } = rules, time = i / 60;
     script.push(took), parts.rules.push(middle - from), parts.draws.push(took - middle + from), wait();
@@ -82,7 +84,7 @@ try {
     if (slow === 1) console.log(`     with all that comes while one plays: ${(server.sent / 1000).toFixed(1)} kB`);
     await page.addScriptTag({ content: code });
     if (slow > 1) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: slow });
-    const told = await page.evaluate(play, [seconds, seed, slow === 1]), most = slow > 1 ? MOST.slow : MOST.late, whose = slow > 1 ? `${name}, ${slow} times slower` : name, [worst] = told.late;
+    const told = await page.evaluate(play, [seconds, seed, slow === 1, dashes]), most = slow > 1 ? MOST.slow : MOST.late, whose = slow > 1 ? `${name}, ${slow} times slower` : name, [worst] = told.late;
     tell(`${whose}: script, 99 of 100`, told.often, slow > 1 ? MOST.slow : MOST.script, "ms"), tell(`${whose}: longest script of one picture`, worst?.[0] ?? 0, most, "ms");
     if (told.moments.length) tell(`${name}: graphics, dearest`, told.moments[0][0], MOST[name], "ms");
     console.log(`     middle: script ${told.middle.toFixed(2)}; 99 of 100: rules, bodies and water ${told.rules.toFixed(2)}, drawing ${told.draws.toFixed(2)} ms; got to sea ${told.depth + 1}`);

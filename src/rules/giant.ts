@@ -1,9 +1,10 @@
 import { clamp, ease } from "../core.ts";
 import type { Truth } from "../contract.ts";
-import { groundAt } from "../seas/ground.ts";
+import { groundAt, lookIn } from "../seas/ground.ts";
+import { nextOf, roofsIn } from "../seas/stands.ts";
 import { hereOf } from "./places.ts";
 import { FIT, GIANT, HALF, quick } from "./numbers.ts";
-import { face, heavyOf, turn } from "./swim.ts";
+import { face, heavyOf, turn, upright } from "./swim.ts";
 import { between, type Swimmer, type World } from "./world.ts";
 
 /** The one that is always larger: its shadow, the water that it moves, itself. And again after a while, until it fits. */
@@ -11,16 +12,21 @@ export function createGiant(world: World) {
   let next = GIANT.first as number, side = 1, lane = 0, body: Swimmer | null = null, isReady = false, /** Where it rests, and how far it has moved aside. */ bed = 0, aside = 0;
   const { truth } = world;
   const say = (state: Truth["giant"]["state"]): void => { truth.giant = { id: body?.id ?? 0, state, since: 0, side, of: hereOf(world).shadow, ...(state === "rests" && { bed }) }, world.told.push({ kind: "giant", state }); };
-  const born = (x: number, y: number): Swimmer => { const { giant: { kind, width, half = HALF } } = truth.sea; return world.make({ kind, x, y, width, half, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 }); };
+  const born = (x: number, y: number): Swimmer => { const { giant: { kind, width, half = HALF, stands = 0 } } = truth.sea; return world.make({ kind, x, y, width, half, stands, pitch: stands, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 }); };
+  /** From there on away from you the first place without a roof near it. */
+  const freeFrom = (x: number): number => { for (let i = 0; i < 12 && roofsIn(truth, x - 9, x + 9).some((one) => Math.abs(one.x - x) < one.long + GIANT.free); i++) x += 3 * side; return x; };
+  /** Where it lies down: a sea may have beds that everybody sees (`throne`), then at the next one out of sight, else anywhere. */
+  const bedFrom = (x: number): number => nextOf(lookIn(truth.sea, truth.sea.places.length - 1), "throne", x, side)?.x ?? freeFrom(x);
   /** Its bed is on the ground just out of sight, where you swim to. Whoever is there already glides down to it. */
   function rest(): void {
     const { you } = world, { view } = truth, large = truth.sea.giant.width;
-    side = you.vx > 0.5 ? 1 : you.vx < -0.5 ? -1 : world.random() < 0.5 ? 1 : -1, bed = view.x + side * (0.5 * view.wide + GIANT.off * large), aside = 0;
+    side = you.vx > 0.5 ? 1 : you.vx < -0.5 ? -1 : world.random() < 0.5 ? 1 : -1, bed = bedFrom(view.x + side * (0.5 * view.wide + GIANT.off * large)), aside = 0;
     if (body && (Math.abs(body.x - view.x) > 0.5 * view.wide + 1.4 * large || Math.abs(body.y - view.y) > 0.5 * view.tall + large)) world.creatures.splice(world.creatures.indexOf(body), 1), body = null;
     if (!body) world.creatures.push((body = born(bed, lies(bed))));
     say("rests");
   }
-  const lies = (x: number): number => groundAt(x) + GIANT.over * truth.sea.giant.width;
+  /** One that stands floats so high that you get at its tail from below. */
+  const lies = (x: number): number => { const { width, half = HALF, stands } = truth.sea.giant; return groundAt(x) + (stands ? half * width + GIANT.below * world.you.width : GIANT.over * width); };
   function rests(dt: number): void {
     const { you } = world, { view } = truth, one = body!, large = one.width, dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy), isSeen = Math.abs(one.x - view.x) < 0.5 * view.wide + 1.5 * large && Math.abs(one.y - view.y) < 0.5 * view.tall + large;
     // Nobody disturbs you there.
@@ -28,15 +34,16 @@ export function createGiant(world: World) {
     if (!isSeen) {
       // Its tail lies to where you come from, and you never have to go far.
       side = Math.sign(dx) || 1;
-      if (Math.abs(dx) > GIANT.most) return void (one.x = bed = view.x + side * (0.5 * view.wide + GIANT.off * large), one.y = lies(bed), truth.giant = { ...truth.giant, bed, side });
+      if (Math.abs(dx) > GIANT.most) return void (one.x = bed = bedFrom(view.x + side * (0.5 * view.wide + GIANT.off * large)), one.y = lies(bed), truth.giant = { ...truth.giant, bed, side });
     }
     // Close to its face it moves aside a little, and back again.
-    const ahead = -side * dx, isAhead = ahead > 0 && far < 0.8 * large + 0.6 * you.width;
+    const ahead = one.stands ? -dy : -side * dx, isAhead = ahead > 0 && far < 0.8 * large + 0.6 * you.width;
     aside += ((isAhead ? 1 : 0) - aside) * ease(dt, 0.7), one.age += dt;
     const toX = bed - side * 0.35 * large * aside, toY = lies(bed) + 0.35 * large * aside * (dy < 0 ? -0.3 : 1) + 0.05 * Math.sin(1.1 * one.age), wayX = toX - one.x, wayY = toY - one.y, way = Math.hypot(wayX, wayY) || 1e-6, fast = Math.min(GIANT.settles, 1.1 * way);
     one.vx += ((wayX / way) * fast - one.vx) * ease(dt, 0.6), one.vy += ((wayY / way) * fast - one.vy) * ease(dt, 0.6), one.x += one.vx * dt, one.y = clamp(one.y + one.vy * dt, 0.45 * large, truth.tall - 0.45 * large), one.heavy = heavyOf(large, one.half);
     // On its way it looks where it goes, and at rest to its side.
-    if (way > 1.5 * large) turn(one, dt);
+    if (one.stands) upright(one, one.stands, dt), one.speed = 0.5;
+    else if (way > 1.5 * large) turn(one, dt);
     else one.vx *= 1 - ease(dt, 2), face(one, side > 0 ? 0 : Math.PI, dt), one.speed = 0.5;
   }
   return {
@@ -75,7 +82,7 @@ export function createGiant(world: World) {
         const behind = clamp((-side * (body.x - view.x) - 0.5 * view.wide - 1.1 * large) / 3), off = body.y - view.y, beyond = Math.max(0, Math.abs(off) - 0.5 * view.tall);
         const speed = (view.wide + 2.6 * large) / GIANT.crosses + behind * (Math.max(0, side * you.vx) + 5);
         body.age += dt, body.vx += (side * speed - body.vx) * ease(dt, 0.6), body.vy += (0.3 * Math.sin(0.9 * body.age) - Math.sign(off) * 3 * clamp(beyond / 2) - body.vy) * ease(dt, 0.6);
-        body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, truth.tall - 0.45 * large), (body.heavy = heavyOf(large)), turn(body, dt);
+        body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, truth.tall - 0.45 * large), (body.heavy = heavyOf(large)), turn(body, dt), body.stands && upright(body, body.stands, dt);
         // It has passed, or somebody has swum so far ahead that it would never come: then it comes again soon.
         const ahead = side * (body.x - view.x), isLeft = ahead < -(1.1 * view.wide + 1.6 * large) || Math.abs(body.y - view.y) > 1.2 * view.tall + 1.5 * large;
         if (isLeft || ahead > 0.5 * view.wide + 1.5 * large) {

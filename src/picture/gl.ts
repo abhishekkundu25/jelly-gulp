@@ -337,6 +337,12 @@ export function createGpu(canvas: HTMLCanvasElement) {
       gl.clearColor(fill, fill, fill, fill);
       gl.clear(target?.hasDepth ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT);
     },
+    /** Draws only within a part of what is drawn into: left, low, right and high, from 0 to 1. Null: all of it again. */
+    only(box: readonly [number, number, number, number] | null): void {
+      if (!box) return gl.disable(gl.SCISSOR_TEST);
+      const wide = current?.texture.width ?? canvas.width, tall = current?.texture.height ?? canvas.height, [left, low, right, high] = box.map((v, i) => Math.round(Math.max(0, Math.min(1, v)) * (i % 2 ? tall : wide) + (i < 2 ? -1 : 1))) as [number, number, number, number];
+      gl.enable(gl.SCISSOR_TEST), gl.scissor(left, low, Math.max(0, right - left), Math.max(0, high - low));
+    },
     /** Whether the chip has done all that was asked for before `mark`. */
     get isDone(): boolean {
       if (!fence || gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) return !fence;

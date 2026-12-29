@@ -1,8 +1,8 @@
 // How a spine swims by itself, without a page: node bench/spine.ts [kind] [width] [speed]. Its tail beside a straight line through its head, in its widths, and as swings a second.
 import { Body } from "../src/body/body.ts";
 import { skinOf } from "../src/body/skin.ts";
-import { loadKinds, shapeOf } from "../src/looks/shapes.ts";
-await loadKinds(9);
+import { bring, COMING, shapeOf } from "../src/looks/shapes.ts";
+await bring(COMING);
 const [kind = "you", width = "1", speed = "3"] = process.argv.slice(2), w = Number(width), v = Number(speed) * w, h = 1 / 120;
 const lead = { x: 0, y: 0, vx: v, vy: 0, pitch: 0, roll: 1, bend: 0, width: w, mouth: 0, gape: 0.2, aims: 0, isLed: true }, body = new Body(skinOf(shapeOf(kind)), lead, [1, 0, 0]);
 let x = 0;

@@ -23,6 +23,10 @@ export type Swimmer = Open<Creature> & {
   isPast: boolean; shock: number;
   /** Seconds until its next leap or look, where it hides, whether it has looked round at you and for how long it still does. */
   hop: number; cover: number | null; hasLooked: boolean; looks: number;
+  /** Its nose is up so far, always. */
+  readonly stands: number;
+  /** Half as high as its body is, in its widths, for whoever swims against it. */
+  readonly thick: number;
   isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
   /** From its middle to the tip of its tail, in its widths. */
   readonly half: number;
@@ -33,7 +37,7 @@ export type Swimmer = Open<Creature> & {
   /** The first one of a life: it draws back for long and rushes slowly. */
   readonly isSlow: boolean;
 };
-export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number; /** Seconds left of the one swell with which you go on to the next place. */ swell: number };
+export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number; /** As wide as others take you for, see boost.ts. */ like: number; /** Seconds left of the one swell with which you go on to the next place. */ swell: number };
 /** What the parts of the rules share. */
 export interface World {
   readonly truth: Open<Truth>;
@@ -42,6 +46,8 @@ export interface World {
   random: () => number;
   /** Seconds in which nobody begins to hunt you. */
   rest: number;
+  /** You are below a roof, where no hunter gets. */
+  isHidden: boolean;
   /** How hard it is just now (level.ts): 0 at first, 1 is a lot, and it goes on past that. */
   much: number;
   told: GameEvent[];

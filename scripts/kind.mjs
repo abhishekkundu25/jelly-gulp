@@ -2,14 +2,15 @@
 import { mkdirSync } from "node:fs";
 import { acts } from "./acts.mjs";
 import { chromium } from "./silent.mjs";
-const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), [kind, width = "1.3", what = "hunts"] = args, columns = Number(text("columns", 8)), every = Number(text("every", 100)) / 1000, from = Number(text("from", 0)), seconds = Number(text("seconds", 4)), half = Number(text("half", 1)), close = Number(text("close", 3.2));
+const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), [kind, width = "1.3", what = "hunts"] = args, columns = Number(text("columns", 8)), every = Number(text("every", 100)) / 1000, from = Number(text("from", 0)), seconds = Number(text("seconds", 4)), half = Number(text("half", 1)), close = Number(text("close", 3.2)), blows = Number(text("blows", 1));
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: Number(text("sharp", 1)) });
 page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 600))), page.on("console", (m) => m.type() === "error" && console.log(m.text().slice(0, 600))), await page.routeWebSocket(/.*/, () => {});
 await page.goto(`${process.env.GAME ?? "http://localhost:5297/"}?still&seed=${text("seed", 7)}&runs=9&width=${text("you", 1)}`), await page.waitForFunction(() => window.gulp), await page.evaluate(acts);
 const shots = [], told = [];
 await page.exposeFunction("shoot_", () => {});
 // The scene is played once, and each picture that is wanted is kept as it comes.
-const all = await page.evaluate(async ({ kind, width, what, every, from, seconds, half, close }) => {
+const all = await page.evaluate(async ({ kind, width, what, every, from, seconds, half, close, blows }) => {
+  await window.gulp.expect([kind]);
   const canvas = document.querySelector("canvas"), out = [], told = []; let time = 0, next = from;
   window.sees = (one) => {
     const { draw, rules: { truth }, bodies } = window.gulp;
@@ -20,9 +21,9 @@ const all = await page.evaluate(async ({ kind, width, what, every, from, seconds
     const copy = Object.assign(document.createElement("canvas"), { width: 480, height: 360 }), pen = copy.getContext("2d"), body = bodies.solved.get(one.id);
     pen.drawImage(canvas, x, y, wide, high, 0, 0, 480, 360), (pen.fillStyle = "#fff"), (pen.font = "18px system-ui"), pen.fillText(`${time.toFixed(2)} ${one.mood} ${body ? "" : "free"}`, 8, 22), out.push(copy.toDataURL("image/jpeg", 0.9));
   };
-  const moods = window.past({ kind, width, hunts: what === "hunts", half, seconds: from + seconds, giant: what === "giant" }, 7);
+  const moods = window.past({ kind, width, hunts: what === "hunts", half, seconds: from + seconds, giant: what === "giant", blows }, 7);
   return { out, moods: Object.entries(moods).map(([mood, m]) => `${mood} ${m.time.toFixed(1)} s, body ${m.body.toFixed(1)}`) };
-}, { kind, width: Number(width), what, every, from, seconds, half, close });
+}, { kind, width: Number(width), what, every, from, seconds, half, close, blows });
 void shots, void told;
 console.log(all.moods.join("; "));
 const sheet = await browser.newPage({ viewport: { width: 2000, height: 300 } });

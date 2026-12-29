@@ -1,14 +1,15 @@
 import { createBodies } from "./body/index.ts";
+import { loadForms } from "./looks/index.ts";
+import { bring, LOOKS } from "./looks/shapes.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import { createHand } from "./hand/index.ts";
 import { firstWords, load, save } from "./page/keep.ts";
 import type {} from "./page/loading/index.ts";
 import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
-import { SCALE } from "./rules/numbers.ts";
-import { PULL } from "./contract.ts";
+import { seaOf } from "./seas/index.ts";
 import { createRules, SMALL } from "./rules/index.ts";
-import { loadKinds, LOOKS } from "./looks/index.ts";
+import { kindsIn } from "./seas/stands.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
@@ -19,9 +20,7 @@ const LONGEST = 0.05;
 const kept = load(), page = document.getElementById("page")!, random = (): number => (Math.random() * 1e9) | 0;
 if (query.has("new")) (kept.runs = 0), (kept.run = null), (kept.knows = []);
 if (query.has("still") || query.has("seed") || query.has("width")) kept.run = null;
-if (query.has("start")) SCALE.start = Number(query.get("start"));
-if (query.has("end")) SCALE.end = Number(query.get("end"));
-const deep = Number(query.get("depth") ?? 0), first = Number(query.get("width") ?? 1), unit = SMALL * PULL ** deep;
+const deep = Number(query.get("depth") ?? 0), first = Number(query.get("width") ?? 1), unit = Array.from({ length: deep }, (_, i) => seaOf(i, 1).scale.grows).reduce((a, b) => a * b, SMALL);
 if (deep) kept.run = { seed: Number(query.get("seed") ?? random()), depth: deep, unit, time: 0, size: first * unit, width: first, y: 9, pearls: 3, colour: 2, row: 0, hand: 0 };
 const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: first }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
 const sound = createSound("beats" in bodies);
@@ -36,13 +35,19 @@ let touched = 0, isPaused = false;
 /** Whatever a press means now: go on, begin, or push from inside. */
 function press(): void { if (isOpen) isPaused ? pause(false) : rules.press(); }
 for (const name of ["pointerdown", "pointermove", "keydown"]) addEventListener(name, ({ timeStamp }) => (touched = timeStamp), { capture: true });
-addEventListener("pointermove", (event) => (event.pointerType === "touch" ? hand.touch("move", event.clientX, event.clientY) : hand.mouse(event.clientX, event.clientY)));
+addEventListener("pointermove", (event) => {
+  if (event.pointerType === "touch") return void hand.touch("move", event.clientX, event.clientY, event.pointerId);
+  // A button that was let go beyond the window is let go.
+  hand.mouse(event.clientX, event.clientY), event.buttons || hand.hold("mouse", false);
+});
 addEventListener("pointerdown", (event) => {
   if (event.target instanceof HTMLButtonElement) return;
   calm(event), press();
-  event.pointerType === "touch" ? hand.touch("down", event.clientX, event.clientY) : hand.mouse(event.clientX, event.clientY);
+  if (event.pointerType !== "touch") return hand.mouse(event.clientX, event.clientY), hand.hold("mouse", true);
+  const isButton = event.target instanceof Element && !!event.target.closest(".dash");
+  signs.touched(hand.touch("down", event.clientX, event.clientY, event.pointerId, isButton) ? event.clientX / innerWidth : null);
 }, { passive: false });
-for (const name of ["pointerup", "pointercancel"] as const) addEventListener(name, (event) => event.pointerType === "touch" && hand.touch("up", event.clientX, event.clientY));
+for (const name of ["pointerup", "pointercancel"] as const) addEventListener(name, (event) => (event.pointerType === "touch" ? hand.touch("up", event.clientX, event.clientY, event.pointerId) : hand.hold("mouse", false)));
 addEventListener("click", (event) => { if (event.target instanceof HTMLButtonElement) (kept.run = null), rules.restart(random()), rules.press(); });
 addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -67,23 +72,27 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
   // What the bodies told the last time goes to the water.
   water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
+  if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ahead();
   const all = [...events, ...bodies.beats];
-  if (events.some(({ kind }) => kind === "arrived" || kind === "cross")) void fetchKinds();
   sound.hear(truth, all), signs.show(dt, truth, all);
   return all;
 }
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
-/** What is still to be done once for whoever has been fetched while one plays: measured, and drawn where nobody sees it. A little with each picture, for so many milliseconds. */
-const fresh: (() => void)[] = [], MUCH = 1;
-async function fetchKinds(depth = rules.truth.depth): Promise<void> {
-  for (const kind of await loadKinds(depth)) { const measures = (): void => { if (!bodies.prepare([kind])) fresh.unshift(measures); }; fresh.push(measures, () => picture.meets(kind)); }
-  areHere = true;
+/** What is still to be done for those who come later, in small pieces: so many milliseconds of that with each picture. */
+const coming: (() => void)[] = [], MUCH = 1;
+function makes(much: number): void { for (const start = performance.now(); coming.length && performance.now() - start < much; ) coming.shift()!(); }
+/** Fetches who lives in the next level and makes them ready while one plays: their shape, how their body moves, and then the chip gets them. */
+async function expect(kinds: readonly string[]): Promise<void> {
+  for (const kind of await bring(kinds)) { const measures = (): void => { if (!bodies.prepare([kind])) coming.unshift(measures); }; coming.push(measures, () => picture.meets(kind)); }
 }
+/** What you become, this sea, and then the next one. Whoever cannot be fetched is asked for again in the next sea, and looks like a gummy fish until then. */
+const ahead = (): Promise<void> => { const { sea, depth } = rules.truth; return Promise.all([loadForms(), expect(kindsIn(sea))]).then(() => expect(kindsIn(seaOf(depth + 1, sea.seed)))).catch(() => { /* Without a net. */ }); };
+/** The juice that flies about when somebody bursts, and nobody does in the first seconds. */
 async function fetchWater(): Promise<void> {
-  const rehearses = (): void => { if (!water.prepare()) fresh.push(rehearses); };
-  await water.load().then(() => fresh.push(rehearses), () => { /* Then whoever bursts leaves only drops. */ });
+  const rehearses = (): void => { if (!water.prepare()) coming.push(rehearses); };
+  await water.load().then(() => coming.push(rehearses), () => { /* Then whoever bursts leaves only drops. */ });
 }
 /** Makes a little more of all that is needed once: shaders, shapes, and what the solver has to know of them. Tells how much of that is there, up to 1. */
 function prepare(): number {
@@ -91,21 +100,18 @@ function prepare(): number {
   if (ready < 1) ready = picture.prepare();
   // While the chip still compiles, the processor has nothing else to do.
   while (!isMeasured && performance.now() - start < 5) isMeasured = bodies.prepare(LOOKS);
-  if (!isMeasured || ready < 1 || !areHere) return Math.min(ready, 0.99);
-  while (fresh.length && performance.now() - start < 5) fresh.shift()!();
-  return fresh.length ? 0.99 : 1;
+  if (!isMeasured || ready < 1) return Math.min(ready, 0.99);
+  makes(5);
+  return coming.length ? 0.99 : 1;
 }
 let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false;
-/** Whoever goes on farther out needs more than the first place has, and only that one waits for it. */
-let areHere = !rules.truth.depth && !rules.truth.place;
-if (!areHere) void fetchKinds();
 /** All of that behind the loading screen, and then the first picture. */
 function open(): void {
   const part = prepare();
   window.loading?.at(part);
   if (part < 1) return;
-  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
-  sound.load(page), void fetchKinds(), void fetchWater();
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), void ahead(), void fetchWater();
+  sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
   if (told?.isPressed) rules.press();
@@ -121,11 +127,13 @@ function frame(now: number): void {
   last = now;
   // A picture that stands is drawn once.
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
-  if (phase !== "pulling" && !rules.truth.inside) for (const start = performance.now(); fresh.length && performance.now() - start < MUCH; ) fresh.shift()!();
+  if (phase !== "pulling" && !rules.truth.inside) makes(MUCH);
   if (dt > 0) draw(dt, step(dt));
 }
-declare global { interface Window { gulp: unknown } }
-const tools = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };
+// A run that goes on in a later sea begins as what one is there, with those who live there.
+if (rules.truth.depth) await Promise.all([loadForms(), expect(kindsIn(rules.truth.sea))]).catch(() => { /* Without a net. */ });
 // A script finds all of it there at once, and with ?first no more than somebody waits for who comes for the first time.
-if (query.has("still")) void Promise.all(query.has("first") ? [] : [fetchKinds(9), fetchWater(), sound.load(page)]).then(() => { (isOpen = true), window.loading?.done(), (window.gulp = tools); });
-else (window.gulp = tools), requestAnimationFrame(frame);
+if (query.has("still")) { if (!query.has("first")) await Promise.all([loadForms(), fetchWater(), sound.load(page)]), void ahead(); (isOpen = true), window.loading?.done(); }
+else requestAnimationFrame(frame);
+declare global { interface Window { gulp: unknown } }
+window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, expect, step, draw };

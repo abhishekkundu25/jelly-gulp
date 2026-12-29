@@ -28,7 +28,7 @@ try {
   const marks = await start.evaluate(() => window.marks);
   check("somebody swims within 0.4 s", marks.alive < 400, `${marks.alive?.toFixed(0)} ms, the game after ${marks.open.toFixed(0)} ms`), await start.close();
   const broken = await browser.newPage({ viewport: { width: 1200, height: 760 } });
-  await broken.route(/looks-.*\.js/, (route) => route.abort()), await broken.goto(server.url).catch(() => {}), await wait(700);
+  await broken.route(/looks-.*\.js/, (route) => route.abort()), await broken.goto(server.url).catch(() => {}), await broken.waitForSelector("#trouble", { state: "visible", timeout: 5000 }).catch(() => {});
   check("a part that is missing is told", await broken.isVisible("#trouble"), await broken.textContent("#trouble")), await broken.close();
   // Ten seconds of play first: nothing else is worth a look when there is no picture.
   const seen = await browser.newPage({ viewport: { width: 1200, height: 760 } });

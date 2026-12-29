@@ -1,19 +1,15 @@
+import type { Sea } from "../contract.ts";
+
 /** All that one turns to change how it plays. Speeds are for `quick`, lengths are in units if nothing else is said, times in seconds. */
-/**
- * One sea has one scale. The picture is as high from its beginning to its end, and everybody but you is as large as it always was: what grows is you.
- * So wide are you, as a part of the shorter side of the picture, when a sea begins, and when its giant fits. All else follows from these two.
- */
-export const SCALE = { start: 0.07, end: 0.20 };
-/** Units along the shorter side of the picture. One unit is as wide as you are when a sea begins. */
-export const short = (): number => 1 / SCALE.start;
-/** So wide are you when the giant fits, and so wide is that. */
-export const grown = (): number => SCALE.end / SCALE.start;
-export const giantOf = (): number => FIT.sock * grown();
+/** Units along the shorter side of the picture, in the sea in which one is just now: `Scale.start` says it. Whoever moves the rules a step says first which sea that is (`within`). */
+let units = 1 / 0.07;
+export const within = ({ scale }: Pick<Sea, "scale">): void => void (units = 1 / scale.start);
+export const short = (): number => units;
 /**
  * How fast somebody so wide is, in units a second for each number of this file. On the screen that is always the same, however large a unit is: you swim half
  * a height of the picture a second (scripts/pace.mjs). The larger ones are only a little quicker, and never by as much as they are larger.
  */
-export const quick = (width: number): number => (short() / 14.8) * width ** 0.2;
+export const quick = (width: number): number => (units / 14.8) * width ** 0.2;
 export const FIT = {
   /** Up to these parts of your width: food, about as large, to be had from behind. */
   food: 0.8, even: 1.25, sock: 1.7,
@@ -46,6 +42,8 @@ export const EAT = {
 } as const;
 /** How far a body reaches from its middle to its tail, in its widths, if its kind does not say so. */
 export const HALF = 1.05;
+/** Half as high as a body is for whoever swims against it, in its widths. */
+export const THICK = 0.44;
 export const SOCK = {
   /** From so near to its tail, at most so far aside from the way it looks (radians). */
   near: 0.6, aside: 1.05,
@@ -100,7 +98,7 @@ export const GIANT = {
   /** Free water between you and it, in your widths. */
   beside: 1.6,
   /** As soon as it fits it rests: so far beyond the edge of the picture, over the ground (in its widths), and never farther from you than `most`. It glides there so fast, and nobody hunts you as near as `calm`. */
-  off: 1.7, over: 0.62, most: 75, settles: 4.5, calm: 11,
+  off: 1.7, over: 0.62, /** So many of your widths over the ground is the tail of one that stands. */ below: 1.8, /** So far from the edge of a roof. */ free: 4, most: 75, settles: 4.5, calm: 11,
   stretch: 2.4,
 } as const;
 /** What your size and the sea make of the level: 0 at first, 0.5 at the end of the first sea, and so much more in each. */
@@ -114,9 +112,11 @@ export const LEVEL = {
 /** Whoever is about as large as you is a toy: so fast it flies off, for so many seconds, and whoever it hits is dazed for so long. When somebody large lies roughly in its way (radians), at most so far off, it flies there. */
 export const BUMP = { flies: 5.5, more: 0.75, long: 1.1, daze: 2.4, keeps: 0.85, helps: 1, far: 7 } as const;
 /** From one place of a sea to the next: you swell once by so much, the water rises so fast, what was in the picture stays and so much more beside it, and for a while nobody hunts you. */
-export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 7, /** So many times shorter a hunter waits between two rushes, where a place is short. */ calm: 0.55, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
+export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 7, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
 /** Who startles, and how. `past`: from so much farther off whoever you once feared keeps away from you. `looks`: so long somebody looks round at you. */
 export const SCARE = { past: 2.6, looks: 0.42, keeps: 0.7 } as const;
+/** Slower than this one is not seen in the shade, after about so many seconds, and from so much of it on. */
+export const SHADE = { calm: 3.6, takes: 0.5, hides: 0.6 } as const;
 /** Hunters go for others too: from so far off, but for nobody so near to you, and never when there are fewer than `many` of them. So often it gets one, and then it is full for a while. */
 export const CHAIN = { sees: 11, off: 2.6, many: 3, lucky: 0.45, long: 7, comes: 3.2, dart: 7.4, darts: 2, again: [4, 8], full: 9, /** Whoever hunts you leaves the others alone when you are so near. */ you: 11 } as const;
 /** How somebody goes along the ground in leaps. */

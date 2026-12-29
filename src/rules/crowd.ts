@@ -2,7 +2,7 @@ import { clamp } from "../core.ts";
 import { groundAt, homesIn } from "../seas/ground.ts";
 import type { Habit, Lives } from "../contract.ts";
 import type { Lesson } from "./lesson.ts";
-import { CROWD, FIT, HALF, quick, short } from "./numbers.ts";
+import { CROWD, FIT, HALF, THICK, quick, short } from "./numbers.ts";
 import { wander } from "./mind.ts";
 import { fitTo, hereOf } from "./places.ts";
 import { between, type Shoal, type World } from "./world.ts";
@@ -23,7 +23,7 @@ export function createCrowd(world: World) {
   /** The kinds of the place of your size that are that to you just now. Who hops comes only where one sees the ground, and who is at home somewhere comes by itself. */
   function kindsOf(role: Role, isTaught: boolean): { readonly one: Lives; readonly ratio: number }[] {
     const { truth: { view }, you: { width } } = world;
-    if (role === "past") return hereOf(world).lives.filter(({ wasFeared }) => wasFeared).map((one) => ({ one, ratio: 1 }));
+    if (role === "past") { const { sea, place } = world.truth; return hereOf(world).lives.filter(({ kind }) => kind === sea.places[place - 1]?.fears).map((one) => ({ one, ratio: 1 })); }
     return hereOf(world).lives.filter(({ habit }) => habit !== "peeks" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
       const fit = fitTo(world, one.kind, middle(one), "food"), isLarge = fit === "large" || fit === "sock";
       return role === "hunter" ? !!one.hunts && isLarge && ratio <= CROWD.dares : role === "large" ? !one.hunts && isLarge && (!isTaught || ratio <= FIT.sock) : fit === role;
@@ -72,7 +72,7 @@ export function createCrowd(world: World) {
     }
     return first;
   }
-  const ways = ({ habit, eats = [], blows = 1 }: Lives) => ({ habit, eats, blows });
+  const ways = ({ habit, eats = [], blows = 1, stands = 0, thick = THICK }: Lives) => ({ habit, eats, blows, stands, thick });
   /** Whoever is at home between two stones is there before one sees them. */
   function settle(): void {
     const { truth, creatures, random } = world, { view, sea } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "peeks");
@@ -87,7 +87,7 @@ export function createCrowd(world: World) {
     /** Whether anybody lives here who is that to you now. */
     has: (role: Role): boolean => kindsOf(role, true).length > 0,
     /** In a new place its hunter is soon there. */
-    meets(): void { since.hunter = CROWD.gap.hunter; },
+    meets(): void { since.hunter = CROWD.gap.hunter - (hereOf(world).meets ?? 0); },
     clear(): void { shoals = [], since.food = since.even = since.large = since.hunter = 9, looks = 0; },
     /** All is so many times smaller from now on. */
     shrink(by: number): void { for (const shoal of shoals) shoal.x /= by, shoal.y /= by, shoal.speed /= by ** 0.2, shoal.low /= by, shoal.high /= by; since.food = since.even = since.large = 99, since.hunter = 0; },

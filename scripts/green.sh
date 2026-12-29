@@ -7,8 +7,9 @@ stop() { [ ! -f .shots/red ] || exit 1; }
 part types npx tsc --noEmit; stop
 part pace node scripts/pace.mjs
 part large node scripts/pace.mjs large
+part dash node scripts/pace.mjs dash
 part chromium node scripts/live.mjs
 part webkit node scripts/live.mjs webkit; stop
-part scale node scripts/scale.mjs & part swell node scripts/swell.mjs & part turns node scripts/turns.mjs & part first node scripts/first.mjs --check & wait
+part scale node scripts/scale.mjs & part swell node scripts/swell.mjs & part turns node scripts/turns.mjs & part first node scripts/first.mjs --check & part seen node scripts/seen.mjs & wait
 part calm node scripts/calm.mjs & part shape node scripts/shape.mjs & part tests npx vitest run --maxWorkers=4 & wait
 stop; echo "ALL GREEN"
