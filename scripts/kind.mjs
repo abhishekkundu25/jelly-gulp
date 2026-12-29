@@ -16,7 +16,7 @@ const all = await page.evaluate(async ({ kind, width, what, every, from, seconds
     draw(1 / 60), (time += 1 / 60);
     if (time < next || time > from + seconds) return;
     next += every;
-    const { view } = truth, px = canvas.height / view.tall, wide = Math.min(canvas.width, close * one.width * px * Math.max(1, half)), high = 0.75 * wide, x = Math.max(0, Math.min(canvas.width - wide, canvas.width / 2 + (one.x - view.x) * px - wide / 2)), y = Math.max(0, Math.min(canvas.height - high, canvas.height / 2 - (one.y - view.y) * px - high / 2));
+    const { view } = truth, px = canvas.height / view.tall, wide = Math.min(canvas.width, canvas.height / 0.75, close * one.width * px * Math.max(1, half)), high = 0.75 * wide, x = Math.max(0, Math.min(canvas.width - wide, canvas.width / 2 + (one.x - view.x) * px - wide / 2)), y = Math.max(0, Math.min(canvas.height - high, canvas.height / 2 - (one.y - view.y) * px - high / 2));
     const copy = Object.assign(document.createElement("canvas"), { width: 480, height: 360 }), pen = copy.getContext("2d"), body = bodies.solved.get(one.id);
     pen.drawImage(canvas, x, y, wide, high, 0, 0, 480, 360), (pen.fillStyle = "#fff"), (pen.font = "18px system-ui"), pen.fillText(`${time.toFixed(2)} ${one.mood} ${body ? "" : "free"}`, 8, 22), out.push(copy.toDataURL("image/jpeg", 0.9));
   };

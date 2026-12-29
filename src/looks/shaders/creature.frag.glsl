@@ -21,6 +21,7 @@ flat in vec2 vInner;
 flat in vec3 vTorn;
 #endif
 out vec4 outColor;
+uniform vec4 uKeeps; // of a great fish: the light that is its own, and how much of its colour it keeps although it is larger than you
 uniform float uMyRim; // how far your own rim is dark
 uniform float uStill; // how far time stands still: then all that is wet flashes
 uniform vec4 uHeart; // of its kind: where the light in its middle is, how large, and how thick it is there
@@ -48,7 +49,7 @@ void show(vec3 light, float alpha) {
 }
 
 void main() {
-  float what = vFinish.y, size = vWay.z, tail = vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), cold = vLook.y * (1.0 - tail), dim = max(-vLook.x, 0.0);
+  float what = vFinish.y, size = vWay.z, tail = vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
   float world = uView.y + vAt.y, scale = uDrift.y;
   vec2 at = patternAt(vAt);
   vec3 n = normalize(vNormal);
@@ -111,6 +112,8 @@ void main() {
     light += vHeart.rgb * pale * (0.75 * (1.0 - out_) * (0.4 + 0.6 * ray));
     vec3 night = behindAt(vAt - 0.35 * size * n.xy) * exp(-takes * 0.9) * 0.55 + sun * exp(-takes * 0.8) * (0.06 + 0.12 * fine * out_ + 0.16 * ray) + vHeart.rgb * (0.10 + 0.75 * (1.0 - out_) * (0.4 + ray)) + COLD * 0.50 * edge * edge * edge;
     light = mix(light, night, cold);
+    // Of a great fish it shines by itself, or the water behind it would take its colour.
+    light = mix(light, light * 0.42 + uKeeps.rgb * (0.50 + 0.75 * ray * (1.0 - 0.4 * out_) + 0.75 * edge) + COLD * 0.55 * larger * edge * edge * edge, 0.85 * step(1e-3, uKeeps.a) * (1.0 - 0.6 * dim));
     light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
     light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
     if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.62 * uMyRim * smoothstep(0.16, 0.03, rim));
@@ -199,6 +202,7 @@ void main() {
   vec3 left = exp(-dense * mix(0.06 + 0.80 * thick * thick, 0.30 + 0.90 * thick, cold)), pale = exp(-dense * (0.26 + 0.30 * thick)), net = netAt(0.13 * vec2(at.x + SLANT * at.y, 0.4 * at.y + 1.6 * size / scale * n.z)) * smoothstep(0.0, 0.8, n.y);
   vec3 light = 0.95 * behind * left + 0.42 * caught + sun * pale * (0.80 * gathers + 0.34 * net) + near.rgb * pale * (0.35 + 0.65 * turn);
   light = mix(light, exp(-takes * 0.30) * (sun * (0.20 + 0.50 * max(dot(n, LIGHT), 0.0) + 0.4 * net) + 0.35 * water), 0.8 * vFinish.z);
+  light += uKeeps.rgb * (1.0 - 0.8 * dim) * (0.10 + 0.95 * vFinish.z) * (0.45 + 0.55 * face);
 
   float full = 0.0; // how far one looks into juice here
 #ifndef FAR
@@ -295,7 +299,7 @@ void main() {
   light = mix(light, mix(uGround * 0.55, uHigh * 1.35, smoothstep(-0.5, 0.5, n.y)), mirror * (1.0 - 0.6 * dim) * (1.0 - 0.7 * cold) * (1.0 - 0.6 * gold));
   // And at the very edge the rim of the sign, at least two points wide.
   float inside = deep * size * (1.0 - sqrt(max(1.0 - face * face, 0.0))), rim = max(smoothstep(2.6 * uPixel, 0.6 * uPixel, inside), 0.85 * pow(turn, 3.2));
-  light += rim * (COLD * 0.72 * cold + GOLD * 0.45 * gold + (sun * 0.55 + vHeart.rgb * 0.5) * step(1e-3, luminance(vHeart.rgb)) * (1.0 - cold));
+  light += rim * (COLD * 0.72 * larger + GOLD * 0.45 * gold + (sun * 0.55 + vHeart.rgb * 0.5) * step(1e-3, luminance(vHeart.rgb)) * (1.0 - cold));
   if (vYou > 0.5) light = mix(light, vec3(0.055, 0.035, 0.16), 0.80 * uMyRim * smoothstep(0.62, 0.90, turn));
 #ifdef SOLVED
   // The lips of an open mouth are the same clear skin, only thicker: light gathers along the inner side of the ring, and its edges are wet.
