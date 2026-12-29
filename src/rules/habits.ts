@@ -39,7 +39,7 @@ export function chases(world: World, one: Swimmer, dt: number): number {
   const ends = (): number => ((one.prey = 0), (one.meal = between(random, CHAIN.again)), -1);
   if (one.left < 0 || Math.hypot(prey.x - you.x, prey.y - you.y) < 0.6 * CHAIN.off) return ends();
   if (far < 0.35 * one.width + 0.3 * prey.width) {
-    if (one.isLucky) prey.heldBy = one.id, prey.held = 0, one.calm = Math.max(one.calm, CHAIN.full), world.told.push({ kind: "snap", by: one.id, id: prey.id, x: prey.x, y: prey.y });
+    if (one.isLucky) prey.heldBy = one.id, prey.held = 0, one.calm = Math.max(one.calm, CHAIN.full), world.told.push({ kind: "takes", by: one.id, id: prey.id, x: prey.x, y: prey.y });
     // It slips away to the side.
     else prey.pushX += (dx / far) * 3 * own, prey.pushY += (Math.sign(dy) || 1) * 5 * own;
     return ends();

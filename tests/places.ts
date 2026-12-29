@@ -24,7 +24,7 @@ export function stays(name: string, seed: number, seconds = 400): { readonly pla
     for (const event of events) {
       if (event.kind === "cross") places[event.to]!.reached = truth.time;
       else if (event.kind === "swallowed") at.caught++, truth.time < 120 && truth.place === 0 && at.early++;
-      else if (event.kind === "snap") at.snaps++;
+      else if (event.kind === "takes") at.snaps++;
       else if (event.kind === "pull") giant = truth.time;
       else if (event.kind === "over") isOver = true;
     }

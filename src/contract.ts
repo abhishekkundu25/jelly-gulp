@@ -151,7 +151,7 @@ export type GameEvent =
   /** The giant has reached your belly: on the way back you become the form `to`. Nobody can hurt you meanwhile. */
   | { readonly kind: "evolve"; readonly to: number }
   /** Somebody else than you has swallowed somebody. */
-  | { readonly kind: "snap"; readonly by: number; readonly id: number; readonly x: number; readonly y: number }
+  | { readonly kind: "takes"; readonly by: number; readonly id: number; readonly x: number; readonly y: number }
   | { readonly kind: "start" }
   /** Something fits and is in. `row`: so many quickly one after the other, for a note higher each time. */
   | { readonly kind: "gulp"; readonly id: number; readonly of: KindId; readonly colour: number; readonly x: number; readonly y: number; readonly width: number; readonly row: number; /** How much of a mouthful it was, 0 to 1, and whether it was the fifth of a row. */ readonly weight: number; readonly isFeast: boolean }
