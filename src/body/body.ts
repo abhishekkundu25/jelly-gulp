@@ -97,7 +97,7 @@ export class Body {
   private pushX = 0; private pushY = 0;
   time = 0;
   /** The one that it is stretching itself over, and how far it has got, 0 to 1. */
-  over: { readonly prey: Body; part: number; readonly from: number } | null = null;
+  over: { readonly prey: Body; part: number; readonly from: number; /** Where on that one its lips were at first. */ readonly start: number } | null = null;
   /** How much slower than the smallest it moves. */
   private slow = 1;
 
@@ -201,9 +201,10 @@ export class Body {
 
   /** Over another one like a sock: the mouth runs along that from its tail to its nose, and what is over it lies as it lies. */
   private pull(lead: Lead, dt: number): void {
-    const { prey, part, from } = this.over!, { at, go } = this, full = prey.long * 1.10, long = mix(from, full, smooth(0, 0.95, part)), rim = (1 - part) * prey.long * 1.03 - 0.03 * prey.long, link = long / (JOINTS - 1), h = dt / SUBSTEPS;
+    const { prey, part, from, start } = this.over!, { at, go } = this, full = prey.long * 1.10, long = mix(from, full, smooth(0, 0.95, part)), rim = prey.long * mix(start, -0.03, part), link = long / (JOINTS - 1), h = dt / SUBSTEPS;
     this.stretch.at = long / (this.skin.long * this.width) - 1, this.stretch.speed = 0;
     void lead;
+    const [endX, endY] = prey.place(1), [beforeX, beforeY] = prey.place(0.8), wayX = endX - beforeX, wayY = endY - beforeY;
     for (let i = 0; i < JOINTS; i++) {
       const a = 2 * i, there = (rim + i * link) / prey.long;
       // The rim itself is always on it, whatever the last digit says.
@@ -212,12 +213,23 @@ export class Body {
         const nx = at[a]! + (px - at[a]!) * soon, ny = at[a + 1]! + (py - at[a + 1]!) * soon;
         go[a] = (nx - at[a]!) / dt, go[a + 1] = (ny - at[a + 1]!) / dt, at[a] = nx, at[a + 1] = ny;
       } else for (let n = 0; n < SUBSTEPS; n++) {
-        const quiet = Math.exp(-4 * h), bx = at[a - 2]! - (at[a - 4] ?? at[a - 2]! + 1), by = at[a - 1]! - (at[a - 3] ?? at[a - 1]!), size = Math.hypot(bx, by) || 1, k = 120;
+        // What has not got there yet hangs on in line with the tail that it goes over.
+        const quiet = Math.exp(-7 * h), bx = i > 1 ? at[a - 2]! - at[a - 4]! : wayX, by = i > 1 ? at[a - 1]! - at[a - 3]! : wayY, size = Math.hypot(bx, by) || 1, k = 260 * this.slow * this.slow;
         go[a]! += k * (at[a - 2]! + (bx / size) * link - at[a]!) * h, go[a + 1]! += k * (at[a - 1]! + (by / size) * link - at[a + 1]!) * h, go[a]! *= quiet, go[a + 1]! *= quiet;
-        const dx = at[a]! + go[a]! * h - at[a - 2]!, dy = at[a + 1]! + go[a + 1]! * h - at[a - 1]!, far = Math.hypot(dx, dy) || 1, nx = at[a - 2]! + (dx / far) * link, ny = at[a - 1]! + (dy / far) * link;
+        let dx = at[a]! + go[a]! * h - at[a - 2]!, dy = at[a + 1]! + go[a + 1]! * h - at[a - 1]!;
+        const off = Math.atan2(bx * dy - by * dx, bx * dx + by * dy);
+        if (Math.abs(off) > FEEL.bends) { const e = Math.sign(off) * FEEL.bends; dx = bx * Math.cos(e) - by * Math.sin(e), dy = bx * Math.sin(e) + by * Math.cos(e); }
+        const far = Math.hypot(dx, dy) || 1, nx = at[a - 2]! + (dx / far) * link, ny = at[a - 1]! + (dy / far) * link;
         go[a] = (nx - at[a]!) / h, go[a + 1] = (ny - at[a + 1]!) / h, at[a] = nx, at[a + 1] = ny;
       }
     }
+  }
+
+  /** It begins to stretch over another one, from where its lips are now. */
+  begins(prey: Body): void {
+    let start = 1, least = Infinity;
+    for (let s = 0.55; s <= 1.0001; s += 0.03) { const [x, y] = prey.place(s), far = Math.hypot(x - this.at[0]!, y - this.at[1]!); if (far < least) least = far, start = s; }
+    this.over = { prey, part: 0, from: this.long, start };
   }
 
   /** A place on its spine, from 0 at the nose to 1 at the tip of the tail. */
@@ -265,11 +277,11 @@ export class Body {
       if (poke.age > gone) { pokes.splice(n, 1); continue; }
       for (let i = 0; i < ALONG; i++) {
         const away = ((i / (ALONG - 1) - poke.s) * skin.long) / 0.46;
-        if (Math.abs(away) < 2.2) for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k, off = Math.abs(k - poke.k) % AROUND, aside = Math.min(off, AROUND - off) / 1.9, much = high * Math.exp(-away * away - aside * aside); if (much > 0.02) held[j] = Math.max(held[j]!, much + 0.5 * Math.max(0, this.out[j]!)); }
+        if (Math.abs(away) < 2.2) for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k, off = Math.abs(k - poke.k) % AROUND, aside = Math.min(off, AROUND - off) / 1.9, much = high * Math.exp(-away * away - aside * aside); if (much > 0.02) held[j] = Math.max(held[j]!, much + 0.2 * Math.max(0, this.out[j]!)); }
       }
     }
     if (over) {
-      const { prey, part } = over, rim = (1 - part) * prey.long * 1.03 - 0.03 * prey.long, long = this.long, pw = prey.width;
+      const { prey, part, start } = over, rim = prey.long * mix(start, -0.03, part), long = this.long, pw = prey.width;
       for (let i = 0; i < ALONG; i++) {
         const there = (rim + (i / (ALONG - 1)) * long) / prey.long;
         if (there > 1.02) break;

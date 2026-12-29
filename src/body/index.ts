@@ -61,8 +61,6 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       const { you, view, sea: { look: { juices } } } = truth;
       if (events.some(({ kind }) => kind === "arrived")) for (const { body, belly, lead } of kept.values()) { const by = body.width / you.width; body.shrinks(by), belly?.shrinks(by), Object.assign(lead, { x: lead.x / by, y: lead.y / by, vx: lead.vx / by, vy: lead.vy / by, width: lead.width / by }); }
       choose(truth), (self = you.id), looks(truth, kept.get(you.id)?.lead ?? null);
-      for (const one of kept.values()) one.isWanted = false;
-      for (const one of wanted) kept.get(one.id) && (kept.get(one.id)!.isWanted = true);
       for (const event of events) if (event.kind === "burst") {
         // Whoever has burst flies apart where it was.
         const its = kept.get(event.id);
@@ -71,6 +69,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       }
       for (let i = torn.length - 1; i >= 0; i--) if (torn[i]!.body.bursts >= 1) free.push(torn[i]!.row), torn.splice(i, 1);
       while (torn.length + wanted.length > MOST_BODIES) wanted.pop();
+      for (const one of kept.values()) one.isWanted = false;
+      for (const one of wanted) kept.get(one.id) && (kept.get(one.id)!.isWanted = true);
       for (const [id, { isWanted, solved: { row } }] of kept) if (!isWanted) kept.delete(id), solved.delete(id), free.push(row);
       for (const one of wanted) if (!kept.has(one.id)) {
         const lead = leadOf(one, one.speed * Math.cos(one.heading), one.speed * Math.sin(one.heading)), its = { id: one.id, row: free.pop()! };
@@ -98,7 +98,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       // Over somebody like a sock.
       const prey = you.sockOf ? kept.get(you.sockOf) : undefined, other = prey && truth.creatures.find(({ id }) => id === you.sockOf);
       if (other) sock = { kind: other.kind, colour: other.colour, x: other.x, y: other.y, width: other.width };
-      if (prey && !mine.body.over) mine.body.over = { prey: prey.body, part: 0, from: mine.body.long };
+      if (prey && !mine.body.over) mine.body.begins(prey.body);
       if (mine.body.over && prey) mine.body.over.part = clamp(you.sock);
       if (mine.body.over && !prey) {
         mine.body.takesOver(leadOf(you, mine.lead.vx, mine.lead.vy)), mine.lead = leadOf(you, mine.lead.vx, mine.lead.vy);

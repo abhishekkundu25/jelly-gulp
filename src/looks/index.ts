@@ -1,6 +1,8 @@
 import { softFish } from "../body/fish.ts";
 import { BODY_ROWS, MOST_BODIES } from "../body/rows.ts";
 import bodied from "../body/bodied.glsl?raw";
+import cracks from "../body/cracks.glsl?raw";
+import smile from "../body/smile.glsl?raw";
 import solvedOne from "../body/solved.vert.glsl?raw";
 import type { Layer, Scene, Shape } from "../contract.ts";
 import { FLOATS, Mesh, type Gpu, type Uniforms } from "../picture/gl.ts";
@@ -33,11 +35,11 @@ export function createCreatures(gpu: Gpu, shared: Uniforms): Layer {
   }
   // Those that are solved: src/body bends them.
   const rows = new Float32Array(4 * 32 * BODY_ROWS * MOST_BODIES), bodies = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: rows }), own = { ...shared, uBodies: { value: bodies }, uBody: { value: 0 }, uLook: { value: [0, 0, 0, 0] as number[] }, uDye: { value: [1, 1, 1, 0] as number[] } };
-  const solvedPass = gpu.pass({ vertex: `precision highp float;\nprecision highp int;\n${bodied}\n${solvedOne}`, fragment: jelly, uniforms: own, depth: true, over: true, side: "both" });
+  const solvedPass = gpu.pass({ vertex: `precision highp float;\nprecision highp int;\n${bodied}\n${solvedOne}`, fragment: jelly.replace("void main() {", `${smile}\n${cracks}\nvoid main() {`), defines: { SOLVED: 1 }, uniforms: own, depth: true, over: true });
   /** Tail beats so far, by the number of the creature. */
   const beats = new Map<number, number>();
   return {
-    draw({ dt, truth, bodies: { solved, rows: now, floating } }: Scene) {
+    draw({ dt, truth, bodies: { solved, rows: now, floating, torn } }: Scene) {
       const { view, sea: { look: { juices } }, you } = truth;
       for (const kind of kinds.values()) kind.count = 0;
       for (const one of [...truth.creatures, you]) {
@@ -68,12 +70,14 @@ export function createCreatures(gpu: Gpu, shared: Uniforms): Layer {
       }
       rows.set(now), gpu.refill(bodies);
       // Whoever is within another one comes first, and you last.
-      for (const one of [...truth.creatures, you]) {
+      const host = truth.inside && truth.creatures.find(({ id }) => id === truth.inside!.by), order = [...truth.creatures.filter((one) => one !== host), you, ...(host ? [host] : [])];
+      for (const one of order) {
         const row = solved.get(one.id)?.row;
-        if (row === undefined || !(one === you || !one.heldBy)) continue;
+        if (row === undefined || (one !== you && one.heldBy)) continue;
         own.uBody.value = row, own.uLook.value = [one.fit === "food" ? 1 : 0, one.mouth, 0, one.seed], own.uDye.value = [1, 1, 1, one === you ? 1 : 0];
         gpu.draw(solvedPass, kindOf(one.kind).mesh);
       }
+      for (const { row, kind } of torn) own.uBody.value = row, own.uLook.value = [0, 0, 0, 0], own.uDye.value = [1, 1, 1, 0], gpu.draw(solvedPass, kindOf(kind).mesh);
       if (beats.size > 400) beats.clear();
     },
   };

@@ -31,6 +31,7 @@ const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, 
 if (play === "sock") creatures.push(fresh({ x: 3.4, y: 0.1, width: 1.7, colour: 0, vx: 1.2, speed: 1.2, fit: "sock" }));
 if (play === "many") for (let i = 0; i < 7; i++) creatures.push(fresh({ x: -4 + 1.4 * i, y: 1.6 * Math.sin(2 * i), width: 0.9 + 0.12 * i, colour: i % 6, vx: 1, speed: 1, mood: "hunts" }));
 if (["gulp", "grow", "hand"].includes(play)) for (let i = 0; i < 24; i++) creatures.push(fresh({ kind: "bean", x: 2.4 * (i + 1), y: play === "hand" ? 2.6 * Math.sin(2.3 * i) : 0.22 * Math.sin(2.1 * i), width: 0.32 + 0.12 * (i % 3), colour: [0, 3, 4, 5][i % 4]! }));
+if (play === "giant") creatures.push(fresh({ x: 9, y: 0.5, width: 10, colour: 4, vx: 3, speed: 3, fit: "sock" })), Object.assign(you, { x: -14, width: 6 });
 if (play === "belly") creatures.push(fresh({ x: 0, y: 0, width: 2.3, colour: 4, vx: 0.6, speed: 0.6, fit: "large" })), Object.assign(you, { heldBy: creatures[0]!.id, held: 1, width: 0.95 }), ((truth as { inside: unknown }).inside = { by: creatures[0]!.id, presses: 0, needs: 9, left: 3 });
 let pointer: readonly [number, number] | null = null;
 addEventListener("pointermove", ({ clientX, clientY }) => (pointer = [view.x + (clientX / innerWidth - 0.5) * view.wide, view.y + (0.5 - clientY / innerHeight) * view.tall]));
@@ -38,6 +39,7 @@ addEventListener("pointermove", ({ clientX, clientY }) => (pointer = [view.x + (
 function wishes(): { x: number; y: number } | null {
   if (play === "swim") return time < 0.8 ? { x: 0.55, y: 0 } : time < 1.5 ? { x: 0.55, y: 0.6 } : time < 2.3 ? { x: -0.75, y: 0.25 } : time < 3 ? { x: -0.55, y: -0.5 } : time < 3.6 ? null : time < 4.3 ? { x: 1, y: 0.05 } : null;
   if (play === "tremble") return { x: 0.55 + 0.35 * Math.sin(41 * time) * Math.sin(17 * time), y: 0.4 * Math.sin(53 * time) + 0.35 * Math.sin(1.7 * time) };
+  if (play === "giant") return { x: 0.62, y: 0.02 };
   if (play === "sock") return time < 1.2 ? { x: 0.75, y: 0.02 } : { x: 0.35, y: 0.1 * Math.sin(2 * time) };
   if (play === "many") return { x: 0.4 * Math.cos(time), y: 0.4 * Math.sin(time) };
   if (play === "belly") return { x: 0.15, y: 0.1 };
@@ -73,20 +75,20 @@ function rules(): GameEvent[] {
       if (far < 0.62 * you.width + 0.28 * one.width) creatures.splice(i, 1), (you.width *= play === "grow" ? 1.14 : 1.012), events.push({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: 0 });
       continue;
     }
-    const way = play === "many" ? 0.6 * time + one.seed * 9 : 0.12 * Math.sin(1.7 * time), fast = (play === "many" ? 1.6 : prey ? 0.8 : 1.3) * one.width;
+    const way = play === "many" ? 0.6 * time + one.seed * 9 : 0.12 * Math.sin(1.7 * time), fast = (play === "many" ? 1.6 : play === "giant" ? 0.25 : prey ? 0.8 : 1.3) * one.width;
     one.vx += (fast * Math.cos(way) - one.vx) * 0.02, one.vy += (fast * Math.sin(way) - one.vy) * 0.02, one.x += one.vx * TICK, one.y += one.vy * TICK, turn(one, TICK, 0.15);
-    if (play !== "sock") continue;
+    if (play !== "sock" && play !== "giant") continue;
     // From behind, over its tail.
     const tail = Math.hypot(one.x - 1.2 * one.width * Math.cos(one.heading) - (you.x + 0.70 * you.width * Math.cos(you.heading)), one.y - 1.2 * one.width * Math.sin(one.heading) - (you.y + 0.70 * you.width * Math.sin(you.heading)));
     near = Math.max(near, clamp(1.3 - tail / you.width));
     if (!you.sockOf && tail < 0.30 * you.width) (you.sockOf = one.id), events.push({ kind: "sock", id: one.id, state: "begins" });
-    if (you.sockOf === one.id && (you.sock = Math.min(1, you.sock + TICK / SOCK)) >= 1) {
+    if (you.sockOf === one.id && (you.sock = Math.min(1, you.sock + TICK / (play === "giant" ? 2.2 : SOCK))) >= 1) {
       Object.assign(you, { x: one.x, y: one.y, vx: one.vx, vy: one.vy, heading: one.heading, roll: one.roll, width: 0.96 * one.width, sockOf: 0, sock: 0 });
       creatures.splice(i, 1), events.push({ kind: "sock", id: one.id, state: "done" });
     }
   }
   you.mouth += (near - you.mouth) * 0.16;
-  const at = play === "sock" && creatures[0] ? { x: creatures[0].x - 1.0, y: 0 } : you, soon = 1 - Math.exp(-TICK / 0.25);
+  const at = play === "giant" ? { x: creatures[0]?.x ?? you.x, y: 0 } : play === "sock" && creatures[0] ? { x: creatures[0].x - 1.0, y: 0 } : you, soon = 1 - Math.exp(-TICK / 0.25);
   if (play !== "many") view.x += (at.x + 0.4 - view.x) * soon * (play === "hand" ? 0.8 : 2.5), view.y += (at.y - view.y) * soon * 2;
   return events;
 }
@@ -109,7 +111,7 @@ function meshOf(kind: string): Mesh {
   return mesh;
 }
 function resize(): void {
-  const ratio = Math.min(2, devicePixelRatio), w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio), high = play === "many" ? 9 : play === "hand" ? 7.5 : play === "belly" ? 5.2 : 3.9;
+  const ratio = Math.min(2, devicePixelRatio), w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio), high = play === "many" ? 9 : play === "hand" ? 7.5 : play === "giant" ? 19 : play === "belly" ? 5.2 : 3.9;
   canvas.width = w, canvas.height = h, gpu.resize(picture, w, h, 4), gpu.resize(behind, w, h, 4), gpu.resize(still, w, h), pixels[0] = w, pixels[1] = h;
   view.tall = high * Math.max(1, (0.62 * h) / w), view.wide = (view.tall * w) / h;
 }
@@ -117,7 +119,7 @@ resize(), addEventListener("resize", resize);
 function drawFloating(kind: string, x: number, y: number, z: number, width: number, angle: number, colour: number): void {
   uniforms.uAt.value = [x - view.x, y - view.y, z, width], uniforms.uTurn.value = [Math.cos(angle), Math.sin(angle), 0, 0], uniforms.uDye.value = JUICES[colour]!, gpu.draw(floats, meshOf(kind));
 }
-const drawBody = (one: Creature, deep: number): void => { uniforms.uBody.value = bodies.solved.get(one.id)!.row, uniforms.uDeep.value = deep, gpu.draw(jelly, meshOf(one.kind)); };
+const drawBody = (one: Creature, deep: number): void => { uniforms.uBody.value = bodies.solved.get(one.id)!.row, uniforms.uDeep.value = deep * Math.max(1, you.width), gpu.draw(jelly, meshOf(one.kind)); };
 function draw(): void {
   seen[0] = view.x, seen[1] = view.y, seen[2] = 2 / view.wide, seen[3] = 2 / view.tall, uniforms.uClock.value = time;
   gpu.refill(rows);
