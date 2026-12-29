@@ -1,0 +1,36 @@
+import type { Creature, Fit, GameEvent, Lives, Truth, You } from "../contract.ts";
+import { FIT } from "./numbers.ts";
+
+export type Open<T> = { -readonly [K in keyof T]: T[K] };
+/** Some that swim together: they keep to places around a middle that wanders. */
+export interface Shoal { x: number; y: number; heading: number; toHeading: number; speed: number; next: number }
+export type Swimmer = Open<Creature> & {
+  vx: number; vy: number; age: number;
+  shoal: Shoal | null; offX: number; offY: number;
+  /** Seconds left of its mood, until it may hunt again, and how often it has rushed. */
+  left: number; long: number; calm: number; rushes: number;
+  readonly hunts: boolean; readonly flees: number;
+};
+export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number };
+/** What the parts of the rules share. */
+export interface World {
+  readonly truth: Open<Truth>;
+  you: Me;
+  readonly creatures: Swimmer[];
+  random: () => number;
+  told: GameEvent[];
+  make(more: Partial<Swimmer>): Swimmer;
+}
+
+/** What one that is `ratio` times as wide as you is to you. */
+export function fitOf(ratio: number, was: Fit): Fit {
+  const sticks = (fit: Fit, border: number): number => border * (1 + (was === fit ? FIT.sticks : -FIT.sticks));
+  return ratio <= sticks("food", FIT.food) ? "food" : ratio <= sticks("even", FIT.even) ? "even" : ratio <= sticks("sock", FIT.sock) ? "sock" : "large";
+}
+export const between = (random: () => number, [low, high]: readonly [number, number] | readonly number[]): number => low! + random() * (high! - low!);
+/** A kind of this sea that is so large. */
+export function kindFor(lives: readonly Lives[], width: number, hunts: boolean, random: () => number): Lives {
+  const all = lives.filter((one) => !!one.hunts === hunts), fits = all.filter(({ sizes }) => sizes[0] <= width && width <= sizes[1]), from = fits.length ? fits : all;
+  let at = random() * from.reduce((sum, { often }) => sum + often, 0);
+  return from.find(({ often }) => (at -= often) < 0) ?? from[0]!;
+}

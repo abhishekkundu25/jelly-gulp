@@ -6,6 +6,8 @@ const HAND = {
   rests: 0.35, all: 3.4,
   /** A pointer that trembles less than so many widths does not count, and seconds over which it is smoothed. */
   tremble: 0.22, smooth: 0.035,
+  /** Whoever asks for something quite different all at once gets so much more for a moment. */
+  flick: 0.35, fades: 0.28, sudden: 0.9,
   /** A finger pushes: so many points of the page until it counts, and until it is all. */
   least: 5, most: 46,
 } as const;
@@ -15,8 +17,28 @@ const KEYS: Record<string, readonly [number, number]> = { ArrowRight: [1, 0], Ke
 export function createHand() {
   let used: "mouse" | "finger" | "keys" | null = null, atX = 0, atY = 0, isKnown = false;
   /** The place in the sea beside you, smoothed, in your widths. */
-  let x = 0, y = 0;
+  let x = 0, y = 0, flick = 0, slowX = 0, slowY = 0;
   const finger = { isDown: false, x: 0, y: 0, middleX: 0, middleY: 0 }, down = new Set<string>();
+  function wanted(dt: number, truth: Truth, toSea: (x: number, y: number, truth: Truth) => readonly [number, number]): Wish | null {
+    if (used === "keys") {
+      let sumX = 0, sumY = 0;
+      for (const code of down) (sumX += KEYS[code]![0]), (sumY += KEYS[code]![1]);
+      const far = Math.hypot(sumX, sumY);
+      return far ? { x: sumX / far, y: sumY / far } : null;
+    }
+    if (used === "finger") {
+      if (!finger.isDown) return null;
+      const dx = finger.x - finger.middleX, dy = finger.middleY - finger.y, far = Math.hypot(dx, dy);
+      if (far < HAND.least) return null;
+      const much = smooth(0, HAND.most, far) / far;
+      return { x: dx * much, y: dy * much };
+    }
+    if (!isKnown) return null;
+    const [seaX, seaY] = toSea(atX, atY, truth), { you } = truth, toX = (seaX - you.x) / you.width, toY = (seaY - you.y) / you.width, part = ease(dt, HAND.smooth);
+    if (Math.hypot(toX - x, toY - y) > HAND.tremble) (x += (toX - x) * part), (y += (toY - y) * part);
+    const far = Math.hypot(x, y), much = clamp((far - HAND.rests) / (HAND.all - HAND.rests));
+    return much > 0 ? { x: (x / far) * Math.sqrt(much), y: (y / far) * Math.sqrt(much) } : null;
+  }
   return {
     mouse(toX: number, toY: number): void { (used = "mouse"), (atX = toX), (atY = toY), (isKnown = true); },
     touch(kind: "down" | "move" | "up", toX: number, toY: number): void {
@@ -36,24 +58,11 @@ export function createHand() {
     },
     drop(): void { down.clear(), (finger.isDown = false); },
     wish(dt: number, truth: Truth, toSea: (x: number, y: number, truth: Truth) => readonly [number, number]): Wish | null {
-      if (used === "keys") {
-        let sumX = 0, sumY = 0;
-        for (const code of down) (sumX += KEYS[code]![0]), (sumY += KEYS[code]![1]);
-        const far = Math.hypot(sumX, sumY);
-        return far ? { x: sumX / far, y: sumY / far } : null;
-      }
-      if (used === "finger") {
-        if (!finger.isDown) return null;
-        const dx = finger.x - finger.middleX, dy = finger.middleY - finger.y, far = Math.hypot(dx, dy);
-        if (far < HAND.least) return null;
-        const much = smooth(0, HAND.most, far) / far;
-        return { x: dx * much, y: dy * much };
-      }
-      if (!isKnown) return null;
-      const [seaX, seaY] = toSea(atX, atY, truth), { you } = truth, toX = (seaX - you.x) / you.width, toY = (seaY - you.y) / you.width, part = ease(dt, HAND.smooth);
-      if (Math.hypot(toX - x, toY - y) > HAND.tremble) (x += (toX - x) * part), (y += (toY - y) * part);
-      const far = Math.hypot(x, y), much = clamp((far - HAND.rests) / (HAND.all - HAND.rests));
-      return much > 0 ? { x: (x / far) * Math.sqrt(much), y: (y / far) * Math.sqrt(much) } : null;
+      const wish = wanted(dt, truth, toSea), toX = wish?.x ?? 0, toY = wish?.y ?? 0, part = ease(dt, 0.12);
+      flick *= 1 - ease(dt, HAND.fades);
+      if (flick < 0.1 && Math.hypot(toX, toY) > 0.75 && Math.hypot(toX - slowX, toY - slowY) > HAND.sudden) flick = 1;
+      slowX += (toX - slowX) * part, slowY += (toY - slowY) * part;
+      return wish && { x: toX * (1 + HAND.flick * flick), y: toY * (1 + HAND.flick * flick) };
     },
   };
 }

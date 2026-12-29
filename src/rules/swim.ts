@@ -3,8 +3,10 @@ import { clamp, ease, wrap } from "../core.ts";
 
 /** How you swim. Lengths in your own widths, seconds. */
 export const SWIM = {
-  /** Widths a second with all of the wish, and how much more a rush gives. */
-  fast: 7.2, rush: 1.5,
+  /** Widths a second with a whole wish, and how much more a rush gives. */
+  fast: 7.2, rush: 1.4,
+  /** A flick of the hand may ask for so much more for a moment. */
+  flick: 1.35,
   /** Seconds until it has taken up what is wished, longer when that goes against where it swims, and until it has glided out. */
   takes: 0.13, turns: 0.21, glides: 0.7,
   /** The head goes round to where it swims, at most so quickly. */
@@ -38,7 +40,7 @@ export function turn(one: Swims, dt: number, round = SWIM.round as number, most 
 export function swim(you: Swims, wish: Wish | null, dt: number, faster = 1): void {
   const fast = SWIM.fast * you.width * faster;
   if (wish) {
-    const far = Math.hypot(wish.x, wish.y), most = far > 1 ? fast / far : fast, toX = wish.x * most, toY = wish.y * most;
+    const far = Math.hypot(wish.x, wish.y), most = far > SWIM.flick ? (fast * SWIM.flick) / far : fast, toX = wish.x * most, toY = wish.y * most;
     const isAgainst = toX * you.vx + toY * you.vy < 0, part = ease(dt, isAgainst ? SWIM.turns : SWIM.takes);
     you.vx += (toX - you.vx) * part, you.vy += (toY - you.vy) * part;
   } else {

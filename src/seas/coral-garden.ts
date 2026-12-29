@@ -1,13 +1,15 @@
 import type { Sea } from "../contract.ts";
 
-/** Warm water at noon. Still empty but for beans. */
+/** Warm water at noon. Lives as the first one, still. */
 export const coralGarden = (seed: number): Sea => ({
-  id: "coral-garden", name: "Coral Garden", seed, tall: 90,
+  id: "coral-garden", name: "Coral Garden", seed, tall: 115,
   lives: [
-    { kind: "bean", sizes: [0.3, 0.6], shoal: [5, 9], often: 5 },
-    { kind: "fish", sizes: [0.6, 6], shoal: [1, 4], often: 4 },
+    { kind: "bean", sizes: [0.05, 1.6], shoal: [5, 8], often: 5, flees: 0.25 },
+    { kind: "shrimp", sizes: [0.4, 3.2], shoal: [4, 6], often: 3, flees: 0.7 },
+    { kind: "gummy", sizes: [0.7, 12], shoal: [3, 5], often: 3, flees: 0.5 },
+    { kind: "shark", sizes: [1.2, 16], shoal: [1, 1], often: 1, hunts: true },
   ],
-  giant: { kind: "fish", width: 12 },
+  giant: { kind: "whale", width: 12 },
   look: {
     water: [[1.0, 0.86, 0.80], [0.98, 0.60, 0.62], [0.62, 0.30, 0.55]],
     ground: [1.0, 0.80, 0.72],

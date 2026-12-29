@@ -1,15 +1,109 @@
-import type { Rules, Wish } from "../src/contract.ts";
+import type { Creature, Rules, Truth, Wish } from "../src/contract.ts";
+import { clamp, dice, smooth } from "../src/core.ts";
+import { createHand } from "../src/hand/index.ts";
 
 /** A hand of code: what it wishes now. It presses by itself. */
 export type HandOf = (rules: Rules, dt: number) => Wish | null;
+/** The page that they play on. */
+export const PAGE = { width: 1440, height: 900 };
+const toSea = (x: number, y: number, { view }: Truth): readonly [number, number] => [view.x + (x / PAGE.width - 0.5) * view.wide, view.y + (0.5 - y / PAGE.height) * view.tall];
 
-/** Swims to the nearest that fits. */
-const middle = (): HandOf => ({ truth, press }) => {
-  if (truth.phase === "waiting") press();
-  const { you, creatures } = truth;
-  let best: (typeof creatures)[number] | null = null, least = Infinity;
-  for (const one of creatures) if (!one.heldBy && one.fit === "food") { const far = Math.hypot(one.x - you.x, one.y - you.y); if (far < least) (least = far), (best = one); }
-  if (!best) return null;
-  return { x: (best.x - you.x) / least, y: (best.y - you.y) / least };
+/** How somebody plays. Seconds, and points of the page. */
+export interface Skill {
+  /** What they see is so old, they think again so often, and their hand needs so long for a way. */
+  readonly sees: number; readonly thinks: number; readonly moves: number;
+  /** A way ends so much of itself too far or too short, and the hand trembles by so many points. */
+  readonly over: number; readonly tremble: number;
+  /** Presses a second in a belly, after so many seconds of wondering. */
+  readonly taps: number; readonly wonders: number;
+  /** They get out of the way of whoever hunts from so many widths on, and of everybody large from so far. */
+  readonly fears: number; readonly shuns: number;
+  /** How far they go for a tail that glows, in widths. 0: they do not know that. */
+  readonly dares: number;
+  /** Whether they go by the light on it, or only by what looks smaller to them, give or take so much. */
+  readonly guesses: number;
+  /** Whether they look for five of one colour. */
+  readonly sorts: boolean;
+}
+const person: Skill = { sees: 0.24, thinks: 0.3, moves: 0.3, over: 0.12, tremble: 6, taps: 5.5, wonders: 0.45, fears: 4.5, shuns: 0, dares: 5, guesses: 0, sorts: false };
+export const SKILLS = {
+  /** Does not know the rules: swims to whatever looks a little smaller, wonders in the belly, does not see a hunter as one until it rushes. */
+  fresh: { ...person, sees: 0.36, thinks: 0.55, moves: 0.42, over: 0.24, tremble: 11, taps: 4, wonders: 1.3, fears: 2.2, dares: 0, guesses: 0.3 },
+  beginner: { ...person, sees: 0.32, thinks: 0.45, moves: 0.4, over: 0.22, tremble: 10, taps: 4.5, wonders: 0.8, fears: 3.5, dares: 1.6 },
+  middle: person,
+  good: { ...person, sees: 0.18, thinks: 0.18, moves: 0.2, over: 0.06, tremble: 3, taps: 7, wonders: 0.25, fears: 5, dares: 9, sorts: true },
+  /** Goes for everything that glows and looks at nothing else. */
+  greedy: { ...person, fears: 0, dares: 12 },
+  /** Keeps off from everybody larger. */
+  coward: { ...person, fears: 9, shuns: 4.5, dares: 0 },
+  /** The middle one with a hand that shoots past and trembles a lot. */
+  clumsy: { ...person, over: 0.4, tremble: 22, moves: 0.36 },
+} satisfies Record<string, Skill>;
+
+/** Somebody with a will and a pointer. */
+export function player(skill: Skill, seed: number): HandOf {
+  const random = dice(seed + 77), gauss = (): number => (random() + random() + random() + random() - 2) * 1.73, hand = createHand();
+  let time = 0, think = 0, tap = 0, x = PAGE.width / 2, y = PAGE.height / 2, fromX = x, fromY = y, toX = x, toY = y, since = 9, shakeX = 0, shakeY = 0, inside = false, goal = 0, been = 0;
+  const seen: { readonly time: number; readonly list: readonly Creature[] }[] = [];
+  return (rules, dt) => {
+    const { truth } = rules, { you, view } = truth, w = you.width;
+    time += dt, since += dt;
+    if (truth.phase === "waiting" || (truth.phase === "over" && truth.since > 0.8)) rules.press();
+    // They see what was there a moment ago.
+    seen.push({ time, list: truth.creatures.map((one) => ({ ...one })) });
+    while (seen.length > 1 && seen[1]!.time <= time - skill.sees) seen.shift();
+    if (truth.inside) {
+      if (!inside) (inside = true), (tap = time + skill.wonders / (1 + 0.8 * been++));
+      if (time > tap) rules.press(), (tap = time + (1 / skill.taps) * (0.75 + 0.5 * random()));
+    } else inside = false;
+    if ((think -= dt) < 0) {
+      think = skill.thinks * (0.7 + 0.6 * random());
+      let best = -Infinity, seaX = you.x + 4 * w * Math.cos(you.heading), seaY = you.y, awayX = 0, awayY = 0;
+      for (const one of seen[0]!.list) {
+        if (one.heldBy) continue;
+        const dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy) / w, isSeen = Math.abs(one.x - view.x) < 0.52 * view.wide && Math.abs(one.y - view.y) < 0.52 * view.tall, ratio = one.width / w;
+        const isHunting = one.mood === "winds" || one.mood === "rushes" || (one.mood === "hunts" && skill.fears > 4), reach = isHunting ? skill.fears + ratio : ratio > 1.25 ? skill.shuns + ratio * 0.6 : 0;
+        if (reach && far < reach && you.safe <= 0 && truth.giant.id !== one.id) {
+          // Out of its way to the side rather than straight on.
+          const cross = Math.sign(-dx * Math.sin(one.heading) + dy * Math.cos(one.heading)) || 1, much = (reach - far) / reach + 0.3;
+          (awayX += (-dx / (far * w) + cross * Math.sin(one.heading) * 1.2) * much), (awayY += (-dy / (far * w) - cross * Math.cos(one.heading) * 1.2) * much);
+        }
+        if (!isSeen) continue;
+        const isFood = skill.guesses ? ratio < 0.95 + skill.guesses * (one.seed - 0.5) && truth.giant.id !== one.id : one.fit === "food", isTail = one.fit === "sock" && (skill.dares > 0 || (truth.giant.id === one.id && truth.giant.since > 3)) && one.mood !== "rushes" && one.mood !== "winds";
+        let worth = -Infinity, atX = one.x, atY = one.y;
+        if (isFood && ratio > 0.1) {
+          worth = 3 + 2 * ratio - far * 0.8 + (one.id === goal ? 0.8 : 0);
+          // Others close by make a place worth more.
+          for (const other of seen[0]!.list) if (other !== one && other.fit === "food" && Math.hypot(other.x - one.x, other.y - one.y) < 2 * w) worth += 0.25;
+          if (skill.sorts && one.colour === you.colour && you.row > 1 && you.rush <= 0) worth += 0.7 * you.row;
+        } else if (isTail) {
+          // From behind: first to a place behind its tail, then in.
+          const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, isIn = behind < -0.7 * ratio && aside < 0.9 + 0.3 * far, back = isIn ? 0.75 : 1.9;
+          (atX = one.x - back * one.width * cos), (atY = one.y - back * one.width * sin);
+          if (!isIn && aside < 1.2 * ratio) atY += 1.6 * one.width * (dy > 0 ? -1 : 1);
+          const way = Math.hypot(atX - you.x, atY - you.y) / w;
+          worth = way < skill.dares || truth.giant.id === one.id ? 6.5 - 0.8 * way + (truth.giant.id === one.id ? 20 : 0) : -Infinity;
+        }
+        if (worth > best) (best = worth), (seaX = atX), (seaY = atY), (goal = one.id);
+      }
+      if (awayX || awayY) { const far = Math.hypot(awayX, awayY); (seaX = you.x + (awayX / far) * 6 * w), (seaY = you.y + (awayY / far) * 6 * w); if (seaY < w || seaY > truth.sea.tall - w) seaX += 4 * w * (Math.sign(awayX) || 1); }
+      // Where that is on the page. Nobody points beyond it.
+      const pageX = clamp(((seaX - view.x) / view.wide + 0.5) * PAGE.width, 20, PAGE.width - 20), pageY = clamp((0.5 - (seaY - view.y) / view.tall) * PAGE.height, 20, PAGE.height - 20), way = Math.hypot(pageX - x, pageY - y);
+      (fromX = x), (fromY = y), (since = 0), (toX = pageX + (pageX - x) * skill.over * gauss() + 0.03 * way * gauss()), (toY = pageY + (pageY - y) * skill.over * gauss() + 0.03 * way * gauss());
+    }
+    const part = smooth(0, skill.moves, since);
+    (shakeX += (skill.tremble * gauss() * 2.2 - shakeX) * Math.min(1, 9 * dt)), (shakeY += (skill.tremble * gauss() * 2.2 - shakeY) * Math.min(1, 9 * dt));
+    (x = fromX + (toX - fromX) * part), (y = fromY + (toY - fromY) * part), hand.mouse(x + shakeX, y + shakeY);
+    return hand.wish(dt, truth, toSea);
+  };
+}
+
+/** Lazy ones, who must not get far. */
+const LAZY: Record<string, (seed: number) => HandOf> = {
+  still: () => ({ truth, press }) => (truth.phase === "waiting" && press(), truth.inside && Math.floor(5 * truth.since) !== Math.floor(5 * (truth.since - 1 / 60)) && press(), null),
+  right: () => ({ truth, press }) => (truth.phase === "waiting" && press(), truth.inside && Math.floor(5 * truth.since) !== Math.floor(5 * (truth.since - 1 / 60)) && press(), { x: 1, y: 0 }),
+  circles: () => { let a = 0; return ({ truth, press }, dt) => (truth.phase === "waiting" && press(), truth.inside && Math.floor(5 * truth.since) !== Math.floor(5 * (truth.since - 1 / 60)) && press(), (a += 1.6 * dt), { x: Math.cos(a), y: Math.sin(a) }); },
+  /** Holds one direction after the other. */
+  mashes: (seed) => { const random = dice(seed); let a = 0, left = 0; return ({ truth, press }, dt) => (truth.phase === "waiting" && press(), truth.inside && Math.floor(5 * truth.since) !== Math.floor(5 * (truth.since - 1 / 60)) && press(), (left -= dt) < 0 && ((left = 0.3 + random()), (a = (Math.PI / 4) * Math.floor(8 * random()))), { x: Math.cos(a), y: Math.sin(a) }); },
 };
-export const HANDS: Readonly<Record<string, (seed: number) => HandOf>> = { middle };
+export const HANDS: Readonly<Record<string, (seed: number) => HandOf>> = { ...Object.fromEntries(Object.entries(SKILLS).map(([name, skill]) => [name, (seed: number) => player(skill, seed)])), ...LAZY };

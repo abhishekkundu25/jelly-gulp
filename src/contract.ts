@@ -57,6 +57,8 @@ export interface You extends Creature {
   readonly row: number;
   readonly rush: number;
   /** Whom you stretch over like a sock, 0 for nobody, and how far, 0 to 1. */
+  /** Seconds in which nobody can swallow you: you have just come out of somebody. */
+  readonly safe: number;
   readonly sockOf: number;
   readonly sock: number;
 }
@@ -138,7 +140,7 @@ export type GameEvent =
   | { readonly kind: "arrived" }
   | { readonly kind: "over"; readonly size: number; readonly isBest: boolean };
 
-/** Where the hand wants to go: a direction, and how much of it, 0 to 1. Null: it rests. */
+/** Where the hand wants to go: a direction, and how much of it, 0 to 1, and a little more for a moment after a flick. Null: it rests. */
 export interface Wish { readonly x: number; readonly y: number }
 
 export interface Rules {
@@ -154,7 +156,7 @@ export interface Rules {
 }
 
 /** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
-export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; readonly speed?: number }
+export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number }
 
 /** A sea is a record with a seed. Whatever is only for the eye is `look`, which the rules never read. */
 export interface Sea {
