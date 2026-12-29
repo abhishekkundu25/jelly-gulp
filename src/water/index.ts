@@ -1,4 +1,5 @@
-import type { Colour, Creature, GameEvent, Spring, Truth, Water } from "../contract.ts";
+import type { Colour, Creature, Current, GameEvent, Spring, Truth, Water } from "../contract.ts";
+import { driftAt, lineAt } from "../rules/currents.ts";
 import { clamp, dice, ease, noseX, noseY } from "../core.ts";
 import { closing, SIDES } from "../rules/boost.ts";
 import type { Juice } from "./juice.ts";
@@ -41,6 +42,8 @@ export function createWater(): Clouds {
   let juice: Juice | null = null, rehearsing: Juice | null = null;
   /** Rings that run over the surface from where somebody went through it, and what stands out of it (`Water.waves`). */
   const rippled: { x: number; strong: number; size: number; age: number }[] = [], waves = new Float32Array(24);
+  let currents: readonly Current[] = [];
+  const carries: [number, number] = [0, 0];
   let springs: readonly Spring[] = [], tall = 1e9, tint: Colour = FOAM;
   /** Where you were while you dashed, the last first: your middle, and the way aside from there to your fins. */
   const passed: { x: number; y: number; offX: number; offY: number; much: number; age: number }[] = [], path = new Float32Array(8 * RIBBON.joints), ribbons = { path, much: 0 };
@@ -69,6 +72,7 @@ export function createWater(): Clouds {
       const dx = ((x - large.x) * Math.sign(large.vx || 1)) / large.width, dy = (y - large.y) / large.width, behind = dx < 0 ? Math.exp(0.42 * dx) : Math.exp(-1.6 * dx * dx), much = behind * Math.exp(-1.5 * dy * dy);
       if (much > 0.01) u += 0.85 * large.vx * much, v += Math.abs(large.vx) * 0.55 * much * (dx > -0.4 ? 1.4 * dy : Math.sin(4.2 * dx + 5 * time) * 0.8);
     }
+    if (currents.length && driftAt(currents, x, y, unit, carries)) u += carries[0], v += carries[1];
     for (const { x: at, wide, isJet, blows } of springs) { const off = (x - at) / (0.5 * wide); if (Math.abs(off) < 1.6) v += (isJet ? 15 : 5) * unit * blows * Math.exp(-off * off * 1.4), u -= off * 0.8 * unit * blows; }
     for (const push of pushes) {
       const dx = x - push.x, dy = y - push.y, far = Math.hypot(dx, dy) || 1e-6, near = far / push.wide, much = (push.strong * near * Math.exp(-0.5 * near * near) * Math.exp(-push.age / 0.35)) / far;
@@ -227,6 +231,8 @@ export function createWater(): Clouds {
       for (let n = dt * (isJet ? 26 * gathers + 60 * blows : 16); n > random(); n--) if (high > low) bubble(x + wide * (random() + random() - 1) * (isJet ? 0.45 : 0.5), low + (high - low) * (isJet && blows ? random() : 0.35 * random()), unit * (isJet ? 0.03 + 0.10 * random() ** 2 : 0.05 + 0.16 * random() ** 3));
       if (isJet && blows > 0.1 && view.y + 0.6 * view.tall > tall) for (let n = dt * 120 * blows; n > random(); n--) { const off = random() + random() - 1; add(spray, x + 0.4 * wide * off, tall + 0.2 * unit, unit * (5.5 * off + 1.4 * (random() - 0.5)), unit * (5 + 9 * blows * random()), unit * (0.05 + 0.10 * random() ** 2), 3, tint); }
     }
+    // Fine bubbles run along in the currents.
+    for (const one of currents) for (let n = dt * 16; n > random(); n--) { const x = view.x + 1.2 * view.wide * (random() - 0.5); if (x > one.from && x < one.to) bubble(x, lineAt(one, x)[0] + 0.40 * one.wide * (random() + random() - 1), unit * (0.02 + 0.07 * random() ** 3)); }
     if (you.y > tall) for (let n = dt * 46; n > random(); n--) add(spray, you.x - 0.9 * you.width * noseX(you) * random(), you.y - 0.9 * you.width * noseY(you) * random() - 0.3 * you.width, 0.55 * you.speed * Math.cos(you.heading) + unit * (random() - 0.5), 0.55 * you.speed * Math.sin(you.heading) + unit * (random() - 0.5), unit * (0.02 + 0.06 * random() ** 2), 3, tint);
   }
 
@@ -244,7 +250,7 @@ export function createWater(): Clouds {
         pushes.length = 0, juice?.shrinks(by);
       }
       time += dt, unit = you.width;
-      springs = truth.springs ?? [], tall = truth.tall, tint = truth.sea.look.water[0].map((v) => 0.45 * v + 0.55) as unknown as Colour;
+      currents = truth.currents ?? [], springs = truth.springs ?? [], tall = truth.tall, tint = truth.sea.look.water[0].map((v) => 0.45 * v + 0.55) as unknown as Colour;
       for (const event of events) happens(event, truth);
       const { giant, view, creatures } = truth, body = creatures.find(({ id }) => id === giant.id && giant.id > 0);
       draw.side = giant.side, draw.much += ((giant.state === "current" ? 1 : 0) - draw.much) * ease(dt, giant.state === "current" ? 0.7 : 1.1);

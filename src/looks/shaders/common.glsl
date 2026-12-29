@@ -82,6 +82,21 @@ vec3 waterAt(float high) {
   float t = 0.42 * clamp(high / uTall, 0.0, 1.0) + 0.58 * clamp(0.5 + (high - uView.y) / uView.w, 0.0, 1.0);
   return mix(mix(uLow, uMiddle, smoothstep(0.0, 0.40, t)), uHigh, smoothstep(0.28, 0.80, t));
 }
+#ifndef TILE
+uniform sampler2D uLamps; // in a dark sea: what all that glows throws on what is near
+uniform float uDark; // how dark it is where nothing does
+// The water in the dark: calmer from top to bottom than by day, never bright above and never black below.
+vec3 nightAt(float y) { return 0.50 * mix(waterAt(y), uMiddle, 0.62) + 0.006; }
+// A shade in it: a little darker than that.
+vec3 shadeAt(float y) { return 0.52 * nightAt(y) + 0.07 * uMiddle + 0.002; }
+// What is seen of something in the dark: near a lamp itself, in the light of that, and elsewhere only a shade, a little darker than the water and never black. `burns`: it glows by itself.
+vec3 inDark(vec3 light, vec2 beside, float burns) {
+  if (uDark <= 0.0) return light;
+  vec3 lamps = textureLod(uLamps, beside / uView.zw + 0.5, 0.0).rgb;
+  float most = max(lamps.r, max(lamps.g, lamps.b)), much = clamp(1.5 * most, 0.0, 1.0);
+  return mix(light, mix(shadeAt(uView.y + beside.y), light * mix(vec3(1.0), lamps / max(most, 1e-3), 0.40 * (1.0 - burns)), max(much, burns)), uDark);
+}
+#endif
 // How much of the sun gets to a height.
 vec3 sunAt(float high) { return uLight * (0.55 + 0.45 * clamp(0.5 + (high - uView.y) / uView.w, 0.0, 1.0)); }
 // Light in shafts, which lean and wander.

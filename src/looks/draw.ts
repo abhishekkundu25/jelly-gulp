@@ -42,6 +42,8 @@ export interface Drawn extends Sign {
   readonly startled?: number;
   /** How far a hunter has made itself large, 0 to 1. */
   readonly open?: number;
+  /** How bright the light on its rod is, 0 to 1 and more. */
+  readonly lit?: number;
   /** What form of yourself, if it is you. */
   readonly self?: Self;
   /** The light in its middle. */
@@ -108,6 +110,8 @@ export interface Shown {
   /** Thick juice in the water: `place` and `dye` have four numbers for each of `count` spots, see splat.vert.glsl. */
   readonly clouds?: { readonly count: number; readonly place: Float32Array; readonly dye: Float32Array };
   /** Lights of a moment, and how far time stands still just now, 0 to 1. */
+  /** In a dark sea: how dark it is, and what glows. */
+  readonly dark?: { readonly much: number; readonly lamps: readonly Patch[]; readonly at: (x: number, y: number) => number };
   readonly flashes?: { readonly patches: readonly Patch[]; readonly still: number };
 }
 
@@ -122,10 +126,10 @@ export const madeShown = (fragment: string): string => `${SHOWN}${fragment.repla
  * `uniforms` are those of the picture: uView, uSea, uDrift, uTime, uTall, uPixel, the colours of the water, uSweets and uNoise.
  */
 export function createLooks(gpu: Gpu, uniforms: Uniforms) {
-  const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear), wet = gpu.target(4, 4, { format: BYTES, filter: "linear" });
+  const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), lamps = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear), wet = gpu.target(4, 4, { format: BYTES, filter: "linear" });
   const rows = new Float32Array(4 * 32 * BODY_ROWS * MOST_BODIES), bodies = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: rows });
   const inBelly = new Uint8Array(4 * JUICE.wide * JUICE.high), sloshes = gpu.texture(JUICE.wide, JUICE.high, { format: BYTES, data: inBelly, filter: "linear" });
-  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKeeps: { value: [0, 0, 0, 0] }, uKind: { value: [1, 2, 0] }, uArms: { value: [0, 0, 0] }, uFans: { value: 0 }, uRolls: { value: [0, 0] }, uNight: { value: NIGHT }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uShows: { value: 1 }, uLips: { value: [0, 0, 0, 0] }, uShimmer: { value: [0, 0, 0, 0] }, uTraits: { value: [0, 0, 0, 0] }, uOwnFins: { value: 0 }, uChange: { value: [0, 0] }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
+  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uLamps: { value: lamps.texture }, uDark: { value: 0 }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKeeps: { value: [0, 0, 0, 0] }, uKind: { value: [1, 2, 0] }, uArms: { value: [0, 0, 0] }, uFans: { value: 0 }, uRolls: { value: [0, 0] }, uNight: { value: NIGHT }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uShows: { value: 1 }, uLips: { value: [0, 0, 0, 0] }, uShimmer: { value: [0, 0, 0, 0] }, uTraits: { value: [0, 0, 0, 0] }, uOwnFins: { value: 0 }, uChange: { value: [0, 0] }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
   const whole = (own: string, more: { over?: boolean; adds?: boolean } = {}, ...defines: string[]) => gpu.pass({ vertex: text(full), fragment: text(own, ...defines), uniforms: shared, ...more });
   const netPass = whole(netFragment, {}, "TILE"), water = whole(seaFragment), ground = whole(seaFragment, { over: true }, "NEAR"), show = whole(showFragment, {}, "SHOWN"), raysPass = whole(raysFragment), lay = whole(layFragment, { adds: true });
@@ -157,7 +161,6 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   /** In a sea of warm colours your light is cool and your rim dark, or you would be lost in it. Where all is pale the rim is dark too. */
   const isWarm = (): boolean => { const [red = 0, , blue = 0] = shared["uMiddle"]!.value as readonly number[]; return red > blue; }, isPale = (): boolean => { const [red = 0, green = 0, blue = 0] = shared["uMiddle"]!.value as readonly number[]; return 0.21 * red + 0.72 * green + 0.07 * blue > 0.58; };
   /** How dark it is, 0 to 1: where little light comes from above your own shines wide around you, soft as that of the moon. */
-  const nightNow = (): number => { const [red = 1, green = 1, blue = 1] = shared["uLight"]!.value as readonly number[]; return smooth(0.34, 0.18, 0.21 * red + 0.72 * green + 0.07 * blue); };
   /** How pale the water is at a height beside the middle of the view, 0 to 1: as waterAt in common.glsl. */
   const paleAt = (y: number): number => {
     const of = (name: string): readonly number[] => shared[name]!.value as readonly number[], [, middle = 0, , tall = 1] = of("uView"), high = shared["uTall"]!.value as number, t = 0.42 * clamp((middle + y) / high) + 0.58 * clamp(0.5 + y / tall), bright = (name: string): number => { const [red = 0, green = 0, blue = 0] = of(name); return 0.21 * red + 0.72 * green + 0.07 * blue; };
@@ -187,7 +190,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   /** Whoever carries a light before it (`Kind.lure`): that is drawn as the lantern that it looks like, exactly as those are that swim about, and nobody can tell one from the other. */
   const withLures = (all: readonly Drawn[]): readonly Drawn[] => !all.some(({ kind, seed = 0.5 }) => kindOf(kind).lure && seed <= 1) ? all : all.flatMap((one) => {
     const { lure, tall } = kindOf(one.kind), { seed = 0.5, width, row, heading, roll } = one;
-    if (!lure || seed > 1 || seed < 0 || one.part || !isHere("lantern")) return [one];
+    if (!lure || seed > 1 || seed < 0 || one.part || !isHere("lantern") || (one.lit ?? 1) < 0.04) return [one];
     const [lx, ly, size] = lure.map((v) => v / tall) as [number, number, number], swings = 0.05 * width * Math.sin(1.7 * (shared["uTime"]!.value as number) + 6.28 * seed);
     let { x, y } = one;
     if (row === undefined) { const sin = Math.sin(heading), cos = Math.sqrt(1 - sin * sin); x += roll * width * (lx * cos - ly * sin), y += width * (lx * sin + ly * cos); }
@@ -197,7 +200,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
       x = at(0, i, 0) + wide * ly * at(1, i, 0), y = at(0, i, 1) + wide * ly * at(1, i, 1);
     }
     const { row: _, own: _own, spine: _spine, shows: _shows, heart: _heart, ...plain } = one;
-    return [one, { ...plain, kind: "lantern", x, y: y + swings, width: size * width, bend: 0, startled: 0, far: 0, dye: LURE, ...SIGNS.food }];
+    return [one, { ...plain, kind: "lantern", x, y: y + swings, width: size * width * Math.min(1.12, 0.4 + 0.6 * (one.lit ?? 1)), bend: 0, startled: 0, far: 0, dye: LURE, ...SIGNS.food }];
   });
   /** What each one throws into the water around it, and on what is near. What fits is a lamp, what is large takes light away. */
   const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }) => {
@@ -212,9 +215,6 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     if (heart) { const pale = paleAt(y); out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: (isWarm() ? 0.34 : 0.42) * (1 - 0.92 * pale), takes: Math.max(isWarm() ? 0.42 : 0, 0.50 * pale) }); }
     // An arm is bitten at its tip.
     if (tail < 0) out.push({ x: spine ? spine[0]! : x + 0.78 * long * tailX, y: spine ? spine[1]! : y + 0.78 * long * sin, way: heading, wide: 1.5 * width, high: 1.3 * width, light: GOLD, much: -1.25 * tail * breath(seed), takes: -0.5 * tail });
-    // Where little light comes from above your own shines wide around you, soft as that of the moon.
-    const night = heart ? nightNow() : 0;
-    if (night > 0) out.push({ x, y, way: 0, wide: 1.6 * width + 3.6, high: 1.6 * width + 3.0, light: MOON, much: 0.26 * night });
     if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * tailX, y: spine ? spine[5]! : y - 0.80 * long * sin, way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
   });
@@ -230,8 +230,8 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     const i = 24 * n, size = 3.4 * place[i + 2]!;
     return { x: place[i]!, y: place[i + 1]!, wide: size, high: size, way: 0, light: [dye[i]! ** 2.2, dye[i + 1]! ** 2.2, dye[i + 2]! ** 2.2], much: 0.26 * dye[i + 3]! };
   });
-  function drawGlow(all: readonly Patch[]): void {
-    gpu.into(glow), (patches.count = 0);
+  function drawGlow(all: readonly Patch[], to = glow): void {
+    gpu.into(to), (patches.count = 0);
     for (const { x, y, wide, high, way, much, light, takes = 0 } of all) patches.add({ place: [x, y, wide, high], way: [Math.cos(way), Math.sin(way), much, takes], look: NOTHING, dye: [...light, 0], heart: NOTHING });
     gpu.copies(glowPass, patches.send(), patches.count);
   }
@@ -255,15 +255,19 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     meets: (kind: string): void => first(lookOf(kind))(),
     /** What a pass has to be told that draws among all this. */
     shared,
-    resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
+    resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [lamps, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
     /** `now` is what the solver tells of the bodies. `weed` draws what stands behind all creatures or before them, and `floats` what floats before them. */
-    draw({ far, under = [], stones, all: those, self = [], clouds, flashes }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, floats?: () => void): void {
+    draw({ far, under = [], stones, all: those, self = [], clouds, flashes, dark }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, floats?: () => void): void {
       if (now) rows.set(now.rows), gpu.refill(bodies), inBelly.set(now.juice.map), gpu.refill(sloshes), shared["uBubbles"]!.value = now.juice.bubbles, shared["uUp"]!.value = now.juice.up, shared["uFresh"]!.value = now.juice.fresh, shared["uFront"]!.value = now.juice.front;
       const all = withLures(those);
       shared["uStill"]!.value = flashes?.still ?? 0, shared["uMyRim"]!.value = isWarm() ? 1 : isPale() ? 0.8 : 0;
       gpu.into(thick);
       if (clouds?.count) splats.send("eachPlace", clouds.place, 4, 4 * clouds.count).send("eachDye", clouds.dye, 4, 4 * clouds.count), gpu.strips(splatPass, splats, 4, clouds.count);
-      gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow([...around(under, pixel), ...around(all, pixel), ...around(self, pixel), ...(clouds ? shines(clouds) : []), ...(flashes?.patches ?? [])]);
+      shared["uDark"]!.value = dark?.much ?? 0;
+      if (dark) drawGlow(dark.lamps, lamps);
+      // The light around what fits is only a glimmer there, as long as no lamp is near.
+      const dimmed = (some: readonly Patch[]): readonly Patch[] => (dark ? some.map((one) => ({ ...one, much: one.much * (0.18 + 0.20 * dark.at(one.x, one.y)), takes: 0.5 * (one.takes ?? 0) })) : some);
+      gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow([...dimmed(around(under, pixel)), ...dimmed(around(all, pixel)), ...around(self, pixel), ...(clouds ? shines(clouds) : []), ...(flashes?.patches ?? [])]);
       gpu.into(behind, { keep: true }), gpu.draw(water, 3), draw(far, distant), gpu.draw(ground, 3);
       gpu.into(rays, { keep: true }), gpu.draw(raysPass, 3);
       // Only where there is any: a jet is a small part of the picture.
