@@ -9,7 +9,7 @@ const told = await page.evaluate(async ([apart, pictures, look, high, cracks]) =
   const { rules, hand, step, draw, expect } = window.gulp, { truth } = rules, dt = 1 / 60, canvas = document.querySelector("canvas"), { kindsIn } = await import("/src/seas/stands.ts"), { LANDS } = await import("/src/seas/lands.ts"), { springsOf } = await import("/src/rules/springs.ts");
   // Any land at all, before a sea wears it: with springs where it is a soda.
   // How high the water stands best there.
-  const TALLS = { soda: 16, well: 26, ice: 13, icecave: 15, wreck: 18, hold: 12.5, blue: 24, bluedeep: 20, midnight: 20, moonwell: 18, road: 22, strait: 20, deep: 24, abyss: 20, trench: 42, cave: 42, storm: 20, eye: 22, evening: 18 }, tall = TALLS[look];
+  const TALLS = { soda: 16, well: 26, ice: 13, icecave: 15, wreck: 18, hold: 12.5, blue: 24, bluedeep: 20, midnight: 20, moonwell: 18, road: 22, strait: 20, deep: 24, abyss: 20, trench: 18, cave: 18, storm: 20, eye: 22, evening: 18 }, tall = TALLS[look];
   if (tall) truth.tall = tall;
   if (look) truth.sea = { ...truth.sea, id: look, look: LANDS[look], places: truth.sea.places.map((place) => ({ ...place, ...(tall && { tall }), look: undefined, ground: { ...place.ground, weed: 0, groves: 0, stones: 0, rocks: 0, pairs: 0 } })), ...(LANDS[look].fizz && { springs: { apart: 17, jets: 0.45 } }) };
   await expect(kindsIn(truth.sea));

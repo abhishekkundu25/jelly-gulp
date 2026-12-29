@@ -15,7 +15,7 @@ const TAUGHT = 1;
 type Role = "food" | "even" | "large" | "hunter" | "past";
 /** How fast a shoal goes about, by what it does all day. */
 const moves: [number, number] = [0, 0];
-const GOES: Readonly<Record<Habit, number>> = { drifts: 0.28, hops: 0.7, schools: 1.5, peeks: 0, lurks: 0.6, lures: 0.3, patrols: 1.9, glides: 1.1, floats: 0.9, hangs: 0 };
+const GOES: Readonly<Record<Habit, number>> = { drifts: 0.28, hops: 0.7, schools: 1.5, peeks: 0, lurks: 0.6, lures: 0.3, patrols: 1.9, glides: 1.1, floats: 0.9, hangs: 0, swarms: 0 };
 const middle = ({ sizes }: Lives): number => 0.5 * (sizes[0] + sizes[1]);
 
 /** Sees to it that there is always something, and never a crowd: shoals with quiet water between. Everybody is as large as its kind is; which kinds come follows how large you are. */
@@ -30,7 +30,7 @@ export function createCrowd(world: World) {
     const { truth: { view }, you: { width } } = world;
     if (role === "past") { const { sea, place } = world.truth; return hereOf(world).lives.filter(({ kind }) => kind === sea.places[place - 1]?.fears).map((one) => ({ one, ratio: 1 })); }
     const great = greats();
-    return hereOf(world).lives.filter(({ wasGreat }) => !wasGreat || great < CROWD.great).filter(({ habit }) => habit !== "peeks" && habit !== "hangs" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
+    return hereOf(world).lives.filter(({ wasGreat }) => !wasGreat || great < CROWD.great).filter(({ habit }) => habit !== "peeks" && habit !== "hangs" && habit !== "swarms" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
       const fit = fitTo(world, one.kind, middle(one), "food"), isLarge = fit === "large" || fit === "sock";
       return role === "hunter" ? !!one.hunts && isLarge && ratio <= CROWD.dares : role === "large" ? !one.hunts && isLarge && (!isTaught || ratio <= FIT.sock) : fit === role;
     });
@@ -150,8 +150,8 @@ export function createCrowd(world: World) {
         const x = Math.abs(one.x - view.x) - wide, y = Math.abs(one.y - view.y) - tall, off = Math.max(x, y);
         // Whoever is far off is gone.
         if (off > (one.home ? (one.habit === "hangs" ? 16 : 7) : 9 + 1.5 * one.width)) { creatures.splice(i, 1); continue; }
-        // Who is at home behind the stones, and whoever you once feared, is somebody besides.
-        if (one.home) continue;
+        // Who is at home behind the stones, or in a great shoal, and whoever you once feared, is somebody besides.
+        if (one.home || one.habit === "swarms") { if (off < 0 && one.habit === "swarms") seen++; continue; }
         const role = one.fit === "food" ? "food" : one.fit === "even" ? "even" : one.hunts ? "hunter" : "large";
         // A small one is not much of a meal any more.
         if (off < 5 && !(y > 0 && one.habit === "hops")) count[role] += role === "food" ? clamp(one.width / (0.4 * w), 0.25, 1) : 1;

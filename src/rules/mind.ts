@@ -75,7 +75,8 @@ export function think(world: World, one: Swimmer, dt: number): void {
     lures(world, one, dt, !inside && !world.isHidden && world.rest <= 0 && one.calm < 0 && you.safe <= 0 && one.shown > HUNT.shown && !world.creatures.some(({ mood }) => mood === "winds" || mood === "rushes"));
     // It moves by itself there.
     mouth = 0;
-  } else if (one.habit === "floats") return floats(world, one, dt);
+  } else if (one.habit === "swarms") return;
+  else if (one.habit === "floats") return floats(world, one, dt);
   else if (one.habit === "hangs") return hangs(one, dt);
   else if (one.home) peeks(world, one, dt);
   else if (one.eats.length && !one.isPast && (one.prey || one.habit === "lurks" || !(isHunter && !inside && world.rest <= 0 && one.calm < 0 && far < CHAIN.you)) && (bites = chases(world, one, dt)) >= 0) mouth = bites;

@@ -10,6 +10,8 @@ const DARK: Colour = [0.3, 0.3, 0.4], CORAL: Colour = [1.0, 0.44, 0.30], CREAM: 
 const MOON: Colour = [0.55, 0.72, 1.0], NIGHT: SeaLook["sky"] = [[0.40, 0.40, 0.70], [0.12, 0.13, 0.36], [0.04, 0.04, 0.16]];
 const GLOOM: SeaLook["sky"] = [[0.62, 0.62, 0.70], [0.34, 0.34, 0.46], [0.18, 0.17, 0.28]];
 const DUSK: SeaLook["sky"] = [[1.00, 0.76, 0.40], [1.00, 0.50, 0.44], [0.44, 0.34, 0.66]];
+/** Out of the caves of a wall falls soft light, on both sides. */
+const CAVES: readonly Shine[] = [0.24, 0.64].flatMap((y) => [-0.25, 0.25].map((x) => ({ x, y, wide: 0.17, high: 0.12, light: (y < 0.5 ? [0.15, 0.95, 0.70] : [0.30, 0.65, 1.0]) as unknown as Colour, much: 0.42 })));
 const HEARTH: Colour = [1.0, 0.26, 0.04], BOW: readonly Shine[] = [[-1.7, [1.0, 0.35, 0.55]], [-0.7, [1.0, 0.75, 0.40]], [0.2, [0.35, 1.0, 0.60]], [1.1, [0.30, 0.65, 1.0]], [1.9, [0.70, 0.40, 1.0]]].map(([x, light]) => ({ x: x as number, y: -1.5, wide: 0.42, high: 1.5, way: -0.35, light: light as unknown as Colour, much: 0.16 }));
 /** How each of the twelve levels looks. No yellow stands anywhere near food: gold is what fits. No two neighbours are alike, neither in colour nor in how light they are nor in what one sees standing there. */
 export const LANDS: Readonly<Record<LandId, SeaLook>> = {
@@ -80,16 +82,17 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
 
   /** Beside a wreck of gingerbread in a deep teal evening: warm windows, and small lights in all colours between its masts. */
   wreck: { ...DAY, water: [[0.16, 0.50, 0.55], [0.06, 0.28, 0.37], [0.035, 0.12, 0.23]], light: [0.97, 0.94, 0.88], ground: [0.62, 0.72, 0.78], hills: [[0.16, 0.44, 0.52], [0.20, 0.40, 0.56], [0.14, 0.48, 0.50], [0.22, 0.46, 0.58]], weed: [[0.20, 0.50, 0.50], [0.26, 0.42, 0.56]], sky: [[1.00, 0.76, 0.62], [0.72, 0.62, 0.78], [0.24, 0.36, 0.56]], clouds: [[1.00, 0.82, 0.76], [0.54, 0.50, 0.68]], beams: 0.45, rise: 0, stands: [
+    { kind: "cabin", each: 31, often: 0.75, high: [9.6, 9.6], dyes: [PEACH], isEven: true, shines: [[-0.62, 0.38], [0.62, 0.38], [0.52, 0.88]].map(([x, y]) => ({ x: x!, y: y!, wide: 0.17, high: 0.16, light: HEARTH, much: 0.40, takes: 0.55 })) },
     { kind: "hull", each: 19, often: 0.9, high: [5, 7], dyes: [DARK], far: 0.5 },
-    { kind: "wreck", each: 23, often: 0.9, high: [5.6, 7.2], dyes: [[0.8, 0.4, 0.15]], shines: [...[-0.56, 0.16, 0.76].map((x) => ({ x, y: 0.40, wide: 0.30, high: 0.27, light: HEARTH, much: 0.42, takes: 0.5 })), { x: -0.5, y: 1.0, wide: 0.55, high: 0.20, light: [0.5, 0.7, 1.0], much: 0.22 }, { x: 0.2, y: 1.0, wide: 0.55, high: 0.20, light: [1.0, 0.4, 0.8], much: 0.20 }] },
+    { kind: "wreck", each: 19, often: 0.9, high: [5.6, 8], dyes: [DARK], far: 0.2, shines: [...[-0.56, 0.16, 0.76].map((x) => ({ x, y: 0.40, wide: 0.30, high: 0.27, light: HEARTH, much: 0.42, takes: 0.5 })), { x: -0.5, y: 1.0, wide: 0.55, high: 0.20, light: [0.5, 0.7, 1.0], much: 0.22 }, { x: 0.2, y: 1.0, wide: 0.55, high: 0.20, light: [1.0, 0.4, 0.8], much: 0.20 }] },
     { kind: "anchor", each: 41, often: 0.8, high: [2.4, 2.8], dyes: [LILAC] }, { kind: "barrel", each: 17, often: 0.6, high: [1.3, 1.5], dyes: [PEACH] },
   ] },
 
   /** Inside it: room after room, the ribs of the ship cool and dark far away, warm lanterns under the decks and light behind the windows. */
   hold: { ...DAY, water: [[0.10, 0.27, 0.36], [0.055, 0.15, 0.25], [0.035, 0.075, 0.16]], light: [0.90, 0.92, 0.92], ground: [0.42, 0.50, 0.60], hills: [[0.16, 0.30, 0.42], [0.20, 0.28, 0.44], [0.14, 0.34, 0.40], [0.22, 0.32, 0.46]], weed: [[0.20, 0.50, 0.50], [0.26, 0.42, 0.56]], sky: [[1.00, 0.76, 0.62], [0.72, 0.62, 0.78], [0.24, 0.36, 0.56]], clouds: [[1.00, 0.82, 0.76], [0.54, 0.50, 0.68]], beams: 0.7, rise: 0, stands: [
     { kind: "ribs", each: 12, often: 1, high: [11, 13], dyes: [DARK], far: 0.48 },
-    { kind: "sailbed", each: 63, often: 1, high: [4.0, 4.0], dyes: [PEACH], clears: 3.75, isBed: true, shines: [{ x: -1.3, y: 0.95, wide: 0.55, high: 0.55, light: HEARTH, much: 0.26, takes: 0.4 }, { x: 1.3, y: 0.95, wide: 0.55, high: 0.55, light: HEARTH, much: 0.26, takes: 0.4 }] },
-    { kind: "cabin", each: 22, often: 1, high: [9.6, 9.6], dyes: [PEACH], isEven: true, shines: [[-0.62, 0.38], [0.62, 0.38], [0.52, 0.88]].map(([x, y]) => ({ x: x!, y: y!, wide: 0.17, high: 0.16, light: HEARTH, much: 0.40, takes: 0.55 })) },
+    { kind: "sailbed", each: 88, often: 1, high: [4.0, 4.0], dyes: [PEACH], clears: 3.75, isBed: true, shines: [{ x: -1.3, y: 0.95, wide: 0.55, high: 0.55, light: HEARTH, much: 0.26, takes: 0.4 }, { x: 1.3, y: 0.95, wide: 0.55, high: 0.55, light: HEARTH, much: 0.26, takes: 0.4 }] },
+    { kind: "cabin", each: 20.5, often: 1, high: [9.6, 9.6], dyes: [PEACH], isEven: true, shines: [[-0.62, 0.38], [0.62, 0.38], [0.52, 0.88]].map(([x, y]) => ({ x: x!, y: y!, wide: 0.17, high: 0.16, light: HEARTH, much: 0.40, takes: 0.55 })) },
     { kind: "barrel", each: 9, often: 0.6, high: [1.3, 1.5], dyes: [PEACH] },
   ] },
 
@@ -146,15 +149,15 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   ] },
   /** Between walls that go up out of sight, with caves in them: a strip of green light far above, and small lamps in the black. */
   trench: { ...DAY, water: [[0.10, 0.45, 0.38], [0.02, 0.20, 0.20], [0.005, 0.045, 0.06]], light: [0.60, 1.0, 0.84], ground: [0.14, 0.28, 0.28], hills: [[0.10, 0.36, 0.34], [0.10, 0.30, 0.36], [0.14, 0.40, 0.34], [0.10, 0.26, 0.30]], weed: [[0.10, 0.70, 0.56], [0.20, 0.60, 0.70]], beams: 1.5, rise: 0, sparks: 0.6, stands: [
-    { kind: "cliff", each: 21, often: 1, high: [40, 46], dyes: [DARK], far: 0.10 }, { kind: "cliff", each: 13, often: 0.9, high: [36, 44], dyes: [DARK], far: 0.62 },
-    { kind: "crag", each: 31, often: 0.9, high: [33, 36], dyes: [[0.12, 0.46, 0.44], [0.12, 0.38, 0.48]], isEven: true },
+    { kind: "cliff", each: 21, often: 1, high: [24, 28], dyes: [DARK], far: 0.10 }, { kind: "cliff", each: 13, often: 0.9, high: [20, 26], dyes: [DARK], far: 0.62 },
+    { kind: "wall", each: 44, often: 1, high: [18, 18], dyes: [[0.12, 0.46, 0.44]], sinks: 0, isEven: true, shines: CAVES },
     { kind: "starfan", each: 12, often: 0.7, high: [1.4, 2.6], dyes: [[0.20, 0.70, 0.60]], sways: 0.04, shines: [{ x: 0, y: 0.8, wide: 1.0, high: 0.6, light: [0.15, 0.90, 0.60], much: 0.20 }] },
   ] },
   /** At its very bottom: black petrol, great crystals that shine violet and rose, and a stone that has opened. */
   cave: { ...DAY, water: [[0.10, 0.22, 0.34], [0.045, 0.085, 0.20], [0.03, 0.025, 0.10]], light: [0.66, 0.80, 1.0], ground: [0.24, 0.22, 0.42], hills: [[0.30, 0.24, 0.60], [0.20, 0.34, 0.60], [0.40, 0.20, 0.56], [0.20, 0.26, 0.50]], weed: [[0.10, 0.70, 0.56], [0.20, 0.60, 0.70]], beams: 0.5, rise: 0, sparks: 0.8, stands: [
-    { kind: "cliff", each: 17, often: 1, high: [40, 46], dyes: [DARK], far: 0.40 }, { kind: "candy", each: 9, often: 0.9, high: [5, 9], dyes: [DARK], far: 0.20 },
-    { kind: "geode", each: 73, often: 1, high: [4.4, 4.4], dyes: [LILAC], clears: 2.9, isBed: true, shines: [{ x: 0, y: 0.45, wide: 2.3, high: 0.9, light: [0.60, 0.25, 1.0], much: 0.36 }, { x: 0, y: 0.75, wide: 1.4, high: 0.5, light: [1.0, 0.35, 0.80], much: 0.18 }] },
-    { kind: "crag", each: 41, often: 0.8, high: [33, 36], dyes: [[0.26, 0.28, 0.56]], isEven: true },
+    { kind: "cliff", each: 17, often: 1, high: [24, 28], dyes: [DARK], far: 0.40 }, { kind: "candy", each: 9, often: 0.9, high: [5, 9], dyes: [DARK], far: 0.20 },
+    { kind: "geode", each: 88, often: 1, high: [4.4, 4.4], dyes: [LILAC], isEven: true, isBed: true, shines: [{ x: 0, y: 0.45, wide: 2.3, high: 0.9, light: [0.60, 0.25, 1.0], much: 0.36 }, { x: 0, y: 0.75, wide: 1.4, high: 0.5, light: [1.0, 0.35, 0.80], much: 0.18 }] },
+    { kind: "wall", each: 44, often: 1, high: [18, 18], dyes: [[0.28, 0.28, 0.58]], sinks: 0, isEven: true, shines: CAVES },
     { kind: "candy", each: 10, often: 0.85, high: [2.0, 5.0], dyes: [LILAC, [1.0, 0.60, 0.90], [0.50, 0.80, 1.0]], shines: [{ x: 0, y: 0.35, wide: 0.75, high: 0.6, light: [0.60, 0.30, 1.0], much: 0.30 }] },
   ] },
   /** Storm over the last sea: slate, rain and lightning, a lighthouse no higher than you, and ships as small as toys. */

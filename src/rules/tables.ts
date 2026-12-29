@@ -23,7 +23,7 @@ export function createTables(world: World) {
   return {
     /** What is solid near the picture. */
     get near(): readonly Solid[] { return near; },
-    step(dt: number): void {
+    step(dt: number, isAmong: boolean): void {
       const { you, creatures } = world, { view } = truth;
       if ((left -= dt) < 0) left = 0.25, near = solidsIn(truth, view.x - 0.5 * view.wide - 12, view.x + 0.5 * view.wide + 12), groves = grovesIn(truth, view.x - 0.5 * view.wide, view.x + 0.5 * view.wide);
       // Between the stems one is out of sight, unless one darts about there.
@@ -34,7 +34,7 @@ export function createTables(world: World) {
         if (table.shelters && Math.abs(you.x - table.x) < table.long && you.y < table.under && you.y > table.floor) isUnder = true;
         for (const one of creatures) if (!one.heldBy && one.habit !== "hangs" && (!table.shelters || one.hunts || one.fit === "large" || one.fit === "sock") && one.id !== truth.giant.id && one.id !== you.sockOf && one.id !== truth.inside?.by) keepsOut(table, one, table.shelters, dt);
       }
-      truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = world.isOut || isUnder || truth.shade > SHADE.hides;
+      truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = world.isOut || isAmong || isUnder || truth.shade > SHADE.hides;
     },
   };
 }
