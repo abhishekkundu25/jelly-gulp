@@ -35,7 +35,7 @@ export type Swimmer = Open<Creature> & {
   /** The first one of a life: it draws back for long and rushes slowly. */
   readonly isSlow: boolean;
 };
-export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number; /** Seconds left of the one swell with which you go on to the next place. */ swell: number };
+export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number; /** As wide as others take you for, see boost.ts. */ like: number; /** Seconds left of the one swell with which you go on to the next place. */ swell: number };
 /** What the parts of the rules share. */
 export interface World {
   readonly truth: Open<Truth>;

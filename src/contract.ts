@@ -74,7 +74,13 @@ export interface You extends Creature {
   readonly safe: number;
   readonly sockOf: number;
   readonly sock: number;
+  /** How strongly a jet of your own juice drives you just now, 0 to 1, and how much breath is left for that, 0 to 1. 0 as well when you are too small to give anything. */
+  readonly dash: number;
+  readonly breath: number;
 }
+
+/** A pearl of jelly with a drop of your own juice in it, that hangs in the water behind a dash. You can have it back, small ones eat it, and hunters stop for a sip. `left` goes from 1 to 0. */
+export interface Drop { readonly x: number; readonly y: number; readonly radius: number; readonly colour: number; readonly left: number; readonly seed: number }
 
 /** You are in somebody's belly. */
 export interface Inside {
@@ -133,6 +139,8 @@ export interface Truth {
   readonly pace: number;
   /** What hangs in the water of somebody whom you have burst: swimming through it feeds you. `left` goes from 1 to 0. */
   readonly juice: { readonly x: number; readonly y: number; readonly radius: number; readonly colour: number; readonly left: number } | null;
+  /** What you have lost by dashing, the oldest first. */
+  readonly trail: readonly Drop[];
   /** How large one has become in this run and in the best one, in metres. */
   readonly size: number;
   readonly best: number;
@@ -165,6 +173,8 @@ export type GameEvent =
   /** Two that are about as large have touched. */
   | { readonly kind: "bump"; readonly id: number; readonly x: number; readonly y: number; readonly speed: number }
   | { readonly kind: "rush" }
+  /** A jet of your own juice drives you, or stops. `empty`: you are too small for that, it only sputters. */
+  | { readonly kind: "dash"; readonly state: "begins" | "ends" | "empty"; readonly x: number; readonly y: number }
   /** You shoot out of the water, or fall back in. `speed` is up or down, in units a second. */
   | { readonly kind: "leap" | "splash"; readonly x: number; readonly y: number; readonly speed: number; readonly width: number }
   /** You begin to stretch over somebody, have it in, or it got away. */
@@ -186,7 +196,7 @@ export type GameEvent =
   | { readonly kind: "over"; readonly size: number; readonly isBest: boolean };
 
 /** Where the hand wants to go: a direction, and how much of it, 0 to 1, and a little more for a moment after a flick. Null: it rests. */
-export interface Wish { readonly x: number; readonly y: number }
+export interface Wish { readonly x: number; readonly y: number; /** It holds whatever makes you dash. */ readonly dash?: boolean }
 
 /** What is left of a run when somebody goes away: enough to go on in the same sea, as large as one was. */
 export interface Kept { readonly seed: number; readonly depth: number; readonly unit: number; readonly time: number; readonly size: number; readonly width: number; readonly y: number; readonly pearls: number; readonly colour: number; readonly row: number; readonly hand: number }

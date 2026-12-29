@@ -18,7 +18,9 @@ export function createHand() {
   let used: "mouse" | "finger" | "keys" | null = null, atX = 0, atY = 0, isKnown = false, isFirst = true;
   /** Where the pointer is without its trembling. */
   let x = 0, y = 0, flick = 0, slowX = 0, slowY = 0;
-  const finger = { isDown: false, x: 0, y: 0, middleX: 0, middleY: 0 }, down = new Set<string>();
+  /** All that is held just now to dash: the button of a mouse, keys, a second finger. */
+  const holds = new Set<string | number>();
+  const finger = { isDown: false, id: 0, x: 0, y: 0, middleX: 0, middleY: 0 }, down = new Set<string>();
   function wanted(dt: number, truth: Truth, toSea: (x: number, y: number, truth: Truth) => readonly [number, number]): Wish | null {
     if (used === "keys") {
       let sumX = 0, sumY = 0;
@@ -43,28 +45,36 @@ export function createHand() {
   }
   return {
     mouse(toX: number, toY: number): void { (used = "mouse"), (atX = toX), (atY = toY), (isKnown = true); },
-    touch(kind: "down" | "move" | "up", toX: number, toY: number): void {
-      if (kind === "down") Object.assign(finger, { isDown: true, x: toX, y: toY, middleX: toX, middleY: toY }), (used = "finger");
-      if (kind === "up") return void (finger.isDown = false);
-      if (!finger.isDown) return;
+    /** The first finger steers, any other one dashes, and so does one on the button for that. Tells whether this one has just begun to steer. */
+    touch(kind: "down" | "move" | "up", toX: number, toY: number, id = 0, isButton = false): boolean {
+      if (kind === "up") holds.delete(id);
+      if (kind === "down" && (isButton || (finger.isDown && finger.id !== id))) return holds.add(id), false;
+      if (kind !== "down" && finger.id !== id) return false;
+      if (kind === "down") Object.assign(finger, { isDown: true, id, x: toX, y: toY, middleX: toX, middleY: toY }), (used = "finger");
+      if (kind === "up") return (finger.isDown = false);
+      if (!finger.isDown) return false;
       (finger.x = toX), (finger.y = toY);
       // The middle comes along, so that the way back is always short.
       const dx = toX - finger.middleX, dy = toY - finger.middleY, far = Math.hypot(dx, dy);
       if (far > HAND.most) (finger.middleX += dx * (1 - HAND.most / far)), (finger.middleY += dy * (1 - HAND.most / far));
+      return kind === "down";
     },
+    hold(what: string, isDown: boolean): void { isDown ? holds.add(what) : holds.delete(what); },
     /** Whether the key means something here. */
     key(code: string, isDown: boolean): boolean {
+      if (code === "Space" || code.startsWith("Shift")) return this.hold(code, isDown), true;
       if (!KEYS[code]) return false;
       isDown ? (down.add(code), (used = "keys")) : down.delete(code);
       return true;
     },
-    drop(): void { down.clear(), (finger.isDown = false); },
+    drop(): void { down.clear(), holds.clear(), (finger.isDown = false); },
     wish(dt: number, truth: Truth, toSea: (x: number, y: number, truth: Truth) => readonly [number, number]): Wish | null {
       const wish = wanted(dt, truth, toSea), toX = wish?.x ?? 0, toY = wish?.y ?? 0, part = ease(dt, 0.12);
       flick *= 1 - ease(dt, HAND.fades);
       if (flick < 0.1 && Math.hypot(toX, toY) > 0.75 && Math.hypot(toX - slowX, toY - slowY) > HAND.sudden) flick = 1;
       slowX += (toX - slowX) * part, slowY += (toY - slowY) * part;
-      return wish && { x: toX * (1 + HAND.flick * flick), y: toY * (1 + HAND.flick * flick) };
+      const dash = holds.size > 0;
+      return wish || dash ? { x: toX * (1 + HAND.flick * flick), y: toY * (1 + HAND.flick * flick), ...(dash && { dash }) } : null;
     },
   };
 }

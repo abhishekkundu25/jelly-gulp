@@ -8,7 +8,7 @@ export const hereOf = ({ truth }: Pick<World, "truth">): Place => truth.sea.plac
 export const leastOf = (world: Pick<World, "truth">): number => hereOf(world).least;
 /** What somebody is to you. That goes by how large it is, but whom you fear in a place is no toy, however large you are already: only in the next place it is food. */
 export function fitTo(world: Pick<World, "truth" | "you">, kind: KindId, width: number, was: Creature["fit"]): Creature["fit"] {
-  const fit = fitOf(width / world.you.width, was), { places } = world.truth.sea;
+  const fit = fitOf(width / world.you.like, was), { places } = world.truth.sea;
   return fit !== "sock" && places.length > 1 && hereOf(world).fears === kind ? "large" : fit;
 }
 
