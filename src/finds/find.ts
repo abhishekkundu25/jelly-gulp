@@ -1,6 +1,6 @@
 import type { Colour, GameEvent, Truth } from "../contract.ts";
 import { groundAt, lookIn, placeAt, stonesIn, STRETCH, tuftOf } from "../seas/ground.ts";
-import { roofsIn, standsIn } from "../seas/stands.ts";
+import { solidsIn, standsIn } from "../seas/stands.ts";
 import type { Kind } from "../looks/shapes.ts";
 
 /** One piece of what is drawn of a find: a kind, where its middle or its foot is in the sea, and how high it is there. */
@@ -53,8 +53,8 @@ export const far = ({ you }: Truth, x: number, y: number): number => Math.hypot(
 export const isSeen = ({ view }: Truth, x: number, y: number, beyond = 0): boolean => Math.abs(x - view.x) < 0.5 * view.wide + beyond && Math.abs(y - view.y) < 0.5 * view.tall + beyond;
 /** A place on the ground just beyond the edge of the picture, where nothing stands that would hide something `wide` units to both sides. */
 export function groundBeside({ truth, side }: Where, wide: number): { readonly x: number; readonly y: number } {
-  const from = truth.view.x + side * (0.5 * truth.view.wide + wide + 0.5), all = [from - 26, from + 26] as const, roofs = roofsIn(truth, ...all), stones = stonesIn(truth, ...all);
-  const stands = truth.sea.places.flatMap((_, i) => standsIn(lookIn(truth.sea, i), { x: from, y: 0, wide: 52, tall: 1 }, 0, (x) => placeAt(truth, x) === i)).filter(({ of }) => !of.far && !of.hangs);
+  const from = truth.view.x + side * (0.5 * truth.view.wide + wide + 0.5), all = [from - 26, from + 26] as const, roofs = solidsIn(truth, ...all).filter(({ under }) => under < 8), stones = stonesIn(truth, ...all);
+  const stands = truth.sea.places.flatMap((_, i) => standsIn(lookIn(truth.sea, i), { x: from, y: 0, wide: 52, tall: 1 }, truth.tall, (x) => placeAt(truth, x) === i)).filter(({ of }) => !of.far && !of.hangs);
   const tufts = Array.from({ length: 11 }, (_, i) => { const n = Math.floor(from / STRETCH) - 5 + i; return tuftOf(truth.sea, placeAt(truth, (n + 0.5) * STRETCH), n); }).filter(({ many }) => many > 2);
   let best = -Infinity, x = from;
   for (let k = 0; k < 12; k++) {

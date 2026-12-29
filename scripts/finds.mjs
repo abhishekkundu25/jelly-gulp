@@ -12,13 +12,13 @@ const { LIST } = await import("../src/finds/list.ts");
 if (what === "shelf") {
   const asked = text("found", "7"), found = /^\d+$/.test(asked) ? LIST.slice(0, Number(asked)).map(({ id }) => id) : asked.split(","), many = Number(text("new", 0));
   await page.addInitScript((kept) => localStorage.setItem("jelly-gulp.finds", JSON.stringify(kept)), { found, fresh: found.slice(found.length - many), waits: {}, deep: Number(text("deep", 11)), visit: { of: -1, ids: [] } });
-  await page.goto(url), await page.waitForFunction(() => window.gulp?.finds), await page.waitForTimeout(700);
+  await page.goto(url), await page.waitForFunction(() => window.gulp?.finds, null, { timeout: 12000 }), await page.waitForTimeout(700);
   await page.screenshot({ path: `.shots/title-${shape}.jpg`, type: "jpeg", quality: 88 });
   await page.keyboard.press("f"), await page.waitForTimeout(Number(text("wait", 2500))), await page.screenshot({ path: `.shots/shelf-${shape}.jpg`, type: "jpeg", quality: 90 });
 } else {
   const { output: [{ code }] } = await (await rolldown({ input: "tests/finders.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "finders" }), { level } = LIST.find(({ id }) => id === what);
   await page.addInitScript(() => localStorage.setItem("jelly-gulp", JSON.stringify({ runs: 9, scale: 2, knows: ["sock", "dash", "sea"] })));
-  await page.goto(`${url}?still&seed=${text("seed", 5)}&depth=${level}&width=${text("width", 1.1)}`), await page.waitForFunction(() => window.gulp?.finds), await page.addScriptTag({ content: code }), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
+  await page.goto(`${url}?still&seed=${text("seed", 5)}&depth=${level}&width=${text("width", 1.1)}`), await page.waitForFunction(() => window.gulp?.finds, null, { timeout: 12000 }), await page.addScriptTag({ content: code }), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
   const shots = [], ats = text("at", "0.6,1.4,2.2").split(",").map(Number);
   await page.evaluate(([id]) => window.finders.begin(window.gulp, id), [what]);
   const shoot = async (label) => shots.push([label, (await page.screenshot({ type: "jpeg", quality: 88 })).toString("base64")]);
