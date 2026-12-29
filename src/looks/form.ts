@@ -1,0 +1,150 @@
+export type Point = readonly [x: number, y: number, z: number];
+export type Dye = readonly [red: number, green: number, blue: number];
+
+/** What a place of a skin is made of. */
+export interface Paint {
+  /** As bytes. Without it the skin has the dye that each one of its kind is given. */
+  readonly dye?: Dye;
+  /** How much it is pudding and not clear jelly, and how much sugar lies on it, 0 to 1. */
+  readonly milk?: number;
+  readonly sugar?: number;
+}
+
+/** Where a skin is, by how far along it and how far round. */
+export type Surface = (along: number, angle: number) => Point;
+export interface Petal {
+  readonly way: number; readonly long: number; readonly spread: number;
+  /** Half as wide as its foot, how far its tip leans to the eye, how deep it is cut in the middle, and how it bends. */
+  readonly foot?: number; readonly out?: number; readonly notch?: number; readonly curl?: number; readonly wave?: number;
+  readonly rays?: number; /** The more, the squarer. */ readonly full?: number; readonly paint?: Paint; readonly rows?: number; readonly steps?: number;
+}
+
+const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+/** What stands upright on a triangle. */
+function across(p: Point, q: Point, s: Point): Point {
+  const u = sub(q, p), v = sub(s, p);
+  return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+}
+
+/** What the shader tells apart: a round body, a thin fin (1 at its rim to 2), an eye, a facet of rock candy. */
+const BODY = 0, FIN = 1, EYE = 3, FACET = 4;
+
+/**
+ * The shape of a creature as it lies straight: its nose at x = 1, the end of its tail at x = -1, y up, z to whoever looks. What is
+ * put in later is drawn over what was put in before, since nothing here has a depth.
+ */
+export class Form {
+  readonly position: number[] = [];
+  readonly normal: number[] = [];
+  readonly colour: number[] = [];
+  readonly place: number[] = [];
+  readonly index: number[] = [];
+
+  private point([x, y, z]: Point, [a, b, c]: Point, { dye, milk = 0, sugar = 0 }: Paint, deep: number, what: number): void {
+    this.position.push(x, y, z), this.normal.push(a, b, c);
+    this.colour.push(...(dye ?? [255, 255, 255]), dye ? 0 : 255), this.place.push(deep, what, milk, sugar);
+  }
+
+  /**
+   * A closed skin of rings from the nose to the tail. `at` is asked with how far along it is, 0 to 1, and how far round, as an
+   * angle from the top; `deep` is half of how thick it is in its middle, for the light that goes through it. The rings lie closer
+   * towards both ends, so that these are round. A ring at an end may be a point or a flat edge.
+   */
+  skin(rows: number, round: number, at: Surface, deep: (along: number) => number, paint: (along: number, angle: number) => Paint = () => ({})): this {
+    const first = this.position.length / 3, wide = round + 1, all = (rows + 1) * wide, places: Point[] = [], alongAt = (r: number): number => 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), angleAt = (i: number): number => (2 * Math.PI * (i % round)) / round;
+    for (let r = 0; r <= rows; r++) for (let i = 0; i <= round; i++) places.push(at(alongAt(r), angleAt(i)));
+    const isPoint = (r: number): boolean => { const [x, y, z] = places[r * wide]!; return places.slice(r * wide, (r + 1) * wide).every(([a, b, c]) => Math.hypot(a - x, b - y, c - z) < 1e-6); }, starts = isPoint(0), ends = isPoint(rows);
+    /** Places that share a normal: the two ends of a ring, a whole ring that is a point, and both sides of a flat edge. */
+    const alike = (k: number): number[] => {
+      const r = Math.floor(k / wide), i = (k % wide) % round, isEnd = r === 0 || r === rows;
+      if (isEnd && (r ? ends : starts)) return Array.from({ length: round }, (_, j) => r * wide + j);
+      return isEnd ? [r * wide + i, r * wide + ((round - i) % round)] : [r * wide + i];
+    };
+    const sum = new Float64Array(3 * all), corners: number[] = [];
+    for (let r = 0; r < rows; r++) for (let i = 0; i < round; i++) {
+      const a = r * wide + i, b = a + wide;
+      if (r > 0 || !starts) corners.push(a, b, a + 1);
+      if (r + 1 < rows || !ends) corners.push(a + 1, b, b + 1);
+    }
+    let room = 0;
+    for (let i = 0; i < corners.length; i += 3) {
+      const [p, q, s] = [places[corners[i]!]!, places[corners[i + 1]!]!, places[corners[i + 2]!]!], n = across(p, q, s);
+      room += p[0] * (q[1] * s[2] - q[2] * s[1]) + p[1] * (q[2] * s[0] - q[0] * s[2]) + p[2] * (q[0] * s[1] - q[1] * s[0]);
+      for (let k = i; k < i + 3; k++) { const c = corners[k]!, home = c - (c % wide) + ((c % wide) % round); for (let d = 0; d < 3; d++) sum[3 * home + d]! += n[d]!; }
+    }
+    // Whichever way it was wound, its outside is outside.
+    const out = Math.sign(room) || 1;
+    for (let k = 0; k < all; k++) {
+      const n = [0, 0, 0], along = alongAt(Math.floor(k / wide));
+      for (const j of alike(k)) for (let d = 0; d < 3; d++) n[d]! += sum[3 * j + d]!;
+      const long = (Math.hypot(...n) || 1) * out;
+      this.point(places[k]!, [n[0]! / long, n[1]! / long, n[2]! / long], paint(along, angleAt(k % wide)), deep(along), BODY);
+    }
+    for (const corner of corners) this.index.push(first + corner);
+    return this;
+  }
+
+  /** A round ball, drawn out along its axes. */
+  ball([x, y, z]: Point, [a, b, c]: Point, paint: Paint = {}, rows = 14, round = 20): this {
+    const r = (u: number): number => 2 * Math.sqrt(Math.max(0, u * (1 - u)));
+    return this.skin(rows, round, (u, w) => [x + a * (1 - 2 * u), y + b * r(u) * Math.cos(w), z + c * r(u) * Math.sin(w)], (u) => c * r(u), () => paint);
+  }
+
+  /** A string along a line, thinner towards both ends. */
+  string(at: (along: number) => Point, size: number, paint: Paint = {}, rows = 16): this {
+    const all = sub(at(1), at(0)).map(Math.abs), least = all.indexOf(Math.min(...all)), aside: Point = [Number(least === 0), Number(least === 1), Number(least === 2)], unit = (p: Point): Point => { const long = Math.hypot(...p) || 1; return [p[0] / long, p[1] / long, p[2] / long]; };
+    return this.skin(rows, 8, (u, w) => {
+      const p = at(u), way = sub(at(Math.min(1, u + 0.01)), at(Math.max(0, u - 0.01))), x = unit(across([0, 0, 0], way, aside)), y = unit(across([0, 0, 0], way, x)), r = size * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 4)), c = r * Math.cos(w), s = r * Math.sin(w);
+      return [p[0] + c * x[0] + s * y[0], p[1] + c * x[1] + s * y[1], p[2] + c * x[2] + s * y[2]];
+    }, () => size, () => paint);
+  }
+
+  /** A thin fin like a petal: from its foot it spreads around `way`, an angle, and its rim is round. Rays of light run outwards in it. */
+  petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8 }: Petal): this {
+    const first = this.position.length / 3, e = 1e-3;
+    const at = (s: number, t: number): Point => {
+      const k = 2 * s - 1, reach = long * Math.max(1e-3, 1 - Math.abs(k) ** full) ** 0.5 * (1 - notch * Math.exp(-((k / 0.42) ** 2))), turned = way + 0.5 * spread * k + curl * t;
+      return [foot[0] - Math.sin(way) * wide * k + Math.cos(turned) * reach * t, foot[1] + Math.cos(way) * wide * k + Math.sin(turned) * reach * t, foot[2] + out * t + wave * t * Math.sin(4.2 * k + 2.6 * t)];
+    };
+    for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
+      const s = r / rows, t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
+      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], paint, rays * s, FIN + Math.min(1 - t, 2 * s, 2 - 2 * s));
+      if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
+    }
+    return this;
+  }
+
+  /** A small glossy bead. */
+  eye([x, y, z]: Point, size: number): this {
+    const from = this.place.length;
+    this.ball([x, y, z], [size, size, size], { dye: [20, 10, 14] }, 12, 18);
+    for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE;
+    return this;
+  }
+
+  /** A flat facet with these corners, brighter along its edges. */
+  facet(corners: readonly Point[], paint: Paint): this {
+    const first = this.position.length / 3, n = corners.length, middle = [0, 1, 2].map((d) => corners.reduce((sum, p) => sum + p[d]!, 0) / n) as unknown as Point;
+    const [a, b] = [corners[0]!, corners[1]!], u = [a[0] - middle[0], a[1] - middle[1], a[2] - middle[2]] as const, v = [b[0] - middle[0], b[1] - middle[1], b[2] - middle[2]] as const;
+    const m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]] as const, long = (Math.hypot(...m) || 1) * (m[2] < 0 ? -1 : 1), normal: Point = [m[0] / long, m[1] / long, m[2] / long];
+    this.point(middle, normal, paint, 1, FACET);
+    for (const corner of corners) this.point(corner, normal, paint, 0, FACET);
+    for (let i = 0; i < n; i++) this.index.push(first, first + 1 + i, first + 1 + ((i + 1) % n));
+    return this;
+  }
+}
+
+/** A smooth line through some values that lie evenly between 0 and 1. */
+export function through(...values: number[]): (t: number) => number {
+  const last = values.length - 1;
+  return (t) => {
+    const at = Math.max(0, Math.min(0.99999, t)) * last, i = Math.floor(at), u = at - i, b = values[i]!, c = values[i + 1]!, a = values[i - 1] ?? 2 * b - c, d = values[i + 2] ?? 2 * c - b;
+    return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3);
+  };
+}
+export const smooth = (from: number, to: number, x: number): number => ((t) => t * t * (3 - 2 * t))(Math.max(0, Math.min(1, (x - from) / (to - from))));
+export const hill = (x: number, wide: number): number => Math.exp(-((x / wide) ** 2));
+/** Rounds the ends of a body: 0 at both ends, 1 further in than `front` and `back`. */
+export const capped = (u: number, front: number, back = 0): number => Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - u / front) ** 2)) * (back ? Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - (1 - u) / back) ** 2)) : 1);
+/** A mouth: a line across the front of a skin, whose ends go up its sides. */
+export const smile = (at: Surface, along: number, wide: number, up: number) => (t: number): Point => { const k = 2 * t - 1; return at(along + up * k * k, Math.PI + wide * k); };
