@@ -1,5 +1,6 @@
 import type { Colour, Layer, Scene } from "../contract.ts";
 import { clamp } from "../core.ts";
+import { groundAt } from "../seas/ground.ts";
 import { Mesh, type Gpu, type Uniforms } from "../picture/gl.ts";
 import ribbonFragment from "./ribbon.frag.glsl?raw";
 import ribbonVertex from "./ribbon.vert.glsl?raw";
@@ -76,7 +77,8 @@ export function createSpringLayer(gpu: Gpu, shared: Uniforms, show: (fragment: s
       for (const { x, wide, isJet, blows, gathers } of springs) {
         if (count >= most || Math.abs(x - view.x) > 0.5 * view.wide + wide || (isJet && blows + gathers <= 0)) continue;
         const i = 4 * count++;
-        place[i] = x - view.x, place[i + 1] = Math.max(0, view.y - 0.55 * view.tall) - view.y, place[i + 2] = 0.8 * wide, place[i + 3] = Math.min(tall + (isJet ? 0.35 * wide * blows : 0), view.y + 0.55 * view.tall) - view.y;
+        place[i] = x - view.x, // It comes out of the mouth of its vent (src/looks/cast.ts).
+        place[i + 1] = Math.max(groundAt(x) + 0.46 * wide, view.y - 0.55 * view.tall) - view.y, place[i + 2] = 0.8 * wide, place[i + 3] = Math.min(tall + (isJet ? 0.35 * wide * blows : 0), view.y + 0.55 * view.tall) - view.y;
         look[i] = blows, look[i + 1] = gathers, look[i + 2] = isJet ? 1 : 0, look[i + 3] = you.width;
       }
       if (count) mesh.send("eachPlace", place, 4, 4 * count).send("eachLook", look, 4, 4 * count), gpu.strips(pass, mesh, 4, count);

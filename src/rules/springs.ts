@@ -1,5 +1,8 @@
 import type { Sea, Spring } from "../contract.ts";
 import { clamp, smooth } from "../core.ts";
+import { lookIn } from "../seas/ground.ts";
+import { bedOf } from "../seas/stands.ts";
+import { HALF } from "./numbers.ts";
 
 /** Lengths in your widths, seconds. */
 export const SPRINGS = {
@@ -11,16 +14,28 @@ export const SPRINGS = {
   takes: [0.22, 0.07], draws: 1.6,
   /** A jet rests, gathers and blows. */
   rests: 2.3, gathers: 0.9, blows: 1.1,
+  /** So far beyond nose and tail of whoever sleeps in a bed none rises: it would push you away from there. */
+  free: 4,
 } as const;
 const some = (n: number): number => { const v = Math.sin(91.7 * n + 7.3) * 43758.5; return v - Math.floor(v); };
 
+const beds = new WeakMap<Sea, Map<number, boolean>>();
+/** Whether the bed of the great fish is near there. */
+function isAtBed(sea: Sea, c: number, x: number): boolean {
+  const known = beds.get(sea) ?? new Map<number, boolean>(), { half = HALF, width } = sea.giant, far = half * width + SPRINGS.free;
+  beds.set(sea, known);
+  if (!known.has(c)) known.set(c, (bedOf(lookIn(sea, sea.places.length - 1), x - far, 1)?.x ?? Infinity) < x + far);
+  return known.get(c)!;
+}
 /** All springs of a sea between two places. They come out of their place and the time alone, so they are there again when one comes back. */
-export function springsOf({ seed, springs }: Sea, from: number, to: number, time: number, width: number): Spring[] {
+export function springsOf(sea: Sea, from: number, to: number, time: number, width: number): Spring[] {
+  const { seed, springs } = sea;
   const all: Spring[] = [];
   if (!springs) return all;
   const { apart, jets } = springs, { wide, grows, rests, gathers, blows } = SPRINGS;
   for (let c = Math.floor(from / apart); c <= to / apart; c++) {
     const own = c + 0.37 * seed, x = (c + 0.2 + 0.6 * some(own)) * apart, isJet = some(own + 0.31) < jets, size = (wide[0] + wide[1] * some(own + 0.57)) * width ** grows;
+    if (isAtBed(sea, c, x)) continue;
     if (!isJet) { all.push({ x, wide: size, isJet, blows: 1, gathers: 0 }); continue; }
     const turn = (time + 9 * some(own + 0.83)) % (rests + gathers + blows), left = turn - rests - gathers;
     all.push({ x, wide: 0.8 * size, isJet, gathers: left < 0 ? clamp((turn - rests) / gathers) : 0, blows: left < 0 ? 0 : smooth(0, 0.16, left) * smooth(blows, blows - 0.45, left) });

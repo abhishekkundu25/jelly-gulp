@@ -26,6 +26,7 @@ uniform vec2 uChange; // how far a light has run through you, and how strong tha
 uniform float uOwnFins; // how far your fins shine in their own colour: clear ones have that of the water, which would make rose grey and gold green
 uniform vec4 uShimmer, uTraits; // of yours: what shimmers in its back, and how much there is of shields, spots, a glow from within, and lamps along its side
 uniform vec4 uKeeps; // of a great fish: the light in which its fins and its milk shine by themselves, and how much of its colour it keeps although it is larger than you
+uniform vec3 uNight; // what the dark jelly of a hunter swallows of the light: that is the colour of its night
 uniform float uMyRim; // how far your own rim is dark
 uniform float uStill; // how far time stands still: then all that is wet flashes
 uniform vec4 uHeart; // of its kind: where the light in its middle is, how large, and how thick it is there
@@ -124,6 +125,9 @@ void main() {
   vec4 near = glowAt(vAt + 0.55 * size * n.xy);
   // A mouth. Its rim is the jelly of the head and goes on below; shut it is only a line.
   bool isLips = what > 4.5 && what < 5.5;
+  // The light that is its own, as a colour alone.
+  float brightest = max(vHeart.r, max(vHeart.g, vHeart.b));
+  vec3 own = brightest > 1e-3 ? max(vHeart.rgb, 0.0) / brightest : vec3(0.46, 0.10, 1.0);
 #ifdef SOLVED
   if (what > 5.5) {
     // One looks into a hollow, through its clear jelly, which bends the light inwards: from the opening on to its far wall. It glows from its depth, and at its edge there is a breath of rose.
@@ -132,7 +136,7 @@ void main() {
     float along = dot(from - middle, ray), wall = -along + sqrt(max(along * along - dot(from - middle, from - middle) + 1.5625, 0.0));
     vec3 hit = from + wall * ray, inwards = (middle - hit) / 1.25;
     float deep = clamp(-hit.z / 2.0, 0.0, 1.0), ends = length(hit - vec3(0.0, -0.15, -1.9)), glow = exp(-1.6 * ends * ends), lit = 0.72 + 0.34 * inwards.y + 0.20 * inwards.z, edge = smoothstep(0.72, 1.0, length(vIn));
-    vec3 light = vYou > 0.5 ? mix(vec3(0.95, 0.42, 0.42), vec3(1.55, 0.58, 0.26), smoothstep(0.15, 0.80, deep)) * lit + vec3(2.0, 1.75, 0.95) * glow : mix(vec3(0.045, 0.010, 0.13), vec3(0.36, 0.07, 0.90), smoothstep(0.15, 0.80, deep)) * lit + vec3(1.05, 0.48, 1.70) * glow;
+    vec3 light = vYou > 0.5 ? mix(vec3(0.95, 0.42, 0.42), vec3(1.55, 0.58, 0.26), smoothstep(0.15, 0.80, deep)) * lit + vec3(2.0, 1.75, 0.95) * glow : mix(0.05 * own * own, 0.62 * own * own, smoothstep(0.20, 0.90, deep)) * lit + (0.16 + 1.25 * own) * own * glow;
     show(mix(light, light * mix(vec3(0.92, 0.66, 0.70), vec3(0.45), cold), edge) * (0.80 + 0.20 * around), 1.0);
     return;
   }
@@ -152,7 +156,7 @@ void main() {
   if (what > 0.75 && what < 2.5) {
     // A fin: a thin clear veil. Light runs out in it along its rays, and it is brightest at its rim.
     float rim = what - 1.0, out_ = vFinish.w, ray = pow(0.5 + 0.5 * cos(TAU * vFinish.x), 4.0), fine = 0.5 + 0.5 * cos(3.0 * TAU * vFinish.x), sharp = clamp(rim / max(fwidth(rim), 1e-4), 0.0, 1.0), edge = smoothstep(0.30, 0.02, rim), lit = 0.65 + 0.35 * abs(dot(n, LIGHT));
-    takes = mix(takes, 0.30 * vec3(takes.rg, min(takes.b, 1.0)) + vec3(1.9, 2.8, 0.8), cold);
+    takes = mix(takes, 0.30 * vec3(takes.rg, min(takes.b, 1.0)) + max(0.62 * uNight - vec3(0.1, 0.05, 0.5), 0.2), cold);
     vec3 own = exp(-takes * 0.34), pale = exp(-takes * 0.12), sheen = 0.5 + 0.5 * cos(TAU * (0.55 * out_ + 0.8 * n.x + 0.3 * vFinish.x + vec3(0.0, 0.33, 0.67)));
     vec3 light = behindAt(vAt - 0.35 * size * n.xy - 0.05 * size * vec2(ray)) * own * 0.95;
     light += sun * lit * (own * (0.16 + 0.10 * fine) + pale * (0.34 * ray * (1.0 - 0.5 * out_) + 0.62 * edge)) + sun * 0.13 * sheen * out_ + near.rgb * own * 0.5;
@@ -243,7 +247,7 @@ void main() {
 
   float deep = vFinish.x, thick = 2.0 * deep * face, turn = 1.0 - face, points = size / uPixel;
   // What is larger is as dark as blackberries.
-  takes = mix(takes, 0.45 * vec3(takes.rg, min(takes.b, 1.0)) + vec3(3.3, 4.6, 2.1), cold);
+  takes = mix(takes, 0.45 * vec3(takes.rg, min(takes.b, 1.0)) + uNight, cold);
   // It is poured, so it is not the same all the way through.
   vec3 stir = texture(uNoise, 0.42 * vRest + vec3(0.0, 0.02 * uTime, 7.0 * vHeart.w)).rgb - 0.5;
   vec3 dense = takes * (1.35 - 0.45 * max(gold, dim) + 0.9 * stir.x) + 0.08;
@@ -392,8 +396,8 @@ void main() {
 #ifdef SOLVED
     // Shut it is no more than a shade of rose in the jelly, soft at its edges, and gone where the skin turns away. Open, what glows in there shines on its inner side.
     float opens = smoothstep(0.05, 0.40, vLips.x), shade = smoothstep(0.05, 0.95, vShade.a) * smoothstep(0.10, 0.42, face);
-    vec3 rose = mix(mix(light, vShade.rgb * vShade.rgb * 0.98, 0.80), mix(vShade.rgb, vec3(0.5, 0.3, 1.0), 0.5) * 0.55, cold);
-    light = mix(rose, light + vMouth.x * mix(vec3(0.34, 0.12, 0.08), vec3(0.34, 0.12, 0.80), cold), opens), alpha *= mix(shade, vLips.y, opens);
+    vec3 rose = mix(mix(light, vShade.rgb * vShade.rgb * 0.98, 0.80), mix(vShade.rgb, 0.25 + 0.75 * own, 0.5) * 0.55, cold);
+    light = mix(rose, light + vMouth.x * mix(vec3(0.34, 0.12, 0.08), 0.75 * own + 0.05, cold), opens), alpha *= mix(shade, vLips.y, opens);
 #else
     light = mix(light, vDye * vDye, 0.8);
 #endif

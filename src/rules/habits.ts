@@ -80,6 +80,20 @@ export function peeks(world: World, one: Swimmer, dt: number): void {
   face(one, home.side > 0 ? up : Math.PI - up, dt), one.isBehind = true;
 }
 
+/** At the surface, its keel in the water. It rocks, and goes its way slowly. */
+export function floats(world: World, one: Swimmer, dt: number): void {
+  const side = Math.cos(one.heading) >= 0 ? 1 : -1, y = world.truth.tall + 0.06 * Math.sin(1.1 * one.age + 6 * one.seed) - 0.02 * one.width;
+  one.vx += (side * 0.9 * quick(one.width) - one.vx) * ease(dt, 0.8), one.vy = (y - one.y) * 3, one.x += one.vx * dt, one.y += one.vy * dt;
+  const rocks = 0.08 * Math.sin(1.3 * one.age + 6 * one.seed);
+  face(one, side > 0 ? rocks : Math.PI - rocks, dt), one.mood = "swims", one.part = 0;
+}
+/** In the air over a spring, on a bubble. */
+export function hangs(one: Swimmer, dt: number): void {
+  const home = one.home!;
+  one.vx = one.vy = 0, one.x = home.x + 0.08 * Math.sin(1.7 * one.age + 6 * one.seed), one.y = home.y + 0.12 * Math.sin(2.1 * one.age + 9 * one.seed), one.speed = 0.3, one.mood = "swims";
+  face(one, home.side > 0 ? 0 : Math.PI, dt);
+}
+
 /** Where a shoal goes besides wandering: along its way and back, or off when somebody has startled it. */
 export function leads(world: World, one: Swimmer, dt: number): void {
   const shoal = one.shoal!, { you, truth: { view, tall } } = world;

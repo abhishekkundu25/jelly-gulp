@@ -104,7 +104,7 @@ export interface View { readonly x: number; readonly y: number; readonly wide: n
 export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body" | "rests"; /** Seconds in this state. */ readonly since: number; /** Where it swims to, 1 right or -1 left: the water goes there before one sees it. */ readonly side: number; /** Whose shadow that is. It may be somebody of a later place. */ readonly of: KindId; /** Where on the ground its bed is, once it has one. Tall weed stands around it. */ readonly bed?: number }
 
 /** pulling: the giant is swallowed, and the picture goes back until the sea is a pool in the next one. */
-export type Phase = "waiting" | "running" | "pulling" | "over";
+export type Phase = "waiting" | "running" | "pulling" | "over" | "rests";
 
 /** A place on the ground from which bubbles rise up to the surface, in seas that have such: a column lifts whoever swims in, a jet throws one out of the water. */
 export interface Spring { readonly x: number; /** How wide it is. */ readonly wide: number; readonly isJet: boolean; /** How strong it blows just now, 0 to 1. A column always does, a jet for a moment. */ readonly blows: number; /** How far a jet has gathered strength for that, 0 to 1: one sees it before. */ readonly gathers: number }
@@ -120,6 +120,8 @@ export interface Truth {
   readonly next: Sea | null;
   /** Which sea of the run it is, from 0 on. */
   readonly depth: number;
+  /** How far something that stands or hangs in the sea is cracked, by its number (`Solid.id`): above 0 one sees the cracks, at 1 it is gone. */
+  readonly cracks?: ReadonlyMap<number, number>;
   /** How far you are out of sight, 0 to 1: under a roof, or slowly in the shade of a grove. Nobody begins to hunt you then. */
   readonly shade: number;
   /** Which form you have: 0 at first, and one more with each giant, up to `FORMS`. */
@@ -180,7 +182,7 @@ export type GameEvent =
   /** One that you have bumped has flown into somebody larger, who is dazed by that. */
   | { readonly kind: "knock"; readonly id: number; readonly on: number; readonly x: number; readonly y: number }
   /** Some of the juice that hangs in the water goes in, four times a second while you swim in it. */
-  | { readonly kind: "sip"; readonly x: number; readonly y: number; readonly colour: number }
+  | { readonly kind: "sip"; readonly x: number; readonly y: number; readonly colour: number; /** One of those that you lost by being caught, and not by a dash. */ readonly lost?: boolean }
   /** Two that are about as large have touched. */
   | { readonly kind: "bump"; readonly id: number; readonly x: number; readonly y: number; readonly speed: number }
   | { readonly kind: "rush" }
@@ -206,6 +208,14 @@ export type GameEvent =
   | { readonly kind: "arrived" }
   /** One of the 24 finds (src/finds): it is there and can be seen, or it is found, as the so many-th. */
   | { readonly kind: "find"; readonly state: "comes" | "found"; readonly id: string; readonly name: string; readonly many: number; readonly x: number; readonly y: number }
+  /** The ceiling of ice: you touch it and slide along, it breaks, or you leave it. */
+  | { readonly kind: "ice"; readonly state: "slide" | "crack" | "off"; readonly x: number }
+  /** A line of help has just come up. The page tells that, and the sound hears it in the next step. */
+  | { readonly kind: "hint" }
+  /** A band of light begins to run along somebody, or a lure lights up. */
+  | { readonly kind: "light"; readonly of: KindId; readonly x: number }
+  /** That was the last sea that is there: the run rests, and is kept. `isWon`: it was the last one of all. */
+  | { readonly kind: "rests"; readonly isWon: boolean; readonly size: number; readonly time: number }
   | { readonly kind: "over"; readonly size: number; readonly isBest: boolean };
 
 /** Where the hand wants to go: a direction, and how much of it, 0 to 1, and a little more for a moment after a flick. Null: it rests. */
@@ -235,9 +245,9 @@ export interface Lives { readonly kind: KindId; readonly sizes: readonly [number
 /**
  * drifts: hangs in a cloud and lets the water carry it. hops: along the ground, and into the weed when it startles. schools: close together, all one way, and
  * apart when somebody comes. peeks: looks out from between two stones and draws back. lurks: alone and slow. patrols: along its way and back again.
- * glides: a stroke, and then a long way without one. Without any it swims about.
+ * floats: at the surface, half out of the water. hangs: in the air over a spring, for whoever leaps. glides: a stroke, and then a long way without one. Without any it swims about.
  */
-export type Habit = "drifts" | "hops" | "schools" | "peeks" | "lurks" | "patrols" | "glides";
+export type Habit = "floats" | "hangs" | "drifts" | "hops" | "schools" | "peeks" | "lurks" | "patrols" | "glides";
 
 /** A part of a sea for one size: you grow through them one after the other. Whatever comes in newly from beyond the edge of the picture belongs to the one of your size. */
 export interface Place {
@@ -287,13 +297,15 @@ export interface Sea {
   /** Its great fish. `name` and `way` are how one says it: "Now swallow the carp. From behind." `half` as with `Lives`. */
   readonly scale: Scale;
   readonly giant: { readonly kind: KindId; readonly name: string; readonly way: string; readonly width: number; readonly half?: number; readonly stands?: number };
+  /** One can leap out of its water. */
+  readonly isOpen?: boolean;
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
   readonly springs?: { readonly apart: number; readonly jets: number };
   readonly look: SeaLook;
 }
 /** Colours are red, green and blue from 0 to 1, as they are seen. */
 /** A sort of thing that stands around. One may stand in each stretch `each` units long, as often as `often` says (0 to 1), `high` units high. */
-export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number; /** How much of its height lies in the ground, 0.03 as usual. */ readonly sinks?: number }
+export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number; /** The great fish of the sea lies down here as soon as it fits. */ readonly isEven?: boolean; /** So one after the other in even steps, as the rooms of a ship are. */ readonly isBed?: boolean; /** How much of its height lies in the ground, 0.03 as usual. */ readonly sinks?: number }
 
 export type Colour = readonly [number, number, number];
 export interface SeaLook {

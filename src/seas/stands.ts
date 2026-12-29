@@ -4,7 +4,7 @@ import { SOLIDS } from "./solids.ts";
 
 const some = (n: number): number => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
 /** One thing that stands there, beside the middle of the view. */
-export interface Stood { readonly of: Stand; /** Which one of the sorts of its land. */ readonly n: number; readonly x: number; readonly y: number; readonly high: number; readonly dye: number; readonly side: 1 | -1; readonly own: number }
+export interface Stood { /** Its own number in its sea, the same each time. */ readonly id: number; readonly of: Stand; /** Which one of the sorts of its land. */ readonly n: number; readonly x: number; readonly y: number; readonly high: number; readonly dye: number; readonly side: 1 | -1; readonly own: number }
 /** Whatever is far goes by more slowly. */
 const slower = (far: number): number => (far ? 0.62 - 0.45 * far : 1);
 /** All that stands in the picture. It comes out of its place alone, so it is there again when one comes back. */
@@ -13,36 +13,42 @@ export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y 
   for (const [n, of] of stands.entries()) {
     const { each, often, high: [low, most], far = 0, hangs, dyes } = of, along = x * slower(far), reach = 0.5 * wide + (of.clears ? 4 : 1.4) * most;
     for (let c = Math.floor((along - reach) / each); c <= (along + reach) / each; c++) {
-      const own = c + 0.137 * (n + 1), at = (c + 0.18 + 0.64 * some(own + 0.29)) * each, high = low + (most - low) * some(own + 0.53) ** 1.5;
+      const own = c + 0.137 * (n + 1), at = (c + (of.isEven ? 0.5 : 0.18 + 0.64 * some(own + 0.29))) * each, high = low + (most - low) * some(own + 0.53) ** 1.5;
       if (some(own + 0.13) > often || (!far && !isIn(at))) continue;
-      all.push({ of, n, x: at - along, y: (hangs ? tall : far ? 0.2 : groundAt(at) - (of.sinks ?? 0.03) * high) - y, high, dye: Math.floor(dyes.length * some(own + 0.71)), side: some(own + 0.91) < 0.5 ? -1 : 1, own: some(own + 0.17) });
+      all.push({ id: 1e6 * n + c, of, n, x: at - along, y: (hangs ? tall : far ? 0.2 : groundAt(at) - (of.sinks ?? 0.03) * high) - y, high, dye: Math.floor(dyes.length * some(own + 0.71)), side: some(own + 0.91) < 0.5 ? -1 : 1, own: some(own + 0.17) });
     }
   }
   const alone = all.filter(({ of }) => of.clears);
   return alone.length ? all.filter((one) => one.of.clears || one.of.far || alone.every(({ of, x, high }) => Math.abs(one.x - x) > of.clears! * high)) : all;
 }
-/** Where the first thing of a sort stands from `x` on, to the right or to the left, with its foot on the ground: the bed of a great fish, say. Null where there is none. */
-export function nextOf({ stands = [] }: Pick<SeaLook, "stands">, kind: string, x: number, side: number): { readonly x: number; readonly y: number; readonly high: number } | null {
-  const each = Math.max(0, ...stands.filter((of) => of.kind === kind).map((of) => of.each)), wide = 4 * each;
+/** The first bed of a great fish from `x` on, to the right or to the left: a stand that is told to be one. Null where the sea has none. */
+export function bedOf({ stands = [] }: Pick<SeaLook, "stands">, x: number, side: number): { readonly x: number; readonly y: number; readonly high: number } | null {
+  const each = Math.max(0, ...stands.filter((of) => of.isBed).map((of) => of.each)), wide = 4 * each;
   if (!each) return null;
-  const middle = x + 0.5 * side * wide, found = standsIn({ stands: stands.map((of) => (of.kind === kind ? of : { ...of, often: -1 })) }, { x: middle, y: 0, wide, tall: 1 }, 0).filter((one) => side * (middle + one.x - x) > 0).sort((a, b) => side * (a.x - b.x))[0];
+  const middle = x + 0.5 * side * wide, found = standsIn({ stands: stands.map((of) => (of.isBed ? of : { ...of, often: -1 })) }, { x: middle, y: 0, wide, tall: 1 }, 0).filter((one) => side * (middle + one.x - x) > 0).sort((a, b) => side * (a.x - b.x))[0];
   return found ? { x: middle + found.x, y: found.y, high: found.high } : null;
 }
 
-/** Something that has room for the small below it: its roof begins at `under`, is `thick` and goes `long` to both sides. `room` is what one sees between that and the ground. */
-export interface Roof { readonly x: number; readonly under: number; readonly room: number; readonly long: number; readonly thick: number }
-/** All roofs between two places, just as they are drawn. */
-export function roofsIn(where: Pick<Truth, "sea" | "place" | "borders">, from: number, to: number): Roof[] {
-  const x = 0.5 * (from + to), all: Roof[] = [];
+/**
+ * A bar in the sea: it begins at `under`, is `thick` and goes `long` to both sides of its middle. One that `shelters` has room for the small below it, `room` high as one
+ * sees it. `id` is the number of the thing that it belongs to: what has broken (`Truth.cracks`, 1) is not there any more.
+ */
+export interface Solid { readonly id: number; readonly x: number; readonly under: number; readonly room: number; readonly long: number; readonly thick: number; readonly shelters: boolean; readonly kind: KindId }
+/** All that is solid between two places, just as it is drawn. */
+export function solidsIn(where: Pick<Truth, "sea" | "place" | "borders" | "tall" | "cracks">, from: number, to: number): Solid[] {
+  const x = 0.5 * (from + to), all: Solid[] = [];
   for (const i of where.sea.places.keys()) {
     const look = lookIn(where.sea, i);
     if (!look.stands?.some(({ kind, far }) => !far && kind in SOLIDS)) continue;
-    for (const { of, x: off, y, high } of standsIn(look, { x, y: 0, wide: to - from, tall: 1 }, 0, (at) => placeAt(where, at) === i)) if (!of.far) for (const { from, to, y: middle, half } of SOLIDS[of.kind] ?? []) {
-      const under = y + high * (middle - half);
-      all.push({ x: x + off + 0.5 * (from + to) * high, under, room: under - groundAt(x + off), long: 0.5 * (to - from) * high, thick: 2 * half * high });
+    for (const { id, of, x: off, y, high, side } of standsIn(look, { x, y: 0, wide: to - from, tall: 1 }, where.tall, (at) => placeAt(where, at) === i)) {
+      if (of.far || (where.cracks?.get(id) ?? 0) >= 1) continue;
+      for (const { from, to, y: middle, half, shelters = false } of SOLIDS[of.kind] ?? []) {
+        const under = y + high * (middle - half);
+        all.push({ id, kind: of.kind, x: x + off + 0.5 * side * (from + to) * high, under, room: shelters ? under - groundAt(x + off) : Infinity, long: 0.5 * (to - from) * high, thick: 2 * half * high, shelters });
+      }
     }
   }
   return all;
 }
 /** Everybody and everything that a sea needs: fetched while one still swims in the one before. */
-export const kindsIn = (sea: Sea): KindId[] => [...new Set([sea.giant.kind, ...sea.places.flatMap(({ lives, shadow }, i) => [shadow, ...lives.map(({ kind }) => kind), ...(lookIn(sea, i).stands ?? []).map(({ kind }) => kind)])])];
+export const kindsIn = (sea: Sea): KindId[] => [...new Set([sea.giant.kind, ...sea.places.flatMap(({ lives, shadow }, i) => [shadow, ...lives.map(({ kind }) => kind), ...(lookIn(sea, i).stands ?? []).flatMap(({ kind }) => (kind === "floe" ? [kind, "floecracked"] : [kind]))]), ...(sea.springs ? ["vent"] : [])])];

@@ -1,14 +1,14 @@
-// A stranger from start to end in the built page: what is on the screen, what is said, what happens.
+// A stranger from start to end in the built page: what is on the screen, what is said, what happens. DEPTH=3 begins in the fourth level, OPEN=4 ends after it.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
-const [seed = "21", every = "3", shape = "1280x800"] = process.argv.slice(2), [width, height] = shape.split("x").map(Number), out = `.shots/stranger-${seed}-${width}`;
+const [seed = "21", every = "3", shape = "1280x800"] = process.argv.slice(2), [width, height] = shape.split("x").map(Number), out = `.shots/stranger-${process.env.DEPTH ?? ""}${process.env.DEPTH ? "-" : ""}${seed}-${width}`;
 mkdirSync(out, { recursive: true });
 const { output: [{ code }] } = await (await rolldown({ input: "tests/hands.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "hands" });
 const server = await serve(), browser = await chromium.launch(), page = await browser.newPage({ viewport: { width, height } });
 page.on("pageerror", (e) => console.log("ERROR", String(e).slice(0, 300)));
-await page.goto(`${server.url}?still&new&seed=${seed}&runs=0`), await page.waitForFunction(() => window.gulp), await page.addScriptTag({ content: code }), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
+await page.goto(`${server.url}?still&new&seed=${seed}&runs=0${process.env.DEPTH ? `&depth=${process.env.DEPTH}` : ""}${process.env.OPEN ? `&open=${process.env.OPEN}` : ""}`), await page.waitForFunction(() => window.gulp), await page.addScriptTag({ content: code }), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
 await page.evaluate((seed) => {
   const { rules, step, draw } = window.gulp, { truth } = rules, { player, learner } = window.hands;
   let run = 0, by = player(learner(0), seed), time = 0, texts = "", fits = new Map();
@@ -27,7 +27,7 @@ await page.evaluate((seed) => {
   };
 }, Number(seed));
 const log = [], shots = [[`title`, (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64")]];
-for (let i = 0; i < 260; i++) { const told = await page.evaluate((s) => window.go(s), Number(every)); log.push(...told.log), shots.push([told.label, (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64")]); if (told.depth >= 2) break; }
+for (let i = 0; i < 260; i++) { const told = await page.evaluate((s) => window.go(s), Number(every)); log.push(...told.log), shots.push([told.label, (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64")]); if (told.depth >= Number(process.env.DEPTH ?? 0) + 2 || told.phase === "rests") break; }
 writeFileSync(`${out}/log.txt`, log.join("\n"));
 const each = 16, columns = width > height ? 4 : 8;
 for (let n = 0; n * each < shots.length; n++) {

@@ -20,6 +20,8 @@ export interface Skin {
   /** One that can blow itself up to a ball: how much longer it gets by that, as a part of its length, how far its skin goes out at each station, where its middle is along it, and how large it is from there, at rest and blown up. */
   /** Whether its own skin makes it larger as it winds up: a ball, or fins that open. */
   readonly opens: boolean;
+  /** Half as wide its mouth can open without the head turning into a pipe. */
+  readonly mouth: number;
   readonly ball: { readonly longer: number; readonly out: Float32Array; readonly middle: number; readonly small: number; readonly large: number } | null;
 }
 /** Half as wide the mouth is that a body pulls over another one, before it stretches, in widths. */
@@ -29,10 +31,15 @@ export const LIP = 0.30, EDGES = 32;
 export function between(a: Skin, b: Skin, part: number): Skin {
   const mix = (v: number, to: number): number => v + (to - v) * part, long = mix(a.long, b.long), radius = new Float32Array(ALONG * AROUND), at = ({ long: its, radius }: Skin, back: number, k: number): number => { const u = clamp(back / its) * (ALONG - 1), i = Math.min(ALONG - 2, Math.floor(u)); return radius[AROUND * i + k]! + (radius[AROUND * (i + 1) + k]! - radius[AROUND * i + k]!) * (u - i); };
   for (let i = 0; i < ALONG; i++) for (let k = 0; k < AROUND; k++) { const back = (i / (ALONG - 1)) * long; radius[AROUND * i + k] = mix(at(a, back, k), at(b, back, k)); }
-  return { long, nose: mix(a.nose, b.nose), radius, edge: mix(a.edge, b.edge), edges: a.edges.map((v, i) => mix(v, b.edges[i]!)), lips: a.lips && b.lips && [mix(a.lips[0], b.lips[0]), mix(a.lips[1], b.lips[1])], ball: null, opens: false };
+  return { long, nose: mix(a.nose, b.nose), radius, edge: mix(a.edge, b.edge), edges: a.edges.map((v, i) => mix(v, b.edges[i]!)), lips: a.lips && b.lips && [mix(a.lips[0], b.lips[0]), mix(a.lips[1], b.lips[1])], ball: null, opens: false, mouth: 0 };
 }
 const known = new WeakMap<Shape, Skin>();
 /** Measures a shape, once. */
+/** Half of the height of the head a little behind its lips, or of its width where that is less, without the lips themselves. */
+function opening([x, , thick]: readonly [number, number, number], nose: number, long: number, radius: Float32Array): number {
+  const i = Math.min(ALONG - 1, Math.round(((nose - x + 0.22) / long) * (ALONG - 1))), at = (k: number): number => radius[AROUND * i + k]!;
+  return Math.max(0.05, 0.52 * Math.min(0.5 * (at(0) + at(AROUND / 2)), 1.15 * at(AROUND / 4)) - 0.5 * thick);
+}
 export function skinOf(shape: Shape): Skin {
   let skin = known.get(shape);
   if (skin) return skin;
@@ -79,6 +86,6 @@ export function skinOf(shape: Shape): Skin {
     for (let i = 0; i < ALONG; i++) out[i] = ((0.5 * shape.puffs) / most - 1) * (radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND);
     ball = { longer, out, middle: out.indexOf(Math.max(...out)) / (ALONG - 1), small: most, large: 0.5 * shape.puffs };
   }
-  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans }));
+  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans, mouth: shape.lips ? opening(shape.lips, nose, long, radius) : 0 }));
   return skin;
 }
