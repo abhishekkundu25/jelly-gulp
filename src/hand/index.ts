@@ -3,7 +3,7 @@ import { clamp, ease, smooth } from "../core.ts";
 
 const HAND = {
   /** Nearer than this to the pointer it rests, and from here on it swims with all its might. In your widths. */
-  rests: 0.4, all: 3.4,
+  rests: 0.3, all: 2.15,
   /** A pointer that trembles by less than so many points of the page does not count, and seconds over which it is smoothed. */
   tremble: 9, smooth: 0.03,
   /** Whoever asks for something quite different all at once gets so much more for a moment. */
