@@ -87,7 +87,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
         const turn = PUSHES[pushes++ % PUSHES.length]!;
         host.body.poke(IN + 0.16 * Math.sin(2.4 * pushes), turn, 1), push.x = Math.sin(turn + 9 * pushes) * 0.5, push.y = Math.cos(turn), push.age = 0, mine.body.poke(0.1, 0, -0.4);
       }
-      push.age += dt;
+      push.age += dt, mine.body.tucks += ((inside ? 1 : 0) - mine.body.tucks) * (1 - Math.exp(-dt / 0.08));
+      if (events.some(({ kind }) => kind === "pull")) mine.belly!.flow(1.1);
       if (host) {
         const { body } = host, size = (0.5 * you.width) / body.width, much = push.age < 0.4 ? Math.sin(Math.PI * clamp(push.age / 0.26)) : 0;
         body.within = { s: IN, up: 0.10 * push.y * much, radius: Math.min(0.46, 1.04 * size) }, body.strain += (inside.presses / inside.needs - body.strain) * (1 - Math.exp(-dt / 0.06));
@@ -98,11 +99,11 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       // Over somebody like a sock.
       const prey = you.sockOf ? kept.get(you.sockOf) : undefined, other = prey && truth.creatures.find(({ id }) => id === you.sockOf);
       if (other) sock = { kind: other.kind, colour: other.colour, x: other.x, y: other.y, width: other.width };
-      if (prey && !mine.body.over) mine.body.begins(prey.body);
+      if (prey && !mine.body.over) mine.body.begins(prey.body), mine.belly!.flow(0.35);
       if (mine.body.over && prey) mine.body.over.part = clamp(you.sock);
       if (mine.body.over && !prey) {
         mine.body.takesOver(leadOf(you, mine.lead.vx, mine.lead.vy)), mine.lead = leadOf(you, mine.lead.vx, mine.lead.vy);
-        if (sock) mine.belly!.take(sock, you), mine.body.gulp(0, juices[sock.colour]!), (sock = null);
+        if (sock) mine.belly!.take(sock, you), truth.phase === "pulling" && mine.belly!.flow(1.1), mine.body.gulp(0, juices[sock.colour]!), (sock = null);
       }
       // In steps of the rules, between what they said before and now.
       const steps = Math.max(1, Math.round(dt / TICK)), h = dt / steps;

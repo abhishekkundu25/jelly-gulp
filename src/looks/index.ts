@@ -61,7 +61,7 @@ export function createCreatures(gpu: Gpu, shared: Uniforms): Layer {
         const kind = kindOf(one.kind), i = 4 * kind.count;
         if (kind.count >= MOST) continue;
         kind.count++;
-        kind.place.set([one.x - view.x, one.y - view.y, one.width, 1], i), kind.way.set([Math.cos(one.turn), Math.sin(one.turn), 0, 0], i), kind.look.set([0, 0, 1 + 0.6 * one.melted, one.seed], i), kind.dye.set([...juices[one.colour]!, 0], i);
+        kind.place.set([one.x - view.x, one.y - view.y, one.width, 1], i), kind.way.set([Math.cos(one.turn), Math.sin(one.turn), 0, 0], i), kind.look.set([-one.glow, one.round, 1 + 0.6 * one.melted, one.seed], i), kind.dye.set([...juices[one.colour]!, 0], i);
       }
       for (const { mesh, count, place, way, look, dye } of kinds.values()) {
         if (!count) continue;

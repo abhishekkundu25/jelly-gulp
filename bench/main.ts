@@ -116,8 +116,8 @@ function resize(): void {
   view.tall = high * Math.max(1, (0.62 * h) / w), view.wide = (view.tall * w) / h;
 }
 resize(), addEventListener("resize", resize);
-function drawFloating(kind: string, x: number, y: number, z: number, width: number, angle: number, colour: number): void {
-  uniforms.uAt.value = [x - view.x, y - view.y, z, width], uniforms.uTurn.value = [Math.cos(angle), Math.sin(angle), 0, 0], uniforms.uDye.value = JUICES[colour]!, gpu.draw(floats, meshOf(kind));
+function drawFloating(kind: string, x: number, y: number, z: number, width: number, angle: number, colour: number, round = -1, glow = 0): void {
+  uniforms.uAt.value = [x - view.x, y - view.y, z, width], uniforms.uTurn.value = [Math.cos(angle), Math.sin(angle), Math.max(0, round), glow], uniforms.uDye.value = JUICES[colour]!, gpu.draw(floats, meshOf(kind));
 }
 const drawBody = (one: Creature, deep: number): void => { uniforms.uBody.value = bodies.solved.get(one.id)!.row, uniforms.uDeep.value = deep * Math.max(1, you.width), gpu.draw(jelly, meshOf(one.kind)); };
 function draw(): void {
@@ -129,7 +129,7 @@ function draw(): void {
   gpu.into(behind), gpu.draw(water, 3), others.forEach((one) => truth.inside || drawBody(one, -3)), uniforms.uDeep.value = 0;
   for (const one of beans) drawFloating(one.kind, one.x, one.y, 0, one.width, 0.4 * Math.sin(time + 9 * one.seed), one.colour);
   if (truth.inside) uniforms.uBehind.value = still.texture, drawBody(you, -1), (uniforms.uDeep.value = 0);
-  for (const { kind, x, y, z, width, turn: angle, colour } of bodies.floating) drawFloating(kind, x, y, z, width, angle, colour);
+  for (const { kind, x, y, z, width, turn: angle, colour, round, glow } of bodies.floating) drawFloating(kind, x, y, z, width, angle, colour, round, glow);
   gpu.into(picture), gpu.draw(water, 3), others.forEach((one) => truth.inside || drawBody(one, -6)), uniforms.uDeep.value = -3;
   for (const one of beans) drawFloating(one.kind, one.x, one.y, 0, one.width, 0.4 * Math.sin(time + 9 * one.seed), one.colour);
   uniforms.uBehind.value = behind.texture;

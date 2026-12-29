@@ -214,6 +214,10 @@ export interface Floating {
   readonly width: number;
   readonly turn: number;
   readonly melted: number;
+  /** Once it is in it is a plain sweet: without a face, and rounder and rounder until it is a ball, 1. */
+  readonly round: number;
+  /** It lights up and flows into the colour of the body, 0 to 1. */
+  readonly glow: number;
   readonly seed: number;
 }
 

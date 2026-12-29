@@ -5,7 +5,8 @@
 #define ROWS 16
 uniform highp sampler2D uBodies;
 // How deep in the open mouth a place is, 0 to 1.
-struct Bent { float bag; float covers; float open; float strain; float bursts; bool isSock; vec3 at; vec3 normal; vec3 dye; vec3 spine; float wide; mat3 frame; };
+// `covers`: how far it lies over somebody, below 0 how far somebody lies over it. `ring`: the lip that is pulled over somebody. `glow`: light in it.
+struct Bent { float ring; float glow; float bag; float covers; float open; float strain; float bursts; bool isSock; vec3 at; vec3 normal; vec3 dye; vec3 spine; float wide; mat3 frame; };
 vec4 station(int row, int i, int body) { return texelFetch(uBodies, ivec2(clamp(i, 0, ALONG - 1), body * ROWS + row), 0); }
 // The mouth is a soft clear bag: only as much of the nose as the meal needs goes in, and the lip around it rolls out, trembles and folds.
 vec3 opened(vec3 p, float open, float gape, float time) {
@@ -16,22 +17,43 @@ vec3 opened(vec3 p, float open, float gape, float time) {
   p.x += (0.22 + 0.85 * gape) * max(open, -0.10) * in_ * (2.0 - in_) - 0.10 * open * roll * (0.5 + gape);
   return p;
 }
+// Pulled over somebody the lip is one thick, even, elastic ring: all of the nose rolls up to that. Also gives its normal.
+const float LIP = 0.30, RING = 0.070;
+vec3 rolled(vec3 p, float edge, inout vec3 normal, out float ring) {
+  float far = length(p.yz);
+  ring = p.x < edge + 0.06 ? smoothstep(LIP + 0.03, LIP, far) : 0.0;
+  if (p.x > edge + 0.06 || far > LIP) return p;
+  vec2 way = p.yz / max(far, 1e-5);
+  float turn = mix(-2.3, 2.6, far / LIP);
+  normal = vec3(-cos(turn), way * sin(turn));
+  return vec3(edge - RING * (cos(turn) + 0.857), way * (LIP + RING * (sin(turn) - 0.515)));
+}
 Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
-  vec4 one = station(3, 0, body), two = station(3, 1, body), three_ = station(3, 2, body);
+  vec4 one = station(3, 0, body), two = station(3, 1, body), three_ = station(3, 2, body), four = station(3, 3, body), five = station(3, 4, body);
   float open = one.x, long_ = one.y, gape = two.w, time = three_.x;
   // Here all is told from the nose backwards.
   rest.x = two.y - rest.x, normal.x = -normal.x;
   // Fins hang back by themselves, the more the farther out.
-  float loose = fin.x * fin.x;
+  float loose = fin.x * fin.x, ring = 0.0;
+  bool isSock = two.z > 0.5;
+  // Where there is no room they are laid against the body.
+  if (fin.y > 0.5 && fin.y < 2.5) rest.yz *= 1.0 - 0.42 * five.x * fin.x, rest.x += 0.25 * five.x * loose;
   // An eye stays round: only its middle goes with the body.
   bool isEye = fin.y > 2.5;
   vec3 ball = normal;
-  if (isEye) rest -= fin.x * normal;
+  float eye = fin.x, forehead = 0.0;
+  if (isEye) {
+    rest -= fin.x * normal;
+    // With effort both come together on the side of whoever looks, one behind the other, and get wide.
+    bool isNear = rest.z * four.z > 0.0;
+    rest.x = mix(rest.x, four.y + (isNear ? 0.0 : 0.25), four.x), forehead = 0.94 * (isNear ? five.z : five.w), eye *= 1.0 + 0.25 * four.x;
+  }
   else if (fin.y < 0.5) rest.z += loose * 0.26 * one.z;
   else if (fin.y < 1.5) rest += loose * vec3(0.20 * one.w, 0.0, 0.10 * one.z);
   else rest += loose * vec3(0.14 * one.w, 0.20 * two.x, 0.0);
   vec3 p = rest;
-  if (abs(open) > 0.002 && rest.x < 0.60 && (fin.y < 0.5 || isEye)) {
+  if (isSock && fin.y < 0.5) p = rolled(rest, four.w, normal, ring);
+  else if (!isSock && abs(open) > 0.002 && rest.x < 0.60 && (fin.y < 0.5 || isEye)) {
     const float e = 0.004;
     p = opened(rest, open, gape, time);
     vec3 a = opened(rest + vec3(e, 0, 0), open, gape, time) - p, b = opened(rest + vec3(0, e, 0), open, gape, time) - p, c = opened(rest + vec3(0, 0, e), open, gape, time) - p;
@@ -48,9 +70,12 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   vec3 back = P.xyz * w.x + Q.xyz * w.y + R.xyz * w.z, turns = P.xyz * d.x + Q.xyz * d.y + R.xyz * d.z, ahead = normalize(goes.xyz);
   back = normalize(back - ahead * dot(back, ahead)), turns -= ahead * dot(turns, ahead);
   vec3 side = -cross(ahead, back), sideTurns = -cross(ahead, turns);
+  // However it has rolled just now, its face is turned to whoever looks, and up.
+  if (forehead > 0.0) p.yz = mix(p.yz, forehead * normalize(vec2(dot(back, vec3(0.0, 0.55, 0.84)), dot(side, vec3(0.0, 0.55, 0.84))) + 1e-4), four.x);
   // Pressed flat it gets wider to the other side: it keeps its volume.
   float flat_ = three_.y * smoothstep(1.0, 0.55, p.x / long_), taller = 1.0 + flat_, wider = 1.0 / (1.0 + 0.8 * flat_);
   p.y *= taller, p.z *= wider, normal.y /= taller, normal.z /= wider;
+  if (ring > 0.0) p.y /= taller, p.z /= wider;
   p.y *= 1.0 - (P.w * w.x + Q.w * w.y + R.w * w.z);
   // How far the skin stands out there, softly between nine places, and how that changes.
   float far = max(length(p.yz), 1e-4), fades = smoothstep(0.0, 0.24, far), v = atan(p.z, p.y) * float(AROUND) / 6.2831853;
@@ -64,10 +89,13 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
     out_ += y[n + 1] * here, outX += y[n + 1] * dot(three, d), outV += z[n + 1] * here;
   }
   vec2 way = p.yz / far;
-  // Pulled over somebody the skin lies in soft folds, most of all behind the lip.
-  if (two.z > 0.5 && fin.y < 0.5) {
-    float back = p.x / 0.55, much = 0.030 * exp(-back), a = v / float(AROUND) * 6.2831853, wave = sin(9.0 * a + 2.0 * sin(3.0 * p.x + 2.0 * time)) + 0.6 * sin(14.0 * a - 5.0 * p.x + 3.0 * time), slope = 9.0 * cos(9.0 * a + 2.0 * sin(3.0 * p.x + 2.0 * time)) + 8.4 * cos(14.0 * a - 5.0 * p.x + 3.0 * time);
-    out_ += much * wave, outX -= much * wave / 0.55, outV += much * slope * 6.2831853 / float(AROUND);
+  // Pulled over somebody the skin lies in a few long, soft folds behind the lip, and the cheeks below the eyes are full of air.
+  if (four.x > 0.01 && fin.y < 0.5) {
+    float a = v / float(AROUND) * 6.2831853, more = p.x - four.w, much = isSock ? 0.016 * smoothstep(0.02, 0.22, more) * exp(-1.1 * more) : 0.0, wave = sin(5.0 * a + 0.8 * sin(1.5 * p.x));
+    out_ += much * wave, outX -= 1.1 * much * wave, outV += much * 5.0 * cos(5.0 * a + 0.8 * sin(1.5 * p.x)) * 6.2831853 / float(AROUND);
+    vec2 cheek = vec2((p.x - four.y - 0.10) / 0.20, (a - four.z * 1.75) / 0.55);
+    float puff = 0.105 * four.x * exp(-dot(cheek, cheek));
+    out_ += puff, outX -= puff * 2.0 * cheek.x / 0.20, outV -= puff * 2.0 * cheek.y / 0.55 * 6.2831853 / float(AROUND);
   }
   float t = clamp(far / 0.24, 0.0, 1.0), fadesBy = 6.0 * t * (1.0 - t) / 0.24, angle = outV * float(AROUND) / 6.2831853, wide = spine.w;
   vec2 q = p.yz + way * out_ * fades;
@@ -77,12 +105,13 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   vec2 qx = way * outX * fades;
   vec3 dx = goes.xyz + wide * (turns * q.x + sideTurns * q.y + back * qx.x + side * qx.y) + goes.w * (back * q.x + side * q.y), dy = wide * (back * qy.x + side * qy.y), dz = wide * (back * qz.x + side * qz.y);
   Bent o;
-  o.bag = fin.y < 0.5 && rest.x < 0.45 ? clamp(open, 0.0, 1.0) * max(1.0 - dot(rest.yz, rest.yz) / (gape * gape * 0.86), 0.0) : 0.0;
+  o.ring = ring, o.glow = five.y;
+  o.bag = isSock ? 0.0 : fin.y < 0.5 && rest.x < 0.45 ? clamp(open, 0.0, 1.0) * max(1.0 - dot(rest.yz, rest.yz) / (gape * gape * 0.86), 0.0) : 0.0;
   o.covers = station(2, i - 1, body).w * w.x + station(2, i, body).w * w.y + station(2, i + 1, body).w * w.z;
   o.at = spine.xyz + wide * (back * q.x + side * q.y);
   o.normal = -normalize(normal.x * cross(dy, dz) + normal.y * cross(dz, dx) + normal.z * cross(dx, dy));
   o.dye = station(2, i - 1, body).rgb * w.x + station(2, i, body).rgb * w.y + station(2, i + 1, body).rgb * w.z;
-  o.open = max(open, two.z), o.strain = three_.z, o.bursts = three_.w, o.isSock = two.z > 0.5, o.spine = spine.xyz, o.wide = wide, o.frame = mat3(-ahead * length(goes.xyz), back * wide, side * wide);
-  if (isEye) o.normal = normalize(ahead * ball.x + back * ball.y + side * ball.z), o.at += fin.x * wide * o.normal;
+  o.open = max(open, four.x), o.strain = three_.z, o.bursts = three_.w, o.isSock = isSock, o.spine = spine.xyz, o.wide = wide, o.frame = mat3(-ahead * length(goes.xyz), back * wide, side * wide);
+  if (isEye) o.normal = normalize(ahead * ball.x + back * ball.y + side * ball.z), o.at += eye * wide * o.normal * (1.0 - smoothstep(0.3, 0.9, -o.covers));
   return o;
 }
