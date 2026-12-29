@@ -1,5 +1,5 @@
 import { clamp, ease, mix, wrap } from "../core.ts";
-import { BUMP, HUNT } from "./numbers.ts";
+import { BUMP, HUNT, PACE } from "./numbers.ts";
 import { SWIM, turn } from "./swim.ts";
 import { between, fitOf, type Shoal, type Swimmer, type World } from "./world.ts";
 
@@ -45,7 +45,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
   if (inside?.by === one.id) {
     // With you in its belly it glides along, level and pleased.
     const side = Math.cos(one.heading) >= 0 ? 1 : -1;
-    go(one, side * 1.6 * w, one.y < 1.5 * one.width ? 0.6 * w : one.y > sea.tall - 2.4 * one.width ? -1.6 * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, 2.2, dt);
+    go(one, side * 1.6 * PACE * w, one.y < 1.5 * one.width ? 0.6 * PACE * w : one.y > sea.tall - 2.4 * one.width ? -1.6 * PACE * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, 2.2, dt);
   } else if (one.mood === "flies") {
     // It turns over and over and slows down in the water.
     one.vx *= 1 - ease(dt, 0.55), one.vy *= 1 - ease(dt, 0.55), one.heading = wrap(one.heading + 9 * one.left * (one.seed < 0.5 ? -1 : 1) * dt), one.speed = Math.hypot(one.vx, one.vy), one.part = clamp(1 - one.left / BUMP.long);
@@ -65,21 +65,21 @@ export function think(world: World, one: Swimmer, dt: number): void {
   } else if (isHunter && !inside && world.rest <= 0 && one.calm < 0 && one.rushes < HUNT.rushes) {
     // It comes nearer, and only where one sees it does it draw back for a rush. One at a time.
     one.mood = "hunts";
-    const meets = Math.max(0, ((one.vx - you.vx) * dx + (one.vy - you.vy) * dy) / far), near = (HUNT.near * w + 0.6 * one.width + HUNT.meets * Math.max(0, meets - 5 * w)) * (0.9 + 0.2 * one.seed), isIn = one.shown > (one.isSlow ? HUNT.slow.shown : HUNT.shown) && Math.abs(one.x - view.x) < 0.48 * view.wide && Math.abs(one.y - view.y) < 0.44 * view.tall;
+    const meets = Math.max(0, ((one.vx - you.vx) * dx + (one.vy - you.vy) * dy) / far), near = (HUNT.near * w + 0.6 * one.width + HUNT.meets * Math.max(0, meets - 5 * PACE * w)) * (0.9 + 0.2 * one.seed), isIn = one.shown > (one.isSlow ? HUNT.slow.shown : HUNT.shown) && Math.abs(one.x - view.x) < 0.48 * view.wide && Math.abs(one.y - view.y) < 0.44 * view.tall;
     go(one, (dx / far) * HUNT.comes * w, (dy / far) * HUNT.comes * w, 0.5, dt), turn(one, dt, 0.2, 3);
     if (far < near && isIn && !world.creatures.some(({ mood }) => mood === "winds" || mood === "rushes")) one.mood = "winds", one.left = one.long = one.isSlow ? HUNT.slow.winds : mix(HUNT.winds[0], HUNT.winds[1], much), world.told.push({ kind: "seen", id: one.id });
   } else {
     one.mood = "swims";
     const shoal = one.shoal!, wave = 1.7 * one.age + 6.28 * one.seed, k = 1.6;
-    let x = shoal.speed * Math.cos(shoal.heading) + clamp(k * (shoal.x + one.offX + 0.3 * w * Math.sin(0.7 * wave) - one.x), -3 * w, 3 * w), y = shoal.speed * Math.sin(shoal.heading) + clamp(k * (shoal.y + one.offY + 0.3 * w * Math.sin(wave) - one.y), -3 * w, 3 * w), takes = 0.5;
+    let x = shoal.speed * Math.cos(shoal.heading) + clamp(k * (shoal.x + one.offX + 0.3 * w * Math.sin(0.7 * wave) - one.x), -3 * PACE * w, 3 * PACE * w), y = shoal.speed * Math.sin(shoal.heading) + clamp(k * (shoal.y + one.offY + 0.3 * w * Math.sin(wave) - one.y), -3 * PACE * w, 3 * PACE * w), takes = 0.5;
     if (one.fit === "food" && !inside && one.flees) {
       // Away from a mouth that comes, but never quite quickly enough.
-      const scared = clamp(1 - (far - 0.8 * w) / (2.6 * w)) * one.flees;
+      const scared = clamp(1 - (far - 0.8 * w) / (2.2 * w)) * one.flees;
       if (scared > 0) x += (-dx / far) * scared * 0.7 * SWIM.fast * w, y += (-dy / far) * scared * 0.7 * SWIM.fast * w, takes = 0.16, one.mood = "flees", one.part = scared;
     }
     // Whoever is about as large as you steps aside a little.
     const close = one.fit === "even" ? clamp(1 - (far - 1.1 * w) / (1.1 * w)) : 0;
-    if (close) x -= (dx / far) * 0.9 * close * w, y -= (dy / far) * 0.9 * close * w, takes = 0.25;
+    if (close) x -= (dx / far) * 0.9 * PACE * close * w, y -= (dy / far) * 0.9 * PACE * close * w, takes = 0.25;
     go(one, x, y, takes, dt), turn(one, dt, 0.16, 7);
   }
   if (one.mood === "swims") one.part = 0;

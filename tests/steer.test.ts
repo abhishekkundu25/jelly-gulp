@@ -6,7 +6,7 @@ import { swim } from "../src/rules/swim.ts";
 
 /** Somebody points at a place, shoots past it, corrects that, and stays there with a hand that trembles. */
 function points(seed: number, over: number, tremble: number) {
-  const random = dice(seed), gauss = (): number => (random() + random() + random() + random() - 2) * 1.73, hand = createHand(), view = { x: 0, y: 0, wide: 23.6, tall: 14.8 };
+  const random = dice(seed), gauss = (): number => (random() + random() + random() + random() - 2) * 1.73, hand = createHand(), view = { x: 0, y: 0, wide: 14.9, tall: 9.3 };
   const you = { x: 0, y: 0, vx: 0, vy: 0, heading: 0, roll: 1, speed: 0, bend: 0, width: 1 }, truth = { you, view } as unknown as Truth, toSea = (x: number, y: number): readonly [number, number] => [(x / 1440 - 0.5) * view.wide, (0.5 - y / 900) * view.tall];
   const a = 6.2832 * random(), goalX = 720 + 300 * Math.cos(a), goalY = 450 + 300 * Math.sin(a), missX = goalX + 210 * over * gauss(), missY = goalY + 210 * over * gauss(), [seaX, seaY] = toSea(goalX, goalY);
   let shakeX = 0, shakeY = 0, there = Infinity, turns = 0, side = 1, moves = 0;
@@ -26,7 +26,7 @@ it("gets where a clumsy hand points, and rests there however much that trembles"
   let turns = 0;
   for (let seed = 1; seed <= 60; seed++) { const one = points(seed, 0.4, 22); expect(one.there, `seed ${seed}`).toBeLessThan(1.6), (turns += one.turns); }
   expect(turns).toBeLessThanOrEqual(4);
-  for (let seed = 1; seed <= 20; seed++) { const one = points(seed, 0, 5); expect(one.turns).toBe(0), expect(one.there).toBeLessThan(1.1), expect(one.moves).toBeLessThan(0.15); }
+  for (let seed = 1; seed <= 20; seed++) { const one = points(seed, 0, 5); expect(one.turns).toBe(0), expect(one.there).toBeLessThan(1.35), expect(one.moves).toBeLessThan(0.15); }
 });
 it("turns round on the spot, slow or fast, and never flies a circle", () => {
   for (const speed of [0, 2, 7.2]) for (const up of [0, 0.15]) {

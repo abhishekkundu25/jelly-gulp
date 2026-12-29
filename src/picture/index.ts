@@ -3,7 +3,8 @@ import { PULL } from "../contract.ts";
 import { clamp } from "../core.ts";
 import { createCast } from "../looks/cast.ts";
 import { createLooks, madeShown, weedShown } from "../looks/draw.ts";
-import { numbersOf, SEA_NUMBERS } from "../looks/light.ts";
+import { numbersOf } from "../looks/light.ts";
+import { seaOf } from "../seas/index.ts";
 import { noise } from "../looks/noise.ts";
 import floats from "../water/float.frag.glsl?raw";
 import { createWaterLayer, createWeedLayer } from "../water/layer.ts";
@@ -48,7 +49,7 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
   /** The same for all layers. `uSea` turns a place beside the middle of the view into one on the screen. */
   const shared: Uniforms = {
     uSea: { value: [1, 1] }, uView: { value: [0, 0, 1, 1] }, uDrift: { value: [0, 1] }, uGroundAt: { value: [0, 0, 1] }, uGrown: { value: 1 }, uTime: { value: 0 }, uTall: { value: 1 }, uPixel: { value: 1 },
-    ...Object.fromEntries(SEA_NUMBERS.map((name) => [name, { value: [] }])),
+    ...Object.fromEntries(Object.entries(numbersOf(seaOf(0, 1).look, undefined, 0)).map(([name, value]) => [name, { value }])),
     uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
   };
   const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats), false), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
