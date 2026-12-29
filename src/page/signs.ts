@@ -111,8 +111,11 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "pull") line = null, later.length = 0;
         // The evolution speaks for itself. The very first time one line says what has happened.
         else if (event.kind === "evolve" && !knows("sea")) learnt("sea"), tell("sea", "You grow into a new sea", 5);
-        else if (event.kind === "start") page.classList.remove("rests"), line = null, later.length = 0, isTested = false, kept.runs++, save(kept);
-        else if (event.kind === "rests") page.classList.add("rests"), (end.querySelector("b")!.textContent = "To be continued"), (end.querySelector("p")!.textContent = `${long(event.size)} so far. Your run is kept.`);
+        else if (event.kind === "start") page.classList.remove("rests", "won"), end.querySelector(".on")!.textContent = "Go on", line = null, later.length = 0, isTested = false, kept.runs++, save(kept);
+        else if (event.kind === "rests") {
+          page.classList.add("rests"), page.classList.toggle("won", event.isWon);
+          end.querySelector("b")!.textContent = event.isWon ? "King of the seas" : "To be continued", end.querySelector("p")!.textContent = event.isWon ? `${long(event.size)} in ${Math.round(event.time / 60)} minutes` : `${long(event.size)} so far. Your run is kept.`, end.querySelector(".on")!.textContent = event.isWon ? "Swim on" : "Go on";
+        }
         else if (event.kind === "over") {
           (end.querySelector("b")!.textContent = long(event.size)), (end.querySelector("p")!.textContent = event.isBest ? "Your largest so far" : `Best ${long(truth.best)}`);
           if (event.isBest) (kept.best = truth.best);

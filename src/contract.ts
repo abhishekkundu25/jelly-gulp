@@ -321,7 +321,7 @@ export interface Place {
  * as you were when it began, and just so far the picture goes back then. The numbers stay those of the old sea until `arrived`. In that step all is
  * divided by `grows`, so you are 1 wide again and the picture stays as it was.
  */
-export interface Scale { readonly start: number; readonly end: number; readonly grows: number }
+export interface Scale { readonly start: number; readonly end: number; readonly grows: number; /** One gets truly larger only to this power of how much wider one gets. Without it as much. */ readonly slow?: number }
 export interface Sea {
   readonly id: string;
   readonly name: string;
