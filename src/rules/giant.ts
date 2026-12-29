@@ -7,13 +7,13 @@ import { between, type Swimmer, type World } from "./world.ts";
 export function createGiant(world: World) {
   let next = GIANT.first as number, side = 1, lane = 0, body: Swimmer | null = null, isReady = false;
   const { truth } = world;
-  const say = (state: "far" | "shadow" | "current" | "body"): void => { truth.giant = { id: body?.id ?? 0, state, since: 0 }, world.told.push({ kind: "giant", state }); };
+  const say = (state: "far" | "shadow" | "current" | "body"): void => { truth.giant = { id: body?.id ?? 0, state, since: 0, side }, world.told.push({ kind: "giant", state }); };
   return {
     get body() { return body; },
     get isReady() { return isReady; },
     /** Where it swims to, 1 right or -1 left. */
     get side() { return side; },
-    begin(): void { next = truth.depth ? GIANT.first + 6 : GIANT.first, body = null, isReady = false, truth.giant = { id: 0, state: "far", since: 0 }; },
+    begin(): void { next = truth.depth ? GIANT.first + 6 : GIANT.first, body = null, isReady = false, truth.giant = { id: 0, state: "far", since: 0, side }; },
     step(dt: number): void {
       const { you, creatures, random } = world, { giant, sea, view } = truth, large = sea.giant.width;
       truth.giant = { ...giant, since: giant.since + dt };
