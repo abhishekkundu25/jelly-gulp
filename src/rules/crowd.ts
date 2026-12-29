@@ -87,7 +87,7 @@ export function createCrowd(world: World) {
     /** Whether anybody lives here who is that to you now. */
     has: (role: Role): boolean => kindsOf(role, true).length > 0,
     /** In a new place its hunter is soon there. */
-    meets(): void { since.hunter = CROWD.gap.hunter; },
+    meets(): void { since.hunter = CROWD.gap.hunter - (hereOf(world).meets ?? 0); },
     clear(): void { shoals = [], since.food = since.even = since.large = since.hunter = 9, looks = 0; },
     /** All is so many times smaller from now on. */
     shrink(by: number): void { for (const shoal of shoals) shoal.x /= by, shoal.y /= by, shoal.speed /= by ** 0.2, shoal.low /= by, shoal.high /= by; since.food = since.even = since.large = 99, since.hunter = 0; },

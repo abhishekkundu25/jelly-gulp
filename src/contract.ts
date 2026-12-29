@@ -115,6 +115,8 @@ export interface Truth {
   readonly next: Sea | null;
   /** Which sea of the run it is, from 0 on. */
   readonly depth: number;
+  /** How far you are out of sight, 0 to 1: under a roof, or slowly in the shade of a grove. Nobody begins to hunt you then. */
+  readonly shade: number;
   /** Which form you have: 0 at first, and one more with each giant, up to `FORMS`. */
   readonly form: number;
   /** Which of the places of the sea is the one of your size. It only goes on. What stands and lives in the picture may still be of an earlier one: see `borders`. */
@@ -245,10 +247,12 @@ export interface Place {
   readonly hunters: number;
   /** So many times as long as usual a hunter waits between two rushes. */
   readonly calm: number;
+  /** Seconds after the crossing until its hunter comes. Without it that is soon. */
+  readonly meets?: number;
   /** How much a meal gives, 1 as usual. */
   readonly feeds: number;
   /** What stands on the ground: how many of its stretches have weed, 0 to 1, of up to so many blades, so many times as high as usual, how many of them stand in front, how many small and large stones, and how many pairs of large ones, with room for somebody behind. */
-  readonly ground: { readonly weed: number; readonly blades: number; readonly high: number; readonly near: number; readonly stones: number; readonly rocks: number; readonly pairs: number; /** So many of all stones but the pairs are corals, 0 to 1. */ readonly corals: number; };
+  readonly ground: { readonly weed: number; readonly blades: number; readonly high: number; readonly near: number; readonly stones: number; readonly rocks: number; readonly pairs: number; /** So many of all stones but the pairs are corals, 0 to 1. */ readonly corals: number; /** How many of its stretches of 20 units have a grove, 0 to 1: tall stems close together, in whose shade one is not seen. */ readonly groves?: number };
   /** Whatever looks otherwise here than in the sea as a whole. */
   readonly look?: Partial<SeaLook>;
 }

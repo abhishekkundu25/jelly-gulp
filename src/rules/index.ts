@@ -38,7 +38,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
 
   function begin(from: number): void {
     (now = from), (world.random = dice(from)), (creatures.length = 0), (last = quickly = 0), (lastMeal = bumped = pressed = -9), (isPressed = false), (tired = world.rest = 0);
-    Object.assign(truth, { sea: seaOf(0, from), phase: "waiting", time: 0, since: 0, depth: 0, form: 0, next: null, unit: SMALL, pull: 1, pace: 1, juice: null, inside: null }), within(truth.sea), holds = sips = 0;
+    Object.assign(truth, { sea: seaOf(0, from), phase: "waiting", time: 0, since: 0, depth: 0, form: 0, next: null, unit: SMALL, pull: 1, pace: 1, juice: null, shade: 0, inside: null }), within(truth.sea), holds = sips = 0;
     you = world.you = Object.assign(make({ kind: "you", colour: 2, y: 9, width, fit: "even" }), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, dash: 0, breath: 0, full: width, like: width, swell: 0 } satisfies Partial<You> & { full: number; like: number; swell: number });
     boost.begin(), truth.trail = boost.trail, truth.you = you, truth.size = you.width * SMALL;
     isLeft = false, bellies = runs, places.begin(width), crowd.clear(), giant.begin(), level.begin(), lesson.begin(runs === 0 && width === 1), crowd.first(lesson.now ? 3 : 1), lens.put(you.x, you.y, truth.tall);
@@ -47,14 +47,16 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   function goOn(from: Kept): void {
     begin(from.seed), lesson.begin(false), world.random = dice(from.seed + 31 * from.depth + Math.round(from.time)), creatures.length = 0;
     Object.assign(truth, { sea: seaOf(from.depth, from.seed), depth: from.depth, form: Math.min(FORMS, from.depth), unit: from.unit, time: from.time, size: from.size }), within(truth.sea), places.begin(from.width);
-    you.width = you.full = you.like = Math.min(from.width, (EAT.full * truth.sea.giant.width) / FIT.sock), you.y = clamp(from.y, 1.5 * from.width, truth.tall - 2 * from.width), you.pearls = from.pearls, you.colour = last = from.colour, you.row = from.row, you.safe = 3, world.rest = 6;
+    you.width = you.full = you.like = Math.min(from.width, most()), you.y = clamp(from.y, 1.5 * from.width, truth.tall - 2 * from.width), you.pearls = from.pearls, you.colour = last = from.colour, you.row = from.row, you.safe = 3, world.rest = 6;
     crowd.clear(), giant.begin(), level.begin(from.hand), (isLeft = true), lens.put(you.x, you.y, truth.tall);
   }
 
   /** Time runs slower for so many seconds. */
   const hold = (seconds: number): void => { if (seconds > holds) holds = holdsLong = seconds; };
+  /** The most that a sea makes of you: a little more than its giant needs, and never more than you are after it. */
+  const most = (): number => Math.min((EAT.full * truth.sea.giant.width) / FIT.sock, 0.99 * truth.sea.scale.grows);
   /** As wide as this from now on, but never too large for the sea. */
-  const grow = (to: number): void => void (you.full = Math.max(you.full, Math.min(to, (EAT.full * truth.sea.giant.width) / FIT.sock)));
+  const grow = (to: number): void => void (you.full = Math.max(you.full, Math.min(to, most())));
 
   const start = (): void => { (truth.phase = "running"), (truth.since = 0), tell({ kind: "start" }); };
 
