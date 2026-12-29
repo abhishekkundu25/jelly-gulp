@@ -69,6 +69,8 @@ export class Body {
   private readonly goDeep = new Float64Array(JOINTS);
   /** Where each joint looks: 0 to the right, half round to the left, and in between at whoever looks. The head is a spring. */
   private readonly round: Swing = { at: 0, speed: 0 };
+  /** Where the head is to look, which comes softly. */
+  private wishes = 0;
   private readonly rounds = new Float64Array(JOINTS);
   /** How far each joint leans to whoever looks in a turn, which way its back looks, and which way it goes on ahead there. */
   private readonly roll = new Float64Array(JOINTS);
@@ -126,7 +128,7 @@ export class Body {
   constructor(skin: Skin, lead: Lead, dye: readonly [number, number, number]) {
     this.own = dye, this.skin = skin, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.size = { at: lead.width, speed: 0 }, this.wasX = lead.vx, this.wasY = lead.vy;
     for (let i = 0; i < JOINTS; i++) this.at[2 * i] = lead.x - ((i / (JOINTS - 1)) * this.long - this.ahead) * Math.cos(lead.heading), this.at[2 * i + 1] = lead.y - ((i / (JOINTS - 1)) * this.long - this.ahead) * Math.sin(lead.heading);
-    this.round.at = Math.cos(lead.heading) < 0 ? Math.PI : 0, this.rounds.fill(this.round.at), this.frames();
+    this.round.at = Math.cos(lead.heading) < 0 ? Math.PI : 0, this.wishes = this.round.at, this.rounds.fill(this.round.at), this.frames();
     for (let i = 0; i < ALONG; i++) this.dye.set(dye, 3 * i);
   }
   get width(): number { return this.size.at; }
@@ -151,7 +153,9 @@ export class Body {
     if (this.pokes.length > 6) this.pokes.shift();
   }
   /** Something has run into it from a place in the sea: it is pressed in there, and swings after. */
-  bump(x: number, y: number, much: number): void {
+  bump(x: number, y: number, hard: number): void {
+    // Its flesh does the most of it, and softly.
+    const much = hard * (1 - 0.75 * clamp(this.jelly));
     const [mx, my] = this.place(0.35), { ox, oy, ax, ay } = this.frame(0.35), dx = x - mx, dy = y - my, up = dx * ox + dy * oy, ahead = dx * ax + dy * ay, s = clamp(0.35 - ahead / this.long, 0.06, 0.8);
     for (let i = 0; i < ALONG; i++) for (let k = 0; k < AROUND; k++) { const away = ((i / (ALONG - 1) - s) * this.skin.long) / 0.42; this.speed[AROUND * i + k]! -= 9 * much * Math.exp(-away * away) * Math.max(0, 0.35 + 0.65 * COS[k]! * Math.sign(up || 1)); }
     if (Math.abs(up) > Math.abs(ahead) * 0.7) this.flat.speed -= 5.5 * much;
@@ -326,7 +330,8 @@ export class Body {
   /** It looks to the side that it swims to: its head flips round first, and the tail comes after it like a whip. And it leans into a turn. */
   private rolls({ heading }: Lead, turn: number, dt: number): void {
     const { roll, rounds, round, slow } = this, side = Math.cos(heading) < 0 ? -1 : 1;
-    swing(round, side < 0 ? Math.PI : 0, FEEL.round.often * slow ** 0.6, FEEL.round.damp, dt), rounds[0] = round.at;
+    this.wishes += ((side < 0 ? Math.PI : 0) - this.wishes) * (1 - Math.exp(-dt / 0.045));
+    swing(round, this.wishes, FEEL.round.often * slow ** 0.6, FEEL.round.damp, dt), rounds[0] = round.at;
     for (let i = 1; i < JOINTS; i++) rounds[i]! += (rounds[i - 1]! - rounds[i]!) * (1 - Math.exp((-dt * slow) / FEEL.round.late));
     const want = this.over ? 0 : clamp(FEEL.lean * turn * side, -0.5, 0.5);
     roll[0]! += (want - roll[0]!) * (1 - Math.exp(-FEEL.rolls * slow * dt));
@@ -423,7 +428,7 @@ export class Body {
     for (let j = 0; j < out.length; j++) {
       let u = out[j]! + speed[j]! * dt;
       const least = held[j]!;
-      if (u < least) { const soon = u + (least - u) * 0.45; speed[j] = (soon - out[j]!) / dt * 0.5, (u = soon); }
+      if (u < least) { const soon = u + (least - u) * (this.over || this.within ? 0.45 : 0.24); speed[j] = (soon - out[j]!) / dt * 0.5, (u = soon); }
       // The head is firmer: however far it was stretched, it does not swing back to a point.
       const low = this.over ? -0.18 : j < 6 * AROUND ? -0.05 : -0.24;
       if (u < low) u = low, speed[j] = 0;

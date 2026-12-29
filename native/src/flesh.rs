@@ -78,6 +78,7 @@ static mut GOES: [V; SLICES * BODIES] = [V::ZERO; SLICES * BODIES];
 static mut FLUNG: [V; SLICES * BODIES] = [V::ZERO; SLICES * BODIES];
 static mut KICK: Kick = unsafe { core::mem::zeroed() };
 /// For the picture: how far each place of the skin is from where the spine has it, and before them the middle of each station.
+static mut SOFT: [[[V; AROUND + 4]; SLICES]; BODIES] = [[[V::ZERO; AROUND + 4]; SLICES]; BODIES];
 static mut OUT: [[V; ALONG * (AROUND + 1)]; BODIES] = [[V::ZERO; ALONG * (AROUND + 1)]; BODIES];
 /// How hard two have pressed on each other in the last run.
 static mut PRESSED: [f32; PAIRS] = [0.0; PAIRS];
@@ -126,8 +127,8 @@ const HOLD: [f32; PER] = {
         let (a, b) = (if j < 2 { 2 - j } else { j - 2 }, if k < 2 { 2 - k } else { k - 2 });
         hold[n] = match (a, b) {
             (0, 0) => 1.0,
-            (0, 1) | (1, 0) => 0.16,
-            (1, 1) => 0.04,
+            (0, 1) | (1, 0) => 0.03,
+            (1, 1) => 0.004,
             _ => 0.0,
         };
         // The belly is the softest.
@@ -138,6 +139,10 @@ const HOLD: [f32; PER] = {
     }
     hold
 };
+
+/// In so many seconds a jolt gets through to the flesh, and the picture follows that: jelly swings, it does not snap.
+const JOLT: f32 = 0.045;
+const FOLLOWS: f32 = 0.030;
 
 /// How much of a jolt a node feels beside what its spine does: what lies far out more, and the belly most.
 const HEAVY: [f32; PER] = {
@@ -189,8 +194,12 @@ pub extern "C" fn flesh_lay(b: usize, finds: u32) {
         }
         GOES[SLICES * b..SLICES * (b + 1)].fill(V::ZERO);
         FLUNG[SLICES * b..SLICES * (b + 1)].fill(V::ZERO);
+        SOFT[b] = [[V::ZERO; AROUND + 4]; SLICES];
         CREEP[SLICES * b..SLICES * (b + 1)].fill([V::ZERO; 32]);
         weigh(b);
+        if BODY[b].is_on != 0 {
+            BODY[b].is_on = 2;
+        }
         if finds == 0 {
             return;
         }
@@ -280,6 +289,9 @@ pub extern "C" fn flesh_scale(by: f32, x: f32, y: f32) {
             SPEED[i] = SPEED[i] * V::new(by, by, by, 0.0);
         }
         for v in GOES.iter_mut().chain(FLUNG.iter_mut()) {
+            *v = *v * by;
+        }
+        for v in SOFT.iter_mut().flatten().flatten() {
             *v = *v * by;
         }
         for p in FROM.iter_mut().chain(TO.iter_mut()) {
@@ -429,14 +441,19 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
             let most = 70.0 * BODY[b].width;
             for s in SLICES * b..SLICES * (b + 1) {
                 let goes = (TO[s].at - FROM[s].at) * (1.0 / all);
+                // Just put there it has not been thrown.
+                if BODY[b].is_on == 2 {
+                    GOES[s] = goes;
+                }
                 let mut flung = (goes - GOES[s]) * (1.0 / all) * XYZ;
                 let size = long(flung);
                 if size > most {
                     flung = flung * (most / size);
                 }
                 GOES[s] = goes;
-                FLUNG[s] += (flung - FLUNG[s]) * (all / (all + 0.022));
+                FLUNG[s] += (flung - FLUNG[s]) * (all / (all + JOLT));
             }
+            BODY[b].is_on = 1;
         }
         for step in 0..steps {
             let part = (step + 1) as f32 / steps as f32;
@@ -454,7 +471,10 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
                     // The head is led more firmly than the rest.
                     let firm = if s < 3 { 1.6 } else { 1.0 };
                     let limit = own.limit * own.width;
-                    let jolt = FLUNG[SLICES * b + s] * -own.heavy;
+                    // The beat of its tail hardly shakes it, a stop does.
+                    let jolt = FLUNG[SLICES * b + s];
+                    let hard = long(jolt);
+                    let jolt = jolt * (-own.heavy * hard / (hard + 14.0 * own.width));
                     for n in 0..PER {
                         let i = NODES * b + PER * s + n;
                         let (j, k) = (n % ROW, n / ROW);
@@ -540,7 +560,7 @@ fn smooth<const N: usize>(all: &mut [[V; N]; SLICES], times: usize) {
 
 /// How far the flesh is from where the spine has it, on the grid of the picture.
 #[unsafe(no_mangle)]
-pub extern "C" fn flesh_show() {
+pub extern "C" fn flesh_show(dt: f32) {
     unsafe {
         for b in 0..BODIES {
             let own = &BODY[b];
@@ -577,6 +597,14 @@ pub extern "C" fn flesh_show() {
                     let here = here - to * (here.dot(to) * (1.0 - SLIDES));
                     let middle = middle - to * (middle.dot(to) * (1.0 - SLIDES));
                     slice[s][m + 1] = here - middle - back * (2.0 * TURN[m].0) - side * (2.0 * TURN[m].1);
+                }
+            }
+            let soon = dt / (dt + FOLLOWS);
+            for s in 0..SLICES {
+                let soft = &mut SOFT[b][s];
+                for (n, now) in whole[s].iter_mut().chain(slice[s][1..].iter_mut()).enumerate() {
+                    soft[n] += (*now - soft[n]) * soon;
+                    *now = soft[n];
                 }
             }
             // What one is to see are waves as long as the body: a smooth line through all slices. Of what is shorter only a part is left, softly, or it would be corners.

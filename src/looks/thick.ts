@@ -27,6 +27,13 @@ export function createThick() {
       place[i] = x, place[i + 1] = y, place[i + 2] = size, place[i + 3] = own;
       dye[i] = colour[0], dye[i + 1] = colour[1], dye[i + 2] = colour[2], dye[i + 3] = 0.62 * Math.min(1, 14 * part) * (0.55 + 0.9 * own), count++;
     }
+    // And what flies about after somebody has burst (src/water/juice.ts).
+    const { juice } = water as Clouds;
+    if (juice.drops) {
+      const more = juice.spots(view), all = 4 * (count + more.count);
+      if (all > place.length) { const was = place, wasDye = dye; place = new Float32Array(2 * all), dye = new Float32Array(2 * all), place.set(was), dye.set(wasDye); }
+      place.set(more.place.subarray(0, 4 * more.count), 4 * count), dye.set(more.dye.subarray(0, 4 * more.count), 4 * count), (count += more.count);
+    }
     return { count, place, dye };
   };
 }

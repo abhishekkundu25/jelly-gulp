@@ -80,7 +80,7 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
       tell("uGroundAt", [(0.31 * view.x) % TURN, (0.83 * view.x + 1) % TURN, grown]), tell("uGrown", grown);
       tell("uTall", next ? sea.tall * ((next.tall * you.width) / sea.tall) ** part : sea.tall);
       for (const [name, value] of Object.entries(numbersOf(sea.look, next?.look, part))) tell(name, value);
-      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies.rows, (isBefore) => (isBefore ? before : behind).draw(now), () => juice.draw(now));
+      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies, (isBefore) => (isBefore ? before : behind).draw(now), () => juice.draw(now));
     },
     toSea: (x: number, y: number, { view }: Truth) => [view.x + (x / width - 0.5) * view.wide, view.y + (0.5 - y / height) * view.tall],
   };

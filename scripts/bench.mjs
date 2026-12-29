@@ -7,7 +7,7 @@ rmSync(folder, { recursive: true, force: true }), mkdirSync(folder, { recursive:
 const browser = await browsers[option("browser", "chromium")].launch(), page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(option("ratio", 1)) });
 page.on("pageerror", (error) => console.log("ERROR", String(error))), page.on("console", (one) => one.type() === "error" && console.log("ERROR", one.text()));
 // A change in the files must not load the page anew in the middle.
-await page.routeWebSocket(/.*/, () => {}), await page.goto(`${process.env.URL ?? "http://localhost:5292/bench/"}?still&play=${play}&jelly=${option("jelly", 1)}`), await page.waitForFunction(() => window.bench, null, { timeout: 20000 });
+await page.routeWebSocket(/.*/, () => {}), await page.goto(`${process.env.URL ?? "http://localhost:5292/bench/"}?still&play=${play}&jelly=${option("jelly", 0.5)}`), await page.waitForFunction(() => window.bench, null, { timeout: 20000 });
 const from = Number(option("from", 0)), to = Number(option("to", 3)), every = Math.round(Number(option("every", 50)) * 0.06), shots = [];
 await page.evaluate((count) => { for (let i = 0; i < count; i++) bench.step(1 / 60); bench.draw(); }, Math.round(from * 60));
 for (let time = from; time < to; time += every / 60) {

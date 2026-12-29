@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Truth } from "../src/contract.ts";
 import { dice, smooth, TICK } from "../src/core.ts";
 import { createHand } from "../src/hand/index.ts";
+import { createRules } from "../src/rules/index.ts";
 import { swim } from "../src/rules/swim.ts";
 
 /** Somebody points at a place, shoots past it, corrects that, and stays there with a hand that trembles. */
@@ -35,4 +36,15 @@ it("turns round on the spot, slow or fast, and never flies a circle", () => {
     for (; time < 2 && Math.cos(you.heading) > -0.95; time += TICK) swim(you, { x: -1, y: up }, TICK), (far = Math.max(far, you.x)), (high = Math.max(high, Math.abs(you.y)));
     expect(time, `from ${speed}`).toBeLessThan(0.5), expect(far, `from ${speed}`).toBeLessThan(0.9), expect(high, `from ${speed}`).toBeLessThan(0.5);
   }
+});
+it("swims evenly however unevenly the pictures come", () => {
+  const rules = createRules({ seed: 1, aspect: 1.6 }), random = dice(4), speeds: number[] = [];
+  rules.press();
+  for (let i = 0; i < 240; i++) {
+    // As on a real screen: a picture comes a hair early or late, and now and then one is left out.
+    const dt = (i % 50 === 49 ? 2 : 1) / 60 + 0.0006 * (random() - 0.5), { x, y } = rules.truth.you;
+    rules.step(dt, { x: 0, y: 1 });
+    if (i > 60 && i < 150) speeds.push(Math.hypot(rules.truth.you.x - x, rules.truth.you.y - y) / dt);
+  }
+  expect(Math.max(...speeds) / Math.min(...speeds)).toBeLessThan(1.02);
 });

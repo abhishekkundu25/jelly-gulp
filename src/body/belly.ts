@@ -11,7 +11,11 @@ type Meal = { -readonly [K in keyof Floating]: Floating[K] };
 type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; depth: number; flows: number; /** So wide it may be as long as it has its shape, and so many seconds it keeps that. */ most: number; stays: number; u: number; v: number; turning: number };
 
 /** What one has swallowed floats in one: it hangs back when one is flung about, bumps, turns, and melts. All in widths of the body, along it and up. */
+/** A meal that has got in bursts there: where that is along the body and up, how large it is, and its colour. */
+export interface Pop { readonly u: number; readonly v: number; readonly size: number; readonly colour: number }
+
 export class Belly {
+  readonly pops: Pop[] = [];
   readonly meals: Own[] = [];
   private readonly random = dice(41);
   private wasX = 0; private wasY = 0; private isNew = true; private pushX = 0; private pushY = 0;
@@ -38,9 +42,8 @@ export class Belly {
       const one = meals[i]!, t = (one.age += dt);
       if (t >= MELTS) { meals.splice(i, 1); continue; }
       if (one.stays && t >= one.stays && one.flows < 0) one.flows = 0, this.takes = 1.1;
+      if (!one.stays && t >= POPS * (one.size > 0.6 ? 2 : 1)) { this.pops.push({ u: one.u, v: one.v, size: one.size, colour: one.colour }), (body.glow = Math.min(1, body.glow + 0.25)), meals.splice(i, 1); continue; }
       one.melted = one.stays ? 0 : smooth(1.2, MELTS, t), one.round = one.stays ? 0 : smooth(0.04, 0.45, t);
-      // It is in the juice for a moment, and pops.
-      if (!one.stays && t > POPS && one.flows < 0) one.flows = 0, this.takes = 0.2;
       // It lights up, runs to the middle and is only colour.
       if (one.flows >= 0) { one.flows += dt / this.takes; if (one.flows >= 1) { body.glow = Math.min(1, body.glow + 0.34), meals.splice(i, 1); continue; } one.glow = smooth(0, 0.4, one.flows); }
       const is = one.width / w, place = one;
