@@ -41,5 +41,6 @@ The rules read just these (`roofsIn` in stands.ts), so what holds is what one se
 
 `tests/solids.test.ts` holds what is solid and what is seen to the same outline.
 
-While you hide (`Truth.shade`) the light around you gets dim and green, in cast.ts.
+While you hide (`Truth.shade`) it gets dim around you, in the deep colour of the sea itself (`SHADES` in cast.ts): much of it in a grove, and below a coral only a soft cool shade.
+`node scripts/crossing.mjs`, part of the check, plays the way from sea 1 to 2 and from 2 to 3 as the game really runs, and holds that nothing in the picture is black.
 `node scripts/levelend.mjs 1` films how a hand of code swallows the great fish of a level at its bed.
