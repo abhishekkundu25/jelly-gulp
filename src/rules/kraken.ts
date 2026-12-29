@@ -1,3 +1,4 @@
+import { FIGHTERS } from "../seas/stands.ts";
 import type { GameEvent } from "../contract.ts";
 import { clamp, ease, mix, noseX, noseY, smooth } from "../core.ts";
 import { quick } from "./numbers.ts";
@@ -179,6 +180,8 @@ export function createKraken(world: World, hooks: Hooks) {
       if (!isHere() || (isOver && !body)) return false;
       const { you, creatures } = world;
       if (!body) {
+        // Nobody comes who is not ready yet, neither it nor its arms.
+        if (!FIGHTERS.every(world.knows) || !world.knows(truth.sea.giant.kind)) return true;
         // It comes in at the side to which you do not swim, so that one sees it come.
         side = you.vx < -0.5 ? -1 : 1;
         const { giant: { kind, width: nominal, half = 0.9 } } = truth.sea, width = KRAKEN.swollen * nominal;

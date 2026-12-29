@@ -5,14 +5,14 @@ import { dances, far, glad, groundBeside, type Find, type Piece, type Play, type
 
 /** Half as wide as the bubble is, how fast it rises, and how near you stay to it. */
 const BUBBLE = { half: 1.25, rises: 2.3, near: 2.9, stays: 40 } as const;
-const LILAC: Dye = [206, 176, 255], ROSE: Dye = [255, 196, 216], NIGHT: Dye = [96, 104, 226], CREAM: Dye = [255, 248, 236], LIGHT = [0.86, 0.80, 1.0] as const, DYE = [0.80, 0.70, 1.0] as const;
+const PEACH: Dye = [255, 176, 110], ROSE: Dye = [255, 204, 140], NIGHT: Dye = [58, 84, 214], CREAM: Dye = [255, 248, 236], LIGHT = [1.0, 0.88, 0.74] as const, DYE = [1.0, 0.66, 0.36] as const;
 const HIGH = through(0.30, 0.44, 0.50, 0.48, 0.40, 0.27, 0.14, 0.07), skin: Surface = (u, a) => { const f = capped(u, 0.22, 0.05); return [0.72 - 1.30 * u, HIGH(u) * f * Math.cos(a) * (Math.cos(a) < 0 ? 1.06 : 1), 0.92 * HIGH(u) * f * Math.sin(a)]; };
 /** A round little fish in a nightcap with a pompom. */
 function sleeper(): Form {
-  const form = new Form().petal([-0.50, 0, 0], { way: Math.PI, long: 0.44, spread: 1.7, foot: 0.05, notch: 0.12, rays: 6, hangs: 0, paint: { dye: LILAC }, rim: ROSE, rows: 26, steps: 8 });
-  form.skin(40, 34, skin, HIGH, (_, a) => ({ dye: ROSE, share: 0.55 + 0.4 * Math.cos(a), milk: 0.22 })).petal([0.12, -0.10, 0.38], { way: -2.6, long: 0.34, spread: 1.3, foot: 0.02, out: 0.08, hangs: 2, rays: 4, paint: { dye: ROSE }, rows: 18, steps: 6 });
+  const form = new Form().petal([-0.50, 0, 0], { way: Math.PI, long: 0.44, spread: 1.7, foot: 0.05, notch: 0.12, rays: 6, hangs: 0, paint: { dye: PEACH }, rim: ROSE, rows: 26, steps: 8 });
+  form.skin(40, 34, skin, HIGH, (_, a) => ({ dye: ROSE, share: 0.45 + 0.35 * Math.cos(a), milk: 0.72 })).petal([0.12, -0.10, 0.38], { way: -2.6, long: 0.34, spread: 1.3, foot: 0.02, out: 0.08, hangs: 2, rays: 4, paint: { dye: ROSE }, rows: 18, steps: 6 });
   // The cap: it bends over to the back, and its brim is of cream.
-  form.skin(26, 22, (u, a) => { const r = 0.245 * (1 - u) ** 0.8 + 0.012, x = 0.26 - 0.62 * u ** 1.5, y = 0.36 + 0.42 * Math.sin(1.9 * u) - 0.10 * u; return [x + r * Math.cos(a) * 0.92, y + 0.30 * r * Math.cos(a), r * Math.sin(a)]; }, () => 0.12, (u) => ({ dye: Math.sin(24 * u) > 0.1 ? NIGHT : [150, 158, 255], milk: 0.75 }));
+  form.skin(26, 22, (u, a) => { const r = 0.245 * (1 - u) ** 0.8 + 0.012, x = 0.26 - 0.62 * u ** 1.5, y = 0.36 + 0.42 * Math.sin(1.9 * u) - 0.10 * u; return [x + r * Math.cos(a) * 0.92, y + 0.30 * r * Math.cos(a), r * Math.sin(a)]; }, () => 0.12, (u) => ({ dye: Math.sin(24 * u) > 0.1 ? NIGHT : [236, 240, 255], milk: 0.92 }));
   return form.string((t) => { const a = 2 * Math.PI * t; return [0.26 + 0.245 * Math.cos(a), 0.365 + 0.075 * Math.cos(a), 0.25 * Math.sin(a)]; }, 0.052, { dye: CREAM, milk: 0.95, sugar: 0.5 }, 30).ball([-0.40, 0.62, 0.02], [0.088, 0.088, 0.088], { dye: CREAM, milk: 0.95, sugar: 0.6 }, 10, 14);
 }
 const LID: Dye = [88, 58, 120];

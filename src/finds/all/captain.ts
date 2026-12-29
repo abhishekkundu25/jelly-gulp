@@ -1,6 +1,6 @@
 import { clamp, ease, smooth } from "../../core.ts";
 import { capped, Form, through, type Dye, type Point, type Surface } from "../../looks/form.ts";
-import { turned, WHITE } from "../../looks/lands/lathe.ts";
+import { WHITE } from "../../looks/lands/lathe.ts";
 import { groundAt } from "../../seas/ground.ts";
 import { solidsIn } from "../../seas/stands.ts";
 import { dances, far, FEAST, glad, type Find, type Piece, type Play, type Where } from "../find.ts";
@@ -16,10 +16,12 @@ function captain(): Form {
   form.skin(40, 34, skin, HIGH, (u, a) => ({ dye: CREAM, share: 0.9 - 0.45 * Math.max(0, -Math.cos(a)), milk: 0.18 + 0.2 * Math.max(0, -Math.cos(a)), sugar: 0.1 * u }));
   // His beard, in round curls of cream along his chin.
   for (let i = 0; i < 8; i++) { const t = i / 7, a = -0.55 - 1.75 * t, r = 0.10 + 0.022 * Math.sin(5 * i); form.ball([0.34 + 0.30 * Math.cos(a), -0.08 + 0.32 * Math.sin(a), 0.28 - 0.05 * Math.abs(2 * t - 1)], [r, r, 0.09], { dye: CREAM, milk: 0.95, sugar: 0.4 }, 9, 13); }
-  // The hat: a brim turned up in front, a round crown, and a mint sweet for a badge.
-  form.skin(16, 34, (u, a): Point => { const r = 0.44 * Math.sin(Math.PI * u) ** 0.6; return [0.22 + r * Math.cos(a), 0.385 + 0.035 * Math.cos(Math.PI * u) + 0.42 * r * Math.max(0, Math.sin(a + 0.4)) * 0.0 + 0.24 * (r * Math.cos(a)) ** 2, 0.86 * r * Math.sin(a)]; }, () => 0.05, () => ({ dye: COCOA, milk: 0.8 }));
-  turned(form, (u) => [0.245 * Math.min(1, 6 * u) ** 0.5, 0.40 + 0.26 * (1 - u)], { x: 0.20, rows: 14, round: 28, paint: (u) => ({ dye: u > 0.70 ? CREAM : MILK, milk: 0.85 }) });
-  form.ball([0.28, 0.535, 0.235], [0.062, 0.062, 0.03], { dye: MINT, milk: 0.6, sugar: 0.5 }, 9, 14);
+  // The hat of a captain: broad, with a corner before and one behind, a rim of cream, and a mint sweet for a badge.
+  const base = (k: number): readonly [x: number, y: number] => [0.20 + 0.60 * k, 0.43 - 0.15 * Math.abs(k) ** 1.8], crown = (k: number): number => 0.52 * (1 - Math.abs(k) ** 1.5) ** 0.75;
+  form.skin(44, 24, (u, a): Point => { const k = Math.cos(Math.PI * u), [x, y] = base(k), c = Math.cos(a); return [x, y + (c > 0 ? crown(k) * c : 0.045 * c), 0.30 * Math.sin(Math.PI * u) ** 0.7 * Math.sin(a)]; }, () => 0.12, () => ({ dye: COCOA, milk: 0.92 }));
+  // Its rim of cream runs up from one corner over the top to the other.
+  form.string((t): Point => { const k = 0.985 * (2 * t - 1), [x, y] = base(k); return [x, y + 0.98 * crown(k), 0.07]; }, 0.046, { ...WHITE, sugar: 0.3 }, 44);
+  form.ball([0.20, 0.66, 0.27], [0.105, 0.105, 0.045], { dye: MINT, milk: 0.9, sugar: 0.5 }, 10, 18).ball([0.20, 0.66, 0.31], [0.052, 0.052, 0.03], { dye: CORAL, milk: 0.95 }, 8, 12);
   form.petal([0.10, -0.08, 0.36], { way: -2.5, long: 0.30, spread: 1.3, foot: 0.02, out: 0.08, hangs: 2, rays: 4, paint: { dye: CORAL }, rows: 16, steps: 6 });
   return form.eye([0.36, 0.13, 0.33], 0.085).eye([0.60, 0.13, 0.17], 0.076);
 }
@@ -62,5 +64,5 @@ function begins({ truth, side }: Where): Play | null {
 const kind = (make: () => Form) => ({ make, tall: 1, shows: 0 });
 export const find: Find = {
   kinds: { captain: kind(captain), "captain-wheel": kind(wheel), "captain-post": kind(post) }, begins,
-  sits: (time) => [...steers(0.44, 0.0, 0.52, 0.7 * Math.sin(0.7 * time)), { kind: "captain", x: -0.18, y: -0.08 + 0.02 * Math.sin(1.7 * time), width: 0.72, pitch: 0.05 * Math.sin(1.1 * time), isFirm: true, dye: DYE }],
+  sits: (time) => [...steers(0.46, -0.10, 0.44, 0.7 * Math.sin(0.7 * time)), { kind: "captain", x: -0.16, y: -0.20 + 0.02 * Math.sin(1.7 * time), width: 0.68, pitch: 0.05 * Math.sin(1.1 * time), isFirm: true, dye: DYE }],
 };

@@ -22,7 +22,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), name = make("name"), dash = make("dash", "<i></i>"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), way = make("way", `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 26 20 15 31" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`), end = make("end", `<b></b><p></p><button class="on">Go on</button><button class="new">New</button>`), bar = press.querySelector("i")!;
   make("pause", "<b>Press to go on</b>");
   page.classList.add("title");
-  let text = "", left = 0, quiet = 0, hasTitle = true, shown = "", points = false, named = -FADES, isHeld = false;
+  let text = "", left = 0, quiet = 0, hasTitle = true, shown = "", points = false, named = -FADES, isHeld = false, /** A find that is over the water: its name stands below you then. */ isUnder = false;
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
   /** One line at a time, and none while somebody draws back to rush at you: then it waits. `isNear`: beside your fish, and not at the bottom. */
   interface Line { readonly id: string; readonly text: string; readonly isNear?: boolean; left: number }
@@ -96,7 +96,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         if (named > 0 && !isHeld && phase === "running" && you.speed > you.width) named = 0;
         if ((named -= dt) <= 0) name.classList.remove("on");
         // Over your back, and never over your size and your pearls: at the very top it is beside you.
-        const unit = innerHeight / view.tall, midX = innerWidth / 2 + (you.x - view.x) * unit, over = innerHeight / 2 - (you.y - view.y + (isHeld ? 1.45 : ABOVE) * you.width) * unit - 20, room = smooth(0, 0.6 * you.width * unit, TOP - over), aside = Math.sign(innerWidth / 2 - midX) || 1;
+        const unit = innerHeight / view.tall, midX = innerWidth / 2 + (you.x - view.x) * unit, over = innerHeight / 2 - (you.y - view.y + (isHeld ? (isUnder ? -1.35 : 1.45) : ABOVE) * you.width) * unit - (isUnder ? -24 : 20), room = smooth(0, 0.6 * you.width * unit, TOP - over), aside = Math.sign(innerWidth / 2 - midX) || 1;
         name.style.transform = `translate(${(midX + room * aside * (1.6 * you.width * unit + 60)).toFixed(1)}px, ${Math.max(TOP, over).toFixed(1)}px) translate(-50%, -50%)`;
       }
       for (const event of events) {
@@ -109,9 +109,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "arm" && event.state === "bitten") learnt("tip"), over("tip");
         else if (event.kind === "ready") tell("great", `Now swallow the ${truth.sea.giant.name}. ${truth.sea.giant.way}.`, 6);
         // Its new name is the one line of that moment. The rest comes after it.
-        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.remove("find"), name.classList.add("on"), (named = NAMED), (isHeld = false);
+        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.remove("find"), name.classList.add("on"), (named = NAMED), (isHeld = isUnder = false);
         // A find is named the same way, with how many there are by now, also while one swims.
-        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on", "find"), (named = FOUND), (isHeld = true); }
+        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on", "find"), (named = FOUND), (isHeld = true), (isUnder = event.y > truth.tall - 1.5); }
         else if (event.kind === "pull") line = null, later.length = 0;
         // The evolution speaks for itself. The very first time one line says what has happened.
         else if (event.kind === "evolve" && !knows("sea")) learnt("sea"), tell("sea", "You grow into a new sea", 5);

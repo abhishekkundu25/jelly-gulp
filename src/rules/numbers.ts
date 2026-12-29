@@ -144,5 +144,5 @@ export const CROWD = {
   /** From this level on two hunt at a time, and so much sooner they come then. */
   second: 0.2, sooner: 2.5,
 } as const;
-/** Whoever has found one of the finds cannot be swallowed for so many seconds, and gets a pearl back, or is so many times as wide when there is none to give back. */
-export const FINDS = { safe: 2.6, grows: 1.03 } as const;
+/** Whoever has found one of the finds cannot be swallowed for so many seconds, and gets a pearl back, or is so many times as wide when there is none to give back. For what is above the water the picture goes up at most so many units, and you stay in it. */
+export const FINDS = { safe: 2.6, grows: 1.03, looks: 4.2 } as const;

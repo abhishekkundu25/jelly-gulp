@@ -17,7 +17,7 @@ if (what === "shelf") {
   await page.keyboard.press("f"), await page.waitForTimeout(Number(text("wait", 2500))), await page.screenshot({ path: `.shots/shelf-${shape}.jpg`, type: "jpeg", quality: 90 });
 } else {
   const { output: [{ code }] } = await (await rolldown({ input: "tests/finders.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "finders" }), { level } = LIST.find(({ id }) => id === what);
-  await page.addInitScript(() => localStorage.setItem("jelly-gulp", JSON.stringify({ runs: 9, scale: 2, knows: ["sock", "dash", "sea"] })));
+  await page.addInitScript((found) => (localStorage.setItem("jelly-gulp", JSON.stringify({ runs: 9, scale: 2, knows: ["sock", "dash", "sea"] })), localStorage.setItem("jelly-gulp.finds", JSON.stringify({ found, deep: 11 }))), args.includes("--first") ? [] : LIST.filter(({ id }) => id !== what).slice(0, 8).map(({ id }) => id));
   const shots = [], ats = text("at", "0.6,1.4,2.2").split(",").map(Number), shoot = async (label) => shots.push([label, (await page.screenshot({ type: "jpeg", quality: 88 })).toString("base64")]);
   let told;
   // A run in which it comes soon.

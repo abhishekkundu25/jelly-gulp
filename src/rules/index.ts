@@ -43,6 +43,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
   Object.assign(world, { truth, make, knows, flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
   const crowd = createCrowd(world), giant = createGiant(world), level = createLevel(world), places = createPlaces(world, crowd, lens.high), lesson = createLesson(world, crowd), tables = createTables(world), swarm = createSwarm(world), ice = createIce(world, () => tables.near, crowd.frees), boost = createBoost(world), tell = (event: GameEvent): void => { world.told.push(event), lesson.hears(event); };
   const kraken = createKraken(world, { tell, eats: (one) => (gulp(one), hold(EAT.greatHolds)), swallows: (one) => swallowed(one), beaten: (one) => giant.takes(one) });
+  let looksTo = 0, looksFor = 0, looked = 0;
   let you: Me, bellies = 0, isLeft = false, fills = 0, holds = 0, holdsLong = 1, slowly = 1, sips = 0, rise = 0;
 
   function begin(from: number): void {
@@ -384,7 +385,10 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     if (isRunning) truth.size = Math.max(truth.size, truth.now);
     // One sees more of the sky while one is up there, and the view goes ahead to where a leap ends.
     const { view, tall } = truth, top = isRunning && truth.sea.isOpen && !truth.inside ? peak(you, tall) : 0;
-    rise += (Math.max(world.isOut || truth.sea.id === "evening" ? 0.30 * view.tall : 0, top && top - tall + 1.1 * you.width - 0.08 * view.tall) - rise) * ease(h, 0.3), lens.follow(top ? { ...you, y: Math.max(you.y, top - 0.2 * view.tall), vy: 0 } : you, tall + rise, h);
+    // Something above the water that one is to see: the picture goes up there by itself, if that takes only a little.
+    const needs = (looksFor -= h) > 0 ? looksTo - you.y - 0.5 * view.tall : 0;
+    looked += ((needs > 0 && !top ? Math.min(needs, FINDS.looks) * smooth(2.2 * FINDS.looks, 1.7 * FINDS.looks, needs) : 0) - looked) * ease(h, 0.5);
+    rise += (Math.max(looksFor > 0 ? looksTo - tall - 0.08 * view.tall : 0, world.isOut || truth.sea.id === "evening" ? 0.30 * view.tall : 0, top && top - tall + 1.1 * you.width - 0.08 * view.tall) - rise) * ease(h, 0.3), lens.follow(top ? { ...you, y: Math.max(you.y, top - 0.2 * view.tall), vy: 0 } : looked > 0.01 ? { ...you, y: you.y + looked } : you, tall + rise, h);
   }
 
   lens.shape(aspect), kept ? goOn(kept) : begin(seed);
@@ -413,7 +417,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     },
     shape: (to) => (within(truth.sea), lens.shape(to)),
     restart: (from) => (runs++, begin(from)),
-    find({ calm = 0, push, isFound }) {
+    find({ calm = 0, push, looks, isFound }) {
+      if (looks !== undefined) looksTo = looks, looksFor = 0.12;
       world.rest = Math.max(world.rest, calm);
       if (push) you.vx += push[0], you.vy += push[1];
       if (!isFound) return;

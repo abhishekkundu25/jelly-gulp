@@ -108,7 +108,7 @@ export function createShelf({ page, kept, get, opens, changed }: { readonly page
         const is = drawn({ ...one, x: x + by * one.x, y: up + by * one.y, width: by * one.width * (n >= 0 ? smooth(0, 0.3, comes) : 1) }, none);
         if (here) all.push(is);
         // Its shadow in the water: one sees what it is like, and no more.
-        else far.push({ ...is, ...SIGNS.none, heart: [0, 0, 0], far: mix(0.34, 0.12, lift), seed: -1, ...(one.isFirm ? {} : { seed: 0.37 }) });
+        else far.push({ ...is, ...SIGNS.none, heart: [0, 0, 0], far: mix(0.34, 0.12, lift), seed: one.isFirm ? -2 : 0.37 });
       }
       const glad = n >= 0 ? Math.exp(-((after - FALLS) ** 2) * 2.5) : 0;
       if (here) patches.push(lit({ x, y, size: 1.7 * large, much: 0.10 + 0.22 * lift + 0.9 * glad }, none));
