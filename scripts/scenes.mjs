@@ -112,3 +112,9 @@ export function giants() {
 }
 /** One of the giants large, over some time of its beat: `kind`, its width, its sign, and in which light. */
 export const giantNear = (_, kind = "blue", tall = 6, sign = "large", beat = 1, juice = "sky", y = 60) => ({ sea: "deep", x: X, y, tall, time: 7 + beat, high: 115, all: [{ kind, x: X, y, width: 1, sign, juice, beat }] });
+/** The great fish of the first eight levels as they come back later: ordinary ones above, and food below. */
+export function later(shape) {
+  const kinds = [["puffer", "lemon"], ["carp", "orange"], ["seahorse", "raspberry"], ["turtle", "lime"], ["narwhal", "sky"], ["manta", "grape"], ["sunfish", "orange"], ["silver", "sky"]], { you, meals } = youAt(X, 3.6, { width: 1.0 });
+  const one = ([kind, juice], i, y, width, sign) => ({ kind, juice, x: X - 7.7 + 2.2 * i, y: y + (i % 2 ? 0.55 : -0.55), width, sign, beat: 0.9 * i, bend: 0.2, ...(kind === "seahorse" && { heading: 1.36 }) });
+  return { x: X, y: 6.5, tall: 11, time: 7, sea: "tide-pool", all: [...kinds.map((kind, i) => one(kind, i, 9.4, 1.2, "even")), ...kinds.map((kind, i) => one(kind, i, 6.0, 0.8, "food")), you, ...meals] };
+}
