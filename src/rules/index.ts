@@ -15,7 +15,7 @@ import { darkOf } from "./dark.ts";
 import { createPlaces, hereOf, leastOf } from "./places.ts";
 import { createLevel } from "./level.ts";
 import { think } from "./mind.ts";
-import { BELLY, BUMP, EAT, FIT, GIANT, HALF, THICK, HUNT, PLACES, LEVEL, quick, SOCK, within } from "./numbers.ts";
+import { BELLY, BUMP, EAT, FINDS, FIT, GIANT, HALF, THICK, HUNT, PLACES, LEVEL, quick, SOCK, within } from "./numbers.ts";
 import { lies, swim, SWIM, turn } from "./swim.ts";
 import { createTables } from "./tables.ts";
 import { createView, VIEW } from "./view.ts";
@@ -400,6 +400,13 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     },
     shape: (to) => (within(truth.sea), lens.shape(to)),
     restart: (from) => (runs++, begin(from)),
+    find({ calm = 0, push, isFound }) {
+      world.rest = Math.max(world.rest, calm);
+      if (push) you.vx += push[0], you.vy += push[1];
+      if (!isFound) return;
+      you.safe = Math.max(you.safe, FINDS.safe);
+      if (you.pearls < 3) you.pearls++; else grow(FINDS.grows * you.full);
+    },
     keep: () => (truth.phase === "over" || truth.phase === "rests" ? anew() : truth.phase !== "running" && truth.phase !== "pulling" ? null : { seed: now, time: truth.time, size: truth.size, ...(truth.phase === "pulling" ? { depth: truth.depth + 1, unit: truth.unit * after, width: 1, y: 3 } : { depth: truth.depth, unit: truth.unit, width: you.full, y: you.y }), pearls: you.pearls, colour: you.colour, row: you.row, hand: level.hand }),
   };
 }

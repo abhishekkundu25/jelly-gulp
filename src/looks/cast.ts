@@ -67,6 +67,7 @@ export function createCast() {
   }
 
   return (scene: Scene, grown: number, time: number): Shown => {
+    if (scene.instead) return scene.instead;
     const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, trembles, startled, rows, self: form } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     const seen = (one: Creature): Drawn => {
@@ -108,6 +109,7 @@ export function createCast() {
     // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
     const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
     const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
-    return { far, stones: [...stones(truth, grown), ...stood.near], under, all, self, clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden] } };
+    const { finds } = scene;
+    return { far, stones: [...stones(truth, grown), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
   };
 }
