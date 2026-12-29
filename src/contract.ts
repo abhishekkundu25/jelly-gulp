@@ -183,6 +183,13 @@ export interface SeaLook {
   readonly light: Colour;
   /** What the puddings on the horizon are made of. */
   readonly hills: readonly [Colour, Colour, Colour, Colour];
+  /** Above the water, for whoever leaps out of it: just over the horizon, in the middle and high up, and its clouds where the sun lies on them and where it does not. */
+  readonly sky: readonly [Colour, Colour, Colour];
+  readonly clouds: readonly [Colour, Colour];
+  /** How much of a soda it is, 0 to 1: strings of bubbles, and a ground that fizzes. */
+  readonly fizz: number;
+  /** How far its hills are terraces with sugared rims, and not puddings, 0 to 1. */
+  readonly terraces: number;
   /** The juices that its creatures are full of (`Creature.colour`), as dyes: what is left of white light. */
   readonly juices: readonly Colour[];
 }
