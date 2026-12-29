@@ -12,10 +12,12 @@ out vec4 vFinish;
 out vec2 vAt;
 out float vCalm;
 flat out float vYou; // 1 for you
+out vec2 vIn;
 flat out vec4 vLook, vHeart;
 out vec3 vWay; // where its head points, and how large it is
 uniform vec3 uKind; // of its kind: where its nose is, how long it is, and how much of its face it shows
 void main() {
+  vIn = position.xy;
   float width = eachPlace.z, side = eachPlace.w < 0.0 ? -1.0 : 1.0, roll = eachPlace.w, back = max(uKind.x - position.x, 0.0);
   vec3 at = position, up = normal;
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.

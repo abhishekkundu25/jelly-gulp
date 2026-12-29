@@ -25,7 +25,7 @@ export const FLESH = {
   /** How much wider a slice gets around a meal, and how the swell that a meal sends on runs from the mouth to the tail: how much wider, how long it is, in how many seconds. */
   meal: 0.55, swell: { much: 0.62, long: 0.20, goes: 0.42 },
   /** How much of a jolt the flesh feels beside its spine, as `jelly` is a half. */
-  heavy: 3.0,
+  heavy: 5.0,
 } as const;
 
 export interface Exports {

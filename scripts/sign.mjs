@@ -1,10 +1,10 @@
-// The one sign, held against each other: node scripts/sign.mjs → .shots/sign.jpg and numbers. Rows are what the light says, once from near by and once with
+// The one sign, held against each other: node scripts/sign.mjs [sea] → .shots/sign.jpg and numbers. Rows are what the light says, once from near by and once with
 // a body of 20 points; columns are how it is seen: as it is, in grey, by three sorts of colour blind eyes, and blurred.
 import { chromium } from "./silent.mjs";
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 2 });
 page.on("pageerror", (error) => console.log(String(error).slice(0, 2000)));
 await page.goto(process.env.URL ?? "http://localhost:5293/bench/looks.html"), await page.waitForFunction(() => window.bench);
-const { numbers, sheet } = await page.evaluate(async () => {
+const { numbers, sheet } = await page.evaluate(async (sea) => {
   const { bench } = window, canvas = document.querySelector("canvas"), KINDS = ["bean", "gummy", "shrimp", "shark"], SIGNS = ["food", "even", "large", "sock"];
   const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), non = (v) => ((c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055))(Math.min(1, Math.max(0, v)));
   // How eyes without one of the three sorts of cones see it (Machado, Oliveira and Fernandes 2009).
@@ -19,7 +19,7 @@ const { numbers, sheet } = await page.evaluate(async () => {
   const PLACES = { high: 60, low: 6.5, ground: 0.4 };
   function shoot(sign, size, where, juices) {
     const tall = 14.8, unit = size ? size / (innerHeight / tall) : 1.5, step = size ? 3.2 * unit : 4.6;
-    bench.draw({ x: 100, y: PLACES[where] + (where === "high" ? 4 : 0), tall, time: 7, all: KINDS.map((kind, i) => ({ kind, x: 100 + (i - 1.5) * step, y: PLACES[where] + (where === "high" ? 4 : 0), width: unit, sign, juice: juices[i], beat: 1 + i })) });
+    bench.draw({ sea, x: 100, y: PLACES[where] + (where === "high" ? 4 : 0), tall, time: 7, all: KINDS.map((kind, i) => ({ kind, x: 100 + (i - 1.5) * step, y: PLACES[where] + (where === "high" ? 4 : 0), width: unit, sign, juice: juices[i], beat: 1 + i })) });
     const wide = Math.ceil((4 * step * canvas.height) / tall), high = Math.ceil((1.9 * unit * canvas.height) / tall), copy = new OffscreenCanvas(wide, high), to = copy.getContext("2d");
     to.drawImage(canvas, (canvas.width - wide) / 2, (canvas.height - high) / 2, wide, high, 0, 0, wide, high);
     return to.getImageData(0, 0, wide, high);
@@ -55,7 +55,7 @@ const { numbers, sheet } = await page.evaluate(async () => {
   }
   for (const [key, { apart, where, juices, light }] of Object.entries(worst)) numbers.push(`${key.padEnd(22)} ${apart.toFixed(3)}  ${where}, ${juices}, light ${light}`);
   return { numbers, sheet: page.toDataURL("image/jpeg", 0.93) };
-});
+}, process.argv[2] ?? "tide-pool");
 (await import("node:fs")).writeFileSync(".shots/sign.jpg", Buffer.from(sheet.split(",")[1], "base64"));
 console.log(numbers.join("\n"));
 await browser.close();
