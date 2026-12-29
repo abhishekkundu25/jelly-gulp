@@ -27,7 +27,7 @@ export function chases(world: World, one: Swimmer, dt: number): number {
     if ((one.meal -= dt) > 0 || !one.shown || (one.mood !== "swims" && !(one.mood === "hunts" && one.habit === "lurks"))) return -1;
     let least = CHAIN.sees as number, many = 0;
     for (const other of creatures) {
-      if (other.heldBy || other.isBehind || !one.eats.includes(other.kind)) continue;
+      if (other.heldBy || other.isBehind || other.habit === "hangs" || !one.eats.includes(other.kind)) continue;
       const far = Math.hypot(other.x - one.x, other.y - one.y);
       if (other.shown) many += other.fit === "food" ? 1 : CHAIN.many;
       if (far < least && Math.hypot(other.x - you.x, other.y - you.y) > CHAIN.off + you.width) least = far, prey = other;
@@ -78,6 +78,20 @@ export function peeks(world: World, one: Swimmer, dt: number): void {
   go(one, clamp((toX - one.x) * 5, -7 * own, 7 * own), clamp((home.y + 0.1 * Math.sin(1.1 * one.age) - one.y) * 5, -4 * own, 4 * own), by, dt);
   const up = clamp((you.y - one.y) / Math.max(3, Math.abs(you.x - one.x)), -0.3, 0.3);
   face(one, home.side > 0 ? up : Math.PI - up, dt), one.isBehind = true;
+}
+
+/** At the surface, its keel in the water. It rocks, and goes its way slowly. */
+export function floats(world: World, one: Swimmer, dt: number): void {
+  const side = Math.cos(one.heading) >= 0 ? 1 : -1, y = world.truth.tall + 0.06 * Math.sin(1.1 * one.age + 6 * one.seed) - 0.02 * one.width;
+  one.vx += (side * 0.9 * quick(one.width) - one.vx) * ease(dt, 0.8), one.vy = (y - one.y) * 3, one.x += one.vx * dt, one.y += one.vy * dt;
+  const rocks = 0.08 * Math.sin(1.3 * one.age + 6 * one.seed);
+  face(one, side > 0 ? rocks : Math.PI - rocks, dt), one.mood = "swims", one.part = 0;
+}
+/** In the air over a spring, on a bubble. */
+export function hangs(one: Swimmer, dt: number): void {
+  const home = one.home!;
+  one.vx = one.vy = 0, one.x = home.x + 0.08 * Math.sin(1.7 * one.age + 6 * one.seed), one.y = home.y + 0.12 * Math.sin(2.1 * one.age + 9 * one.seed), one.speed = 0.3, one.mood = "swims";
+  face(one, home.side > 0 ? 0 : Math.PI, dt);
 }
 
 /** Where a shoal goes besides wandering: along its way and back, or off when somebody has startled it. */

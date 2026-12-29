@@ -38,7 +38,8 @@ export function across(p: Point, q: Point, s: Point): Point {
 }
 
 /** What the shader tells apart: a round body, a string on it such as a mouth, a thin fin (1 at its rim to 2), an eye, a light, a facet of rock candy, the lips of a mouth that can open, and what one sees in there. */
-const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, LAMP = 3.3, FACET = 4, LIPS = 5, INSIDE = 6;
+export const LAMP = 3.3;
+const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, FACET = 4, LIPS = 5, INSIDE = 6;
 
 /**
  * The shape of a creature as it lies straight: its nose at x = 1, the end of its tail at x = -1, y up, z to whoever looks. What is
@@ -155,19 +156,30 @@ export class Form {
   /**
    * A mouth on the round front of a skin that can open (src/body/mouth.glsl). Shut it is a line, `thin`, `low` below the nose and as `wide` to each side, all as
    * angles seen from the middle of that front, and its ends go `up`. The front goes until `cap` along the skin. Open its lips are a ring, `thick`, whose middle
-   * lies `along` that skin, and `rises` so much nearer to the nose, 0 to 1. The middle of that front is as high as `axis`: some carry their head up.
+   * lies `along` that skin, and `rises` so much nearer to the nose, 0 to 1. The middle of that front is as high as `axis`: some carry their head up. If it `fits`, the line lies on the
+   * skin as that really is and not on a ball.
    */
-  mouth(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye, axis = 0 }: { readonly axis?: number; readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
+  mouth(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye, axis = 0, fits = false }: { readonly fits?: boolean; readonly axis?: number; readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
     const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI), [middle, below] = at(cap, Math.PI), [, , aside] = at(cap, Math.PI / 2), size = [1 - middle, axis - below, aside] as const;
     this.lips = [x, axis + (1 - rises) * (y - axis), thick];
     /** On the front, which is an ellipsoid as well as one can see: a place, what stands upright on it, and the way up along it. */
     const line = (k: number): readonly [at: Point, out: Point, up: Point] => {
       const turn = wide * k, high = up * k * k - low, way = [Math.cos(high) * Math.cos(turn), Math.sin(high), -Math.cos(high) * Math.sin(turn)] as const, far = 1 / Math.hypot(...way.map((v, i) => v / size[i]!)), p = way.map((v) => v * far), n = p.map((v, i) => v / size[i]! ** 2), long = Math.hypot(...n), [a, b, c] = n.map((v) => v / long) as [number, number, number], flat = Math.hypot(a, c);
-      return [[middle + p[0]!, axis + p[1]!, p[2]!], [a, b, c], [(-a * b) / flat, flat, (-c * b) / flat]];
+      if (!fits) return [[middle + p[0]!, axis + p[1]!, p[2]!], [a, b, c], [(-a * b) / flat, flat, (-c * b) / flat]];
+      // Where the real skin is in that direction.
+      const side = Math.hypot(way[1], way[2]), wanted = Math.atan2(way[2], way[1]);
+      let u = along, turn_ = wanted;
+      for (let n = 0; n < 8; n++) {
+        let near = 0, far_ = 0.6;
+        for (let i = 0; i < 24; i++) { u = 0.5 * (near + far_); const [px, py, pz] = at(u, turn_); (px - middle) * side > Math.hypot(py - axis, pz) * way[0] ? (near = u) : (far_ = u); }
+        const [, py, pz] = at(u, turn_); turn_ += Math.atan2(Math.sin(wanted - Math.atan2(pz, py - axis)), Math.cos(wanted - Math.atan2(pz, py - axis)));
+      }
+      const e = 0.002, q = at(u, turn_), out = across([0, 0, 0], sub(at(u + e, turn_), at(Math.max(0, u - e), turn_)), sub(at(u, turn_ + 0.02), at(u, turn_ - 0.02))), size_ = (Math.hypot(...out) || 1) * (out[0] * way[0] + out[1] * way[1] + out[2] * way[2] < 0 ? -1 : 1), [nx, ny, nz] = out.map((v) => v / size_) as [number, number, number], level = Math.hypot(nx, nz) || 1;
+      return [q, [nx, ny, nz], [(-nx * ny) / level, level, (-nz * ny) / level]];
     };
     const grid = (rows: number, what: number, place: (turn: number, r: number) => readonly [Point, Point]): void => {
       const first = this.position.length / 3;
-      for (let i = 0; i <= ROUND; i++) for (let r = 0; r <= rows; r++) { const [p, n] = place((2 * Math.PI * i) / ROUND, r / rows); this.point(p, n, { dye, milk: middle }, r / rows, what, i / ROUND, 4); }
+      for (let i = 0; i <= ROUND; i++) for (let r = 0; r <= rows; r++) { const [p, n] = place((2 * Math.PI * i) / ROUND, r / rows); this.point(p, n, { dye, milk: middle, sugar: fits ? -aside / (1 - middle) : 0 }, r / rows, what, i / ROUND, 4); }
       for (let i = 0; i < ROUND; i++) for (let r = 0; r < rows; r++) { const k = first + i * (rows + 1) + r, next = k + rows + 1; this.index.push(k, next, k + 1, k + 1, next, next + 1); }
     };
     grid(DEEP, INSIDE, (turn, r) => { const [p, n] = line(r * Math.cos(turn)); return [p, n]; });
@@ -180,7 +192,7 @@ export class Form {
     return this;
   }
 
-  /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. Below 0 to -1 the row fills with light as it winds up, from the smallest to the largest. */
+  /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. Below 0 to -1 the row fills with light as it winds up, from the smallest to the largest. 2: a bulb, which is bright by itself. */
   lamp(at: Point, size: number, dye: Dye, turn = 0): this {
     const from = this.place.length;
     this.bead(at, size, dye, 8, 12);

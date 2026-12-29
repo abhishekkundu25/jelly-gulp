@@ -1,15 +1,17 @@
 // What is solid and what one sees are the same outline: whoever fits under a roof must see that, and whoever does not, too.
 import { expect, it } from "vitest";
 import { bring, shapeOf } from "../src/looks/shapes.ts";
+import { LEVELS } from "../src/seas/levels.ts";
+import { solidsIn } from "../src/seas/stands.ts";
 import { coralGarden } from "../src/seas/coral-garden.ts";
 import { lookIn } from "../src/seas/ground.ts";
 import { roomUnder, SOLIDS } from "../src/seas/solids.ts";
 
 /** Behind this nothing is in anybody's way: feet and backs stand there. */
-const BEHIND = -0.02;
+const BEHIND = -0.02, ROOFS = ["table", "hollow"];
 it("has its roofs where they are drawn, open to both sides", async () => {
   await bring(Object.keys(SOLIDS));
-  for (const [kind, bars] of Object.entries(SOLIDS)) for (const { from, to, y, half } of bars) {
+  for (const [kind, bars] of Object.entries(SOLIDS).filter(([kind]) => ROOFS.includes(kind))) for (const { from, to, y, half } of bars.filter(({ shelters }) => shelters)) {
     const { position, finish } = shapeOf(kind), low = y - half, front: (readonly [number, number])[] = [];
     // The roof itself, its fringe or its cushions: all that is before the feet and is not the flat shade at the back.
     for (let i = 0; i < position.length / 3; i++) if (kind === "table" ? position[3 * i + 1]! > 0.74 : finish[4 * i + 2]! > 0.7 && position[3 * i + 1]! > 0.3 && position[3 * i + 2]! > BEHIND) front.push([position[3 * i]!, position[3 * i + 1]!]);
@@ -25,6 +27,27 @@ it("has its roofs where they are drawn, open to both sides", async () => {
     // Nothing that looks like a wall stands at its sides.
     for (let i = 0; i < position.length; i += 3) if (Math.abs(position[i]!) > (kind === "table" ? 1.1 : 0.86)) expect(position[i + 1]!, `${kind} is open at ${position[i]!.toFixed(2)}`).toBeGreaterThan(low - 0.06);
   }
+});
+it("draws ice, decks and walls just where they are solid, and nothing in windows and hatches", async () => {
+  await bring(Object.keys(SOLIDS));
+  for (const [kind, bars] of Object.entries(SOLIDS).filter(([kind]) => !ROOFS.includes(kind))) {
+    const { position } = shapeOf(kind), all: (readonly [number, number])[] = [], off = 0.07;
+    for (let i = 0; i < position.length; i += 3) if (kind !== "wall" || position[i + 2]! > BEHIND) all.push([position[i]!, position[i + 1]!]);
+    for (const { from, to, y, half } of bars) {
+      const own = all.filter(([x, at]) => x > from - off && x < to + off && Math.abs(at - y) < half + off), xs = own.map(([x]) => x), ys = own.map(([, at]) => at);
+      expect(Math.abs(Math.min(...xs) - from), `${kind}: from ${from}`).toBeLessThan(off), expect(Math.abs(Math.max(...xs) - to), `${kind}: to ${to}`).toBeLessThan(off);
+      expect(Math.abs(Math.min(...ys) - (y - half)), `${kind}: the lower side at ${y}`).toBeLessThan(off), expect(Math.abs(Math.max(...ys) - (y + half)), `${kind}: the upper side at ${y}`).toBeLessThan(off);
+    }
+    // Lamps that hang from a deck, and the snow and the sweets that lie on it, are all that one can swim through.
+    const loose = all.filter(([x, at]) => !bars.some(({ from, to, y, half }) => x > from - off && x < to + off && Math.abs(at - y) < half + off));
+    for (const [x, at] of loose) expect(bars.some(({ from, to, y, half }) => x > from - off && x < to + off && at < y + half + 0.14 && at > y - half - 0.14), `${kind}: something at ${x.toFixed(2)}, ${at.toFixed(2)}`).toBe(true);
+  }
+});
+it("has two caves through each wall that you and the small fit into, and nobody who hunts there", () => {
+  const sea = LEVELS.map((of) => of(7)).find(({ id }) => id === "dark-trench")!, bars = solidsIn({ sea, place: 0, borders: [], tall: 18 }, 40, 60).filter(({ kind, x }) => kind === "wall" && Math.abs(x - 51) < 5).sort((a, b) => a.under - b.under);
+  expect(bars.length).toBe(3);
+  for (const [i, { under }] of bars.slice(1).entries()) expect(under - bars[i]!.under - bars[i]!.thick).toBeGreaterThan(0.92 * sea.scale.grows);
+  expect(bars[2]!.under + bars[2]!.thick, "nobody swims over it").toBeGreaterThan(18);
 });
 it("leaves room below its roofs for you as you come to a place, and not for its hunter when that spreads out", () => {
   const sea = coralGarden(7);

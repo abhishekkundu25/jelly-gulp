@@ -22,12 +22,14 @@ const ARMS: readonly Arm[] = [
   { y: 0.19, z: 0.04, long: 0.90, out: 0.34, rolls: 0.135, thick: 0.135 }, { y: -0.15, z: 0.06, long: 0.92, out: -0.32, rolls: -0.135, thick: 0.140 }, { y: -0.05, z: 0.20, long: 0.74, out: -0.18, rolls: -0.100, thick: 0.130 }, { y: 0.05, z: 0.24, long: 0.98, out: 0.02, rolls: 0.110, thick: 0.135 },
 ];
 /** The giant of all giants: the kraken. Broad and dark and old, a mountain of blackcurrant jelly with arms. */
-function kraken(): Form {
+/** Which arm goes when, in a fight: now one here, now one there, so that what is left of it never looks lopsided. The last two are the thick ones ahead. */
+const GOES = [2, 5, 0, 6, 1, 3, 4] as const;
+function kraken(arms = ARMS.length): Form {
   const form = new Form();
-  for (const one of ARMS) limb(form, line(one), (u) => one.thick * (1 - 0.82 * u ** 0.75) * capped(u, 0.14, 0.03), { rows: 50, round: 14, hangs: 0, paint: () => WINE });
+  for (const [i, one] of ARMS.entries()) if (GOES.indexOf(i as (typeof GOES)[number]) >= ARMS.length - arms) limb(form, line(one), (u) => one.thick * (1 - 0.82 * u ** 0.75) * capped(u, 0.14, 0.03), { rows: 50, round: 14, hangs: 0, paint: () => WINE });
   form.skin(60, 44, skin, DEEP, () => SKIN);
   for (let i = 0; i < 9; i++) { const [x, y, z] = skin(0.20 + 0.068 * i, 0.72 + 0.02 * i); form.lamp([x, y, z], 0.017 - 0.0010 * i, LAMPS, 0.6 * (i + 1) / 9); }
-  return form.mouth(skin, { axis: 0.05, cap: 0.12, wide: 0.62, low: 0.42, up: -0.12, along: 0.105, thin: 0.014, thick: 0.030, rises: 0.4, dye: [255, 170, 150] })
+  return form.mouth(skin, { fits: true, axis: 0.05, cap: 0.12, wide: 0.62, low: 0.42, up: -0.12, along: 0.105, thin: 0.014, thick: 0.030, rises: 0.4, dye: [255, 170, 150] })
     .eye([0.680, 0.055, -0.395], 0.044, { lid: 0.55 }).eye([0.620, 0.050, 0.440], 0.052, { lid: 0.55 });
 }
-export const kind: Kind = { make: kraken, tall: 1.12, shows: 0.30, keeps: 0.55, light: [0.30, 0.045, 0.02], heart: [0.38, -0.04, 0.24], arms: [-0.10, 0.16, 0.07] };
+export const kind: Kind = { make: () => kraken(), limbs: [ARMS.length, kraken], tall: 1.12, shows: 0.30, keeps: 0.55, light: [0.30, 0.045, 0.02], heart: [0.38, -0.04, 0.24], arms: [-0.10, 0.16, 0.07] };

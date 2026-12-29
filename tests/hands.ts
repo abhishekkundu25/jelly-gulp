@@ -1,5 +1,6 @@
+import { solidsIn } from "../src/seas/stands.ts";
 import type { Creature, Rules, Truth, Wish } from "../src/contract.ts";
-import { clamp, dice, smooth } from "../src/core.ts";
+import { clamp, dice, noseX, smooth } from "../src/core.ts";
 import { createHand } from "../src/hand/index.ts";
 
 /** A hand of code: what it wishes now. It presses by itself. */
@@ -67,6 +68,13 @@ export function player(skill: Skill, seed: number): HandOf {
       let best = -Infinity, seaX = you.x + 4 * w * Math.cos(you.heading), seaY = you.y, awayX = 0, awayY = 0;
       for (const one of seen[0]!.list) {
         if (one.heldBy) continue;
+        // Of an arm of the kraken they look at its tip: rolled up they get out of its way, golden they bite it.
+        if (one.kind === "arm") {
+          const reach = ((one as { half?: number }).half ?? 5.6) * one.width - (one.mood === "winds" ? 2.2 : one.mood === "hunts" ? 1.2 : 0.4), dx = one.x + reach * Math.cos(one.heading) - you.x, dy = one.y + reach * Math.sin(one.heading) - you.y, far = Math.hypot(dx, dy);
+          if ((one.mood === "winds" || one.mood === "rushes") && far < skill.fears + 2 && you.safe <= 0) { const cross = Math.sign(-dx * Math.sin(one.heading) + dy * Math.cos(one.heading)) || 1; (awayX += -0.3 * dx / far + 1.6 * cross * Math.sin(one.heading)), (awayY += -0.3 * dy / far - 1.6 * cross * Math.cos(one.heading)); }
+          if (one.mood === "sleepy" && 14 - 0.6 * far > best) (best = 14 - 0.6 * far), (seaX = you.x + dx), (seaY = you.y + dy), (goal = one.id);
+          continue;
+        }
         const dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy) / w, isSeen = Math.abs(one.x - view.x) < 0.52 * view.wide && Math.abs(one.y - view.y) < 0.52 * view.tall, ratio = one.width / you.width;
         const isHunting = one.mood === "winds" || one.mood === "rushes" || (one.mood === "hunts" && skill.fears > 4), reach = isHunting ? skill.fears + one.width : ratio > 1.25 ? skill.shuns + one.width * 0.6 : 0;
         if (reach && far < reach && you.safe <= 0 && truth.giant.id !== one.id) {
@@ -86,7 +94,7 @@ export function player(skill: Skill, seed: number): HandOf {
           if (skill.sorts && one.colour === you.colour && you.row > 1 && you.rush <= 0) worth += 0.7 * you.row;
         } else if (isTail) {
           // From behind: first to a place behind its tail, then in.
-          const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, isIn = behind < -0.7 * one.width && aside < 0.9 + 0.3 * far, back = isIn ? 0.75 : 1.9;
+          const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, long = Math.max(0, ((one as { half?: number }).half ?? 1.4) - 1.6), /** There, but looking away from it: out again, and once more. */ isWrong = truth.giant.id === one.id && noseX(you) * cos < 0.4 && Math.hypot(dx, dy) < 1.7 * one.width, isIn = !isWrong && behind < -(0.7 + long) * one.width && aside < 0.9 + 0.3 * far, back = (isIn ? 0.75 : 1.9) + long;
           (atX = one.x - back * one.width * cos), (atY = one.y - back * one.width * sin);
           if (!isIn && aside < 1.2 * one.width) atY += 1.6 * one.width * (dy > 0 ? -1 : 1);
           const way = Math.hypot(atX - you.x, atY - you.y) / w;
@@ -95,6 +103,12 @@ export function player(skill: Skill, seed: number): HandOf {
         if (worth > best) (best = worth), (seaX = atX), (seaY = atY), (goal = one.id);
       }
       if (awayX || awayY) { const far = Math.hypot(awayX, awayY); (seaX = you.x + (awayX / far) * 6 * w), (seaY = you.y + (awayY / far) * 6 * w); if (seaY < w || seaY > truth.tall - w) seaX += 4 * w * (Math.sign(awayX) || 1); }
+      // A wall in between: first to the nearest of its caves, and then through.
+      const wall = solidsIn(truth, you.x - 14, you.x + 14).find(({ kind, x, long }) => kind === "wall" && (seaX - x) * (you.x - x) < 0 || (kind === "wall" && Math.abs(you.x - x) < long));
+      if (wall) {
+        const side = Math.sign(seaX - you.x) || 1, cave = truth.tall * (Math.abs(you.y - 0.24 * truth.tall) < Math.abs(you.y - 0.64 * truth.tall) ? 0.24 : 0.64), isBefore = Math.abs(you.x - wall.x) > wall.long - 0.3 * w, isLevel = Math.abs(you.y - cave) < 0.6;
+        seaX = isBefore && !isLevel ? wall.x - side * (wall.long + 1.1 * w) : wall.x + side * (wall.long + 2 * w), seaY = cave;
+      }
       // Where that is on the page. Nobody points beyond it.
       const pageX = clamp(((seaX - view.x) / view.wide + 0.5) * PAGE.width, 20, PAGE.width - 20), pageY = clamp((0.5 - (seaY - view.y) / view.tall) * PAGE.height, 20, PAGE.height - 20), way = Math.hypot(pageX - x, pageY - y);
       (fromX = x), (fromY = y), (since = 0), (toX = pageX + (pageX - x) * skill.over * gauss() + 0.03 * way * gauss()), (toY = pageY + (pageY - y) * skill.over * gauss() + 0.03 * way * gauss());

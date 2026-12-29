@@ -101,6 +101,8 @@ export const GIANT = {
   /** As soon as it fits it rests: so far beyond the edge of the picture, over the ground (in its widths), and never farther from you than `most`. It glides there so fast, and nobody hunts you as near as `calm`. */
   off: 1.7, over: 0.62, /** So many of your widths over the ground is the tail of one that stands. */ below: 1.8, /** So far from the edge of a roof. */ free: 4, most: 75, settles: 4.5, calm: 11, /** It never stands on its head on its way there: its nose is at most so far down, as an angle. */ tips: 0.4,
   stretch: 2.4,
+  /** One that is beaten can be had as soon as it is so near to its bed, in its widths. */
+  sunk: 1.1,
 } as const;
 /** What your size and the sea make of the level: 0 at first, 0.5 at the end of the first sea, and so much more in each. */
 export const hard = (depth: number, width: number, giant: number): number => 0.2 * depth + (0.5 * Math.log(Math.max(1, width))) / Math.log(giant / FIT.sock);
@@ -142,3 +144,5 @@ export const CROWD = {
   /** From this level on two hunt at a time, and so much sooner they come then. */
   second: 0.2, sooner: 2.5,
 } as const;
+/** Whoever has found one of the finds cannot be swallowed for so many seconds, and gets a pearl back, or is so many times as wide when there is none to give back. */
+export const FINDS = { safe: 2.6, grows: 1.03 } as const;

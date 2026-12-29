@@ -27,6 +27,10 @@ export type Swimmer = Open<Creature> & {
   readonly stands: number;
   /** Half as high as its body is, in its widths, for whoever swims against it. */
   readonly thick: number;
+  /** Of one that lures: how bright its light is, and seconds until that may light up again. */
+  lit?: number; lured: number;
+  /** Somebody else moves it: the fight. */
+  isLed: boolean;
   isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
   /** From its middle to the tip of its tail, in its widths. */
   readonly half: number;
@@ -48,6 +52,8 @@ export interface World {
   rest: number;
   /** You are below a roof, where no hunter gets. */
   isHidden: boolean;
+  /** You are in the air. */
+  isOut: boolean;
   /** How hard it is just now (level.ts): 0 at first, 1 is a lot, and it goes on past that. */
   much: number;
   told: GameEvent[];

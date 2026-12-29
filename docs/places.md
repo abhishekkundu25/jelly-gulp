@@ -38,6 +38,26 @@ A place ends where its hunter fits into you: `from` of the next one is the width
 | `lurks` | Alone, slow, low over the ground |
 | `patrols` | To and fro through the picture |
 | `glides` | One stroke, then a long way without |
+| `floats` | At the surface, half out of the water |
+| `hangs` | Stays where it is: in the air over a spring, frozen in a floe, or in a row through a cave of a wall. Which of these goes by what stands in the sea |
+| `swarms` | The great shoal of a place, always about, that turns as one, makes room for you and hides you in its midst while you are calm ([swarm.ts](../src/rules/swarm.ts)). `shoal` tells how many |
+| `lures` | Waits in the dark with a light before it ([dark.ts](../src/rules/dark.ts)) |
+
+## What a whole sea may have
+| Field | What it does | Where |
+|---|---|---|
+| `isOpen` | One can leap out of the water | [leap.ts](../src/rules/leap.ts) |
+| `springs` | `apart`, `jets`: columns of bubbles that lift one and jets that throw one out. None beside a bed | [springs.ts](../src/rules/springs.ts) |
+| `dark` | 0 to 1, how dark it is where nothing glows | [dark.ts](../src/rules/dark.ts) |
+| `currents` | Bands of water that carry everybody, and the song | [currents.ts](../src/rules/currents.ts) |
+| `scale.slow` | One grows truly only to this power of how much wider one gets | [rounds.ts](../src/seas/rounds.ts) |
+
+What is solid comes from the look (`SOLIDS` in [solids.ts](../src/seas/solids.ts)): floes that crack ([ice.ts](../src/rules/ice.ts)), rooms, and walls with caves that are shut for hunters (`WALLS`). A line of help for what only one level has stands in `ONLY` in [signs.ts](../src/page/signs.ts).
+
+From the fourth level on most is said by the short words of [place.ts](../src/seas/place.ts): `pair` gives two places with all that is usual, `first` and `second` their hunters, `food` whoever is eaten. A level is then a few lines in [levels.ts](../src/seas/levels.ts).
+
+## How far one can play, and the end
+`OPEN` in [seas/index.ts](../src/seas/index.ts) says how many levels are finished. After the last of them the run rests (`phase: "rests"`, "To be continued") and is kept. When all are open the kraken is followed by `evening`, and "Swim on" leads into the round: the levels but the first and the last, each lap in another order and with other hunters ([rounds.ts](../src/seas/rounds.ts)). `?open=12` opens all for a look.
 
 ## From one sea to the next
 `handsOn` ([hands-on.ts](../src/seas/hands-on.ts)) does this by itself. Whoever lived in the last place of a sea is in all places of the next one too, at its true size, and the great fish several at a time from the first second on. How much of it comes is `FADES`: all, half, a few, none. Whoever is in the picture at the level up stays there.
