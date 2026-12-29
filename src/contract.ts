@@ -192,21 +192,37 @@ export interface Shape {
   /** Red, green, blue of the skin itself, which the juice is seen through, and what it is: see src/looks. */
   readonly paint: Uint8Array;
   readonly index: Uint32Array;
+  /** Two numbers for each point: how far out it is on something that hangs loose, 0 to 1, and what that is: 0 the tail, 1 the back fin, 2 the fins at its sides. An eye is 3 and tells its radius: with its normals that gives its middle, and it stays round. */
+  readonly loose?: Float32Array;
 }
 
-/** One that the solver moves. Its points lie around `x`, `y` in units of `unit`, so they are small numbers whatever its size is. */
-export interface Solved {
-  readonly id: number;
+/**
+ * One that the solver moves. It is not sent point by point: the solver writes some rows of numbers, and `bent()` in
+ * src/body/bodied.glsl bends any `Shape` along with them, in every pass that needs it. `row` is what that wants to be told.
+ */
+export interface Solved { readonly id: number; readonly row: number }
+
+/** A meal that floats in a belly, small and slowly melting. It is there longer than the creature that it was. */
+export interface Floating {
+  readonly by: number;
+  readonly kind: KindId;
+  readonly colour: number;
   readonly x: number;
   readonly y: number;
-  readonly unit: number;
-  readonly position: Float32Array;
-  readonly normal: Float32Array;
+  readonly z: number;
+  /** How high it is now, how it has turned, and how much of it has melted, 0 to 1. */
+  readonly width: number;
+  readonly turn: number;
+  readonly melted: number;
+  readonly seed: number;
 }
 
 /** You, hunters, whoever is being swallowed, the giant: at most eight at once are real soft bodies. All others bend by themselves in the shader. */
 export interface Bodies {
   readonly solved: ReadonlyMap<number, Solved>;
+  /** Red, green, blue and alpha of a texture, 32 points wide: `BODY_ROWS` rows for each of eight. Places in it are beside the middle of the view. */
+  readonly rows: Float32Array;
+  readonly floating: readonly Floating[];
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }
 

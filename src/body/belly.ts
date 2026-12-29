@@ -1,0 +1,49 @@
+import type { Creature, Floating } from "../contract.ts";
+import { clamp, dice, mix, smooth } from "../core.ts";
+import type { Body } from "./body.ts";
+
+/** So many float at once, for so many seconds until they have melted, and so long each is on its way in. */
+const MOST = 8, MELTS = 9, SINKS = 0.38;
+type Meal = { -readonly [K in keyof Floating]: Floating[K] };
+/** `u` along the body and `v` up are where it is in the belly. */
+type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; depth: number; u: number; v: number; turning: number };
+
+/** What one has swallowed floats in one: it hangs back when one is flung about, bumps, turns, and melts. All in widths of the body, along it and up. */
+export class Belly {
+  readonly meals: Own[] = [];
+  private readonly random = dice(41);
+  private wasX = 0; private wasY = 0; private isNew = true; private pushX = 0; private pushY = 0;
+
+  take({ kind, colour, x, y, width }: Pick<Creature, "kind" | "colour" | "x" | "y" | "width">, by: Creature): void {
+    const { random, meals } = this;
+    meals.push({ by: by.id, kind, colour, x, y, z: 0, width, turn: 0, melted: 0, seed: random(), vx: 1.2, vy: random() - 0.5, age: 0, size: width / by.width, fromX: x - by.x, fromY: y - by.y, depth: 0.5 * (random() - 0.5), u: 0.45, v: 0, turning: 2 * (random() - 0.5) });
+    // The oldest one melts quickly when there are too many.
+    if (meals.length > MOST) for (const old of meals.slice(0, meals.length - MOST)) old.age = Math.max(old.age, MELTS - 0.4);
+  }
+  shrinks(by: number): void { for (const one of this.meals) one.fromX /= by, one.fromY /= by, one.x /= by, one.y /= by, one.width /= by; this.isNew = true; }
+
+  step(body: Body, by: Creature, dt: number): void {
+    const { meals } = this, w = body.width, [mx, my] = body.place(0.40), [ax, ay] = body.place(0.30), [bx, by_] = body.place(0.50), far = Math.hypot(ax - bx, ay - by_) || 1, cos = (ax - bx) / far, sin = (ay - by_) / far, up = Math.sign(by.roll) || 1;
+    // How it is flung about, along the body and across.
+    const vx = this.isNew ? 0 : (mx - this.wasX) / dt, vy = this.isNew ? 0 : (my - this.wasY) / dt, soon = 1 - Math.exp(-dt / 0.06), aX = clamp((vx - this.pushX) / (dt * w), -50, 50) * soon, aY = clamp((vy - this.pushY) / (dt * w), -50, 50) * soon;
+    this.pushX += (vx - this.pushX) * soon, this.pushY += (vy - this.pushY) * soon, this.wasX = mx, this.wasY = my, this.isNew = false;
+    const back = -(aX * cos + aY * sin), down = -(aY * cos - aX * sin);
+    for (let i = meals.length - 1; i >= 0; i--) {
+      const one = meals[i]!, t = (one.age += dt);
+      if (t >= MELTS) { meals.splice(i, 1); continue; }
+      one.melted = smooth(1.2, MELTS, t);
+      const is = one.width / w, place = one;
+      // Each drifts about, sinks back to the middle, and none lies on another.
+      one.vx += (0.55 * back - 3.0 * place.u + 0.8 * Math.sin(1.1 * t + 6 * one.seed)) * dt, one.vy += (0.55 * down - 4.5 * place.v + 0.7 * Math.cos(0.9 * t + 9 * one.seed)) * dt;
+      for (const other of meals) if (other !== one) { const dx = place.u - other.u, dy = place.v - other.v, near = Math.hypot(dx, dy) || 0.01, least = 0.46 * (is + other.width / w); if (near < least) one.vx += (dx / near) * (least - near) * 60 * dt, one.vy += (dy / near) * (least - near) * 60 * dt; }
+      const quiet = Math.exp(-2.6 * dt);
+      one.vx *= quiet, one.vy *= quiet, place.u += one.vx * dt, place.v += one.vy * dt;
+      // The wall of the belly.
+      const roomU = Math.max(0.06, 0.50 - 0.4 * is), roomV = Math.max(0.05, 0.36 - 0.45 * is), out = Math.hypot(place.u / roomU, place.v / roomV);
+      if (out > 1) { place.u /= out, place.v /= out; const n = [place.u / roomU ** 2, place.v / roomV ** 2] as const, long = Math.hypot(...n) || 1, hits = (one.vx * n[0] + one.vy * n[1]) / long; if (hits > 0) one.vx -= (1.3 * hits * n[0]) / long, one.vy -= (1.3 * hits * n[1]) / long; }
+      const part = smooth(0, SINKS, t), inX = mx + w * (place.u * cos - place.v * sin), inY = my + w * (place.u * sin + place.v * cos);
+      one.x = mix(by.x + one.fromX, inX, part), one.y = mix(by.y + one.fromY, inY, part), one.z = w * one.depth * 0.3 * part;
+      one.width = w * Math.min(one.size, 0.46) * (1 - 0.62 * one.melted) * mix(Math.max(1, one.size / 0.46), 1, part), one.turn += (place.turning + 1.4 * one.vx) * dt * up;
+    }
+  }
+}
