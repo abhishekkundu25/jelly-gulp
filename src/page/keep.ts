@@ -1,0 +1,17 @@
+import type { Kept as Run } from "../contract.ts";
+
+const KEPT = "jelly-gulp";
+export interface Kept { best: number; /** How many runs were begun, and the one that was left. */ runs: number; run: Run | null; /** What somebody has done already, so nobody has to say it again. */ knows: string[] }
+/** What the browser keeps. Without storage it is kept for as long as the page is open. */
+export function load(): Kept {
+  try { const kept = JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Partial<Kept>; return { best: Number(kept.best) || 0, runs: Number(kept.runs) || 0, run: kept.run && Number(kept.run.width) > 0 ? kept.run : null, knows: Array.isArray(kept.knows) ? kept.knows : [] }; } catch { return { best: 0, runs: 0, run: null, knows: [] }; }
+}
+export function save(kept: Kept): void { try { localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* It stays in the page. */ } }
+
+/** So long, as one says it: 4.2 mm, 31 cm, 1.8 km. */
+export function long(metres: number): string {
+  const [by, unit] = metres < 0.01 ? [1000, "mm"] : metres < 1 ? [100, "cm"] : metres < 1000 ? [1, "m"] : [0.001, "km"], much = metres * by;
+  return `${much < 9.95 ? much.toFixed(1) : Math.round(much).toLocaleString("en")} ${unit}`;
+}
+/** What stands over the sea before a run: the name and the line, or the run that was left. */
+export const firstWords = (run: Run | null): string => (run ? `<h1>${long(run.size)}</h1><p>Press to go on</p><button>New</button>` : "<h1>Jelly Gulp</h1><p>Eat what fits. Swallow the whale.</p>");

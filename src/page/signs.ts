@@ -1,24 +1,10 @@
-import type { GameEvent, Kept as Run, Truth } from "../contract.ts";
-
-const KEPT = "jelly-gulp";
-interface Kept { best: number; /** How many runs were begun, and the one that was left. */ runs: number; run: Run | null; /** What somebody has done already, so nobody has to say it again. */ knows: string[] }
-/** What the browser keeps. Without storage it is kept for as long as the page is open. */
-export function load(): Kept {
-  try { const kept = JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Partial<Kept>; return { best: Number(kept.best) || 0, runs: Number(kept.runs) || 0, run: kept.run && Number(kept.run.width) > 0 ? kept.run : null, knows: Array.isArray(kept.knows) ? kept.knows : [] }; } catch { return { best: 0, runs: 0, run: null, knows: [] }; }
-}
-export function save(kept: Kept): void { try { localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* It stays in the page. */ } }
-
-/** So long, as one says it: 4.2 mm, 31 cm, 1.8 km. */
-export function long(metres: number): string {
-  const [by, unit] = metres < 0.01 ? [1000, "mm"] : metres < 1 ? [100, "cm"] : metres < 1000 ? [1, "m"] : [0.001, "km"], much = metres * by;
-  return `${much < 9.95 ? much.toFixed(1) : Math.round(much).toLocaleString("en")} ${unit}`;
-}
+import type { GameEvent, Truth } from "../contract.ts";
+import { long, save, type Kept } from "./keep.ts";
 
 /** The few words over the sea: the line at the start, how large you are, your pearls, what to do in a belly, and the end. */
 export function createSigns(page: HTMLElement, kept: Kept) {
   const make = (name: string, inside = ""): HTMLElement => { const one = document.createElement("div"); one.className = name, one.innerHTML = inside, page.append(one); return one; };
   const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), end = make("end", "<b></b><p></p><span>Press to go again</span>"), bar = press.querySelector("i")!;
-  make("first", kept.run ? `<h1>${long(kept.run.size)}</h1><p>Press to go on</p><button>New</button>` : "<h1>Jelly Gulp</h1><p>Eat what fits. Swallow the whale.</p>");
   make("pause", "<b>Press to go on</b>");
   page.classList.add("title");
   let text = "", left = 0, saying = 0, quiet = 0, hasTitle = true, shown = "";
