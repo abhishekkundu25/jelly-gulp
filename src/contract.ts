@@ -207,6 +207,8 @@ export interface SeaLook {
   readonly fizz: number;
   /** How far its hills are terraces with sugared rims, and not puddings, 0 to 1. */
   readonly terraces: number;
+  /** Two jellies that its weed is made of. */
+  readonly weed: readonly [Colour, Colour];
   /** The juices that its creatures are full of (`Creature.colour`), as dyes: what is left of white light. */
   readonly juices: readonly Colour[];
 }

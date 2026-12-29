@@ -124,8 +124,10 @@ export class Body {
   /** How much slower than the smallest it moves. */
   private slow = 1;
 
+  /** Half as wide a mouth may open at most: no wider than the snout is, or all of a long one would be drawn in. */
+  private readonly widest: number;
   constructor(skin: Skin, lead: Lead, dye: readonly [number, number, number]) {
-    this.own = dye, this.skin = skin, this.size = { at: lead.width, speed: 0 }, this.wasX = lead.vx, this.wasY = lead.vy;
+    this.own = dye, this.skin = skin, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.size = { at: lead.width, speed: 0 }, this.wasX = lead.vx, this.wasY = lead.vy;
     for (let i = 0; i < JOINTS; i++) this.at[2 * i] = lead.x - ((i / (JOINTS - 1)) * this.long - this.ahead) * Math.cos(lead.heading), this.at[2 * i + 1] = lead.y - ((i / (JOINTS - 1)) * this.long - this.ahead) * Math.sin(lead.heading);
     this.round.at = Math.cos(lead.heading) < 0 ? Math.PI : 0, this.wishes = this.round.at, this.rounds.fill(this.round.at), this.frames();
     for (let i = 0; i < ALONG; i++) this.dye.set(dye, 3 * i);
@@ -199,7 +201,7 @@ export class Body {
     this.face += ((over ? 1 : 0) - this.face) * (1 - Math.exp(-dt / (over ? 0.05 : 0.13)));
     if (over) this.slides = mix(0.36, 0.60, smooth(0, 1, over.part));
     if (over) this.gape += (0.40 - this.gape) * (1 - Math.exp(-dt / 0.04));
-    else if (lead.mouth > 0.02 && !this.keeps) this.gape += (lead.gape - this.gape) * (1 - Math.exp(-dt / 0.02));
+    else if (lead.mouth > 0.02 && !this.keeps) this.gape += (Math.min(lead.gape, this.widest) - this.gape) * (1 - Math.exp(-dt / 0.02));
     swing(this.leans, over ? 0 : lead.mouth * clamp(lead.aims, -0.8, 0.8), 6, 0.6, dt);
     const aside = this.pushY * cos - this.pushX * sin;
     swing(this.flat, clamp(-FEEL.flat.much * Math.abs(aside) + 0.4 * FEEL.flat.much * Math.min(0, forward) * -1, -FEEL.flat.most, FEEL.flat.most), FEEL.flat.often * this.slow, FEEL.flat.damp, dt), this.flat.at = clamp(this.flat.at, -0.26, 0.20);

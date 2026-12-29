@@ -32,4 +32,6 @@ void main() {
   vIn = vec2(uKind.x - b.inside.x, b.inside.y);
   vAt = at.xy, vYou = eachDye.a > 0.5 && eachDye.a < 1.5 ? 1.0 : 0.0;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
+  // Its face is gone when it bursts: no eye and no mouth ever flies about.
+  if (b.bursts > 0.0 && (finish.y > 2.5 || (finish.y > 0.2 && finish.y < 0.5))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }

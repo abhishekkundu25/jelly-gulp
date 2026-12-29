@@ -35,8 +35,10 @@ export function createGiant(world: World) {
         const speed = (view.wide + 2.6 * large) / (isReady ? GIANT.slowly : GIANT.crosses);
         body.age += dt, body.vx += (side * speed - body.vx) * ease(dt, 0.6), body.vy = 0.12 * speed * Math.sin(0.9 * body.age);
         body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, sea.tall - 0.45 * large), turn(body, dt, 0.5, 1);
-        if (side * (body.x - view.x) > 0.5 * view.wide + 1.5 * large) {
-          creatures.splice(creatures.indexOf(body), 1), body = null, next = between(random, isReady ? GIANT.ready : GIANT.between), say("far");
+        // It has passed, or somebody has swum so far ahead that it would never come: then it comes again soon.
+        const ahead = side * (body.x - view.x), isLeft = ahead < -(1.1 * view.wide + 1.6 * large) || Math.abs(body.y - view.y) > 1.2 * view.tall + 1.5 * large;
+        if (isLeft || ahead > 0.5 * view.wide + 1.5 * large) {
+          creatures.splice(creatures.indexOf(body), 1), body = null, next = (isLeft ? 0.4 : 1) * between(random, isReady ? GIANT.ready : GIANT.between), say("far");
         }
       }
     },
