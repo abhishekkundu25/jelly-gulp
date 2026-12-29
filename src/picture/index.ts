@@ -54,16 +54,17 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
     uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
   };
   const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats)), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
-  let width = 1, height = 1, ratio = 1, time = 0, grown = 1;
+  let width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true;
   function size(): void {
     canvas.width = Math.max(1, Math.round(width * ratio * quick.share)), canvas.height = Math.max(1, Math.round(height * ratio * quick.share));
     looks.resize(canvas.width, canvas.height);
   }
   return {
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },
+    setPace(isOn) { if (isOn !== isPaced) (isPaced = isOn), quick.rest(); },
     draw(now: Scene) {
       const { dt, truth: { view, sea, next, pull, you }, bodies } = now, tell = (name: string, value: number | readonly number[]): void => void (shared[name]!.value = value);
-      if (quick.took(dt, true, ratio)) size();
+      if (isPaced && quick.took(dt, true, ratio)) size();
       time = (time + dt) % 3600, pattern.follow(now);
       // In a new sea the ground and all that stands on it grows, since the old one was there a moment ago, ten times as small.
       grown = now.events.some(({ kind }) => kind === "arrived") ? 1 / PULL : 1 - (1 - grown) * Math.exp(-dt / GROWS);

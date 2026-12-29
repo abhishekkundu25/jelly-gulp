@@ -40,6 +40,12 @@ export const SKILLS = {
   clumsy: { ...person, over: 0.4, tremble: 22, moves: 0.36 },
 } satisfies Record<string, Skill>;
 
+/** Somebody who has never seen it, in the first run, the second and so on: gold is food, whoever draws back will rush, a golden tail can be had. */
+export function learner(run: number): Skill {
+  const part = [0, 0.45, 0.75, 0.9, 1][Math.min(4, run)]!, from = SKILLS.fresh as Skill, to = SKILLS.beginner as Skill;
+  return { ...Object.fromEntries(Object.keys(from).map((key) => [key, key === "sorts" ? false : (from[key as "sees"] as number) + ((to[key as "sees"] as number) - (from[key as "sees"] as number)) * part])), guesses: run ? 0 : 0.3 } as unknown as Skill;
+}
+
 /** Somebody with a will and a pointer. */
 export function player(skill: Skill, seed: number): HandOf {
   const random = dice(seed + 77), gauss = (): number => (random() + random() + random() + random() - 2) * 1.73, hand = createHand();

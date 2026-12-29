@@ -23,3 +23,8 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 #page .end { top: 26% }
 .end b { font-size: clamp(56px, 11vw, 110px); line-height: 1 }
 .end p { margin: .3em 0 1.2em; font-size: 22px }
+#page .pause { inset: 0; display: grid; place-items: center; background: #0b5a7a33 }
+.pause b { font-size: clamp(26px, 4vw, 38px) }
+#page.paused .pause { opacity: 1 }
+.first button { margin-top: 1.4em; padding: .5em 1.6em; border: 0; border-radius: 99px; font: inherit; color: #fff; background: #0b5a7a55; cursor: pointer; pointer-events: none }
+#page[data-phase="waiting"] .first button { pointer-events: auto }

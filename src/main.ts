@@ -1,36 +1,55 @@
 import { createBodies } from "./body/index.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import { createHand } from "./hand/index.ts";
-import { createSigns, load } from "./page/signs.ts";
+import { createSigns, load, save } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { createRules } from "./rules/index.ts";
 import { createWater } from "./water/index.ts";
 
-// ?seed=7 is the same run each time, ?width=3.9 begins larger. ?still lets a script move the time (window.gulp).
+// ?seed=7 is the same run each time, ?width=3.9 begins larger. ?new is the first run of a life. ?still lets a script move the time (window.gulp).
 const query = new URLSearchParams(location.search), canvas = document.getElementById("scene") as HTMLCanvasElement;
 /** The longest time that one picture may stand for, in seconds. */
 const LONGEST = 0.05;
-const kept = load();
-const rules = createRules({ best: kept.best, seed: Number(query.get("seed") ?? (Math.random() * 1e9) | 0), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(document.getElementById("page")!, kept);
+const kept = load(), page = document.getElementById("page")!, random = (): number => (Math.random() * 1e9) | 0;
+if (query.has("new")) (kept.runs = 0), (kept.run = null), (kept.knows = []);
+if (query.has("still") || query.has("seed") || query.has("width")) kept.run = null;
+const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
 
 function resize(): void { rules.shape(innerWidth / innerHeight), picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); }
 addEventListener("resize", resize), resize();
 
+// ---- Hands
 const calm = (event: Event): void => void (event.cancelable && event.preventDefault());
+let touched = 0, isPaused = false;
+/** Whatever a press means now: go on, begin, or push from inside. */
+function press(): void { isPaused ? pause(false) : rules.press(); }
+for (const name of ["pointerdown", "pointermove", "keydown"]) addEventListener(name, ({ timeStamp }) => (touched = timeStamp), { capture: true });
 addEventListener("pointermove", (event) => (event.pointerType === "touch" ? hand.touch("move", event.clientX, event.clientY) : hand.mouse(event.clientX, event.clientY)));
 addEventListener("pointerdown", (event) => {
-  calm(event), rules.press();
+  if (event.target instanceof HTMLButtonElement) return;
+  calm(event), press();
   event.pointerType === "touch" ? hand.touch("down", event.clientX, event.clientY) : hand.mouse(event.clientX, event.clientY);
 }, { passive: false });
 for (const name of ["pointerup", "pointercancel"] as const) addEventListener(name, (event) => event.pointerType === "touch" && hand.touch("up", event.clientX, event.clientY));
+addEventListener("click", (event) => { if (event.target instanceof HTMLButtonElement) (kept.run = null), rules.restart(random()), rules.press(); });
 addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.code === "Escape" || event.code === "KeyP") return event.repeat ? undefined : pause(!isPaused);
   const isPress = event.code === "Space" || event.code === "Enter";
-  if (isPress && !event.repeat) rules.press();
+  if (isPress && !event.repeat) press();
   if (hand.key(event.code, true) || isPress) calm(event);
 });
 addEventListener("keyup", ({ code }) => hand.key(code, false)), addEventListener("blur", () => hand.drop());
-for (const name of ["touchstart", "touchmove", "gesturestart", "contextmenu", "selectstart", "dragstart", "wheel"]) document.addEventListener(name, calm, { passive: false });
+for (const name of ["touchstart", "touchmove", "gesturestart", "contextmenu", "selectstart", "dragstart", "wheel"]) document.addEventListener(name, (event) => event.target instanceof HTMLButtonElement || calm(event), { passive: false });
+
+// ---- Leaving and coming back
+function pause(isOn: boolean): void { (isPaused = isOn && (rules.truth.phase === "running" || rules.truth.phase === "pulling")), page.classList.toggle("paused", isPaused); }
+/** Whoever goes away finds the run as it was, now or tomorrow. */
+function leave(): void {
+  if (rules.truth.phase !== "waiting") (kept.run = rules.keep()), save(kept);
+  hand.drop(), pause(true), (isStale = true);
+}
+for (const name of ["pagehide", "visibilitychange"]) document.addEventListener(name, () => document.hidden && leave()), addEventListener(name, () => name === "pagehide" && leave());
 
 function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
@@ -39,13 +58,20 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   return events;
 }
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
-let last = -1;
+/** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
+const RESTS = 30, AWAKE = 10000;
+let last = -1, isStale = true;
 function frame(now: number): void {
   requestAnimationFrame(frame);
+  const { phase } = rules.truth, rests = !isPaused && phase !== "running" && phase !== "pulling" && now - touched > AWAKE;
+  if (rests && last >= 0 && now - last < RESTS) return;
+  picture.setPace(!rests && !isPaused);
   const dt = last < 0 ? 1 / 60 : Math.min(LONGEST, (now - last) / 1000);
   last = now;
+  // A picture that stands is drawn once.
+  if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
   if (dt > 0) draw(dt, step(dt));
 }
 if (!query.has("still")) requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
-window.gulp = { rules, hand, picture, bodies, water, step, draw };
+window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, step, draw };

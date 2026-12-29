@@ -1,11 +1,12 @@
 // What a round has to be like, whatever is tuned: played by hands of code (tests/hands.ts).
 import { expect, it } from "vitest";
-import { play } from "./arena.ts";
+import { life, play } from "./arena.ts";
+import { catches } from "./fair.ts";
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8], middle = (list: number[]): number => list.toSorted((a, b) => a - b)[list.length >> 1]!;
 
 it("gives something at once, a great moment soon, and never a sea with nothing to eat", () => {
   for (const name of ["fresh", "beginner", "middle"]) {
-    const runs = SEEDS.map((seed) => play(name, seed, 90));
+    const runs = SEEDS.map((seed) => play(name, seed, 90, name === "fresh" ? 0 : 9));
     for (const run of runs) expect(run.gulp, name).toBeLessThan(3), expect(run.seen, name).toBeLessThan(20), expect(run.gap, name).toBeLessThan(5);
     expect(middle(runs.map((run) => Math.min(run.rush, run.sock))), name).toBeLessThan(30);
   }
@@ -20,9 +21,16 @@ it("catches the clumsy more often than the quick, and only after having drawn ba
 });
 it("gives nothing to whoever does not play", () => {
   for (const name of ["still", "right", "circles", "mashes"]) {
-    const runs = SEEDS.map((seed) => play(name, seed, 400));
+    const runs = SEEDS.map((seed) => play(name, seed, 700));
     expect(runs.filter((run) => run.ended).length, name).toBeGreaterThanOrEqual(6);
     // One of them may be lucky.
     expect(runs.filter((run) => run.giant < 150).length, name).toBeLessThanOrEqual(1);
   }
+});
+it("teaches: most who have never seen it swallow the giant by their third run, few in the first", () => {
+  const lives = SEEDS.map((seed) => life(seed, 3)), by = (runs: number): number => lives.filter((one) => one.slice(0, runs).some(({ giant }) => giant < Infinity)).length;
+  expect(by(1)).toBeLessThanOrEqual(3), expect(by(3)).toBeGreaterThanOrEqual(5);
+});
+it("catches nobody who had not seen it for a while, or who had no way out", () => {
+  for (const name of ["beginner", "clumsy", "greedy"]) for (const seed of [1, 2, 3]) for (const one of catches(name, seed, 90).caught) expect(one.seen, name).toBeGreaterThan(0.8), expect(one.drew, name).toBeGreaterThan(0.7), expect(one.ways, name).toBeGreaterThan(0);
 });

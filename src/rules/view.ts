@@ -38,13 +38,13 @@ export function createView() {
     },
     /** All is so many times smaller from now on. */
     shrink(by: number): void { size = 1, starts = 0, close = 1, leadX = leadY = 0, view.x /= by, view.y /= by, view.wide /= by, view.tall /= by; },
-    follow(you: { readonly x: number; readonly y: number; readonly width: number; readonly vx: number; readonly vy: number }, tall: number, dt: number, seen = 0): void {
+    follow(you: { readonly x: number; readonly y: number; readonly width: number; readonly vx: number; readonly vy: number }, tall: number, dt: number, seen = 0, closer = 1): void {
       size = mix(size, you.width, ease(dt, VIEW.zooms));
       const part = ease(dt, VIEW.soft);
       leadX += (you.vx * VIEW.ahead - leadX) * part, leadY += (you.vy * VIEW.ahead - leadY) * part;
       view.x += (you.x + leadX - view.x) * part;
-      // Closer when somebody wants to see something `seen` high, whatever the picture shows otherwise.
-      close *= ((seen ? Math.min(1, seen / high(size)) : 1) / close) ** ease(dt, VIEW.closes);
+      // Closer when somebody wants to see something `seen` high, whatever the picture shows otherwise. On a phone all is small, so it comes closer still.
+      close *= ((seen ? Math.min(1, seen / high(size)) : aspect < 1 ? closer ** 2 : closer) / close) ** ease(dt, VIEW.closes);
       lay(view.y + (you.y + 0.7 * leadY - view.y) * part, tall, close * high(size));
     },
   };
