@@ -3,7 +3,7 @@ import { clamp, smooth, TICK, wrap } from "../core.ts";
 import { shapeOf } from "../looks/index.ts";
 import { Belly } from "./belly.ts";
 import { Body, type Lead } from "./body.ts";
-import { clockOf } from "./clock.ts";
+import { clockOf, follow, type Swing } from "./clock.ts";
 import { Mine, shows } from "./face.ts";
 import { Flesh } from "./flesh.ts";
 import { Juice } from "./juice.ts";
@@ -73,9 +73,9 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
     flesh.kick(row, clamp(0.35 + (far * along) / body.long, 0.08, 0.8), 0.42, (3.0 * much * dx) / far, (3.0 * much * dy) / far, 0, 3.0 * much * (along * along - up * up));
   }
   const mine = new Mine();
-  /** With its mouth open its head goes up a little, by so many radians. */
-  const LIFTS = 0.16;
-  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? held.x : 0), y: one.y + (one.id === self ? held.y : 0), vx: speedX, vy: speedY, pitch: one.pitch + (one.id === self ? LIFTS * mine.face.open : 0), roll: one.roll, bend: one.bend, width: one.width, isLed: one.id === self, mouth: one.id === self ? 0 : one.mouth * 0.9, gape: 0.34, aims: 0 });
+  /** With its mouth open its head goes up a little, by so many radians, as softly as its size allows, or that would shake it. */
+  const LIFTS = 0.12, lift: Swing = { at: 0, speed: 0 };
+  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? held.x : 0), y: one.y + (one.id === self ? held.y : 0), vx: speedX, vy: speedY, pitch: one.pitch + (one.id === self ? lift.at : 0), roll: one.roll, bend: one.bend, width: one.width, isLed: one.id === self, mouth: one.id === self ? 0 : one.mouth * 0.9, gape: 0.34, aims: 0 });
 
   const juice = new Juice(flesh.code);
   let isFull = false;
@@ -96,7 +96,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       if (events.some(({ kind }) => kind === "arrived")) flesh.shrinks(kept.get(you.id)!.body.width / you.width);
       if (events.some(({ kind }) => kind === "arrived")) for (const { body, belly, lead } of kept.values()) { const by = body.width / you.width; body.shrinks(by), belly?.shrinks(by), Object.assign(lead, { x: lead.x / by, y: lead.y / by, vx: lead.vx / by, vy: lead.vy / by, width: lead.width / by }); }
       choose(truth), (self = you.id);
-      { const { vx = 0, vy = 0 } = kept.get(you.id)?.lead ?? {}; mine.step(dt, truth, events, vx, vy); }
+      { const { vx = 0, vy = 0 } = kept.get(you.id)?.lead ?? {}; mine.step(dt, truth, events, vx, vy), follow(lift, LIFTS * mine.face.open, 1.2 * clockOf(you.width), dt); }
       for (const event of events) if (event.kind === "burst") {
         // Whoever has burst flies apart where it was.
         const its = kept.get(event.id);

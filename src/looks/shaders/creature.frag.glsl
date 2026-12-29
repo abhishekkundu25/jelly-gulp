@@ -78,13 +78,13 @@ void main() {
   bool isLips = what > 4.5 && what < 5.5;
 #ifdef SOLVED
   if (what > 5.5) {
-    // One looks into a hollow: from the opening on to its far wall. It glows from its depth, and at its edge there is a breath of rose.
+    // One looks into a hollow, through its clear jelly, which bends the light inwards: from the opening on to its far wall. It glows from its depth, and at its edge there is a breath of rose.
     if (uPart == 1) discard;
-    vec3 ray = normalize(vDye), from = vec3(vIn, 0.0), middle = vec3(0.0, 0.0, -0.75);
+    vec3 ray = normalize(vDye * vec3(0.42, 0.42, 1.0)), from = vec3(vIn, 0.0), middle = vec3(0.0, 0.0, -0.75);
     float along = dot(from - middle, ray), wall = -along + sqrt(max(along * along - dot(from - middle, from - middle) + 1.5625, 0.0));
     vec3 hit = from + wall * ray, inwards = (middle - hit) / 1.25;
-    float deep = clamp(-hit.z / 2.0, 0.0, 1.0), ends = length(hit - vec3(0.0, -0.1, -2.0)), glow = exp(-1.1 * ends * ends), lit = 0.72 + 0.34 * inwards.y + 0.20 * inwards.z, edge = smoothstep(0.72, 1.0, length(vIn));
-    vec3 light = vYou > 0.5 ? mix(vec3(1.30, 0.58, 0.50), vec3(1.75, 0.80, 0.40), smoothstep(0.1, 0.75, deep)) * lit + vec3(1.10, 0.95, 0.60) * glow : mix(vec3(0.045, 0.010, 0.13), vec3(0.36, 0.07, 0.90), smoothstep(0.15, 0.80, deep)) * lit + vec3(1.05, 0.48, 1.70) * glow;
+    float deep = clamp(-hit.z / 2.0, 0.0, 1.0), ends = length(hit - vec3(0.0, -0.15, -1.9)), glow = exp(-1.6 * ends * ends), lit = 0.72 + 0.34 * inwards.y + 0.20 * inwards.z, edge = smoothstep(0.72, 1.0, length(vIn));
+    vec3 light = vYou > 0.5 ? mix(vec3(0.95, 0.42, 0.42), vec3(1.55, 0.58, 0.26), smoothstep(0.15, 0.80, deep)) * lit + vec3(2.0, 1.75, 0.95) * glow : mix(vec3(0.045, 0.010, 0.13), vec3(0.36, 0.07, 0.90), smoothstep(0.15, 0.80, deep)) * lit + vec3(1.05, 0.48, 1.70) * glow;
     show(mix(light, light * mix(vec3(0.92, 0.66, 0.70), vec3(0.45), cold), edge) * (0.80 + 0.20 * around), 1.0);
     return;
   }

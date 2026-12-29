@@ -7,9 +7,11 @@ Mouth mouthOf(int body) {
   vec4 a = station(3, 6, body), b = station(3, 9, body);
   vec2 ahead = normalize(station(0, 0, body).xy - station(0, 3, body).xy + 1e-5);
   Mouth m;
-  m.at = b.xyz, m.wide = b.w, m.to = normalize(vec3(0.90 * ahead, 0.44)), m.open = a.x * uLips.w, m.gape = a.y, m.beam = a.z * uLips.w, m.cheeks = a.w * uLips.w;
+  m.wide = b.w, m.open = a.x * uLips.w;
+  // It looks a little down, as the head does there, and comes forward as it opens.
+  vec3 back = normalize(station(1, 1, body).xyz);
+  m.to = normalize(vec3(0.90 * ahead, 0.44) - 0.16 * back), m.at = b.xyz + 0.045 * m.wide * m.open * m.to, m.gape = a.y, m.beam = a.z * uLips.w, m.cheeks = a.w * uLips.w;
   // Up is where its back is, so that the smile becomes the ring and not one turned over.
-  vec3 back = station(1, 1, body).xyz;
   m.up = normalize(back - m.to * dot(back, m.to)), m.side = cross(m.to, m.up);
   return m;
 }
@@ -32,14 +34,16 @@ vec2 rimAt(float r, Mouth m) {
 void faces(inout vec3 at, inout vec3 up, Mouth m) {
   if (m.open < 0.01) return;
   vec3 off = (at - m.at) / m.wide;
-  float high = dot(off, m.to), from = m.gape + uLips.z + 0.05, r = length(off - m.to * high), x = clamp((r - from) / 0.34, 0.0, 1.0), front = smoothstep(-0.75, -0.30, high) * m.open;
+  float high = dot(off, m.to), from = m.gape + uLips.z + 0.05, r = length(off - m.to * high), x = clamp((r - from) / 0.34, 0.0, 1.0), front = smoothstep(-0.95, -0.45, high) * m.open;
   if (x >= 1.0 || front <= 0.0) return;
   vec3 out_ = (off - m.to * high) / max(r, 1e-3);
   vec2 rim = r < m.gape + uLips.z ? vec2(-0.05, 0.0) : rimAt(r, m);
+  // Where the head already stands before that it stays as it is, or there would be a dent above the lips.
+  front *= 1.0 - smoothstep(-0.02, 0.05, high - rim.x) * smoothstep(-0.02, 0.05, r - m.gape - uLips.z);
   float k = (1.0 - x * x * (3.0 - 2.0 * x)) * front, less = -6.0 * x * (1.0 - x) / 0.34 * front, faces_ = dot(up, m.to);
   vec3 was = -(up - m.to * faces_) / max(faces_, 0.22);
   at += m.wide * m.to * (rim.x - high) * k;
-  up = normalize(mix(up, normalize(m.to - out_ * (k * rim.y + less * (rim.x - high)) - (1.0 - k) * was), smoothstep(0.0, 0.6, k)));
+  up = normalize(mix(up, normalize(m.to - out_ * (k * rim.y + less * (rim.x - high)) - (1.0 - k) * was), smoothstep(0.2, 0.95, k)));
 }
 // Glad, the lower lip goes down and one sees in, and the corners go up.
 void smiles(inout vec3 p, vec4 finish, float round_, float beam) {
