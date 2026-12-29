@@ -7,6 +7,7 @@ out vec3 vNormal, vDye, vRest, vWay;
 out vec4 vFinish;
 out vec2 vAt;
 out float vCalm;
+flat out float vYou; // 1 for you
 flat out vec4 vLook, vHeart;
 // How deep in the open mouth a place is, how much it is only a veil over somebody, and how far the mouth is open.
 out vec3 vMouth;
@@ -25,6 +26,6 @@ void main() {
   vNormal = up, vRest = position, vFinish = finish, vLook = eachLook, vHeart = eachHeart, vCalm = max(uKind.x - position.x, 0.0) / uKind.y;
   vDye = mix(paint.rgb, mix(eachDye.rgb, b.dye, smoothstep(0.05, 0.40, distance(b.dye, uOwn)) * (eachDye.a == 1.0 ? 0.16 : 1.0)), paint.a);
   vWay = vec3(normalize(ahead.xy + 1e-5), b.wide), vMouth = vec3(b.bag, max(b.covers, 0.0) * (1.0 - b.ring), b.open), vGlow = b.glow + 0.35 * max(-b.covers, 0.0), vTorn = vec3(b.isSock ? 1.0 : 0.0, b.strain, b.bursts);
-  vAt = at.xy;
+  vAt = at.xy, vYou = eachDye.a > 0.5 && eachDye.a < 1.5 ? 1.0 : 0.0;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
 }
