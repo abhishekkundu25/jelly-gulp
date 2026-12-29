@@ -35,7 +35,7 @@ const KINDS = {
   croc: { make: croc, tall: 0.42, shows: 0.34, heart: [0.02, 0, 0.17] }, lochie: { make: lochie, tall: 0.52, shows: 0.24, heart: [-0.10, 0, 0.20] },
   puffer: { make: puffer, tall: 1.25, shows: 0.40, puffs: 1.42, heart: [0.20, 0, 0.26] }, carp: { make: carp, tall: 0.75, shows: 0.24, keeps: 0.85, light: [0.62, 0.30, 0.04], heart: [0.34, 0, 0.26] }, silver: { make: silver, tall: 0.48, shows: 0.24 },
   manta: { make: manta, tall: 1.05, shows: 0.16, keeps: 0.60, light: [0.10, 0.22, 0.55], heart: [0.36, 0, 0.14] }, sunfish: { make: sunfish, tall: 1.20, shows: 0.26, keeps: 0.85, light: [0.42, 0.36, 0.22], heart: [0.30, 0, 0.30] },
-  seahorse: { make: seahorse, tall: 1.05, shows: 0.24, stands: 1.36, keeps: 0.85, light: [0.60, 0.16, 0.24], heart: [0.12, -0.05, 0.16] }, turtle: { make: turtle, tall: 0.95, shows: 0.26, keeps: 0.85, light: [0.36, 0.42, 0.10], heart: [-0.08, 0.10, 0.26] }, narwhal: { make: narwhal, tall: 0.60, shows: 0.26, keeps: 0.85, light: [0.16, 0.30, 0.46], heart: [0.40, 0, 0.18] },
+  seahorse: { make: seahorse, tall: 1.05, shows: 0.24, stands: 1.36, keeps: 0.85, light: [0.86, 0.20, 0.22], heart: [0.12, -0.05, 0.16] }, turtle: { make: turtle, tall: 0.95, shows: 0.26, keeps: 0.85, light: [0.36, 0.42, 0.10], heart: [-0.08, 0.10, 0.26] }, narwhal: { make: narwhal, tall: 0.60, shows: 0.26, keeps: 0.85, light: [0.16, 0.30, 0.46], heart: [0.40, 0, 0.18] },
   candy: { make: candy, tall: 1.6, shows: 0 },
 } satisfies Record<string, Kind>;
 export type LookId = keyof typeof KINDS;
