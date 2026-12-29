@@ -2,7 +2,7 @@ import type { Dye, Form, Paint } from "../form.ts";
 import { limb } from "../deep/limb.ts";
 import { WHITE } from "./lathe.ts";
 
-export const CAKE: Paint = { dye: [214, 112, 40], milk: 0.82, sugar: 0.30 }, CRUST: Paint = { dye: [168, 74, 24], milk: 0.82, sugar: 0.15 };
+export const CAKE: Paint = { dye: [240, 106, 34], milk: 0.82, sugar: 0.30 }, CRUST: Paint = { dye: [190, 66, 20], milk: 0.82, sugar: 0.15 };
 export const CANE: readonly Dye[] = [[255, 250, 246], [240, 84, 104]], DROPS: readonly Dye[] = [[120, 224, 190], [255, 128, 168], [176, 140, 255], [255, 156, 84]];
 /** A board of gingerbread from here to there, `high` half as thick, with icing that has run down from its upper edge. */
 export function board(form: Form, y: number, from: number, to: number, high: number, isIced = true, z = 0): Form {

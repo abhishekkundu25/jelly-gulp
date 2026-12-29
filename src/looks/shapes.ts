@@ -44,7 +44,7 @@ const LATER = {
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
   ice: () => import("./lands/ice.ts"), wreck: () => import("./lands/wreck.ts"), peak: () => import("./lands/peak.ts"), cliff: () => import("./lands/cliff.ts"),
   anemone: () => import("./lands/anemone.ts"), table: () => import("./lands/table.ts"), hollow: () => import("./lands/hollow.ts"), throne: () => import("./lands/throne.ts"),
-  floe: () => import("./lands/floe.ts"), floecracked: () => import("./lands/floecracked.ts"), snowbed: () => import("./lands/snowbed.ts"), sled: () => import("./lands/sled.ts"), skate: () => import("./lands/skate.ts"),
+  ribs: () => import("./lands/ribs.ts"), floe: () => import("./lands/floe.ts"), snowdrift: () => import("./lands/snowdrift.ts"), floecracked: () => import("./lands/floecracked.ts"), snowbed: () => import("./lands/snowbed.ts"), sled: () => import("./lands/sled.ts"), skate: () => import("./lands/skate.ts"),
   cabin: () => import("./lands/cabin.ts"), hull: () => import("./lands/hull.ts"), sailbed: () => import("./lands/sailbed.ts"), barrel: () => import("./lands/barrel.ts"), anchor: () => import("./lands/anchor.ts"),
   nest: () => import("./lands/nest.ts"), trunk: () => import("./lands/trunk.ts"), vent: () => import("./lands/vent.ts"), basin: () => import("./lands/basin.ts"),
   teacup: () => import("./lands/teacup.ts"), lostkey: () => import("./lands/lostkey.ts"), pail: () => import("./lands/pail.ts"), straw: () => import("./lands/straw.ts"),

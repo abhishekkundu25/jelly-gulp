@@ -8,10 +8,10 @@ export interface Stood { /** Its own number in its sea, the same each time. */ r
 /** Whatever is far goes by more slowly. */
 const slower = (far: number): number => (far ? 0.62 - 0.45 * far : 1);
 /** All that stands in the picture. It comes out of its place alone, so it is there again when one comes back. */
-export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y }: View, tall: number, isIn: (x: number) => boolean = () => true): Stood[] {
+export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y }: View, tall: number, isIn: (x: number) => boolean = () => true, time = 0): Stood[] {
   const all: Stood[] = [];
   for (const [n, of] of stands.entries()) {
-    const { each, often, high: [low, most], far = 0, hangs, dyes } = of, along = x * slower(far), reach = 0.5 * wide + (of.clears ? 4 : 1.4) * most;
+    const { each, often, high: [low, most], far = 0, hangs, dyes } = of, along = x * slower(far) - (of.drifts ?? 0) * time, reach = 0.5 * wide + (of.clears ? 4 : 1.4) * most;
     for (let c = Math.floor((along - reach) / each); c <= (along + reach) / each; c++) {
       const own = c + 0.137 * (n + 1), at = (c + (of.isEven ? 0.5 : 0.18 + 0.64 * some(own + 0.29))) * each, high = low + (most - low) * some(own + 0.53) ** 1.5;
       if (some(own + 0.13) > often || (!far && !isIn(at))) continue;

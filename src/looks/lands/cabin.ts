@@ -11,7 +11,7 @@ function cabin(): Form {
   for (const { from, to, y, half } of SOLIDS["cabin"]!) if (to - from > 0.1) board(form, y, from, to, half, true, 0.05);
   // Sills of icing where a window begins and ends.
   for (const x of [-0.97, 0.97]) for (const y of [0.10, 0.36, 0.60, 0.86]) form.string((t): Point => [x + 0.055 * (2 * t - 1), y, 0.09], 0.015, WHITE, 6);
-  for (const [x, y] of [[-0.62, 0.455], [0.62, 0.455], [0.52, 0.955]] as const) form.string((t): Point => [x, y - 0.075 * t, 0.05], 0.006, WHITE, 5), glows(form, [x, y - 0.10, 0.06], [0.026, 0.032, 0.026], [226, 84, 48]);
+  for (const [x, y] of [[-0.62, 0.455], [0.62, 0.455], [0.52, 0.955]] as const) form.string((t): Point => [x, y - 0.075 * t, 0.05], 0.006, WHITE, 5), glows(form, [x, y - 0.10, 0.06], [0.028, 0.031, 0.028], [255, 128, 52]);
   for (const [i, x] of [-0.80, -0.55, 0.22, 0.48, 0.80].entries()) form.ball([x, 1.022, 0.04], [0.026, 0.028, 0.024], { dye: DROPS[i % 4]!, milk: 0.45, sugar: 0.9 }, 7, 10);
   return form;
 }

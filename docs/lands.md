@@ -19,8 +19,10 @@ One `Stand` for each sort: `kind`, one may stand in each stretch of `each` units
 | `sinks` | How much of its height lies in the ground, 0.03 as usual |
 | `clears` | Nothing else stands so near to it, in its heights |
 | `isEven` | One after the other in even steps, as the rooms of a ship are |
+| `shines` | Light that it throws into the water and on whoever is near (`Shine`), only from near ones. With `takes` the colour stays pure: without it warm light on cool water gets the colour of skin |
+| `drifts` | A far one that goes its way, so many units a second |
 
-They are drawn in the order in which they are told, so the large ones come first. All comes out of the place alone (`standsIn`), so it is there again when one comes back. `rise` is how high the hills stand, `sparks` how much glows by itself in the dark, `storm` high waves, rain and a soft lightning about every seven seconds, which one sees below too.
+They are drawn in the order in which they are told, so the large ones come first. All comes out of the place alone (`standsIn`), so it is there again when one comes back. `rise` is how high the hills stand, `sparks` how much glows by itself in the dark, `storm` high waves, rain and a soft lightning about every seven seconds, which one sees below too. `snow` is sugar that sinks through the water, `aurora` northern lights in it, and at `floor` 0 there is no ground to be seen, it only gets deeper.
 
 A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line in `LATER` in shapes.ts. It is fetched a sea ahead (`ahead` in main.ts, `kindsIn`), and until it is there nothing stands in its place.
 
@@ -33,7 +35,7 @@ The others only stand in everybody's way:
 - `floe`: ice that `hangs` from the surface, 4.9 heights wide. A fifth of it is above the water, its smooth lower side is 0.8 of its height below, and one slides along that
 - `cabin`: a room of the wreck, 1.94 heights wide, its foot on the ground. A middle deck at 0.48 with a hatch 0.48 wide in its middle, an upper one at 0.985 with a hole from -0.42 to 0.08, and at both ends walls with two windows, from 0.10 to 0.36 and from 0.60 to 0.86
 
-`Truth.cracks` says by the number of a thing (`Solid.id`) how far it is broken: above 0 its cracks are seen (`floecracked`), from 1 on it is gone, for the eye and for the rules.
+`Truth.cracks` says by the number of a thing (`Solid.id`) how far it is broken: above 0 its cracks are seen (`floecracked`: three pieces askew, with deep blue gaps), from 1 on it is gone, for the eye and for the rules.
 
 The rules read just these (`solidsIn` in stands.ts), so what holds is what one sees. `roomUnder(kind, high)` gives the room in units. Feet, fans, arches and all else stand behind everybody. A stand with `isBed` is where the great fish lies down as soon as it fits, at the next one out of sight (`bedOf`). That of the Royal Seahorse is a `throne`: two tall fans, and between them a stalk with a loop for its tail, at 0.47 of its height. The narwhal lies between crystals on a `snowbed`, the manta in a `sailbed`, a hammock of wafer. `node scripts/beds.mjs` shows them all with their fish.
 
