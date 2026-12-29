@@ -157,26 +157,40 @@ unsafe fn weigh(b: usize) {
     }
 }
 
-/// Puts a body where its spine is, at rest. With `finds` it first finds out how its flesh lies by itself.
-#[unsafe(no_mangle)]
-pub extern "C" fn flesh_lay(b: usize, finds: u32) {
+/// Puts a body where its spine is, at rest, and as it `turns` with that or quite straight.
+unsafe fn lay(b: usize, turns: bool) {
     unsafe {
         let base = NODES * b;
         FROM[SLICES * b..SLICES * (b + 1)].copy_from_slice(&TO[SLICES * b..SLICES * (b + 1)]);
-        let goal = |i: usize| TO[SLICES * b + i / PER].node(i % PER % ROW, i % PER / ROW);
         for i in 0..NODES {
-            X[base + i] = goal(i) + if finds == 0 { turned(b, i) } else { V::ZERO };
+            X[base + i] = goal(b, i) + if turns { turned(b, i) } else { V::ZERO };
             SPEED[base + i] = V::ZERO;
         }
         CREEP[SLICES * b..SLICES * (b + 1)].fill([V::ZERO; 32]);
         weigh(b);
-        if finds == 0 {
-            return;
+    }
+}
+#[inline(always)]
+unsafe fn goal(b: usize, i: usize) -> V {
+    unsafe { TO[SLICES * b + i / PER].node(i % PER % ROW, i % PER / ROW) }
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn flesh_lay(b: usize) {
+    unsafe { lay(b, true) }
+}
+/// Finds out how the flesh of a body lies by itself. That takes `FINDS` steps, and it may be asked for some of them at a time.
+const FINDS: u32 = 700;
+#[unsafe(no_mangle)]
+pub extern "C" fn flesh_find(b: usize, from: u32, to: u32) -> u32 {
+    unsafe {
+        let base = NODES * b;
+        if from == 0 {
+            lay(b, false);
         }
         // With the very forces of a run, but in honey.
         let dt = 1.0 / 480.0;
         let own = &BODY[b];
-        for step in 0..700 {
+        for step in from..to.min(FINDS) {
             for i in 0..NODES {
                 let n = base + i;
                 PREV[n] = X[n];
@@ -193,15 +207,19 @@ pub extern "C" fn flesh_lay(b: usize, finds: u32) {
                 SPEED[n] = (X[n] - PREV[n]) * XYZ * (1.0 / dt);
             }
         }
+        if to < FINDS {
+            return 0;
+        }
         // As parts of the way from node to node, so that it holds for any size.
         for i in 0..NODES {
             let p = &TO[SLICES * b + i / PER];
-            let d = (X[base + i] - goal(i)) * XYZ;
+            let d = (X[base + i] - goal(b, i)) * XYZ;
             let ahead = ahead(p);
             SPEED[base + i] = V::ZERO;
             STILL[base + i] = V::new(d.dot(p.side) / p.side.dot(p.side), d.dot(p.back) / p.back.dot(p.back), d.dot(ahead) / BODY[b].width, 0.0);
         }
         CREEP[SLICES * b..SLICES * (b + 1)].fill([V::ZERO; 32]);
+        1
     }
 }
 

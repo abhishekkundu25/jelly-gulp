@@ -41,20 +41,28 @@ export const loadForms = async (): Promise<void> => { const { LATER } = await im
 export interface Grown { readonly look: Look; readonly there: number; readonly grown: number }
 /** Yourself as a shape: with the trunk and the face of `whose`, and the fins of all that are given, so that one may go over into the other. */
 export function made(all: readonly Grown[], whose: Grown): Form {
+  const goes = making(all, whose);
+  for (;;) { const { done, value } = goes.next(); if (done) return value; }
+}
+/** The same in pieces, a fin at a time. */
+export function* making(all: readonly Grown[], whose: Grown): Generator<void, Form> {
   const { look: { high, long, full, eyes }, grown } = whose, back = (long: number, grown: number): number => long * mix(0.92, 1, grown), wide = eyes * mix(1.12, 1, grown);
   const body: Surface = (u, a) => { const end = capped(u, 0.36, 0.06), low = Math.cos(a) < 0 ? 1.05 : 1; return [1 - 1.32 * u - back(long, grown) * Math.max(0, (u - 0.12) / 0.88) ** 1.25, high * HIGH(u ** full) * end * Math.cos(a) * low, high ** 0.6 * DEEP(u ** full) * end * Math.sin(a)]; };
-  const form = new Form(), grow = (which: "tail" | "far" | "back" | "belly" | "near", hangs: 0 | 1 | 2): void => {
+  const form = new Form(), grow = function* (which: "tail" | "far" | "back" | "belly" | "near", hangs: 0 | 1 | 2): Generator<void> {
     for (const { look, there, grown } of all) for (const { at, ...part } of look[which]) {
       const size = Math.max(1e-3, there * mix(look.young ?? 0.72, 1, grown)), less = which === "tail" ? back(look.long, 1) - back(look.long, grown) : 0;
       const from = form.loose.length;
       form.petal([at[0] + less, at[1], at[2]], { paint: { dye: look.fins }, rim: look.rims, hangs, ...part, long: part.long * size, foot: (part.foot ?? 0.03) * Math.min(1, 1.6 * size), wave: (part.wave ?? 0.03) * size, out: (part.out ?? 0) * size });
       // One that is folded does not trail behind either, or it would be a hair.
       for (let i = from; i < form.loose.length; i += 2) form.loose[i] = Math.max(0.01, there * form.loose[i]!);
+      yield;
     }
   };
-  grow("tail", 0), grow("far", 2), grow("back", 1), grow("belly", 1);
+  yield* grow("tail", 0), yield* grow("far", 2), yield* grow("back", 1), yield* grow("belly", 1);
   for (const { look, there, grown } of all) for (const one of look.horns ?? []) horn(form, one, Math.max(1e-3, there * mix(0.6, 1, grown)));
-  form.skin(48, 44, body, (u) => high ** 0.6 * DEEP(u)), grow("near", 2);
+  form.skin(48, 44, body, (u) => high ** 0.6 * DEEP(u));
+  yield;
+  yield* grow("near", 2);
   return form.mouth(body, { cap: 0.36, wide: 0.50, low: 0.46, up: 0.20, along: 0.036, thin: 0.030, thick: 0.028, rises: 0.15, dye: [255, 158, 160] })
     .eye([0.715, 0.125 * high, -0.29], 0.120 * wide, { isWhite: true }).eye([0.715, 0.125 * high, 0.29], 0.120 * wide, { isWhite: true });
 }

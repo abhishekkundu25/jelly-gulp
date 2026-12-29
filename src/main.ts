@@ -1,6 +1,5 @@
 import { createBodies } from "./body/index.ts";
-import { loadForms } from "./looks/index.ts";
-import { bring, LOOKS } from "./looks/shapes.ts";
+import { bring, loadForms, LOOKS, youOf } from "./looks/index.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import { createHand } from "./hand/index.ts";
 import { firstWords, load, save } from "./page/keep.ts";
@@ -83,12 +82,13 @@ const RESTS = 30, AWAKE = 10000;
 /** What is still to be done for those who come later, in small pieces: so many milliseconds of that with each picture. */
 const coming: (() => void)[] = [], MUCH = 1;
 function makes(much: number): void { for (const start = performance.now(); coming.length && performance.now() - start < much; ) coming.shift()!(); }
+const measures = (kind: string) => function goes(): void { if (!bodies.prepare([kind])) coming.unshift(goes); };
 /** Fetches who lives in the next level and makes them ready while one plays: their shape, how their body moves, and then the chip gets them. */
 async function expect(kinds: readonly string[]): Promise<void> {
-  for (const kind of await bring(kinds)) { const measures = (): void => { if (!bodies.prepare([kind])) coming.unshift(measures); }; coming.push(measures, () => picture.meets(kind)); }
+  for (const kind of await bring(kinds)) coming.push(measures(kind), () => picture.meets(kind));
 }
 /** What you become, this sea, and then the next one. Whoever cannot be fetched is asked for again in the next sea, and looks like a gummy fish until then. */
-const ahead = (): Promise<void> => { const { sea, depth } = rules.truth; return Promise.all([loadForms(), expect(kindsIn(sea))]).then(() => expect(kindsIn(seaOf(depth + 1, sea.seed)))).catch(() => { /* Without a net. */ }); };
+const ahead = (): Promise<void> => { const { sea, depth } = rules.truth; return Promise.all([loadForms().then(() => coming.push(measures(youOf(depth)), measures(youOf(depth + 1)))), expect(kindsIn(sea))]).then(() => expect(kindsIn(seaOf(depth + 1, sea.seed)))).catch(() => { /* Without a net. */ }); };
 /** The juice that flies about when somebody bursts, and nobody does in the first seconds. */
 async function fetchWater(): Promise<void> {
   const rehearses = (): void => { if (!water.prepare()) coming.unshift(rehearses); };
