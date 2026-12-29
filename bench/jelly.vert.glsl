@@ -1,0 +1,23 @@
+in vec3 position; in vec3 normal; in vec4 paint; in vec2 place;
+uniform vec4 uView;
+uniform int uBody;
+uniform float uDeep;
+#ifdef FLOATS
+uniform vec4 uAt, uTurn;
+uniform vec3 uDye;
+#endif
+out vec3 vNormal; out vec3 vDye; out float vThick; out float vBag; out float vEye; flat out float vSock;
+void main() {
+#ifdef FLOATS
+  vec3 p = position * uAt.w, n = normal;
+  mat2 m = mat2(uTurn.x, uTurn.y, -uTurn.y, uTurn.x);
+  p.xy = m * p.xy, n.xy = m * n.xy, p += uAt.xyz;
+  vNormal = n, vDye = uDye, vThick = 1.8 * abs(position.z), vBag = vSock = 0.0;
+#else
+  Bent b = bent(position, normal, place, uBody);
+  vec3 p = b.at;
+  vNormal = b.normal, vDye = b.dye, vThick = place.y > 0.5 ? 0.09 : 2.0 * abs(b.at.z - b.spine.z) / b.wide, vBag = b.bag, vSock = b.isSock ? 1.0 : 0.0;
+#endif
+  vEye = 1.0 - paint.a;
+  gl_Position = vec4(p.xy * uView.zw, -(p.z + uDeep) * 0.02, 1.0);
+}
