@@ -76,7 +76,8 @@ try {
           const solved = bodies.solved.get(one.id), onScreen = Math.abs(one.x - view.x) < 0.5 * view.wide && Math.abs(one.y - view.y) < 0.5 * view.tall, isIn = !!solved;
           if (had.has(one.id) && had.get(one.id) !== isIn && onScreen) swaps++;
           had.set(one.id, isIn);
-          if (one.heldBy === you.id) { was.delete(one.id); continue; }
+          // In somebody it melts.
+          if (one.heldBy) { was.delete(one.id); continue; }
           const at = drawn(one, solved), before = was.get(one.id);
           // As it turns past whoever looks its two sides, which are alike, change places: that is seen by nobody.
           const isMirrored = (j) => j % 10 && before.side !== at.side && !(solved?.shows >= 1);

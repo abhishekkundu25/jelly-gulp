@@ -27,8 +27,10 @@ export const FLESH = {
   quiets: 0.05,
   /** How far it may ever be off, in widths. */
   limit: 0.25,
+  /** How much of the swing of its outline one sees of yours, when it is only swimming that sets that off. */
+  yours: 0.45,
   /** How much wider a slice gets around a meal, and how the swell that a meal sends on runs from the mouth to the tail: how much wider, how long it is, in how many seconds. */
-  meal: 0.55, swell: { much: 0.62, long: 0.20, goes: 0.42 },
+  meal: 0.30, swell: { much: 0.62, long: 0.20, goes: 0.42 },
 } as const;
 
 export interface Exports {
@@ -111,10 +113,12 @@ export class Flesh {
       if (i === SLICES - 1) continue;
       const here = (i + 0.5) / (SLICES - 1);
       let more = 1 + of.lump(ends * here) * FLESH.meal;
-      for (const { age, much } of this.swells[slot]!) more += much * Math.exp(-(((here + 0.05 - 1.15 * age) / FLESH.swell.long) ** 2));
+      let swell = 0;
+      for (const { age, much } of this.swells[slot]!) swell = Math.max(swell, much * Math.exp(-(((here + 0.05 - 1.15 * age) / FLESH.swell.long) ** 2)));
+      more += swell;
       body[sizes + 3 * i] = long, body[sizes + 3 * i + 1] = 0.25 * (side[i]! + side[i + 1]!) * w * more, body[sizes + 3 * i + 2] = 0.125 * (high[i]! + low[i]! + high[i + 1]! + low[i + 1]!) * w * more;
     }
-    body[first + 48] = ends, body[first + 49] = Math.min(1, this.soft) * (of.over ? 0.35 : 1), body[first + 50] = FLESH.limit * mix(1, 2.2, clamp(this.soft - 1));
+    body[first + 48] = ends, body[first + 49] = Math.min(1, this.soft) * (of.over ? 0.35 : 1), body[first + 51] = of.isYours ? FLESH.yours : 1, body[first + 50] = FLESH.limit * mix(1, 2.2, clamp(this.soft - 1));
   }
 
   /** Finds out once for each kind how its flesh lies by itself, on a straight one. That takes a few milliseconds, so it is best done before anybody plays. */

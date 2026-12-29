@@ -3,6 +3,7 @@ import { clamp, smooth, TICK, wrap, noseX, noseY } from "../core.ts";
 import { shapeOf } from "../looks/index.ts";
 import { Belly } from "./belly.ts";
 import { Body, type Lead } from "./body.ts";
+import { clockOf } from "./clock.ts";
 import { Flesh } from "./flesh.ts";
 import { Juice } from "./juice.ts";
 import { createTrembles } from "./tremble.ts";
@@ -90,6 +91,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
 
   const juice = new Juice(flesh.code);
   let isFull = false;
+  /** How hard the last meals have kicked its belly, as far as that still swings. */
+  let kicked = 0;
   /** Kinds whose skin and flesh are still to be measured, one for each call: that takes some milliseconds each. */
   const later: string[] = [];
   return {
@@ -165,8 +168,12 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         for (const { body, lead } of torn) body.step({ ...lead, x: (lead as { x: number }).x += lead.vx * h, y: (lead as { y: number }).y += lead.vy * h, mouth: 0 }, h);
         if (n === 1) for (const { its, jumps } of all) if (jumps) flesh.lay(its.solved.row);
         // A meal that gets to the belly makes all of it swing: out, and to the way that it came.
-        const lands = mine.body.lands(), { ax, ay, az } = mine.body.frame(0.3), hard = lands && 2.4 + 8 * lands;
-        if (lands) flesh.swell(mine.solved.row, 0.5 + 1.4 * lands), flesh.kick(mine.solved.row, 0.30, 0.34, -0.5 * hard * ax, -0.5 * hard * ay - 0.35 * hard, -0.5 * hard * az, hard);
+        const lands = mine.body.lands(), { ax, ay, az } = mine.body.frame(0.3), great = mine.body.isGreat(lands), hard = lands && 0.7 + 1.2 * lands + great * (1.7 + 6.8 * lands);
+        if (lands) flesh.swell(mine.solved.row, 0.16 + 0.3 * lands + great * (0.34 + 1.1 * lands));
+        // As long as it still swings from the last one, the next adds only what it is harder than that: many small ones are not a great one.
+        const kicks = Math.max(0, hard - kicked);
+        kicked = Math.max(kicked, hard) * Math.exp(-h * 1.2 * clockOf(you.width));
+        if (kicks) flesh.kick(mine.solved.row, 0.30, 0.34, -0.5 * kicks * ax, -0.5 * kicks * ay - 0.35 * kicks, -0.5 * kicks * az, kicks);
         flesh.step(h, you.x, you.y), juice.feels(mine.body, h);
       }
       flesh.show(dt), juice.show();
