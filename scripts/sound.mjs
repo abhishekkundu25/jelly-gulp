@@ -20,7 +20,7 @@ const fight = process.argv.includes("--fight");
 const road = process.argv.includes("--road");
 const kraken = process.argv.includes("--kraken");
 const finds = process.argv.includes("--finds");
-const seconds = finds ? 72 : kraken ? 90 : road ? 45 : fight ? 30 : details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
+const seconds = finds ? 72 : kraken ? 90 : road ? 45 : fight ? 30 : details ? 36 : beds ? 276 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
 if (finds) {
   assert.equal(LIST.length, 24);
@@ -110,12 +110,14 @@ if (finds) {
   const view = { x: 0, wide: 15 }, you = { x: 0, width: 1 };
   for (let depth = 0; depth <= 12; depth++) {
     const sea = { giant: { kind: fish[depth], width: 4 } };
-    for (let i = 0; i < 1080; i++) {
-      const events = i === 0 ? [{ kind: "arrived" }] : [];
+    for (let i = 0; i < (depth === 12 ? 60 : 18) * 60; i++) {
+      const events = i === (depth === 12 ? 156 : 0) ? [{ kind: "arrived" }] : [];
+      if (depth === 12 && i === 0) events.push({ kind: "won" });
       if (i === 420 && depth < 12) events.push({ kind: "cross", to: 1 });
       if (i === 780 && !depth) events.push({ kind: "cross", to: 2 });
       const place = depth === 12 || i < 420 ? 0 : !depth && i >= 780 ? 2 : 1;
-      frames.push([{ phase: depth === 12 ? "rests" : "running", depth, since: i / 60, place, sea, you, view, creatures: [], giant: {} }, events]);
+      const phase = depth < 12 ? "running" : i < 156 ? "pulling" : "rests";
+      frames.push([{ phase, depth, since: i / 60, place, sea, you, view, creatures: [], giant: {} }, events]);
     }
   }
 } else if (calls) {
@@ -357,7 +359,15 @@ try {
     const power = t => energy(t, 5, 0) + energy(t, 5, 1);
     const levels = Array.from({ length: 13 }, (_, i) => 10 * Math.log10(power(18 * i + 1) / (10 * rate)));
     console.log("First shade of each sea and ending in dBFS", levels.map(n => n.toFixed(1)));
-    assert(levels.every(Number.isFinite) && levels[12] < Math.min(...levels.slice(0, 12)));
+    assert(levels.every(Number.isFinite));
+    const evening = 12 * 18 + 1.12;
+    const rise = [0, 1, 2, 3].map(t => loudness(evening + t, 1));
+    const windows = Array.from({ length: 11 }, (_, i) => loudness(evening + 4 + i * 5, 5));
+    console.log("Evening rise, then five-second windows in LUFS", rise, windows, loudness(evening + 4, 54));
+    // The breath falls away over the first two seconds as the notes rise.
+    assert(Math.max(rise[0], rise[1]) < rise[2] - 3 && rise[2] < rise[3] - 1);
+    assert(Math.abs(rise[3] + 29) <= 1.5);
+    assert(windows.every(n => Math.abs(n + 29) <= 1.5));
   }
   if (calls) {
     const whale = 9 * fish.indexOf("blue"), balance = at => 10 * Math.log10(energy(at, 1, 0) / energy(at, 1, 1));
@@ -394,8 +404,9 @@ try {
     const win = frames.findIndex(([, events]) => events.some(e => e.kind === "won")) / 60;
     const level = (t, length) => 10 * Math.log10((energy(t, length, 0) + energy(t, length, 1)) / (2 * length * rate));
     const gap = level(win + .135, .08), breath = level(win + .32, .18);
-    console.log("Storm break, breath in dBFS", gap, breath, "crown, evening in LUFS", loudness(win, 2.6), loudness(win + 5, 5));
-    assert(gap < -65 && breath > gap && loudness(win + 5, 5) < -32);
+    const crown = loudness(win, 2.6), evening = loudness(win + 5, 5);
+    console.log("Storm break, breath in dBFS", gap, breath, "crown, evening in LUFS", crown, evening);
+    assert(gap < -65 && breath > gap && crown < -21 && Math.abs(evening + 29) <= 1);
   }
   if (evolve) {
     const levels = Array.from({ length: 13 }, (_, to) => loudness(4 * to + .2, 2.6));
