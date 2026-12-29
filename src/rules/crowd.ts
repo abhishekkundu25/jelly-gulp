@@ -34,7 +34,7 @@ export function createCrowd(world: World) {
   }
   /** One of them. Rather one that is worth something: the small ones stay, but come less often. */
   function kindOf(role: Role, isTaught: boolean): Lives | null {
-    const some = kindsOf(role, isTaught), hunters = world.creatures.filter((one) => one.eats.length && !one.isPast), worth = ({ one, ratio }: (typeof some)[number]): number => one.often * (role === "food" ? 0.25 + ratio : 1) * (role === "food" && hunters.some(({ eats }) => eats.includes(one.kind)) && !world.creatures.some(({ kind }) => kind === one.kind) ? CROWD.lures : 1);
+    const some = kindsOf(role, isTaught).filter(({ one: { kind } }) => world.knows(kind)), hunters = world.creatures.filter((one) => one.eats.length && !one.isPast), worth = ({ one, ratio }: (typeof some)[number]): number => one.often * (role === "food" ? 0.25 + ratio : 1) * (role === "food" && hunters.some(({ eats }) => eats.includes(one.kind)) && !world.creatures.some(({ kind }) => kind === one.kind) ? CROWD.lures : 1);
     let at = world.random() * some.reduce((sum, one) => sum + worth(one), 0);
     return (some.find((one) => (at -= worth(one)) < 0) ?? some[0])?.one ?? null;
   }
@@ -79,7 +79,7 @@ export function createCrowd(world: World) {
   /** Whoever is at home between two stones is there before one sees them. */
   function settle(): void {
     const { truth, creatures, random } = world, { view, sea } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "peeks");
-    if (!lives) return;
+    if (!lives || !world.knows(lives.kind)) return;
     for (const { id, x } of homesIn(truth, view.x - 0.5 * view.wide - 6.8, view.x + 0.5 * view.wide + 6.8)) {
       if (Math.abs(x - view.x) < 0.5 * view.wide + 5.6 || creatures.some(({ home }) => home?.id === id)) continue;
       const width = between(random, lives.sizes), side = id % 2 ? 1 : -1, y = groundAt(x) + 1.5 + 0.8 * random(), shoal: Shoal = { x, y, heading: 0, toHeading: 0, speed: 0, next: 99, low: 0, high: 1e9, scare: 0 };
@@ -97,7 +97,7 @@ export function createCrowd(world: World) {
     come,
     /** One single meal before you, to begin with, or some one after the other. */
     first(many = 1): void {
-      const { you, } = world, lives = hereOf(world).lives[0]!;
+      const { you } = world, all = hereOf(world).lives, lives = all.find(({ kind, hunts, habit }) => !hunts && habit !== "peeks" && world.knows(kind)) ?? all[0]!;
       for (let i = 0; i < many; i++) {
         const shoal: Shoal = { x: you.x + 0.36 * short() + 5.2 * i, y: you.y + (i % 2 ? -0.7 : 0.6), heading: Math.PI, toHeading: Math.PI, speed: 0.1, next: 30, low: 0, high: 1e9, scare: 0 };
         shoals.push(shoal), world.creatures.push(world.make({ kind: lives.kind, x: shoal.x, y: shoal.y, width: middle(lives), colour: TAUGHT, shoal, ...ways(lives), fit: "food" }));
@@ -133,7 +133,7 @@ export function createCrowd(world: World) {
       // Whoever lurks here is to be seen at its own hunt: when there is nobody for it some hop in on its side.
       if ((baits -= dt) < 0) {
         baits = 1;
-        const lurks = creatures.find((one) => one.habit === "lurks" && one.hunts && one.shown > 0.5 && !one.prey), lives = lurks && kindsOf("food", true).find(({ one }) => lurks.eats.includes(one.kind))?.one;
+        const lurks = creatures.find((one) => one.habit === "lurks" && one.hunts && one.shown > 0.5 && !one.prey), lives = lurks && kindsOf("food", true).find(({ one }) => lurks.eats.includes(one.kind) && world.knows(one.kind))?.one;
         if (lurks && lives && !creatures.some((one) => one.kind === lives.kind && one.shown)) come("food", "", { lives, side: Math.sign(lurks.x - view.x) || 1 }), baits = CROWD.baits, lurks.meal = 0;
       }
       if (since.food > gap.food && time > (isFirst ? 1.2 : 0) && (count.food < CROWD.food || (seen < 4 && count.food < CROWD.most))) come("food");

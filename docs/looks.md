@@ -27,7 +27,7 @@ You are the same fish in thirteen forms: plain, and one more after each great fi
 - To look at them: `node scripts/still.mjs forms desk forms`, and `formsFlat`, `formsYoung`, `formsBeside`.
 
 ## What comes when
-The page waits only for what is needed at once. What you become and all kinds of the later levels come while one plays, one sea ahead (`ahead` in `src/main.ts`), and the juice of a burst with them. Measuring how a body swings takes 5 to 20 ms for each kind, so it is cut into pieces (`measures` in `src/body/flesh.ts`), and only about a millisecond of all that is done with each picture.
+Before the first picture only those are made ready whom one meets at once: yourself, and who lives in the place where one begins (`startsWith` in `src/ready.ts`, held by `tests/ready.test.ts`). From the first meal on all others come in the order in which one meets them, one sea ahead: fetched, measured (`measures` in `src/body/flesh.ts`) and drawn once where nobody sees it, in small pieces, about a millisecond with each picture. The rules let nobody into the water who is not ready (`knows`) and send somebody else.
 
 ## The kinds of the first eight levels
 Puffer, silver and carp belong to the first level and are in the first load. The others are in `LATER` in `shapes.ts` like the giants below: a file of its own that exports `kind`, fetched while the level before is played: `main.ts` asks for everybody in `lives` and for the great fish of the next sea by itself.
@@ -51,7 +51,7 @@ Puffer, silver and carp belong to the first level and are in the first load. The
 - To look at one: `node scripts/outlines.mjs` puts all outlines on one picture, `node scripts/kind.mjs <kind> <width> [hunts|swims|giant]` shows it in the game, `node scripts/still.mjs <name> desk beside <kind>:<width>:<sign>:<juice> 8` beside you.
 
 ## The giants of the last levels
-Each is a file of its own in `src/looks/deep`, which exports `kind`, and a line in `LATER` in `shapes.ts`. None of it is in the first load: `gulp.expect(["blue", "calf", "ship"])` in `main.ts` fetches them while the level before is played, and makes them ready one piece for each picture. Until somebody is there it looks like a gummy fish.
+Each is a file of its own in `src/looks/deep`, which exports `kind`, and a line in `LATER` in `shapes.ts`. None of it is in the first load: `gulp.ready.meets(["blue", "calf", "ship"])` in `main.ts` fetches them while the level before is played, and makes them ready one piece for each picture. Until somebody is there it looks like a gummy fish.
 
 | Kind | Level | Width in units | From its middle to its tail, in widths (`half`) |
 |---|---|---|---|

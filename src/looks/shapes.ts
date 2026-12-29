@@ -59,7 +59,7 @@ export async function bring(kinds: readonly string[]): Promise<readonly LookId[]
   LOOKS.push(...come);
   return come;
 }
-export const isHere = (kind: string): boolean => here.has(kind);
+export const isMade = (kind: string): boolean => made.has(kind);
 /** Whoever has no looks of its own is a gummy fish. */
 export const lookOf = (kind: string): LookId => { const id = STANDS[kind] ?? kind; return here.has(id) ? (id as LookId) : YOU.test(kind) ? "you" : "gummy"; };
 /** All that are here. */
@@ -75,20 +75,38 @@ export interface Skin extends Required<Shape> {
 /** Three corners at a time, the last three first. */
 const backwards = (index: readonly number[]): number[] => index.map((_, i) => index[index.length - 3 - 3 * Math.floor(i / 3) + (i % 3)]!);
 const made = new Map<string, Skin>();
-/** A form as a shape 1 high, as the contract says. */
-export function skinned({ position, normal, colour, place, loose, index, lips, eyes, body: [from, to] }: Form, tall: number, puffs = 0, fans = 0): Skin {
+/** A form as a shape 1 high, as the contract says, a little at a time. */
+export function* skinning(form: Form, tall: number, puffs = 0, fans = 0): Generator<void, Skin> {
+  while (!form.goes()) yield;
+  const { position, normal, colour, place, loose, index, lips, eyes, body: [from, to] } = form;
   // The last that was put in are its two eyes.
   const [one = index.length, other = one] = eyes.slice(-2);
-  return {
-    position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index), turned: Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to, one), ...index.slice(other), ...index.slice(one, other)),
-    puffs, fans, lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
-    finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5) || (i % 4 === 2 && place[i - 1]! > 4.5) ? v / tall : v), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
-  };
+  const scaled = Float32Array.from(position, (v) => v / tall);
+  yield;
+  const turned = Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to, one), ...index.slice(other), ...index.slice(one, other));
+  yield;
+  const finish = Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5) || (i % 4 === 2 && place[i - 1]! > 4.5) ? v / tall : v);
+  yield;
+  return { position: scaled, normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index), turned, puffs, fans, lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall], finish, loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)) };
+}
+/** Whoever is being made just now. */
+const making = new Map<string, Generator<void, Skin>>();
+const nameOf = (kind: string): string => { const form = kind === "you" ? "0" : YOU.exec(kind)?.[1]; return form ? formOf(Number(form)).name : lookOf(kind); };
+/** Makes the skin of a kind a little further, much less than a millisecond. True when it is there. */
+export function makes(kind: string): boolean {
+  const name = nameOf(kind);
+  if (made.has(name)) return true;
+  let goes = making.get(name);
+  if (!goes) {
+    const form = kind === "you" ? "0" : YOU.exec(kind)?.[1], id = lookOf(kind), { form: make, tall } = form ? youAs(Number(form)) : { form: kindOf(id).make, tall: kindOf(id).tall }, { puffs, fans } = kindOf(id);
+    making.set(name, (goes = skinning(make(), tall, puffs, fans)));
+  }
+  const { done, value } = goes.next();
+  if (done) made.set(name, value), making.delete(name);
+  return !!done;
 }
 /** The skin of a kind at rest, the same one each time. The solver binds its lattice to it. */
 export function shapeOf(kind: string): Skin {
-  const form = kind === "you" ? "0" : YOU.exec(kind)?.[1], id = lookOf(kind), name = form ? formOf(Number(form)).name : id;
-  let skin = made.get(name);
-  if (!skin) { const { form: make, tall } = form ? youAs(Number(form)) : { form: kindOf(id).make, tall: kindOf(id).tall }, { puffs, fans } = kindOf(id); made.set(name, (skin = skinned(make(), tall, puffs, fans))); }
-  return skin;
+  while (!makes(kind));
+  return made.get(nameOf(kind))!;
 }

@@ -115,16 +115,17 @@ export const madeShown = (fragment: string): string => `${SHOWN}${fragment.repla
  * All of the sea that is not juice: `behind` is the water with the hills and what is far, at half the size. The page shows it, and each jelly bends it.
  * `uniforms` are those of the picture: uView, uSea, uDrift, uTime, uTall, uPixel, the colours of the water, uSweets and uNoise.
  */
-export function createLooks(gpu: Gpu, uniforms: Uniforms) {
+export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string[] = LOOKS, /** For a bench, which has no solver: you are drawn like all others. */ isBench = false) {
   const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear), wet = gpu.target(4, 4, { format: BYTES, filter: "linear" });
   const rows = new Float32Array(4 * 32 * BODY_ROWS * MOST_BODIES), bodies = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: rows });
   const inBelly = new Uint8Array(4 * JUICE.wide * JUICE.high), sloshes = gpu.texture(JUICE.wide, JUICE.high, { format: BYTES, data: inBelly, filter: "linear" });
   const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKeeps: { value: [0, 0, 0, 0] }, uKind: { value: [1, 2, 0] }, uArms: { value: [0, 0, 0] }, uFans: { value: 0 }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uShows: { value: 1 }, uLips: { value: [0, 0, 0, 0] }, uShimmer: { value: [0, 0, 0, 0] }, uTraits: { value: [0, 0, 0, 0] }, uOwnFins: { value: 0 }, uChange: { value: [0, 0] }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
+  // The chip takes longest for these, so they are asked for first.
+  const solved = gpu.pass({ vertex: text(`${bodied}\n${swims}\n${mouth}\n${solvedVertex}`), fragment: text(`${cracks}\n${belly}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
+  const near = gpu.pass({ vertex: text(`${swims}\n${creatureVertex}`), fragment: isBench ? text(`${belly}\n${creatureFragment}`, "SHOWN", "MINE") : text(creatureFragment, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(`${swims}\n${creatureVertex}`, "FAR"), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
   const whole = (own: string, more: { over?: boolean; adds?: boolean } = {}, ...defines: string[]) => gpu.pass({ vertex: text(full), fragment: text(own, ...defines), uniforms: shared, ...more });
   const netPass = whole(netFragment, {}, "TILE"), water = whole(seaFragment), ground = whole(seaFragment, { over: true }, "NEAR"), show = whole(showFragment, {}, "SHOWN"), raysPass = whole(raysFragment), lay = whole(layFragment, { adds: true });
-  const near = gpu.pass({ vertex: text(`${swims}\n${creatureVertex}`), fragment: text(`${belly}\n${creatureFragment}`, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(`${swims}\n${creatureVertex}`, "FAR"), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
-  const solved = gpu.pass({ vertex: text(`${bodied}\n${swims}\n${mouth}\n${solvedVertex}`), fragment: text(`${cracks}\n${belly}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
   const glowPass = gpu.pass({ vertex: text(glowVertex), fragment: text(glowFragment), uniforms: shared, adds: true, side: "both" });
   const splats = new Mesh(), splatPass = gpu.pass({ vertex: text(splatVertex), fragment: text(splatFragment), uniforms: shared, adds: true, side: "both" }), burstPass = whole(burstFragment, {}, "SHOWN"), wetPass = whole(wetFragment, { over: true });
   const many = new Map<string, Many>(), patches = new Many();
@@ -206,23 +207,27 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     gpu.copies(glowPass, patches.send(), patches.count);
   }
   /** One of each kind, far beside the picture, with every shader that may ever draw it: the chip too makes much only for the first one. */
-  const unseen = (kind: LookId): Drawn => ({ kind, x: 1e4, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: DARK, far: 0, ...SIGNS.none }), first = (kind: LookId) => () => { gpu.into(behind, { keep: true }), draw([unseen(kind)], distant), gpu.into(null, { keep: true }), draw([unseen(kind)], near); };
-  /** All that is needed once: each shape, and each shader with where it draws to. */
-  const firsts: (() => void)[] = [
-    ...LOOKS.map(first), () => draw([{ ...unseen("you"), row: 0 }], near),
-    ...([[net, netPass], [behind, water], [behind, ground], [rays, raysPass], [wet, burstPass], [null, show], [null, wetPass], [null, lay]] as const).map(([to, pass]) => () => { gpu.into(to, { keep: true }), gpu.draw(pass, 3); }),
-    () => drawGlow([{ x: 1e4, y: 0, wide: 1, high: 1, way: 0, light: DARK, much: 0 }]),
-    () => { gpu.into(thick), splats.send("eachPlace", Float32Array.of(1e4, 0, 1, 0), 4).send("eachDye", new Float32Array(4), 4), gpu.strips(splatPass, splats, 4, 1); },
-  ];
-  let made = 0;
+  const unseen = (kind: LookId): Drawn => ({ kind, x: 1e4, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: DARK, far: 0, ...SIGNS.none });
+  type Pass = typeof near;
+  const first = (kind: string): (readonly [Pass, () => void])[] => [[near, () => { gpu.into(null, { keep: true }), draw([unseen(lookOf(kind))], near); }], [distant, () => { gpu.into(behind, { keep: true }), draw([unseen(lookOf(kind))], distant); }]];
+  /** All that is needed once: each shape, and each shader with where it draws to. The chip has to work on each shader once more then, so the longest comes first as soon as it can. */
+  const firsts: (readonly [Pass, () => void])[] = [
+    [solved, () => { gpu.into(null, { keep: true }), draw([{ ...unseen("you"), row: 0 }], near); }], ...start.flatMap(first),
+    ...([[net, netPass], [behind, water], [behind, ground], [rays, raysPass], [wet, burstPass], [null, show], [null, wetPass], [null, lay]] as const).map(([to, pass]) => [pass, () => { gpu.into(to, { keep: true }), gpu.draw(pass, 3); }] as const),
+    [glowPass, () => drawGlow([{ x: 1e4, y: 0, wide: 1, high: 1, way: 0, light: DARK, much: 0 }])],
+    [splatPass, () => { gpu.into(thick), splats.send("eachPlace", Float32Array.of(1e4, 0, 1, 0), 4).send("eachDye", new Float32Array(4), 4), gpu.strips(splatPass, splats, 4, 1); }],
+  ], all = firsts.length;
   return {
-    /** Makes one more of what is needed once. Tells how much of that is there, up to 1. */
-    prepare(): number {
-      firsts[made++]?.();
-      return Math.min(1, made / firsts.length);
+    /** Makes one more of what is needed once, if there is one whose shader is there already. */
+    prepare(): boolean {
+      const at = firsts.findIndex(([pass]) => gpu.isCompiled(pass));
+      if (at >= 0) firsts.splice(at, 1)[0]![1]();
+      return at >= 0;
     },
+    /** How much of that is done, up to 1. */
+    get made(): number { return 1 - firsts.length / all; },
     /** Somebody who has come later (`bring` in shapes.ts): the chip gets its shape before anyone sees it. */
-    meets: (kind: string): void => first(lookOf(kind))(),
+    meets(kind: string): void { for (const [, draws] of first(kind)) draws(); },
     /** What a pass has to be told that draws among all this. */
     shared,
     resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },

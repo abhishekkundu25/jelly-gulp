@@ -1,7 +1,7 @@
 import type { Colour } from "../contract.ts";
 import { clamp, mix, smooth } from "../core.ts";
-import { formOf, making, type Look } from "./forms.ts";
-import { skinned, type Skin } from "./shapes.ts";
+import { formOf, made, type Look } from "./forms.ts";
+import { skinning, type Skin } from "./shapes.ts";
 
 /** What you are: a form, how far grown up in it, 0 to 1, and how far you have gone over into the next one. */
 export interface Self { readonly form: number; readonly grown: number; readonly part: number; /** How far a light has run through you as you have come into the next place, and 0 most of the time. */ readonly rises: number }
@@ -25,7 +25,7 @@ export function createSelf() {
   } as const;
   type End = readonly [which: keyof typeof ENDS, n: number];
   const keyOf = ([which, n]: End): string => `${which} ${formOf(n).name} ${formOf(n + 1).name}`, ends = new Map<string, Skin>();
-  function* endsWith([which, n]: End): Generator<void, Skin> { const [all, whose] = ENDS[which](n), form = yield* making(all, whose); yield; return skinned(form, 1.08 * whose.look.high); }
+  function* endsWith([which, n]: End): Generator<void, Skin> { const [all, whose] = ENDS[which](n); return yield* skinning(made(all, whose), 1.08 * whose.look.high); }
   /** The one that is being made. */
   let open: { readonly key: string; readonly goes: Generator<void, Skin> } | null = null;
   /** Goes on with one for so many milliseconds. */

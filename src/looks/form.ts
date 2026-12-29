@@ -59,6 +59,21 @@ export class Form {
   /** Where in `index` each eye begins. */
   readonly eyes: number[] = [];
 
+  /** What was put in and is not worked out yet: some thousands of points take longer than a picture may wait. */
+  private readonly work: Generator<void>[] = [];
+  private later(work: Generator<void>): this { this.work.push(work); return this; }
+  /** Works out a little more of it, a ring of a skin or so. True when all is there. */
+  goes(): boolean {
+    while (this.work[0]?.next().done) this.work.shift();
+    return !this.work.length;
+  }
+  /** All that `put` puts in hangs only so much as loosely as it would, and at least so much. */
+  eased(by: number, least: number, put: (form: this) => void): this {
+    let from = 0;
+    this.later((function* (form: Form): Generator<void> { from = form.loose.length; })(this)), put(this);
+    return this.later((function* (form: Form): Generator<void> { for (let i = from; i < form.loose.length; i += 2) form.loose[i] = Math.max(least, by * form.loose[i]!); })(this));
+  }
+
   private point([x, y, z]: Point, [a, b, c]: Point, { dye, share = 0, milk = 0, sugar = 0 }: Paint, deep: number, what: number, out = 0, which = 0): void {
     this.position.push(x, y, z), this.normal.push(a, b, c);
     dye ? this.colour.push(dye[0], dye[1], dye[2], Math.round(255 * share)) : this.colour.push(255, 255, 255, 255), this.place.push(deep, what, milk, sugar), this.loose.push(out, which);
@@ -70,9 +85,10 @@ export class Form {
    * towards both ends, so that these are round. A ring at an end may be a point or a flat edge, and in a loop the last one is the first one. What `hangs` loose is no part of the body itself: see `Petal`.
    * `Loosely` it is body in one place and hangs more and more in another, without a seam.
    */
-  skin(rows: number, round: number, at: Surface, deep: (along: number) => number, paint: (along: number, angle: number) => Paint = () => ({}), hangs?: 0 | 1 | 2 | Loosely, isLoop = false): this {
+  skin(rows: number, round: number, at: Surface, deep: (along: number) => number, paint: (along: number, angle: number) => Paint = () => ({}), hangs?: 0 | 1 | 2 | Loosely, isLoop = false): this { return this.later(this.skins(rows, round, at, deep, paint, hangs, isLoop)); }
+  private *skins(rows: number, round: number, at: Surface, deep: (along: number) => number, paint: (along: number, angle: number) => Paint = () => ({}), hangs?: 0 | 1 | 2 | Loosely, isLoop = false): Generator<void> {
     const first = this.position.length / 3, wide = round + 1, all = (rows + 1) * wide, places: Point[] = [], alongAt = (r: number): number => (isLoop ? r / rows : 0.5 - 0.5 * Math.cos((Math.PI * r) / rows)), angleAt = (i: number): number => (2 * Math.PI * (i % round)) / round;
-    for (let r = 0; r <= rows; r++) for (let i = 0; i <= round; i++) places.push(at(alongAt(r), angleAt(i)));
+    for (let r = 0; r <= rows; r++) { for (let i = 0; i <= round; i++) places.push(at(alongAt(r), angleAt(i))); yield; }
     const isPoint = (r: number): boolean => { const [x, y, z] = places[r * wide]!; return places.slice(r * wide, (r + 1) * wide).every(([a, b, c]) => Math.hypot(a - x, b - y, c - z) < 1e-6); }, starts = isPoint(0), ends = isPoint(rows);
     /** Places that share a normal: the two ends of a ring, a whole ring that is a point, and both sides of a flat edge. */
     const alike = (k: number): number[] => {
@@ -92,6 +108,7 @@ export class Form {
       const [p, q, s] = [places[corners[i]!]!, places[corners[i + 1]!]!, places[corners[i + 2]!]!], n = across(p, q, s);
       room += p[0] * (q[1] * s[2] - q[2] * s[1]) + p[1] * (q[2] * s[0] - q[0] * s[2]) + p[2] * (q[0] * s[1] - q[1] * s[0]);
       for (let k = i; k < i + 3; k++) { const c = corners[k]!, home = c - (c % wide) + ((c % wide) % round); for (let d = 0; d < 3; d++) sum[3 * home + d]! += n[d]!; }
+      if (i % 600 === 0) yield;
     }
     // Whichever way it was wound, its outside is outside.
     const out = Math.sign(room) || 1;
@@ -100,11 +117,11 @@ export class Form {
       for (const j of alike(k)) for (let d = 0; d < 3; d++) n[d]! += sum[3 * j + d]!;
       const long = (Math.hypot(...n) || 1) * out;
       this.point(places[k]!, [n[0]! / long, n[1]! / long, n[2]! / long], paint(along, angleAt(k % wide)), deep(along), BODY, hangs === undefined ? 0 : typeof hangs === "object" ? hangs.much(along) : Math.max(along, 0.01), typeof hangs === "object" ? hangs.as : hangs);
+      if (k % wide === 0) yield;
     }
     const from = this.index.length;
     for (const corner of corners) this.index.push(first + corner);
     if ((hangs === undefined || typeof hangs === "object") && corners.length > this.body[1] - this.body[0]) this.body = [from, this.index.length];
-    return this;
   }
 
   /** A flipper, a leg or a fluke: a leaf of jelly, thick at its root and bent like a sickle. */
@@ -116,21 +133,22 @@ export class Form {
   }
 
   /** A round ball, drawn out along its axes. */
-  ball([x, y, z]: Point, [a, b, c]: Point, paint: Paint = {}, rows = 14, round = 20): this {
+  ball([x, y, z]: Point, [a, b, c]: Point, paint: Paint = {}, rows = 14, round = 20): this { return this.later(this.balls([x, y, z], [a, b, c], paint, rows, round)); }
+  private balls([x, y, z]: Point, [a, b, c]: Point, paint: Paint, rows: number, round: number): Generator<void> {
     const r = (u: number): number => 2 * Math.sqrt(Math.max(0, u * (1 - u)));
-    return this.skin(rows, round, (u, w) => [x + a * (1 - 2 * u), y + b * r(u) * Math.cos(w), z + c * r(u) * Math.sin(w)], (u) => c * r(u), () => paint);
+    return this.skins(rows, round, (u, w) => [x + a * (1 - 2 * u), y + b * r(u) * Math.cos(w), z + c * r(u) * Math.sin(w)], (u) => c * r(u), () => paint);
   }
 
   /** A string along a line, thinner towards both ends. One that `hangs` loose is no part of the body itself: see `Petal`. */
-  string(at: (along: number) => Point, size: number, paint: Paint = {}, rows = 16, hangs?: 0 | 1 | 2): this {
+  string(at: (along: number) => Point, size: number, paint: Paint = {}, rows = 16, hangs?: 0 | 1 | 2): this { return this.later(this.strings(at, size, paint, rows, hangs)); }
+  private *strings(at: (along: number) => Point, size: number, paint: Paint, rows: number, hangs?: 0 | 1 | 2): Generator<void> {
     const all = sub(at(1), at(0)).map(Math.abs), least = all.indexOf(Math.min(...all)), aside: Point = [Number(least === 0), Number(least === 1), Number(least === 2)], unit = (p: Point): Point => { const long = Math.hypot(...p) || 1; return [p[0] / long, p[1] / long, p[2] / long]; };
     const from = this.place.length;
-    this.skin(rows, 8, (u, w) => {
+    yield* this.skins(rows, 8, (u, w) => {
       const p = at(u), way = sub(at(Math.min(1, u + 0.01)), at(Math.max(0, u - 0.01))), x = unit(across([0, 0, 0], way, aside)), y = unit(across([0, 0, 0], way, x)), r = size * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 4)), c = r * Math.cos(w), s = r * Math.sin(w);
       return [p[0] + c * x[0] + s * y[0], p[1] + c * x[1] + s * y[1], p[2] + c * x[2] + s * y[2]];
     }, () => size, () => paint, hangs);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = STRING;
-    return this;
   }
 
   /** A thin fin like a petal: from its foot it spreads around `way`, an angle, and its rim is round. Rays of light run outwards in it. */
@@ -142,14 +160,15 @@ export class Form {
   }
 
   /** The same thin skin of light over any place: `at` is asked with how far it is along its foot and how far out, both 0 to 1. */
-  veil(at: (along: number, out: number) => Point, { rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, isLeaf = false }: Pick<Petal, "rays" | "full" | "paint" | "rows" | "steps" | "hangs" | "isLeaf"> = {}): this {
+  veil(at: (along: number, out: number) => Point, how: Pick<Petal, "rays" | "full" | "paint" | "rows" | "steps" | "hangs" | "isLeaf"> = {}): this { return this.later(this.veils(at, how)); }
+  private *veils(at: (along: number, out: number) => Point, { rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, isLeaf = false }: Pick<Petal, "rays" | "full" | "paint" | "rows" | "steps" | "hangs" | "isLeaf">): Generator<void> {
     const first = this.position.length / 3, e = 1e-3;
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
       const s = 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
       this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...(typeof paint === "function" ? paint(s, t) : paint), sugar: isLeaf ? t * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5 : t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
       if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
+      if (i === steps) yield;
     }
-    return this;
   }
 
   /**
@@ -157,7 +176,8 @@ export class Form {
    * angles seen from the middle of that front, and its ends go `up`. The front goes until `cap` along the skin. Open its lips are a ring, `thick`, whose middle
    * lies `along` that skin, and `rises` so much nearer to the nose, 0 to 1. The middle of that front is as high as `axis`: some carry their head up.
    */
-  mouth(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye, axis = 0 }: { readonly axis?: number; readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
+  mouth(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye, axis = 0 }: { readonly axis?: number; readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this { return this.later(this.mouths(at, { cap, wide, low, up, along, rises, thin, thick, dye, axis })); }
+  private *mouths(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye, axis }: { readonly axis: number; readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): Generator<void> {
     const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI), [middle, below] = at(cap, Math.PI), [, , aside] = at(cap, Math.PI / 2), size = [1 - middle, axis - below, aside] as const;
     this.lips = [x, axis + (1 - rises) * (y - axis), thick];
     /** On the front, which is an ellipsoid as well as one can see: a place, what stands upright on it, and the way up along it. */
@@ -171,48 +191,47 @@ export class Form {
       for (let i = 0; i < ROUND; i++) for (let r = 0; r < rows; r++) { const k = first + i * (rows + 1) + r, next = k + rows + 1; this.index.push(k, next, k + 1, k + 1, next, next + 1); }
     };
     grid(DEEP, INSIDE, (turn, r) => { const [p, n] = line(r * Math.cos(turn)); return [p, n]; });
+    yield;
     grid(TUBE, LIPS, (turn, r) => {
       const k = Math.cos(turn), [p, n, b] = line(k), side = Math.sin(turn) < -1e-6 ? -1 : 1, size = thin * Math.sqrt(Math.max(0, 1 - Math.abs(k) ** 3)), c = side * size * Math.cos(2 * Math.PI * r), s = size * Math.sin(2 * Math.PI * r);
       // It hardly stands out of the skin, or it would stick out where that turns away.
       const way: Point = [b[0] * side * Math.cos(2 * Math.PI * r) + n[0] * Math.sin(2 * Math.PI * r), b[1] * side * Math.cos(2 * Math.PI * r) + n[1] * Math.sin(2 * Math.PI * r), b[2] * side * Math.cos(2 * Math.PI * r) + n[2] * Math.sin(2 * Math.PI * r)];
       return [[p[0] + c * b[0] + 0.3 * s * n[0], p[1] + c * b[1] + 0.3 * s * n[1], p[2] + c * b[2] + 0.3 * s * n[2]], way];
     });
-    return this;
   }
 
   /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. Below 0 to -1 the row fills with light as it winds up, from the smallest to the largest. */
-  lamp(at: Point, size: number, dye: Dye, turn = 0): this {
+  lamp(at: Point, size: number, dye: Dye, turn = 0): this { return this.later(this.lamps(at, size, dye, turn)); }
+  private *lamps(at: Point, size: number, dye: Dye, turn: number): Generator<void> {
     const from = this.place.length;
-    this.bead(at, size, dye, 8, 12);
+    yield* this.beads(at, size, dye, 8, 12);
     for (let i = from; i < this.place.length; i += 4) this.place[i + 1] = LAMP, this.place[i + 3] = turn;
-    return this;
   }
 
-  private bead([x, y, z]: Point, size: number, dye: Dye, rows: number, round: number): this {
+  private *beads(at: Point, size: number, dye: Dye, rows: number, round: number): Generator<void> {
     const from = this.loose.length;
-    this.ball([x, y, z], [size, size, size], { dye }, rows, round);
+    yield* this.balls(at, [size, size, size], { dye }, rows, round);
     for (let i = from; i < this.loose.length; i += 2) this.loose[i] = size, this.loose[i + 1] = 3;
-    return this;
   }
 
   /** A small glossy bead, or a white one with a dark bead in it. A heavy `lid` that lies slanting over it, 0 to 1, makes it mean. */
-  eye(at: Point, size: number, { isWhite = false, lid = 0 } = {}): this {
+  eye(at: Point, size: number, { isWhite = false, lid = 0 } = {}): this { return this.later(this.looks(at, size, isWhite, lid)); }
+  private *looks(at: Point, size: number, isWhite: boolean, lid: number): Generator<void> {
     const from = this.place.length;
     this.eyes.push(this.index.length);
-    this.bead(at, size, isWhite ? [255, 255, 255] : [20, 10, 14], 16, 24);
+    yield* this.beads(at, size, isWhite ? [255, 255, 255] : [20, 10, 14], 16, 24);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE, this.place[i + 1] = lid;
-    return this;
   }
 
   /** A flat facet with these corners, brighter along its edges. */
-  facet(corners: readonly Point[], paint: Paint): this {
+  facet(corners: readonly Point[], paint: Paint): this { return this.later(this.facets(corners, paint)); }
+  private *facets(corners: readonly Point[], paint: Paint): Generator<void> {
     const first = this.position.length / 3, n = corners.length, middle = [0, 1, 2].map((d) => corners.reduce((sum, p) => sum + p[d]!, 0) / n) as unknown as Point;
     const [a, b] = [corners[0]!, corners[1]!], u = [a[0] - middle[0], a[1] - middle[1], a[2] - middle[2]] as const, v = [b[0] - middle[0], b[1] - middle[1], b[2] - middle[2]] as const;
     const m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]] as const, long = (Math.hypot(...m) || 1) * (m[2] < 0 ? -1 : 1), normal: Point = [m[0] / long, m[1] / long, m[2] / long];
     this.point(middle, normal, paint, 1, FACET);
     for (const corner of corners) this.point(corner, normal, paint, 0, FACET);
     for (let i = 0; i < n; i++) this.index.push(first, first + 1 + i, first + 1 + ((i + 1) % n));
-    return this;
   }
 }
 

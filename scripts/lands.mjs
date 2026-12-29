@@ -6,9 +6,9 @@ const [depth = "1", apart = "14", pictures = "12", width = "1", look = ""] = pro
 page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 1500))), page.on("console", (message) => ["error", "warning"].includes(message.type()) && console.log(message.text().slice(0, 1000)));
 await page.goto(`${process.env.URL ?? "http://localhost:5293/"}?still&seed=7&runs=9&depth=${depth}&width=${width}`), await page.waitForFunction(() => window.gulp);
 const told = await page.evaluate(async ([apart, pictures, look]) => {
-  const { rules, hand, step, draw, expect } = window.gulp, { truth } = rules, dt = 1 / 60, canvas = document.querySelector("canvas"), { kindsIn } = await import("/src/seas/stands.ts"), { LANDS } = await import("/src/seas/lands.ts");
+  const { rules, hand, step, draw, ready, prepare } = window.gulp, { truth } = rules, dt = 1 / 60, canvas = document.querySelector("canvas"), { kindsIn } = await import("/src/seas/stands.ts"), { LANDS } = await import("/src/seas/lands.ts");
   if (look) truth.sea = { ...truth.sea, id: look, look: LANDS[look] };
-  await expect(kindsIn(truth.sea));
+  await ready.ahead(truth); while (prepare() < 1) await new Promise((next) => setTimeout(next));;
   rules.press();
   const W = 640, H = 400, columns = 3, sheet = Object.assign(document.createElement("canvas"), { width: W * columns, height: H * Math.ceil(pictures / columns) }), to = sheet.getContext("2d");
   let next = truth.you.x, shot = 0, most = 0;

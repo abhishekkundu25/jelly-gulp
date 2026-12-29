@@ -10,7 +10,7 @@ const shots = [], told = [];
 await page.exposeFunction("shoot_", () => {});
 // The scene is played once, and each picture that is wanted is kept as it comes.
 const all = await page.evaluate(async ({ kind, width, what, every, from, seconds, half, close, blows }) => {
-  await window.gulp.expect([kind]);
+  await window.gulp.ready.meets([kind]);
   const canvas = document.querySelector("canvas"), out = [], told = []; let time = 0, next = from;
   window.sees = (one) => {
     const { draw, rules: { truth }, bodies } = window.gulp;

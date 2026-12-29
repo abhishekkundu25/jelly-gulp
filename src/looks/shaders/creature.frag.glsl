@@ -2,6 +2,10 @@
 // the sun, is caught on its way, and gathers bright on the other side. It is deep in colour where it is thick. Its skin is wet: the bright
 // surface lies on its back as a long line. And the one sign of the game: in what fits there is a lamp, what does not is quiet, what is
 // larger is dark with a light deep in it and a cold rim.
+// Your belly and the light in you are only in the shader that draws you: the one that the solver has bent, or with `MINE` a bench.
+#ifdef SOLVED
+#define MINE
+#endif
 in vec3 vNormal, vDye, vRest;
 in vec4 vFinish;
 in vec2 vAt;
@@ -53,7 +57,7 @@ void show(vec3 light, float alpha) {
 #endif
 }
 
-#ifndef FAR
+#ifdef MINE
 // How near a place is to the edge of its hexagon, 0 there and 0.5 in the middle, and a number of that one.
 vec2 hexAt(vec2 p) {
   const vec2 r = vec2(1.0, 1.7320508), h = 0.5 * r;
@@ -138,6 +142,7 @@ void main() {
   }
 #endif
   if (isLips) what = 0.0;
+#ifndef SOLVED
   if (what > 3.5) {
     // Rock candy: each facet shows another place behind it, and breaks the light into its colours.
     float edge = smoothstep(0.22, 0.0, vFinish.x), lit = 0.5 + 0.5 * dot(n, LIGHT), flash = pow(max(dot(n, normalize(vec3(-0.35 + 0.25 * sin(0.4 * uTime + 9.0 * n.x), 0.62, 0.70))), 0.0), 24.0);
@@ -149,6 +154,7 @@ void main() {
     show(light, 0.96);
     return;
   }
+#endif
   if (what > 0.75 && what < 2.5) {
     // A fin: a thin clear veil. Light runs out in it along its rays, and it is brightest at its rim.
     float rim = what - 1.0, out_ = vFinish.w, ray = pow(0.5 + 0.5 * cos(TAU * vFinish.x), 4.0), fine = 0.5 + 0.5 * cos(3.0 * TAU * vFinish.x), sharp = clamp(rim / max(fwidth(rim), 1e-4), 0.0, 1.0), edge = smoothstep(0.30, 0.02, rim), lit = 0.65 + 0.35 * abs(dot(n, LIGHT));
@@ -156,8 +162,10 @@ void main() {
     vec3 own = exp(-takes * 0.34), pale = exp(-takes * 0.12), sheen = 0.5 + 0.5 * cos(TAU * (0.55 * out_ + 0.8 * n.x + 0.3 * vFinish.x + vec3(0.0, 0.33, 0.67)));
     vec3 light = behindAt(vAt - 0.35 * size * n.xy - 0.05 * size * vec2(ray)) * own * 0.95;
     light += sun * lit * (own * (0.16 + 0.10 * fine) + pale * (0.34 * ray * (1.0 - 0.5 * out_) + 0.62 * edge)) + sun * 0.13 * sheen * out_ + near.rgb * own * 0.5;
+#ifndef SOLVED
     // A fan coral has a light of its own.
     if (vHeart.w < 0.0) light = mix(light, sun * exp(-takes * 0.26) * (0.42 + 0.30 * ray + 0.18 * fine + 0.45 * edge) + 0.16 * water, 0.62);
+#endif
     light += max(vHeart.rgb, 0.0) * pale * (0.75 * (1.0 - out_) * (0.4 + 0.6 * ray));
     vec3 night = behindAt(vAt - 0.35 * size * n.xy) * exp(-takes * 0.9) * 0.55 + sun * exp(-takes * 0.8) * (0.06 + 0.12 * fine * out_ + 0.16 * ray) + vHeart.rgb * (0.10 + 0.75 * (1.0 - out_) * (0.4 + ray)) + COLD * 0.50 * edge * edge * edge;
     light = mix(light, night, cold);
@@ -166,9 +174,11 @@ void main() {
     light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
     light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
     light = mix(light, vec3(1.42, 0.92, 0.08) * (0.30 + 0.34 * ray + 0.55 * edge), 0.86 * tail);
+#ifdef MINE
     if (vYou > 0.5) light = mix(light, light * 0.40 + vDye * vDye * (0.42 + 0.34 * ray * (1.0 - 0.4 * out_) + 0.55 * edge) * (0.55 + 0.45 * sun), uOwnFins);
     if (vYou > 0.5) light = changed(light, 0.6 + 0.4 * ray);
     if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.84 * uMyRim * smoothstep(0.22, 0.03, rim));
+#endif
 #ifdef SOLVED
     // Those beside a belly are no more than a veil while somebody sits in there.
     sharp *= 1.0 - 0.85 * vMouth.y * smoothstep(0.12, 0.30, abs(vRest.z));
@@ -266,12 +276,14 @@ void main() {
   vec3 left = exp(-dense * mix(0.06 + 0.80 * thick * thick, 0.30 + 0.90 * thick, cold)), pale = exp(-dense * (0.26 + 0.30 * thick)), net = netAt(0.13 * vec2(at.x + SLANT * at.y, 0.4 * at.y + 1.6 * size / scale * n.z)) * smoothstep(0.0, 0.8, n.y);
   vec3 light = 0.95 * behind * left + 0.42 * caught + sun * pale * (0.80 * gathers + 0.34 * net) + near.rgb * pale * (0.35 + 0.65 * turn);
   light = mix(light, exp(-takes * 0.30) * (sun * (0.20 + 0.50 * max(dot(n, LIGHT), 0.0) + 0.4 * net) + 0.35 * water), 0.8 * vFinish.z);
+#ifndef SOLVED
   // A coral has a light of its own, or it would be only grey in blue water.
   if (vHeart.w < 0.0) light += vFinish.z * exp(-takes * 0.40) * sun * (0.22 + 0.42 * face);
+#endif
   light += uKeeps.rgb * (1.0 - 0.8 * dim) * (0.10 + 0.95 * vFinish.z) * (0.45 + 0.55 * face);
 
   float full = 0.0; // how far one looks into juice here
-#ifndef FAR
+#ifdef MINE
   if (vYou > 0.5 && !isLips) {
     // Between the juice and the water there is a clear skin.
     float nearest = sqrt(max(1.0 - face * face, 0.0)) / 0.86, soft = max(fwidth(nearest), 0.01), room = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, nearest), half_ = sqrt(max(1.0 - nearest * nearest, 0.0));
@@ -315,9 +327,11 @@ void main() {
   light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));
   light += vHeart.rgb * (1.30 * heart * (1.0 + 0.3 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);
 
+#ifdef MINE
   if (vYou > 0.5) light = changed(light + traitsAt(n, sun, turn), 0.35 + 0.65 * face);
   // Yours is the brightest thing in you, through all of the juice.
   if (vYou > 0.5) { float ember = exp(-3.4 * dot(off, off)) * beats; light = mix(light, vec3(1.0, 0.125, 0.045) + vec3(0.30, 0.28, 0.08) * core * core, 0.96 * ember); }
+#endif
 
   // It fits: a lamp shines in it, in its own colour. It stays clear.
   if (gold > 0.0) {
@@ -369,7 +383,9 @@ void main() {
   // And at the very edge the rim of the sign, at least two points wide.
   float inside = deep * size * (1.0 - sqrt(max(1.0 - face * face, 0.0))), rim = max(smoothstep(2.6 * uPixel, 0.6 * uPixel, inside), 0.85 * pow(turn, 3.2));
   light += rim * (COLD * 0.72 * larger + GOLD * 0.45 * gold + (sun * 0.55 + vHeart.rgb * 0.5) * step(1e-3, luminance(vHeart.rgb)) * (1.0 - cold));
+#ifdef MINE
   if (vYou > 0.5) light = mix(light, vec3(0.055, 0.035, 0.16), 0.80 * uMyRim * smoothstep(0.62, 0.90, turn));
+#endif
 #ifdef SOLVED
   // The lips of an open mouth are the same clear skin, only thicker: light gathers along the inner side of the ring, and its edges are wet.
   float lip = vMouth.x * smoothstep(0.03, 0.25, vMouth.z) * smoothstep(-0.10, 0.16, vNear), wet = smoothstep(0.50, 0.80, turn) * smoothstep(1.0, 0.90, turn), glint = smoothstep(0.90, 0.97, dot(n, normalize(vec3(-0.30, 0.60, 0.74))));

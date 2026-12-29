@@ -43,6 +43,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
   watch(page), await page.goto(`${server.url}?seed=5`), await page.waitForFunction(() => window.gulp && !document.querySelector("#wake")), await wait(300);
   check("waits with the line", (await state(page)).phase === "waiting");
+  // Only who lives where one begins is made ready before that.
+  check("nobody waits for those who come later", (await page.evaluate(() => [...window.gulp.ready.known].join(" "))).startsWith("you bean shrimp puffer"));
   // What is made ready while one plays is nothing to be seen: once a rehearsed burst stood in the water like a black stone.
   let shown = 0;
   for (let i = 0; i < 20; i++) shown = Math.max(shown, await page.evaluate(() => window.gulp.water.juice?.drops ?? 0)), await wait(100);

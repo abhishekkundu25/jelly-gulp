@@ -7,12 +7,9 @@ const PALE: Dye = [240, 250, 255], ROSE: Dye = [255, 112, 160], ICE: Dye = [150,
 const LONG = 0.72, FROM = [0.945, 0.095] as const, UP = 0.20;
 /** A stick of sugar: two strands twisted round each other, thinner to its end, and that is round. */
 function horn(form: Form): Form {
-  const from = form.loose.length;
-  form.skin(96, 28, (u, a) => { const r = (0.052 - 0.030 * u) * capped(1 - u, 0.035) * (1 + 0.20 * Math.cos(2 * (a - 15 * u))), x = LONG * u, c = Math.cos(UP), s = Math.sin(UP); return [FROM[0] + c * x - s * r * Math.cos(a), FROM[1] + s * x + c * r * Math.cos(a), r * Math.sin(a)]; }, () => 0.05,
-    (u, a) => { const strand = smooth(-0.35, 0.35, Math.cos(2 * (a - 15 * u) + 1.2)); return { dye: between(ROSE, PALE, strand), milk: 0.45 + 0.3 * strand, sugar: 0.35 }; }, 1);
   // It is hard candy: it hardly swings.
-  for (let i = from; i < form.loose.length; i += 2) form.loose[i] = 0.22 * form.loose[i]!;
-  return form;
+  return form.eased(0.22, 0, () => form.skin(96, 28, (u, a) => { const r = (0.052 - 0.030 * u) * capped(1 - u, 0.035) * (1 + 0.20 * Math.cos(2 * (a - 15 * u))), x = LONG * u, c = Math.cos(UP), s = Math.sin(UP); return [FROM[0] + c * x - s * r * Math.cos(a), FROM[1] + s * x + c * r * Math.cos(a), r * Math.sin(a)]; }, () => 0.05,
+    (u, a) => { const strand = smooth(-0.35, 0.35, Math.cos(2 * (a - 15 * u) + 1.2)); return { dye: between(ROSE, PALE, strand), milk: 0.45 + 0.3 * strand, sugar: 0.35 }; }, 1));
 }
 const FIN = { paint: { dye: ICE, share: 0.10, milk: 0.25 } } as const;
 /** The giant of Sugar Ice: a narwhal, pale as peppermint, with a stick of candy on its brow that hurts nobody. */

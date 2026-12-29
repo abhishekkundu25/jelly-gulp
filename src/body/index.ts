@@ -1,6 +1,6 @@
 import type { Bodies, Creature, Floating, GameEvent, Shape, Solved, Truth } from "../contract.ts";
 import { clamp, smooth, TICK, wrap } from "../core.ts";
-import { shapeOf, youOf } from "../looks/index.ts";
+import { makes, shapeOf, youOf } from "../looks/index.ts";
 import { Belly } from "./belly.ts";
 import { Body, type Lead } from "./body.ts";
 import { clockOf, follow, type Swing } from "./clock.ts";
@@ -9,7 +9,7 @@ import { Flesh } from "./flesh.ts";
 import { Juice } from "./juice.ts";
 import { createTrembles } from "./tremble.ts";
 import { BODY_ROWS, MOST_BODIES } from "./rows.ts";
-import { ALONG, between, skinOf } from "./skin.ts";
+import { ALONG, between, skinOf, skins } from "./skin.ts";
 
 interface Kept { readonly body: Body; readonly kind: string; readonly colour: number; readonly solved: { id: number; row: number; shows: number }; lead: Lead; belly: Belly | null; isWanted: boolean; /** Seconds since the solver took it. */ age: number; /** When something ran into it last. */ hitAt: number }
 
@@ -85,8 +85,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   let kicked = 0;
   /** Kinds whose skin and flesh are still to be measured, a little in each call. */
   const later: string[] = [];
-  /** Does a little of that, and tells whether it is done. Its shape and its skin take a while too, so each of them is a step. */
-  const shaped = new WeakSet<Shape>(), measures = (kind: string): boolean => { const one = shape(kind), isNew = !shaped.has(one); shaped.add(one); return !isNew && flesh.measures(skinOf(one)); };
+  /** Does a little of that, and tells whether it is done: its shape, its skin, and then its flesh. */
+  const measures = (kind: string): boolean => (shape !== shapeOf || makes(kind)) && skins(shape(kind)) && flesh.measures(skinOf(shape(kind)));
   return {
     prepare(kinds: readonly string[]): boolean {
       if (!later.length) later.push(...kinds);

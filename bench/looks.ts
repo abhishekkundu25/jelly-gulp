@@ -4,7 +4,7 @@ import { createLooks, madeShown, SIGNS, weedShown, type Drawn } from "../src/loo
 import { numbersOf, SEA_NUMBERS } from "../src/looks/light.ts";
 import { noise } from "../src/looks/noise.ts";
 import { loadForms } from "../src/looks/forms.ts";
-import { bring, COMING, kindOf, shapeOf, type LookId } from "../src/looks/shapes.ts";
+import { bring, COMING, kindOf, LOOKS, shapeOf, type LookId } from "../src/looks/shapes.ts";
 import { BYTES, createGpu, type Uniforms } from "../src/picture/gl.ts";
 import { coralGarden } from "../src/seas/coral-garden.ts";
 import { sodaSprings } from "../src/seas/soda-springs.ts";
@@ -23,7 +23,7 @@ const uniforms: Uniforms = {
   ...Object.fromEntries(SEA_NUMBERS.map((name) => [name, { value: [] }])),
   uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
 };
-const looks = createLooks(gpu, uniforms), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown), floating = createWaterLayer(gpu, looks.shared, madeShown(floats), false);
+const looks = createLooks(gpu, uniforms, LOOKS, true), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown), floating = createWaterLayer(gpu, looks.shared, madeShown(floats), false);
 
 const JUICES: Record<string, Colour> = { raspberry: [1, 0.30, 0.46], orange: [1, 0.60, 0.16], lemon: [1, 0.90, 0.26], lime: [0.55, 0.92, 0.30], sky: [0.36, 0.70, 1], grape: [0.74, 0.46, 1], clear: [0.90, 0.985, 0.99], currant: [0.42, 0.20, 0.72], mint: [0.42, 0.86, 0.56], vanilla: [1, 0.93, 0.80] };
 type Asked = Partial<Drawn> & { kind: LookId; x: number; y: number; width: number; sign?: keyof typeof SIGNS; juice?: string };
@@ -43,5 +43,5 @@ function draw({ look, land, bare = false, x, y, tall, time = 0, far = [], stones
   const you = all.find(({ kind }) => kind === "you"), self = all.filter((one) => one === you || (one.seed ?? 0) > 1);
   looks.draw({ far: [...(stood?.far ?? []), ...put(far, at)], stones: [...(stood?.near ?? []), ...put(stones, at)], all: put(all.filter((one) => !self.includes(one)), at), self: put(self, at), ...(you && juice && { inside: { level: [you.x - x + 0.1 * you.width * Math.cos(you.heading ?? 0), you.y - y + 0.1 * you.width * Math.sin(you.heading ?? 0), you.width, juice.level], slosh: juice.slosh, blobs: juice.blobs, dyes: juice.dyes } }), clouds: { count: clouds.length, place: Float32Array.from(clouds.flatMap(([cx, cy, size], i) => [cx! - x, cy! - y, size!, (0.37 * i) % 1])), dye: Float32Array.from(clouds.flatMap(([, , , r, g, b, much]) => [r!, g!, b!, much!])) } }, pixel, undefined, (isBefore) => (isBefore ? before : behind).draw(scene), () => floating.draw(scene));
 }
-await Promise.all([bring(COMING), loadForms()]);
+await Promise.all([bring(COMING).then((kinds) => kinds.forEach(shapeOf)), loadForms()]);
 Object.assign(window, { bench: { LANDS, standing, shapeOf, kindOf, draw, finish: gpu.finish, uniforms, JUICES } });

@@ -1,22 +1,24 @@
-// Whether a fish still looks like a fish while it swims, turns and eats: node scripts/shape.mjs [url]. Part of `npm run check`.
+// Whether a fish still looks like a fish while it swims, turns and eats: node scripts/shape.mjs [url] [--form 4]. Part of `npm run check`.
 // Of every picture the outline of the drawn trunk is worked out, without fins, from the points of its shape as src/body/bodied.glsl bends them. Told:
 // - how many times as long as high it is, and in how many pictures it is less than it should be, and for how long at once
 // - the smallest radius of its outline in widths: how sharp a corner it has, over a sixth of a turn, tail and lips apart
 // - how much its height swings
 import { skinOf } from "../src/body/skin.ts";
+import { formOf, loadForms } from "../src/looks/forms.ts";
 import { bring, COMING, kindOf, shapeOf } from "../src/looks/shapes.ts";
 import { acts, SCENES } from "./acts.mjs";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
-await bring(COMING);
-const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), server = url ? null : await serve(), browser = await chromium.launch();
+await Promise.all([bring(COMING), loadForms()]);
+/** With `--form` you are what you have become after so many great fish, and only you are looked at. */
+const args = process.argv.slice(2), form = args.includes("--form") ? Number(args[args.indexOf("--form") + 1]) : 0, url = args.find((one) => one.startsWith("http")), server = url ? null : await serve(), browser = await chromium.launch();
 /** Longer than high in calm and at least; shorter than that only for a real moment, and so long; no corner sharper than this; and how far its height may swing as usual. */
-const LIMITS = { calm: 1.4, least: 1.35, seconds: 0.25, share: 0.28, radius: 0.2, swing: 0.085 };
+const LIMITS = { calm: 1.4, least: 1.35, seconds: 0.25, share: 0.28, radius: 0.2, swing: 0.085 * formOf(form).high };
 /** The others have noses more pointed than yours, and are bumped here, which is a real moment. */
 const THEIRS = { ...LIMITS, radius: 0.12, swing: 0.12 };
 /** The points of the trunk of a kind: how far behind the nose, up and aside. */
 const pointsOf = (kind) => {
-  const { position, loose } = shapeOf(kind), { nose, long, radius } = skinOf(shapeOf(kind)), out = [];
+  const shape = shapeOf(kind === "you" ? `you ${form}` : kind), { position, loose } = shape, { nose, long, radius } = skinOf(shape), out = [];
   let ends = 31;
   while (ends > 8 && radius[12 * ends] + radius[12 * ends + 6] < 0.16) ends--;
   for (let i = 0; i < position.length / 3; i += 2) if (loose[2 * i] === 0 && loose[2 * i + 1] < 0.5) out.push(nose - position[3 * i], position[3 * i + 1], position[3 * i + 2]);
@@ -80,7 +82,7 @@ try {
   const open = async (width) => {
     const page = await browser.newPage({ viewport: { width: 1200, height: 750 } });
     page.on("pageerror", (error) => (console.log("BAD ", String(error).slice(0, 200)), (isBad = true)));
-    await page.routeWebSocket(/.*/, () => {}), await page.goto(`${url ?? server.url}?still&seed=7&runs=9&width=${width}`), await page.waitForFunction(() => window.gulp), await page.evaluate(acts), await page.evaluate(drawing, KINDS);
+    await page.routeWebSocket(/.*/, () => {}), await page.goto(`${url ?? server.url}?still&seed=7&runs=9&width=${width}${form ? `&depth=${form}` : ""}`), await page.waitForFunction(() => window.gulp), await page.evaluate(acts), await page.evaluate(drawing, KINDS);
     return page;
   };
   const yours = Promise.all([1, 2, 2.86].map(async (width) => {
@@ -90,7 +92,7 @@ try {
     return told;
   }));
   // The others, while you weave past them and they hunt you or are bumped: each on a page of its own.
-  const theirs = Promise.all(Object.entries(OTHERS).map(async ([name, asked]) => {
+  const theirs = Promise.all(Object.entries(form ? {} : OTHERS).map(async ([name, asked]) => {
     const page = await open(2), list = await page.evaluate((asked) => { const out = []; window.sees = (one) => out.push(window.outline(one)); for (const seed of [3, 8]) window.past(asked, seed), out.push(null); return out; }, asked);
     await page.close();
     return [name, list];

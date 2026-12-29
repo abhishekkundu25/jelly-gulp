@@ -44,5 +44,12 @@ export function roofsIn(where: Pick<Truth, "sea" | "place" | "borders">, from: n
   }
   return all;
 }
-/** Everybody and everything that a sea needs: fetched while one still swims in the one before. */
-export const kindsIn = (sea: Sea): KindId[] => [...new Set([sea.giant.kind, ...sea.places.flatMap(({ lives, shadow }, i) => [shadow, ...lives.map(({ kind }) => kind), ...(lookIn(sea, i).stands ?? []).map(({ kind }) => kind)])])];
+const each = (kinds: readonly KindId[]): KindId[] => [...new Set(kinds)];
+/** Who may come at one place of a sea, its great fish only at the last. */
+export const livesAt = (sea: Sea, place: number): KindId[] => each([...sea.places[place]!.lives.map(({ kind }) => kind), ...(place === sea.places.length - 1 ? [sea.giant.kind] : [])]);
+/** Everybody from there on, in the order in which one meets them, and then those of the places before. */
+export const livesFrom = (sea: Sea, place: number): KindId[] => each([...sea.places.slice(place).flatMap((one, i) => [...livesAt(sea, place + i), one.shadow]), sea.giant.kind, ...sea.places.flatMap((_, i) => livesAt(sea, i))]);
+/** What only stands there. */
+export const thingsIn = (sea: Sea): KindId[] => each(sea.places.flatMap((_, i) => (lookIn(sea, i).stands ?? []).map(({ kind }) => kind)));
+/** Everybody and everything that a sea needs. */
+export const kindsIn = (sea: Sea): KindId[] => each([...livesFrom(sea, 0), ...thingsIn(sea)]);
