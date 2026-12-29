@@ -19,6 +19,8 @@ export const FIT = {
   food: 0.8, even: 1.25, sock: 1.7,
   /** What somebody was stays that until it is so much past the border. */
   sticks: 0.02,
+  /** And so much when you get narrower: what was gold stays gold until it is clearly too large. */
+  keeps: 0.06,
 } as const;
 export const EAT = {
   /** The mouth is so far before your middle, and gets hold of whatever comes nearer to it than this and half of its own width. */
@@ -53,6 +55,10 @@ export const SOCK = {
 export const HUNT = {
   /** It comes nearer until it is so far off, draws back for a while, which gets shorter (`hard`), and rushes. */
   near: 5.6, comes: 4.3, winds: [1.15, 0.76], back: 1.3, rush: 9.4, long: 0.85, bends: [1.3, 1.75], usual: 1.58,
+  /** The hunter of a place dares only as long as it is, blown up, so many times as wide as you. */
+  over: 1.09,
+  /** From so much of its own width on it blows itself up when you come so near. */
+  shy: 0.92, bristles: 4.5,
   /** While it draws back it looks for you as softly as this, in seconds, and after so much of that time it sets its way. */
   looks: 0.4, sets: 0.6,
   /** It rushes to where you are going to be, for so much of the way that it takes. */
@@ -78,8 +84,8 @@ export const BELLY = {
   gives: 0.05, mostly: 1.10,
   /** Its juice hangs there for so many seconds, so many times as wide as it was, and gives so much more to whoever swims in it, within so many seconds. */
   juice: { long: 7, wide: 1.25, gives: 0.07, takes: 2.2 },
-  /** Spat out you are so much of what you were, never less than `small`. */
-  spat: 0.84, small: 0.9,
+  /** Spat out you are so much of what you were, never less than the place has as its least. */
+  spat: 0.84,
   /** You shoot out so fast and cannot be caught for a while. */
   shoots: 13, safe: 1.8,
   /** Nobody hunts you for so long after you got out by yourself, and after you were spat out. */
@@ -87,8 +93,10 @@ export const BELLY = {
 } as const;
 export const GIANT = {
   /** Seconds until the first shadow of a sea, from then on between two visits, and when it can be had. */
-  first: 9, between: [22, 32], ready: [6, 9],
-  shadow: 3, current: 2.4,
+  first: 9, between: [22, 32], ready: [3, 5],
+  /** Whoever has missed it finds it again soon, and each time it is so much slower. */
+  soon: 1.4, waits: 0.18,
+  shadow: 3, current: 2.4, passes: 5.6,
   /** It crosses the picture in so many seconds, slower when it can be had. */
   crosses: 9, slowly: 15,
   /** Free water between you and it, in your widths. */
@@ -105,13 +113,27 @@ export const LEVEL = {
 } as const;
 /** Whoever is about as large as you is a toy: so fast it flies off, for so many seconds, and whoever it hits is dazed for so long. When somebody large lies roughly in its way (radians), at most so far off, it flies there. */
 export const BUMP = { flies: 5.5, more: 0.75, long: 1.1, daze: 2.4, keeps: 0.85, helps: 1, far: 7 } as const;
+/** From one place of a sea to the next: you swell once by so much, the water rises so fast, what was in the picture stays and so much more beside it, and for a while nobody hunts you. */
+export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 12, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
+/** Who startles, and how. `past`: from so much farther off whoever you once feared keeps away from you. `looks`: so long somebody looks round at you. */
+export const SCARE = { past: 2.6, looks: 0.42, keeps: 0.7 } as const;
+/** Hunters go for others too: from so far off, but for nobody so near to you, and never when there are fewer than `many` of them. So often it gets one, and then it is full for a while. */
+export const CHAIN = { sees: 11, off: 3.2, many: 3, lucky: 0.45, long: 7, comes: 3.2, dart: 7.4, darts: 2, again: [7, 12], full: 14 } as const;
+/** How somebody goes along the ground in leaps. */
+export const HOPS = { far: 1.5, high: 2.7, falls: 5.5, sinks: 1.9, rests: [0.7, 2.2] } as const;
+/** So far it looks out, in its widths, so near you may come, and so long it stays in. */
+export const PEEKS = { out: 1.9, near: 3.6, waits: 1.6 } as const;
 /** Who comes. Counted on the screen and just beyond it. */
 export const CROWD = {
-  food: 5.5, most: 8.5, even: 2, large: 1,
+  food: 5.5, most: 8.5, even: 2, large: 1, /** So many of the last great fish at a time in a later sea, one soon after the other. */ past: 3,
   /** Nobody hunts you who is more than so many times as wide as you, so the greatest come only when you have grown. */
-  dares: 2.6,
+  dares: 2.65,
+  /** So long there may be nothing to eat in sight. */
+  hungry: 1.2,
+  /** Who hops comes only when the picture reaches down so far, and never more of all together than so many come only for hunger. */
+  low: 0.6, full: 34,
   /** Seconds from the beginning of a run until the first of them, and between two that come. */
-  from: { even: 7, large: 13, hunter: 18 }, gap: { food: 0.4, even: 3.2, large: 13, hunter: 9.5 },
+  from: { even: 7, large: 13, hunter: 18 }, /** Where a sea has places, its hunter goes its own ways from so soon on. */ meets: 9, gap: { food: 0.4, even: 3.2, large: 13, past: 3, hunter: 9.5 },
   /** From this level on two hunt at a time, and so much sooner they come then. */
   second: 0.2, sooner: 2.5,
 } as const;

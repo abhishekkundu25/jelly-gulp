@@ -71,7 +71,7 @@ export class Juice {
   pop(x: number, y: number, size: number, own: Colour): void {
     const dye = light(own);
     this.fresh = 1;
-    this.count = this.code.juice_pour(Math.round(FEEL.least + FEEL.meal * size * size), x, y, 0.10 + 0.32 * size, 3.5 + 7 * size, ...dye);
+    this.count = this.code.juice_pour(Math.round(FEEL.least + FEEL.meal * size * size), x, y, 0.10 + 0.32 * size, 2.6 + 5 * size, ...dye);
     this.code.juice_blow(Math.round(3 + 12 * size), x, y, 0.3 + 0.4 * size, 0.02 + 0.045 * size);
   }
 

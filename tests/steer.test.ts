@@ -43,7 +43,7 @@ it("swims evenly however unevenly the pictures come", () => {
   for (let i = 0; i < 240; i++) {
     // As on a real screen: a picture comes a hair early or late, and now and then one is left out.
     const dt = (i % 50 === 49 ? 2 : 1) / 60 + 0.0006 * (random() - 0.5), { x, y } = rules.truth.you;
-    rules.step(dt, { x: 0, y: 1 });
+    rules.step(dt, { x: 1, y: 0 });
     if (i > 60 && i < 150) speeds.push(Math.hypot(rules.truth.you.x - x, rules.truth.you.y - y) / dt);
   }
   expect(Math.max(...speeds) / Math.min(...speeds)).toBeLessThan(1.02);

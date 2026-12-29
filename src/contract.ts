@@ -54,6 +54,14 @@ export interface Creature {
   readonly mouth: number;
   /** A number for its own small differences. */
   readonly seed: number;
+  /** It is at home behind the stones just now. */
+  readonly isBehind?: boolean;
+  /** How far it has blown itself up, 0 to 1. Its `width` has that already. */
+  readonly blown?: number;
+  /** As wide as it is without that: its one true size. */
+  readonly rests?: number;
+  /** You have feared it once, and now it fears you. */
+  readonly isPast?: boolean;
 }
 
 export interface You extends Creature {
@@ -71,7 +79,7 @@ export interface You extends Creature {
   readonly breath: number;
 }
 
-/** A drop of your own juice that hangs in the water behind a dash. You can have it back, small ones eat it, and hunters stop for a sip. `left` goes from 1 to 0. */
+/** A pearl of jelly with a drop of your own juice in it, that hangs in the water behind a dash. You can have it back, small ones eat it, and hunters stop for a sip. `left` goes from 1 to 0. */
 export interface Drop { readonly x: number; readonly y: number; readonly radius: number; readonly colour: number; readonly left: number; readonly seed: number }
 
 /** You are in somebody's belly. */
@@ -88,7 +96,7 @@ export interface Inside {
 export interface View { readonly x: number; readonly y: number; readonly wide: number; readonly tall: number }
 
 /** shadow: only its shade glides over the sea. current: the water moves. body: it is there. */
-export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body"; /** Seconds in this state. */ readonly since: number; /** Where it swims to, 1 right or -1 left: the water goes there before one sees it. */ readonly side: number }
+export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body"; /** Seconds in this state. */ readonly since: number; /** Where it swims to, 1 right or -1 left: the water goes there before one sees it. */ readonly side: number; /** Whose shadow that is. It may be somebody of a later place. */ readonly of: KindId }
 
 /** pulling: the giant is swallowed, and the picture goes back until the sea is a pool in the next one. */
 export type Phase = "waiting" | "running" | "pulling" | "over";
@@ -107,6 +115,14 @@ export interface Truth {
   readonly next: Sea | null;
   /** Which sea of the run it is, from 0 on. */
   readonly depth: number;
+  /** Which form you have: 0 at first, and one more with each giant, up to `FORMS`. */
+  readonly form: number;
+  /** Which of the places of the sea is the one of your size. It only goes on. What stands and lives in the picture may still be of an earlier one: see `borders`. */
+  readonly place: number;
+  /** For each place that you have outgrown the stretch, from left to right, in which it still stands: what was in the picture then. All around it is the next one. */
+  readonly borders: readonly (readonly [from: number, to: number])[];
+  /** How high the water stands just now. It rises softly to what the place has. */
+  readonly tall: number;
   /** Metres in one unit. */
   readonly unit: number;
   readonly you: You;
@@ -131,16 +147,31 @@ export interface Truth {
 }
 
 /**
- * So many times as large a giant makes you, and so far the picture goes back then. The numbers stay those of the old sea
- * until `arrived`. In that step all is divided by your width, so you are 1 wide again and the picture stays as it was.
+ * The whole game has one true scale: everybody is as large in one sea as in the next. In a sea you grow about threefold, a giant makes you exactly
+ * so many times as wide as you were when the sea began, and just so far the picture goes back then. The numbers stay those of the old sea until
+ * `arrived`. In that step all is divided by this, so you are 1 wide again and the picture stays as it was.
  */
-export const PULL = 10;
+export const PULL = 3.3;
+export const FORMS = 6;
 
 /** Told once, in the step in which it happens. */
 export type GameEvent =
+  /** You have outgrown a place and the kind `of` that you feared in it: `to` is the next one. */
+  | { readonly kind: "cross"; readonly to: number; readonly of: KindId; readonly x: number; readonly y: number }
+  /** The giant has reached your belly: on the way back you become the form `to`. Nobody can hurt you meanwhile. */
+  | { readonly kind: "evolve"; readonly to: number }
+  /** Somebody else than you has swallowed somebody. */
+  | { readonly kind: "takes"; readonly by: number; readonly id: number; readonly x: number; readonly y: number }
   | { readonly kind: "start" }
   /** Something fits and is in. `row`: so many quickly one after the other, for a note higher each time. */
   | { readonly kind: "gulp"; readonly id: number; readonly of: KindId; readonly colour: number; readonly x: number; readonly y: number; readonly width: number; readonly row: number; /** How much of a mouthful it was, 0 to 1, and whether it was the fifth of a row. */ readonly weight: number; readonly isFeast: boolean }
+  /**
+   * The true beats of a gulp, which the bodies tell and not the rules (`Bodies.beats`): `snap`, the lips close behind the meal, about 0.15 s after `gulp`, and `pop`,
+   * it bursts in the belly, about 0.25 s later. In a row both come quicker. `weight` is how large it was for you, 0 a bean, 1 as large as you.
+   */
+  | { readonly kind: "snap" | "pop"; readonly row: number; readonly weight: number; readonly colour: number; readonly isFeast: boolean }
+  /** After a whole shoal one more gulp, long and happy, with closed eyes: `row` tells how many there were before. */
+  | { readonly kind: "content"; readonly row: number }
   /** One that you have bumped has flown into somebody larger, who is dazed by that. */
   | { readonly kind: "knock"; readonly id: number; readonly on: number; readonly x: number; readonly y: number }
   /** Some of the juice that hangs in the water goes in, four times a second while you swim in it. */
@@ -191,17 +222,48 @@ export interface Rules {
 }
 
 /** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
-export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean }
+export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean; /** What it does all day. */ readonly habit?: Habit; /** Whom it goes for besides you. */ readonly eats?: readonly KindId[]; /** It blows itself up when it rushes: so many times as wide. */ readonly blows?: number; /** It hunted you in an earlier place or sea. */ readonly wasFeared?: boolean; /** It comes from so many seas ago: from sea to sea more rarely (`FADES`), never cut off. */ readonly since?: number; /** What is otherwise about it when it is food in the next place. */ readonly later?: Partial<Lives> }
+/**
+ * drifts: hangs in a cloud and lets the water carry it. hops: along the ground, and into the weed when it startles. schools: close together, all one way, and
+ * apart when somebody comes. peeks: looks out from between two stones and draws back. lurks: alone and slow. patrols: along its way and back again.
+ * glides: a stroke, and then a long way without one. Without any it swims about.
+ */
+export type Habit = "drifts" | "hops" | "schools" | "peeks" | "lurks" | "patrols" | "glides";
+
+/** A part of a sea for one size: you grow through them one after the other. Whatever comes in newly from beyond the edge of the picture belongs to the one of your size. */
+export interface Place {
+  readonly id: string;
+  /** From this width on. The first one begins with 0. */
+  readonly from: number;
+  /** You never get narrower than this here, whatever takes some of you: its food is still food for you then. */
+  readonly least: number;
+  /** How high the water stands. */
+  readonly tall: number;
+  readonly lives: readonly Lives[];
+  /** Whom you have to fear here until you go on, and then no more. */
+  readonly fears?: KindId;
+  /** Whose shadow passes far away. The giant itself comes only where that is its own. */
+  readonly shadow: KindId;
+  /** Seconds in which nobody hunts you after you were caught, and until when in a run that happens only once. */
+  readonly rests: number;
+  readonly once?: number;
+  /** How much a meal gives, 1 as usual. */
+  readonly feeds: number;
+  /** What stands on the ground: how many of its stretches have weed, 0 to 1, of up to so many blades, so many times as high as usual, how many of them stand in front, how many small and large stones, and how many pairs of large ones, with room for somebody behind. */
+  readonly ground: { readonly weed: number; readonly blades: number; readonly high: number; readonly near: number; readonly stones: number; readonly rocks: number; readonly pairs: number; /** So many of all stones but the pairs are corals, 0 to 1. */ readonly corals: number };
+  /** Whatever looks otherwise here than in the sea as a whole. */
+  readonly look?: Partial<SeaLook>;
+}
 
 /** A sea is a record with a seed. Whatever is only for the eye is `look`, which the rules never read. */
 export interface Sea {
   readonly id: string;
   readonly name: string;
   readonly seed: number;
-  /** From the ground to the light. */
-  readonly tall: number;
-  readonly lives: readonly Lives[];
-  readonly giant: { readonly kind: KindId; readonly width: number };
+  /** In the order in which one grows through them, at least one. */
+  readonly places: readonly Place[];
+  /** Its great fish. `name` is how one says it: "Now swallow the carp." `half` as with `Lives`. */
+  readonly giant: { readonly kind: KindId; readonly name: string; readonly width: number; readonly half?: number };
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
   readonly springs?: { readonly apart: number; readonly jets: number };
   readonly look: SeaLook;
@@ -222,6 +284,8 @@ export interface SeaLook {
   readonly fizz: number;
   /** How far its hills are terraces with sugared rims, and not puddings, 0 to 1. */
   readonly terraces: number;
+  /** How strong the light stands in the water in beams, 1 as usual. */
+  readonly beams: number;
   /** Two jellies that its weed is made of. */
   readonly weed: readonly [Colour, Colour];
   /** The juices that its creatures are full of (`Creature.colour`), as dyes: what is left of white light. */
@@ -242,6 +306,10 @@ export interface Shape {
   readonly index: Uint32Array;
   /** Two numbers for each point: how far out it is on something that hangs loose, 0 to 1, and what that is: 0 the tail, 1 the back fin, 2 the fins at its sides. An eye is 3 and tells its radius: with its normals that gives its middle, and it stays round. */
   readonly loose?: Float32Array;
+  /** The middle of a mouth that can open, and how thick its lips are then. Without it all of the nose rolls up to a ring. */
+  readonly lips?: readonly [x: number, y: number, thick: number] | null;
+  /** It can blow itself up to a ball so many times as high as it is. 0: it cannot. */
+  readonly puffs?: number;
 }
 
 /**
@@ -264,6 +332,8 @@ export interface Floating {
   readonly melted: number;
   /** Once it is in it is a plain sweet: without a face, and rounder and rounder until it is a ball, 1. */
   readonly round: number;
+  /** As it is sucked in it is pulled: which way, and so many times as long as usual. 0 when it is not. */
+  readonly pull: readonly [number, number];
   /** It lights up and flows into the colour of the body, 0 to 1. */
   readonly glow: number;
   readonly seed: number;
@@ -279,6 +349,10 @@ export interface Bodies {
   readonly juice: { readonly map: Uint8Array; readonly bubbles: Float32Array; readonly up: readonly [number, number]; readonly fresh: number; /** Where its front is behind the nose, and whether it has drawn back from an open mouth. */ readonly front: readonly [number, number] };
   /** All that the solver does not move are jelly too: how much taller each is just now, as it trembles, below 0 flatter. */
   readonly trembles: ReadonlyMap<number, number>;
+  /** What a gulp does beside the rules, in this step: `snap`, `pop` and `content`. */
+  readonly beats: readonly GameEvent[];
+  /** How near those are to going into your mouth who are just about to, 0 to 1. */
+  readonly startled: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
   /** Measures the skin and the flesh of these kinds, one in each call, before anybody plays. True when all are done. */
@@ -287,7 +361,7 @@ export interface Bodies {
 }
 
 /** One blade of weed: where it stands, how high and how wide it is, and how far its middle and its tip are aside of that. `near`: before the creatures. */
-export interface Weed { readonly x: number; readonly y: number; readonly high: number; readonly wide: number; readonly middle: number; readonly tip: number; readonly near: boolean; readonly seed: number }
+export interface Weed { readonly x: number; readonly y: number; readonly high: number; readonly wide: number; readonly middle: number; readonly tip: number; readonly near: boolean; readonly seed: number; /** Of which place of the sea it is. */ readonly place: number }
 
 /** How the water moves, and all that floats in it or stands in it: clouds of juice, bubbles, sand, weed. Only for the eye, but for the current of the giant, which the rules make themselves. */
 export interface Water {

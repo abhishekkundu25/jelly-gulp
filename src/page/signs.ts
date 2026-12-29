@@ -32,7 +32,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "dash" && event.state === "begins") { if (taught > 0) say.classList.remove("on"); taught = 0, learnt("dash"); }
         // When it helps for the first time: somebody draws back to rush at you.
         else if (event.kind === "seen" && !knows("dash") && you.breath > 0.5 && !taught) taught = 1, tell(page.classList.contains("touch") ? "Second finger: dash" : "Hold to dash", 2);
-        else if (event.kind === "ready") tell("Now swallow the whale. From behind.", 6);
+        else if (event.kind === "ready") tell(`Now swallow the ${truth.sea.giant.name}. From behind.`, 6);
         else if (event.kind === "pull") say.classList.remove("on");
         else if (event.kind === "start") say.classList.remove("on"), kept.runs++, save(kept);
         else if (event.kind === "over") {

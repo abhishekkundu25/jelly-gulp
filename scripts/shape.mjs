@@ -36,7 +36,7 @@ const drawing = (KINDS) => {
       if (s > ends) continue;
       const i = Math.floor(u + 0.5), W = soft(u - i), D = [u - i - 0.5, -2 * (u - i), u - i + 0.5], sum = (r, k, by = W) => by[0] * at(r, i - 1, k) + by[1] * at(r, i, k) + by[2] * at(r, i + 1, k);
       const flat = taller * Math.max(0, Math.min(1, (1 - points[p] / long) / 0.45)) ** 2 * (3 - 2 * Math.max(0, Math.min(1, (1 - points[p] / long) / 0.45))), y = points[p + 1] * (1 + flat), z = points[p + 2] / (1 + 0.8 * flat), far = Math.max(Math.hypot(y, z), 1e-4), v = (Math.atan2(z, y) / (2 * Math.PI)) * 12, k = Math.floor(v + 0.5), Y = soft(v - k), t = Math.min(1, far / 0.24), fades = t * t * (3 - 2 * t), reach = far * (1 + (far / 0.62) ** 4) ** -0.25;
-      const around = (c) => Y.reduce((all, much, n) => all + much * sum(4 + ((k + n - 1 + 24) % 12), c), 0), more = around(0) * fades, a = [0, 1, 2].map((c) => sum(0, c, D)), size = Math.hypot(...a) || 1, n = a.map((c) => c / size);
+      const around = (c) => Y.reduce((all, much, n) => all + much * sum(4 + ((k + n - 1 + 24) % 12), c), 0), bulges = [0, 2].reduce((sum, b) => sum + at(3, 10, b + 1) * Math.exp(-(((points[p] - at(3, 10, b)) / 0.25) ** 2)), 0), more = around(0) * fades + bulges, a = [0, 1, 2].map((c) => sum(0, c, D)), size = Math.hypot(...a) || 1, n = a.map((c) => c / size);
       let b = [0, 1, 2].map((c) => sum(1, c));
       const slip = b[0] * n[0] + b[1] * n[1] + b[2] * n[2];
       b = b.map((c, d) => c - slip * n[d]);
@@ -69,7 +69,7 @@ function judge(name, list, LIMITS) {
   const sorted = (key) => aside.map((one) => one[key]).sort((a, b) => a - b), at = (all, part) => all[Math.floor(part * (all.length - 1))], ratio = sorted("ratio"), radius = sorted("radius"), share = ratio.filter((v) => v < LIMITS.least).length / ratio.length, long = low(LIMITS.least);
   // How far its height goes to and fro beside its mean over about a second.
   const swings = []; for (let i = 30; i < list.length - 30; i++) { const w = list.slice(i - 30, i + 31); if (w.every((one) => one?.isAside)) swings.push((list[i].height - w.reduce((sum, one) => sum + one.height, 0) / 61) ** 2); }
-  const swing = Math.sqrt(swings.reduce((a, b) => a + b, 0) / (swings.length || 1)), wrong = [at(ratio, 0.5) < LIMITS.calm && "too short", (share > LIMITS.share || long > LIMITS.seconds) && "too short for too long", at(radius, 0.02) < LIMITS.radius && "corners", swing > LIMITS.swing && "swings too much"].filter(Boolean);
+  const swing = Math.sqrt(swings.reduce((a, b) => a + b, 0) / (swings.length || 1)), wrong = [!Number.isFinite(at(ratio, 0.5) + swing) && "is nowhere", at(ratio, 0.5) < LIMITS.calm && "too short", (share > LIMITS.share || long > LIMITS.seconds) && "too short for too long", at(radius, 0.02) < LIMITS.radius && "corners", swing > LIMITS.swing && "swings too much"].filter(Boolean);
   isBad ||= wrong.length > 0;
   console.log(`${wrong.length ? "BAD " : "ok  "} ${name.padEnd(30)} long/high ${at(ratio, 0.5).toFixed(2)} least ${ratio[0].toFixed(2)}  below ${LIMITS.least}: ${(100 * share).toFixed(0).padStart(3)} %, ${long.toFixed(2)} s at once  radius ${at(radius, 0.5).toFixed(2)} least ${at(radius, 0.02).toFixed(2)}  swing ${swing.toFixed(3)}  ${wrong.join(", ")}`);
 }

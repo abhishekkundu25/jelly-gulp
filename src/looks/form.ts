@@ -35,8 +35,8 @@ function across(p: Point, q: Point, s: Point): Point {
   return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 }
 
-/** What the shader tells apart: a round body, a string on it such as a mouth, a thin fin (1 at its rim to 2), an eye, a light, a facet of rock candy. */
-const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, LAMP = 3.3, FACET = 4;
+/** What the shader tells apart: a round body, a string on it such as a mouth, a thin fin (1 at its rim to 2), an eye, a light, a facet of rock candy, the lips of a mouth that can open, and what one sees in there. */
+const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, LAMP = 3.3, FACET = 4, LIPS = 5, INSIDE = 6;
 
 /**
  * The shape of a creature as it lies straight: its nose at x = 1, the end of its tail at x = -1, y up, z to whoever looks. What is
@@ -52,6 +52,8 @@ export class Form {
   readonly index: number[] = [];
   /** Where in `index` the skin of the body itself is, from its nose to its tail. */
   body: readonly [from: number, to: number] = [0, 0];
+  /** Where the middle of its mouth is, and how thick its lips are when that is open. */
+  lips: readonly [x: number, y: number, thick: number] | null = null;
 
   private point([x, y, z]: Point, [a, b, c]: Point, { dye, share = 0, milk = 0, sugar = 0 }: Paint, deep: number, what: number, out = 0, which = 0): void {
     this.position.push(x, y, z), this.normal.push(a, b, c);
@@ -114,14 +116,14 @@ export class Form {
     return this.skin(rows, round, (u, w) => [x + a * (1 - 2 * u), y + b * r(u) * Math.cos(w), z + c * r(u) * Math.sin(w)], (u) => c * r(u), () => paint);
   }
 
-  /** A string along a line, thinner towards both ends. */
-  string(at: (along: number) => Point, size: number, paint: Paint = {}, rows = 16): this {
+  /** A string along a line, thinner towards both ends. One that `hangs` loose is no part of the body itself: see `Petal`. */
+  string(at: (along: number) => Point, size: number, paint: Paint = {}, rows = 16, hangs?: 0 | 1 | 2): this {
     const all = sub(at(1), at(0)).map(Math.abs), least = all.indexOf(Math.min(...all)), aside: Point = [Number(least === 0), Number(least === 1), Number(least === 2)], unit = (p: Point): Point => { const long = Math.hypot(...p) || 1; return [p[0] / long, p[1] / long, p[2] / long]; };
     const from = this.place.length;
     this.skin(rows, 8, (u, w) => {
       const p = at(u), way = sub(at(Math.min(1, u + 0.01)), at(Math.max(0, u - 0.01))), x = unit(across([0, 0, 0], way, aside)), y = unit(across([0, 0, 0], way, x)), r = size * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 4)), c = r * Math.cos(w), s = r * Math.sin(w);
       return [p[0] + c * x[0] + s * y[0], p[1] + c * x[1] + s * y[1], p[2] + c * x[2] + s * y[2]];
-    }, () => size, () => paint);
+    }, () => size, () => paint, hangs);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = STRING;
     return this;
   }
@@ -138,6 +140,31 @@ export class Form {
       this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: isLeaf ? t * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5 : t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
       if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
     }
+    return this;
+  }
+
+  /**
+   * A mouth on a skin that can open (src/body/mouth.glsl). Shut it is a line, `thin`, whose ends go `up`; open its lips are a ring, `thick`. `along` is where on
+   * that skin it lies, `wide` how far its corners are round it, and `rises` how much nearer to the middle of the head it opens, 0 to 1.
+   */
+  mouth(at: Surface, { along, wide, up, thin, thick, rises, dye }: { readonly along: number; readonly rises: number; readonly wide: number; readonly up: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
+    const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI);
+    this.lips = [x, (1 - rises) * y, thick];
+    const line = (k: number): readonly [at: Point, out: Point, up: Point] => {
+      const u = along + up * k * k, a = Math.PI + wide * k, p = at(u, a), n = across(p, at(u + 1e-3, a), at(u, a + 1e-3)), size = (Math.hypot(...n) || 1) * (n[0] < 0 ? -1 : 1), out: Point = [n[0] / size, n[1] / size, n[2] / size], b = Math.hypot(1 - out[1] ** 2) || 1;
+      return [p, out, [(-out[0] * out[1]) / b, (1 - out[1] ** 2) / b, (-out[2] * out[1]) / b]];
+    };
+    const grid = (rows: number, what: number, place: (turn: number, r: number) => readonly [Point, Point]): void => {
+      const first = this.position.length / 3;
+      for (let i = 0; i <= ROUND; i++) for (let r = 0; r <= rows; r++) { const [p, n] = place((2 * Math.PI * i) / ROUND, r / rows); this.point(p, n, { dye }, r / rows, what, i / ROUND, 4); }
+      for (let i = 0; i < ROUND; i++) for (let r = 0; r < rows; r++) { const k = first + i * (rows + 1) + r, next = k + rows + 1; this.index.push(k, next, k + 1, k + 1, next, next + 1); }
+    };
+    grid(DEEP, INSIDE, (turn, r) => { const [p, n] = line(r * Math.cos(turn)); return [p, n]; });
+    grid(TUBE, LIPS, (turn, r) => {
+      const k = Math.cos(turn), [p, n, b] = line(k), side = Math.sin(turn) < -1e-6 ? -1 : 1, size = thin * Math.sqrt(Math.max(0, 1 - k ** 6)), c = side * size * Math.cos(2 * Math.PI * r), s = size * Math.sin(2 * Math.PI * r);
+      const way: Point = [b[0] * side * Math.cos(2 * Math.PI * r) + n[0] * Math.sin(2 * Math.PI * r), b[1] * side * Math.cos(2 * Math.PI * r) + n[1] * Math.sin(2 * Math.PI * r), b[2] * side * Math.cos(2 * Math.PI * r) + n[2] * Math.sin(2 * Math.PI * r)];
+      return [[p[0] + c * b[0] + s * n[0], p[1] + c * b[1] + s * n[1], p[2] + c * b[2] + s * n[2]], way];
+    });
     return this;
   }
 

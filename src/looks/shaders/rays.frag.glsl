@@ -2,6 +2,7 @@
 in vec2 vAt;
 out vec4 outColor;
 uniform sampler2D uJuice;
+uniform float uBeams;
 void main() {
   vec2 at = patternAt(vAt);
   float high = clamp(0.5 + vAt.y / uView.w, 0.0, 1.0), side = clamp(0.5 - vAt.x / uView.z, 0.0, 1.0);
@@ -15,5 +16,5 @@ void main() {
     float much = 1.0 - exp(-1.6 * juice.a);
     dyed *= mix(vec3(1.0), juice.rgb / max(juice.a, 1e-3), 0.85 * much), glows += 0.30 * much;
   }
-  outColor = vec4(uLight * dyed * dyed * (rays * (1.0 + 1.2 * glows) + 0.45 * glows * (0.4 + 0.6 * high)) * 0.17, 0.0);
+  outColor = vec4(uLight * dyed * dyed * (uBeams * rays * (1.0 + 1.2 * glows) + 0.45 * glows * (0.4 + 0.6 * high)) * 0.17, 0.0);
 }

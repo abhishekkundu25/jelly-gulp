@@ -1,6 +1,7 @@
 import type { Drop, Wish } from "../contract.ts";
 import { clamp, ease, mix, noseX, noseY, smooth, wrap } from "../core.ts";
 import { quick, short } from "./numbers.ts";
+import { leastOf } from "./places.ts";
 import { SWIM, turn } from "./swim.ts";
 import type { Open, Swimmer, World } from "./world.ts";
 
@@ -20,10 +21,12 @@ export const BOOST = {
    * by habit still gets on.
    */
   breath: 1.7, fills: 2.2, weak: 0.05,
-  /** So much of what it costs hangs in the water, for so many seconds, one drop in each of so many. After so many seconds one can have them, from so far off, in your widths. */
-  worth: 0.5, stays: 6, every: 0.12, fresh: 0.5, near: 0.85, drawn: 1.5,
-  /** At most so many drops. */
-  drops: 44,
+  /** So much of what it costs hangs in the water, for so many seconds, one pearl in each of so many. After so many seconds one can have them, from so far off, in your widths. */
+  worth: 0.5, stays: 6, every: 0.044, fresh: 0.5, near: 0.85, drawn: 1.6,
+  /** At most so many pearls. */
+  drops: 80,
+  /** Which of the juices of the sea they are full of, one after the other: raspberry, mint, blue, violet, orange. Never yellow. */
+  colours: [0, 3, 4, 5, 1],
   /** A hunter that comes upon one stops for so many seconds, but then not again for so many. */
   sips: 1.3, again: 6,
   /** One that has rushed past you because you dashed stays in your juice for so long, and shows its tail. So long after a dash that counts. */
@@ -32,11 +35,15 @@ export const BOOST = {
   wake: { from: 0.35, faster: 1.42, longer: 1.3, aside: 0.4 },
 } as const;
 
-type Hangs = Open<Drop> & { /** By area, and seconds. */ gives: number; age: number };
+type Hangs = Open<Drop> & { /** By area, and seconds. */ gives: number; age: number; /** The middle of your way there, and how far aside it began. */ midX: number; midY: number; readonly offX: number; readonly offY: number };
+/** They come from behind the fins at your sides: so far behind your middle and so far aside, in your widths. Behind you the two rows close to so much of that, within so many seconds. */
+export const SIDES = { behind: 0.12, aside: 0.40, closes: 0.45, within: 0.38 } as const;
+/** How much of that is left of it after so many seconds. */
+export const closing = (age: number): number => 1 - (1 - SIDES.closes) * smooth(0, SIDES.within, age);
 
 export function createBoost(world: World) {
   const trail: Hangs[] = [], sipped = new WeakMap<Swimmer, number>(), drags = new WeakMap<Swimmer, number>();
-  let time = 0, dashed = -9, held = 0, isOn = false, isSpent = false, lost = 0, since = 0, waits = 1;
+  let time = 0, count = 0, sips = -9, dashed = -9, held = 0, isOn = false, isSpent = false, lost = 0, since = 0, waits = 1;
   const say = (state: "begins" | "ends" | "empty"): void => { const { you } = world; world.told.push({ kind: "dash", state, x: you.x - you.width * noseX(you), y: you.y - you.width * noseY(you) }); };
 
   /** What you have lost: you take it back, small ones eat it, hunters sip. */
@@ -46,10 +53,11 @@ export function createBoost(world: World) {
       const one = trail[i]!;
       one.age += dt, one.left = 1 - one.age / BOOST.stays;
       let isGone = one.left <= 0;
+      { const aside = closing(one.age); one.x = one.midX + one.offX * aside, one.y = one.midY + one.offY * aside; }
       const dx = you.x - one.x, dy = you.y - one.y, far = Math.hypot(dx, dy);
       if (isFree && !isGone && one.age > BOOST.fresh && you.dash < 0.5) {
-        if (far < BOOST.near * w) isGone = true, you.full = Math.sqrt(you.full ** 2 + one.gives), world.told.push({ kind: "sip", x: one.x, y: one.y, colour: one.colour });
-        else if (far < BOOST.drawn * w) { const by = (4 * quick(w) * dt) / far; one.x += dx * by, one.y += dy * by; }
+        if (far < BOOST.near * w) isGone = true, you.full = Math.sqrt(you.full ** 2 + one.gives), time - sips > 0.11 && ((sips = time), world.told.push({ kind: "sip", x: one.x, y: one.y, colour: one.colour }));
+        else if (far < BOOST.drawn * w) { const by = (4 * quick(w) * dt) / far; one.midX += dx * by, one.midY += dy * by; }
       }
       for (const other of creatures) {
         if (isGone || one.age < BOOST.fresh) break;
@@ -83,12 +91,10 @@ export function createBoost(world: World) {
 
   return {
     trail,
-    /** You never get smaller than this by it. */
-    least: 1,
-    begin(): void { trail.length = 0, held = lost = since = 0, waits = 1, dashed = -9, isOn = false, isSpent = true, this.least = 1, world.you.dash = 0, world.you.breath = 0; },
+    begin(): void { trail.length = 0, held = lost = since = 0, waits = 1, dashed = -9, isOn = false, isSpent = true, world.you.dash = 0, world.you.breath = 0; },
     /** `isFree`: you swim, and are in nobody. */
     step(wish: Wish | null, dt: number, isFree: boolean): void {
-      const { you } = world, asks = !!wish?.dash, { least } = this, has = clamp((you.full / least - 1.004) / 0.03);
+      const { you } = world, asks = !!wish?.dash, least = leastOf(world), has = clamp((you.full / least - 1.004) / 0.03);
       time += dt;
       // What was pressed before a run or in a belly has to be let go first.
       if (!asks) isSpent = false; else if (!isFree) isSpent = true;
@@ -105,10 +111,12 @@ export function createBoost(world: World) {
         if (you.dash > 0.5) dashed = time;
         const was = you.full, costs = mix(BOOST.costs[1], BOOST.costs[0], waits);
         you.full = Math.max(least, you.full * (1 - costs * you.dash * dt)), lost += was ** 2 - you.full ** 2;
-        if ((since += you.dash * dt) > BOOST.every) {
-          const back = 0.95 * you.width, x = you.x - back * noseX(you), y = you.y - back * noseY(you), seed = world.random();
+        // As long as it only sputters on there are none.
+        if (you.dash > 0.2 && (since += you.dash * dt) > BOOST.every) {
+          const cos = noseX(you), sin = noseY(you), side = count % 2 ? 1 : -1, midX = you.x - SIDES.behind * you.width * cos, midY = you.y - SIDES.behind * you.width * sin, off = side * SIDES.aside * you.width, seed = world.random();
           if (trail.length >= BOOST.drops) trail.shift();
-          trail.push({ x: x + 0.3 * you.width * (seed - 0.5), y: y + 0.3 * you.width * (world.random() - 0.5), radius: (0.16 + 0.06 * seed) * you.width, colour: you.colour, left: 1, seed, gives: BOOST.worth * lost, age: 0 }), (lost = since = 0);
+          // A large one, a small one, as on a string. Beside a small fish they are larger, or one would not see what they are.
+          trail.push({ x: midX - off * sin, y: midY + off * cos, midX, midY, offX: -off * sin, offY: off * cos, radius: (count % 4 < 2 ? 0.175 : 0.120) * you.width ** 0.65, colour: BOOST.colours[count++ % BOOST.colours.length]!, left: 1, seed, gives: BOOST.worth * lost, age: 0 }), (lost = since = 0);
         }
       }
       hangs(dt), others(dt);

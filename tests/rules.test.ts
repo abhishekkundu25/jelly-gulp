@@ -1,3 +1,4 @@
+import { PULL } from "../src/contract.ts";
 import { expect, it } from "vitest";
 import type { Rules } from "../src/contract.ts";
 import { TICK } from "../src/core.ts";
@@ -13,7 +14,7 @@ const play = (seed: number, seconds: number, step = 1 / 60) => {
 };
 it("is the same for the same seed and the same hand", () => expect(play(5, 20)).toEqual(play(5, 20)));
 it("gives something to swallow within the first three seconds", () => { for (let seed = 1; seed <= 12; seed++) expect(play(seed, 8).gulps[0], `seed ${seed}`).toBeLessThan(3); });
-it("goes back by ten after a giant, in small steps, and nobody sees the numbers change", () => {
+it("goes back threefold after a giant, in small steps, and nobody sees the numbers change", () => {
   const rules = createRules({ seed: 3, aspect: 1.6, width: 6 }), by = HANDS["good"]!(3);
   for (let time = 0; time < 300 && rules.truth.phase !== "pulling"; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
   expect(rules.truth.phase).toBe("pulling");
@@ -26,7 +27,7 @@ it("goes back by ten after a giant, in small steps, and nobody sees the numbers 
     last = now;
     if (isThere) break;
   }
-  expect(isThere).toBe(true), expect(last[0]! / first[0]!).toBeGreaterThan(9.5), expect(last[0]! / first[0]!).toBeLessThan(80);
+  expect(isThere).toBe(true), expect(last[0]! / first[0]!).toBeCloseTo(PULL, 1);
   expect(rules.truth.you.width).toBeCloseTo(1, 5), expect(rules.truth.depth).toBe(1);
 });
 it("goes on with a run that was left", () => {
@@ -42,8 +43,9 @@ it("goes on with a run that was left", () => {
 });
 it("makes toys of those that are about as large as you, and dazes whoever they hit", () => {
   let bumps = 0, knocks = 0;
-  for (let seed = 1; seed <= 12; seed++) {
-    const rules = createRules({ seed, aspect: 1.6 }), by = HANDS["middle"]!(seed);
+  for (let seed = 1; seed <= 24; seed++) {
+    // In the second sea, where such live from the beginning.
+    const rules = createRules({ seed, aspect: 1.6, kept: { seed, depth: 1, unit: 0.03, time: 0, size: 0.03, width: 1, y: 9, pearls: 3, colour: 1, row: 0, hand: 0 } }), by = HANDS["middle"]!(seed);
     for (let time = 0; time < 120; time += 1 / 60) for (const event of rules.step(1 / 60, by(rules, 1 / 60))) {
       const one = event.kind === "bump" || event.kind === "knock" ? rules.truth.creatures.find(({ id }) => id === (event.kind === "bump" ? event.id : event.on)) : undefined;
       if (event.kind === "bump" && one?.fit === "even") bumps++, expect(one.speed).toBeGreaterThan(0);

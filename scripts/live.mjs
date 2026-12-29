@@ -62,10 +62,8 @@ try {
   check("a run that was left goes on", now.phase === "waiting" && Math.abs(now.width - before.width) < 0.1 * before.width + 0.1 && (await page.textContent(".first p")) === "Press to go on", `${before.width.toFixed(2)} and ${now.width.toFixed(2)}`);
   await page.click(".first button"), await wait(300), now = await state(page), check("or a new one begins", now.phase === "running" && now.width < 1.2);
   // Somebody who only sits there loses in the end; until then time runs quickly, and only the rules.
-  const lost = await page.evaluate(() => { const { rules, step } = window.gulp; let time = 0; const { truth } = rules; for (; time < 1500 && truth.phase !== "over"; time += 1 / 60) truth.you.pearls > 1 || !truth.inside || truth.inside.left > 0.5 ? rules.step(1 / 60, null) : step(1 / 60, null); return [rules.truth.phase, time]; });
-  check("a run ends", lost[0] === "over", `after ${lost[1].toFixed(0)} s`);
-  // By the clock of the game: on a busy machine that is slower than ours, and a press that comes too soon after the end does not count.
-  await page.waitForFunction(() => window.gulp.rules.truth.since > 0.4);
+  const lost = await page.evaluate(() => { const { rules, step } = window.gulp; let time = 0; const { truth } = rules; for (; time < 3000 && truth.phase !== "over"; time += 1 / 60) truth.you.pearls > 1 || !truth.inside || truth.inside.left > 0.5 ? rules.step(1 / 60, null) : step(1 / 60, null); return [rules.truth.phase, time]; });
+  check("a run ends", lost[0] === "over", `after ${lost[1].toFixed(0)} s`), await page.waitForFunction(() => window.gulp.rules.truth.since > 0.45);
   await page.mouse.down();
   const again = await page.evaluate(() => new Promise((done) => { const from = performance.now(), look = () => (window.gulp.rules.truth.phase === "running" ? done(performance.now() - from) : requestAnimationFrame(look)); look(); }));
   await page.mouse.up(), check("again within half a second", again < 500, `${again.toFixed(0)} ms after the press`);

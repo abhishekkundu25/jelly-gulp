@@ -1,12 +1,14 @@
 import type { Kept as Run } from "../contract.ts";
 
 const KEPT = "jelly-gulp";
+/** When the scale of the game changes, a size that was kept before means nothing any more: those runs begin anew. */
+const SCALE = 2;
 export interface Kept { best: number; /** How many runs were begun, and the one that was left. */ runs: number; run: Run | null; /** What somebody has done already, so nobody has to say it again. */ knows: string[] }
 /** What the browser keeps. Without storage it is kept for as long as the page is open. */
 export function load(): Kept {
-  try { const kept = JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Partial<Kept>; return { best: Number(kept.best) || 0, runs: Number(kept.runs) || 0, run: kept.run && Number(kept.run.width) > 0 ? kept.run : null, knows: Array.isArray(kept.knows) ? kept.knows : [] }; } catch { return { best: 0, runs: 0, run: null, knows: [] }; }
+  try { const kept = JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Partial<Kept & { scale: number }>, isSame = kept.scale === SCALE; return { best: (isSame && Number(kept.best)) || 0, runs: Number(kept.runs) || 0, run: isSame && kept.run && Number(kept.run.width) > 0 ? kept.run : null, knows: Array.isArray(kept.knows) ? kept.knows : [] }; } catch { return { best: 0, runs: 0, run: null, knows: [] }; }
 }
-export function save(kept: Kept): void { try { localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* It stays in the page. */ } }
+export function save(kept: Kept): void { try { localStorage.setItem(KEPT, JSON.stringify({ ...kept, scale: SCALE })); } catch { /* It stays in the page. */ } }
 
 /** So long, as one says it: 4.2 mm, 31 cm, 1.8 km. */
 export function long(metres: number): string {

@@ -21,7 +21,7 @@ let ids = 0, time = 0;
 const fresh = (more: Partial<One>): One => ({ id: ++ids, kind: "fish", x: 0, y: 0, heading: 0, pitch: 0, side: 1, turning: 9, heavy: 1, tipping: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: (0.37 * ids) % 1, vx: 0, vy: 0, ...more });
 const you = Object.assign(fresh({ kind: "you", colour: 1, width: play === "many" ? 1 : 1.1 }), { pearls: 3, row: 0, rush: 0, sockOf: 0, sock: 0, dash: 0, breath: 0 }) as One & Open<You>;
 const creatures: One[] = [], view = { x: 0, y: 30, wide: 7, tall: 4 };
-const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, unit: 1, you, creatures, inside: null, trail: [], giant: { id: 0, state: "far", since: 0 }, view, pull: 1, pace: 1, juice: null, size: 0, best: 0 } as unknown as Truth;
+const truth = { phase: "running", time: 0, since: 0, sea, place: 0, borders: [], tall: sea.places[0]!.tall, next: null, depth: 0, unit: 1, you, creatures, inside: null, trail: [], giant: { id: 0, state: "far", since: 0 }, view, pull: 1, pace: 1, juice: null, size: 0, best: 0 } as unknown as Truth;
 if (play === "sock") creatures.push(fresh({ x: 3.4, y: 0.1, width: 1.7, colour: 0, vx: 1.2, speed: 1.2, fit: "sock" }));
 if (play === "many") for (let i = 0; i < 7; i++) creatures.push(fresh({ x: -4 + 1.4 * i, y: 1.6 * Math.sin(2 * i), width: 0.9 + 0.12 * i, colour: i % 6, vx: 1, speed: 1, mood: "hunts" }));
 if (["gulp", "grow", "hand"].includes(play)) for (let i = 0; i < 24; i++) creatures.push(fresh({ kind: "bean", x: 2.4 * (i + 1), y: play === "hand" ? 2.6 * Math.sin(2.3 * i) : 0.22 * Math.sin(2.1 * i), width: 0.32 + 0.12 * (i % 3), colour: [0, 3, 4, 5][i % 4]! }));
@@ -30,7 +30,7 @@ if (play === "giant") creatures.push(fresh({ kind: "whale", x: 9, y: 0.5, width:
 if (play === "bump") creatures.push(fresh({ x: 3.2, y: 0.05, width: 1.3, colour: 5, fit: "even"  }));
 if (play === "belly") creatures.push(fresh({ x: 0, y: 0, width: 2.3, colour: 4, vx: 0.6, speed: 0.6, fit: "large" })), Object.assign(you, { heldBy: creatures[0]!.id, held: 1, width: 0.95 }), ((truth as { inside: unknown }).inside = { by: creatures[0]!.id, presses: 0, needs: 9, left: 3 });
 /** So high above the ground all of it is. */
-const DEEP = isSoda ? sea.tall - 7 : 30;
+const DEEP = isSoda ? sea.places[0]!.tall - 7 : 30;
 for (const one of [you, ...creatures]) one.y += DEEP;
 let pointer: readonly [number, number] | null = null;
 addEventListener("pointermove", ({ clientX, clientY }) => (pointer = [view.x + (clientX / innerWidth - 0.5) * view.wide, view.y + (0.5 - clientY / innerHeight) * view.tall]));
@@ -54,9 +54,9 @@ function wishes(): { x: number; y: number } | null {
 /** A hand of code that looks for the next jet, waits below it, is thrown out, and leaps on by itself. */
 let aims = 0, begun = 0;
 function leaps(): { x: number; y: number } | null {
-  const deep = sea.tall - you.y, jets = springsOf(sea, you.x - 30, you.x + 60, time, you.width).filter(({ isJet }) => isJet);
-  if (!aims || (isOut(you, sea.tall) && begun === 0)) aims = (jets.find(({ x }) => x > you.x + (aims ? 6 : -4)) ?? jets[0]!).x, begun = 1;
-  if (isOut(you, sea.tall)) return { x: 0.9, y: 0 };
+  const deep = sea.places[0]!.tall - you.y, jets = springsOf(sea, you.x - 30, you.x + 60, time, you.width).filter(({ isJet }) => isJet);
+  if (!aims || (isOut(you, sea.places[0]!.tall) && begun === 0)) aims = (jets.find(({ x }) => x > you.x + (aims ? 6 : -4)) ?? jets[0]!).x, begun = 1;
+  if (isOut(you, sea.places[0]!.tall)) return { x: 0.9, y: 0 };
   const jet = jets.find(({ x }) => Math.abs(x - aims) < 0.1), dx = aims - you.x;
   if (jet && Math.abs(dx) < 1.4) return jet.blows > 0.3 ? { x: 0.35, y: 1 } : { x: clamp(dx, -0.3, 0.3), y: clamp(0.4 * (5 - deep), -0.6, 0.6) * -1 };
   begun = 0;
@@ -83,7 +83,7 @@ function rules(): GameEvent[] {
   if (truth.inside) return inBelly();
   const prey = creatures.find(({ id }) => id === you.sockOf);
   if (isSoda) {
-    const { tall } = sea, springs = ((truth as { springs: unknown }).springs = springsOf(sea, view.x - view.wide, view.x + view.wide, time, you.width)) as ReturnType<typeof springsOf>, wish = wishes();
+    const { tall } = sea.places[0]!, springs = ((truth as { springs: unknown }).springs = springsOf(sea, view.x - view.wide, view.x + view.wide, time, you.width)) as ReturnType<typeof springsOf>, wish = wishes();
     if (isOut(you, tall)) { const speed = fly(you, wish, tall, TICK); if (speed) events.push({ kind: "splash", x: you.x, y: tall, speed, width: you.width }); }
     else { ride(you, springs, tall, TICK), swim(you, wish, TICK); const speed = breaches(you, tall); if (speed) events.push({ kind: "leap", x: you.x, y: tall, speed, width: you.width }); }
   } else if (!prey) swim(you, wishes(), TICK);
@@ -113,7 +113,7 @@ function rules(): GameEvent[] {
   }
   you.mouth += (near - you.mouth) * 0.16;
   const at = play === "giant" ? { x: creatures[0]?.x ?? you.x, y: DEEP } : play === "sock" && creatures[0] ? { x: creatures[0].x - 1.0, y: DEEP } : you, soon = 1 - Math.exp(-TICK / 0.25);
-  if (isSoda) view.x += (you.x + 0.35 * you.vx - view.x) * soon * 1.4, view.y += (Math.min(you.y + 0.2 * you.vy, sea.tall + 4.5) - view.y) * soon * 1.5;
+  if (isSoda) view.x += (you.x + 0.35 * you.vx - view.x) * soon * 1.4, view.y += (Math.min(you.y + 0.2 * you.vy, sea.places[0]!.tall + 4.5) - view.y) * soon * 1.5;
   else if (play !== "many") view.x += (at.x + 0.4 - view.x) * soon * (play === "hand" ? 0.8 : 2.5), view.y += (at.y - view.y) * soon * 2;
   if (["stop", "gulp", "mouth"].includes(play)) view.x = you.x + 0.25;
   return events;

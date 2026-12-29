@@ -111,13 +111,13 @@ export class Juice {
     this.row.set(colours);
     code.burst(count, colours.length, (x - this.x) / unit, (y - this.y) / unit, a, b, Math.cos(heading), Math.sin(heading), vx / unit, vy / unit, (fast * width) / unit, lasts);
   }
-  /** Some juice shoots out of a place. `way` is an angle, `wide` how far it spreads, `fast` units a second, `size` how wide the hole is, and `full` how large its drops are beside usual ones. */
-  jet(x: number, y: number, way: number, wide: number, fast: number, size: number, colour: number, drops: number, view: View, lasts = 1.2, full = 1): void {
+  /** Some juice shoots out of a place. `way` is an angle, `wide` how far it spreads, `fast` units a second, and `size` how wide the hole is. */
+  jet(x: number, y: number, way: number, wide: number, fast: number, size: number, colour: number, drops: number, view: View, lasts = 1.2): void {
     this.look(view, this.code.flying() ? this.unit : LEAST * view.tall);
     const { random, unit, code } = this;
     for (let i = 0; i < drops; i++) {
       const a = way + wide * (random() - 0.5), go = (fast / unit) * (0.5 + 0.7 * random()), r = (0.5 * size * Math.sqrt(random())) / unit, t = 6.283 * random();
-      code.throw(colour, full * (0.5 + 0.5 * random()), (x - this.x) / unit + r * Math.cos(t), (y - this.y) / unit + r * Math.sin(t), r * (random() - 0.5), go * Math.cos(a), go * Math.sin(a), 0.3 * go * (random() - 0.5), lasts * (0.6 + 0.8 * random()));
+      code.throw(colour, 0.5 + 0.5 * random(), (x - this.x) / unit + r * Math.cos(t), (y - this.y) / unit + r * Math.sin(t), r * (random() - 0.5), go * Math.cos(a), go * Math.sin(a), 0.3 * go * (random() - 0.5), lasts * (0.6 + 0.8 * random()));
     }
   }
 

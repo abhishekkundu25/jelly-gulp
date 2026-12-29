@@ -7,11 +7,12 @@ import type {} from "./page/loading/index.ts";
 import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { SCALE } from "./rules/numbers.ts";
-import { createRules } from "./rules/index.ts";
+import { PULL } from "./contract.ts";
+import { createRules, SMALL } from "./rules/index.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
-// ?seed=7 is the same run each time, ?width=3.9 begins larger. ?new is the first run of a life. ?still lets a script move the time (window.gulp).
+// ?seed=7 is the same run each time, ?width=2.5 begins larger, ?depth=1 in the second sea. ?new is the first run of a life. ?still lets a script move the time (window.gulp).
 const query = new URLSearchParams(location.search), canvas = document.getElementById("scene") as HTMLCanvasElement;
 /** The longest time that one picture may stand for, in seconds. */
 const LONGEST = 0.05;
@@ -20,8 +21,10 @@ if (query.has("new")) (kept.runs = 0), (kept.run = null), (kept.knows = []);
 if (query.has("still") || query.has("seed") || query.has("width")) kept.run = null;
 if (query.has("start")) SCALE.start = Number(query.get("start"));
 if (query.has("end")) SCALE.end = Number(query.get("end"));
-const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
-const sound = createSound();
+const deep = Number(query.get("depth") ?? 0), first = Number(query.get("width") ?? 1), unit = SMALL * PULL ** deep;
+if (deep) kept.run = { seed: Number(query.get("seed") ?? random()), depth: deep, unit, time: 0, size: first * unit, width: first, y: 9, pearls: 3, colour: 2, row: 0, hand: 0 };
+const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: first }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
+const sound = createSound("beats" in bodies);
 page.querySelector(".first")!.innerHTML = firstWords(kept.run);
 
 function resize(): void { rules.shape(innerWidth / innerHeight), picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); }
@@ -68,10 +71,11 @@ for (const name of ["pagehide", "visibilitychange"]) document.addEventListener(n
 
 function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
-  water.step(dt, truth, events), bodies.step(dt, truth, events);
-  sound.hear(truth, events);
-  signs.show(dt, truth, events);
-  return events;
+  // What the bodies told the last time goes to the water.
+  water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
+  const all = [...events, ...bodies.beats];
+  sound.hear(truth, all), signs.show(dt, truth, all);
+  return all;
 }
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */

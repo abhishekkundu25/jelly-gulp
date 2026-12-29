@@ -18,12 +18,18 @@ void main() {
     return;
   }
   if (vKind > 4.5) {
-    // What a dash has left: a bead of bright jelly, and a soft light around it that says that it can be eaten.
-    float r = sqrt(far) * 2.6, wide = fwidth(r), there = smoothstep(1.0 + wide, 1.0 - wide, r), halo = pow(max(0.0, 1.0 - max(0.0, r - 0.9) / 1.7), 2.6) * 0.42 * vDye.a;
-    vec3 m = vec3(vAt * 2.6, sqrt(max(0.0, 1.0 - r * r))), body = pow(vDye.rgb, vec3(1.25)) * (0.80 + 0.55 * max(0.0, -m.y) + 0.30 * m.z) + vec3(0.16, 0.12, 0.05) * m.z;
-    float glint = smoothstep(0.90, 0.96, dot(m, normalize(vec3(-0.40, 0.62, 0.68)))), much = mix(0.80, 0.97, 1.0 - m.z);
-    vec3 warm = mix(vDye.rgb, vec3(1.0, 0.86, 0.50), 0.6);
-    colour = mix(vec4(warm * halo, 0.55 * halo), vec4(body * much + 0.95 * glint, much), there * vDye.a);
+    // A pearl of a dash: a clear ball with a drop of juice in it. Once one can have it, it has a rim of gold and a soft light around it.
+    vec2 p = 2.0 * vAt, q = (p - vec2(0.03, -0.07)) / 0.70;
+    float r = length(p), wide = fwidth(r), ball = smoothstep(1.0 + wide, 1.0 - wide, r), high = sqrt(max(0.0, 1.0 - r * r)), gold = smoothstep(0.05, 0.12, vLook.y), s = length(q), drop = smoothstep(1.0 + 1.6 * wide, 1.0 - 1.6 * wide, s), deep = sqrt(max(0.0, 1.0 - s * s));
+    vec3 m = vec3(p, high), k = vec3(q, deep), light = normalize(vec3(-0.40, 0.62, 0.68));
+    vec3 juice = vDye.rgb * (0.78 + 0.50 * max(0.0, -k.y) + 0.25 * deep) + 0.35 * vDye.rgb * vDye.rgb, rim = mix(vec3(0.93, 1.0, 0.98), vec3(1.0, 0.80, 0.28), gold), shell = mix(vec3(0.90, 1.0, 0.98), vDye.rgb, 0.30);
+    float edge = smoothstep(0.74, 0.95, r), clear_ = 0.30 + 0.30 * r * r;
+    vec4 pearl = vec4(shell * clear_, clear_);
+    pearl = mix(pearl, vec4(juice, 1.0), 0.95 * drop), pearl = mix(pearl, vec4(rim, 1.0), 0.85 * edge);
+    pearl.rgb += vec3(1.0) * smoothstep(0.925, 0.965, dot(m, light)) + 0.25 * smoothstep(0.94, 0.98, dot(m, normalize(vec3(0.45, -0.60, 0.66))));
+    float halo = pow(max(0.0, 2.0 - max(r, 1.0)), 2.5) * (0.10 + 0.32 * gold);
+    vec3 around = mix(vec3(0.85, 1.0, 0.97), vec3(1.0, 0.84, 0.44), gold);
+    colour = mix(vec4(around * halo, 0.6 * halo), pearl, ball) * vDye.a;
     return;
   }
   vec3 n = vec3(vAt, sqrt(1.0 - far));

@@ -11,6 +11,7 @@ flat out vec4 vLook, vHeart;
 // How deep in the open mouth a place is, how much it is only a veil over somebody, and how far the mouth is open.
 out vec3 vMouth;
 out float vGlow;
+out vec2 vLips; // of lips: how far they are open, and how much there is of them
 out float vEnd; // 0 where the skin that has rolled in at the mouth ends
 out float vNear; // how far it lies on the side of whoever looks
 out vec2 vIn; // its place on the straight body, as the mouth is just now
@@ -20,12 +21,21 @@ uniform int uBody;
 uniform vec3 uOwn; // the juice that is its own: what differs from that has just been swallowed
 uniform float uShows; // how far it is the solver that has it: whom that takes or leaves goes over from the way in which it bends by itself
 void main() {
-  Bent b = bent(position, normal, place, uBody);
+  // A mouth goes with the skin that it lies on.
+  bool isMouth = finish.y > 4.5;
+  vec3 rest = position, out_ = normal;
+  float near = 0.0, fades = 1.0;
+  Mouth mouth = mouthOf(uBody);
+  if (isMouth) smiles(rest, finish, place.x, mouth.beam);
+  else if (finish.y < 0.2) bulges(rest, out_, uBody);
+  Bent b = bent(rest, out_, isMouth ? vec2(0.0, 0.6) : place, uBody);
   vec3 ahead = -b.frame[0] / max(length(b.frame[0]), 1e-5), at = b.at, up = b.normal;
   // It shows a little of its face, less while it rolls over.
   float shows = uKind.z * (1.0 - abs(b.frame[1].z) / max(length(b.frame[1]), 1e-5)), s = sin(shows), c = cos(shows), along = dot(up, ahead);
   at.xy -= ahead.xy * (at.z - b.spine.z) * s;
   up += ahead * ((c - 1.0) * along - s * up.z), up.z += (c - 1.0) * up.z + s * along;
+  if (isMouth) opens(at, up, finish, place.x, mouth, near, fades);
+  else if (finish.y < 0.2) faces(at, up, mouth);
   if (uShows < 1.0) {
     Swum is = swims(position, normal, finish, false);
     at.xy = mix(eachPlace.xy + eachPlace.z * is.at.xy, at.xy, uShows), up = normalize(mix(is.up, up, uShows) + 1e-5);
@@ -38,8 +48,21 @@ void main() {
   float half_ = b.isSock ? LIP : station(3, 5, uBody).z;
   vEnd = b.ring > 0.0 && half_ > 0.004 ? length(position.yz) / half_ : 1.0;
   vNear = (b.at.z - b.spine.z) / b.wide;
+  // Eyes are told where they look and how far they are shut, and lips how they lie before what goes in.
+  vec4 looks = station(3, 7, uBody);
+  if (finish.y > 2.5 && finish.y < 3.2) vRest = vec3(looks.xy, 0.0), vMouth = vec3(station(3, 8, uBody).xy, looks.z);
+  vLips = vec2(0.0);
+  if (isMouth) {
+    // Open they are the jelly of the head itself. Inside one is told how one looks into it, for the depth.
+    float open = smoothstep(0.05, 0.40, mouth.open), round_ = 6.2831853 * place.x;
+    vec2 beside = vec2(-cos(round_), sin(round_)) * (finish.y > 5.5 ? finish.x : 1.0);
+    vNear = near, vLips = vec2(mouth.open, mix(1.0, fades, open)), vMouth = vec3(finish.y < 5.5 ? smoothstep(0.42, 0.0, finish.x) : 0.0, 0.0, 0.0);
+    vDye = finish.y > 5.5 ? vec3(-mouth.side.z, -mouth.up.z, -mouth.to.z) : mix(paint.rgb, eachDye.rgb, open);
+    vIn = finish.y > 5.5 ? beside : uLips.xy, vRest = vec3(uLips.xy + vec2(0.0, 0.2 * beside.y), 0.2), vCalm = 0.05, vFinish = vec4(finish.y > 5.5 ? finish.x : 0.42, finish.y, 0.0, 0.0);
+  }
   vAt = at.xy, vYou = eachDye.a > 0.5 && eachDye.a < 1.5 ? 1.0 : 0.0;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
   // Its face is gone when it bursts: no eye and no mouth ever flies about.
-  if (b.bursts > 0.0 && (finish.y > 2.5 || (finish.y > 0.2 && finish.y < 0.5))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (b.bursts > 0.0 && (finish.y > 2.5 || (finish.y > 0.2 && finish.y < 0.5) || isMouth)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (isMouth && b.isSock) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
