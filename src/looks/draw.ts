@@ -2,7 +2,7 @@ import bodied from "../body/bodied.glsl?raw";
 import cracks from "../body/cracks.glsl?raw";
 import { BODY_ROWS, MOST_BODIES } from "../body/rows.ts";
 import type { Colour } from "../contract.ts";
-import { FLOATS, HALVES, Mesh, type Gpu, type Uniforms } from "../picture/gl.ts";
+import { BYTES, FLOATS, HALVES, Mesh, type Gpu, type Uniforms } from "../picture/gl.ts";
 import common from "./shaders/common.glsl?raw";
 import creatureFragment from "./shaders/creature.frag.glsl?raw";
 import creatureVertex from "./shaders/creature.vert.glsl?raw";
@@ -19,6 +19,7 @@ import showFragment from "./shaders/show.frag.glsl?raw";
 import splatFragment from "./shaders/splat.frag.glsl?raw";
 import splatVertex from "./shaders/splat.vert.glsl?raw";
 import weedFragment from "./shaders/weed.frag.glsl?raw";
+import wetFragment from "./shaders/wet.frag.glsl?raw";
 import solvedVertex from "./shaders/solved.vert.glsl?raw";
 import { kindOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
 
@@ -96,16 +97,16 @@ export const madeShown = (fragment: string): string => `${SHOWN}${fragment.repla
  * `uniforms` are those of the picture: uView, uSea, uDrift, uTime, uTall, uPixel, the colours of the water, uSweets and uNoise.
  */
 export function createLooks(gpu: Gpu, uniforms: Uniforms) {
-  const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear);
+  const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear), wet = gpu.target(4, 4, { format: BYTES, filter: "linear" });
   const rows = new Float32Array(4 * 32 * BODY_ROWS * MOST_BODIES), bodies = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: rows });
-  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKind: { value: [1, 2, 0] }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uLevel: { value: [0, 0, 1, 0] }, uSlosh: { value: [0, 1, 0, 0] }, uBlob: { value: new Array(24).fill(0) }, uBlobDye: { value: new Array(24).fill(0) } };
+  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKind: { value: [1, 2, 0] }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uLevel: { value: [0, 0, 1, 0] }, uSlosh: { value: [0, 1, 0, 0] }, uBlob: { value: new Array(24).fill(0) }, uBlobDye: { value: new Array(24).fill(0) } };
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
   const whole = (own: string, more: { over?: boolean; adds?: boolean } = {}, ...defines: string[]) => gpu.pass({ vertex: text(full), fragment: text(own, ...defines), uniforms: shared, ...more });
   const netPass = whole(netFragment, {}, "TILE"), water = whole(seaFragment), ground = whole(seaFragment, { over: true }, "NEAR"), show = whole(showFragment, {}, "SHOWN"), raysPass = whole(raysFragment), lay = whole(layFragment, { adds: true });
   const near = gpu.pass({ vertex: text(creatureVertex), fragment: text(`${juice}\n${creatureFragment}`, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(creatureVertex), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
   const solved = gpu.pass({ vertex: text(`${bodied}\n${solvedVertex}`), fragment: text(`${cracks}\n${juice}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
   const glowPass = gpu.pass({ vertex: text(glowVertex), fragment: text(glowFragment), uniforms: shared, adds: true, side: "both" });
-  const splats = new Mesh(), splatPass = gpu.pass({ vertex: text(splatVertex), fragment: text(splatFragment), uniforms: shared, adds: true, side: "both" }), burstPass = whole(burstFragment, { over: true }, "SHOWN");
+  const splats = new Mesh(), splatPass = gpu.pass({ vertex: text(splatVertex), fragment: text(splatFragment), uniforms: shared, adds: true, side: "both" }), burstPass = whole(burstFragment, {}, "SHOWN"), wetPass = whole(wetFragment, { over: true });
   const many = new Map<LookId, Many>(), patches = new Many();
   patches.mesh.send("position", Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3).send("index", Uint32Array.of(0, 1, 2, 0, 2, 3), 1);
   const manyOf = (kind: LookId): Many => {
@@ -167,7 +168,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     },
     /** What a pass has to be told that draws among all this. */
     shared,
-    resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [thick, 4]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
+    resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
     /** `now` are the rows of the solver. `weed` draws what stands behind all creatures or before them, and `floats` what floats before them. */
     draw({ far, stones, all, self = [], inside, clouds }: Shown, pixel: number, now?: Float32Array, weed?: (isBefore: boolean) => void, floats?: () => void): void {
       if (now) rows.set(now), gpu.refill(bodies);
@@ -177,7 +178,8 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
       gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow([...around(all, pixel), ...around(self, pixel), ...(clouds ? shines(clouds) : [])]);
       gpu.into(behind, { keep: true }), gpu.draw(water, 3), draw(far, distant), gpu.draw(ground, 3);
       gpu.into(rays, { keep: true }), gpu.draw(raysPass, 3);
-      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(stones, near), draw(all, near), clouds?.count && gpu.draw(burstPass, 3), draw(self, near), weed?.(true), floats?.(), gpu.draw(lay, 3);
+      if (clouds?.count) gpu.into(wet), gpu.draw(burstPass, 3);
+      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(stones, near), draw(all, near), clouds?.count && gpu.draw(wetPass, 3), draw(self, near), weed?.(true), floats?.(), gpu.draw(lay, 3);
     },
   };
 }
