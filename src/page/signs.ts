@@ -20,13 +20,16 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), end = make("end", "<b></b><p></p><span>Press to go again</span>"), bar = press.querySelector("i")!;
   make("first", kept.run ? `<h1>${long(kept.run.size)}</h1><p>Press to go on</p><button>New</button>` : "<h1>Jelly Gulp</h1><p>Eat what fits. Swallow the whale.</p>");
   make("pause", "<b>Press to go on</b>");
-  let text = "", left = 0, saying = 0, quiet = 0, shown = "";
+  page.classList.add("title");
+  let text = "", left = 0, saying = 0, quiet = 0, hasTitle = true, shown = "";
   const tell = (what: string, seconds: number): void => { say.textContent = what, say.classList.add("on"), (saying = seconds); };
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
   return {
     show(dt: number, truth: Truth, events: readonly GameEvent[]): void {
       const { phase, you, inside, creatures } = truth, state = `${phase}${inside ? " belly" : ""}`;
       if (state !== shown) page.dataset["phase"] = shown = state;
+      // The line stands until the first meal, or until one has swum for a while.
+      if (hasTitle && (truth.time > 5 || (phase !== "waiting" && !!kept.run) || events.some(({ kind }) => kind === "gulp"))) hasTitle = false, page.classList.remove("title");
       const now = long(truth.size);
       if (you.pearls !== left) pearls.dataset["left"] = String(left = you.pearls);
       if (now !== text) size.textContent = text = now;

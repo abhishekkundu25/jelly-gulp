@@ -28,3 +28,11 @@ it("gets where a clumsy hand points, and rests there however much that trembles"
   expect(turns).toBeLessThanOrEqual(4);
   for (let seed = 1; seed <= 20; seed++) { const one = points(seed, 0, 5); expect(one.turns).toBe(0), expect(one.there).toBeLessThan(1.1), expect(one.moves).toBeLessThan(0.15); }
 });
+it("turns round on the spot, slow or fast, and never flies a circle", () => {
+  for (const speed of [0, 2, 7.2]) for (const up of [0, 0.15]) {
+    const you = { x: 0, y: 0, vx: speed, vy: 0, heading: 0, roll: 1, speed: 0, bend: 0, width: 1 };
+    let time = 0, far = 0, high = 0;
+    for (; time < 2 && Math.cos(you.heading) > -0.95; time += TICK) swim(you, { x: -1, y: up }, TICK), (far = Math.max(far, you.x)), (high = Math.max(high, Math.abs(you.y)));
+    expect(time, `from ${speed}`).toBeLessThan(0.5), expect(far, `from ${speed}`).toBeLessThan(0.9), expect(high, `from ${speed}`).toBeLessThan(0.5);
+  }
+});

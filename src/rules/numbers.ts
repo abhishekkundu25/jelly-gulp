@@ -7,11 +7,13 @@ export const FIT = {
 } as const;
 export const EAT = {
   /** The mouth is so far before your middle, and gets hold of whatever comes nearer to it than this and half of its own width. */
-  mouth: 0.45, reach: 0.52, body: 0.42,
+  mouth: 0.45, reach: 0.52,
   /** From so far off it draws in what is before it, and how quickly. */
   draws: 1.5, pull: 5.5,
+  /** Whoever touches you is eaten: your body goes from the tail to the head and is so thick, and what comes so near to it, before you or anywhere, is drawn round to the mouth, so quickly, while the head turns to it. */
+  tail: -1.1, head: 0.5, thick: 0.4, before: 0.5, around: 0.33, sucks: 10, looks: 6,
   /** So much of a meal you become, by area, and how quickly you swell. */
-  grows: 0.10, swells: 0.16, settles: 0.7,
+  grows: 0.09, swells: 0.16, settles: 0.7,
   /** A sea is too small for more than so many times the width at which its giant fits: from there on you grow no more. */
   full: 1.22,
   /** Seconds to the belly, and there until it is molten. */
