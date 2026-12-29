@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { createRules } from "../src/rules/index.ts";
 import { SEAS, seaOf } from "../src/seas/index.ts";
 import type { Bodies, Picture, Truth } from "../src/contract.ts";
-import { livesFrom } from "../src/seas/stands.ts";
+import { FIGHTERS, livesFrom } from "../src/seas/stands.ts";
 import { createReady, startsWith } from "../src/ready.ts";
 
 it("measures only yourself and who lives where one begins before the start", () => {
@@ -17,7 +17,7 @@ it("measures only yourself and who lives where one begins before the start", () 
       // All others follow, nearest first, and nobody is forgotten.
       const later = livesFrom(sea, place);
       expect(later.slice(0, start.length - 1)).toEqual(start.slice(1));
-      expect(new Set(later)).toEqual(new Set([sea.giant.kind, ...sea.places.flatMap(({ lives, shadow }) => [shadow, ...lives.map(({ kind }) => kind)])]));
+      expect(new Set(later)).toEqual(new Set([sea.giant.kind, ...(sea.isFight ? FIGHTERS : []), ...sea.places.flatMap(({ lives, shadow }) => [shadow, ...lives.map(({ kind }) => kind)])]));
     }
   }
 });
