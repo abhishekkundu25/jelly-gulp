@@ -3,8 +3,8 @@ import { smooth } from "../core.ts";
 import { nameOf } from "../looks/index.ts";
 import { long, save, type Kept } from "./keep.ts";
 
-/** What you have become stands so many seconds, so many of your widths above your middle, and not higher on the page than this. */
-const NAMED = 2.6, ABOVE = 0.78, TOP = 112;
+/** What you have become stands so many seconds at most, and goes when you swim on. It fades for so long, so many of your widths above your middle, and is never higher on the page than this. */
+const NAMED = 1.5, FADES = 0.3, ABOVE = 0.78, TOP = 112;
 
 /** The few words over the sea: the line at the start, how large you are, your pearls, what to do in a belly, and the end. */
 export function createSigns(page: HTMLElement, kept: Kept) {
@@ -12,7 +12,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), name = make("name"), dash = make("dash", "<i></i>"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), way = make("way", `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 26 20 15 31" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`), end = make("end", "<b></b><p></p><span>Press to go again</span>"), bar = press.querySelector("i")!;
   make("pause", "<b>Press to go on</b>");
   page.classList.add("title");
-  let text = "", left = 0, saying = 0, quiet = 0, hasTitle = true, shown = "", points = false, named = 0;
+  let text = "", left = 0, saying = 0, quiet = 0, hasTitle = true, shown = "", points = false, named = -FADES;
   const tell = (what: string, seconds: number): void => { say.textContent = what, say.classList.add("on"), (saying = seconds); };
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
   let taught = 0;
@@ -34,7 +34,8 @@ export function createSigns(page: HTMLElement, kept: Kept) {
       if (you.pearls !== left) pearls.dataset["left"] = String(left = you.pearls);
       if (now !== text) size.textContent = text = now;
       if (saying > 0 && (saying -= dt) <= 0) say.classList.remove("on");
-      if (named > 0) {
+      if (named > -FADES) {
+        if (named > 0 && phase === "running" && you.speed > you.width) named = 0;
         if ((named -= dt) <= 0) name.classList.remove("on");
         // Over your back, and never over your size and your pearls: at the very top it is beside you.
         const unit = innerHeight / view.tall, midX = innerWidth / 2 + (you.x - view.x) * unit, over = innerHeight / 2 - (you.y - view.y + ABOVE * you.width) * unit - 20, room = smooth(0, 0.6 * you.width * unit, TOP - over), aside = Math.sign(innerWidth / 2 - midX) || 1;
