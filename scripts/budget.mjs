@@ -2,16 +2,35 @@
 // It plays the same run with the good hand on a built page, headless, through a whole sea and into the next, and says which moments are the dearest.
 // Script: the rules, bodies, water and all calls that draw, once at full speed and once on a processor four times slower. Graphics: one and the same picture
 // again and again, each waited for: the quickest fifth, since whoever else uses this machine only makes it longer. Late: every single picture whose script
-// takes longer than half of a picture, with what was new in it. A shape or a shader that is made only when it is needed shows up there.
+// takes longer than half of a picture, with what was new in it. A shape that is made only when it is needed shows up there. New player: the same first
+// seconds with shaders that no machine has ever seen, since ours remembers them and shows nothing of it.
 import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
 const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), seconds = Number(text("seconds", 150)), seed = Number(text("seed", 7)), only = text("size", "");
-const MOST = { kB: 150, script: 4, slow: 16, late: 8, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
+const MOST = { kB: 150, script: 4, slow: 16, late: 8, ready: 1500, first: 50, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
 const { output: [{ code }] } = await (await rolldown({ input: "tests/hands.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "hands" });
 const server = await serve(), browser = await browsers.chromium.launch();
 let isOver = false;
 const tell = (what, much, most, unit) => { const bad = much > most; isOver ||= bad; console.log(`${bad ? "OVER " : "ok   "}${what.padEnd(46)}${much.toFixed(2).padStart(8)} of ${most} ${unit}`); };
+
+/** Before the page: a number in each shader that nobody has compiled yet. It changes nothing that one sees. */
+const strange = () => {
+  const real = WebGL2RenderingContext.prototype.shaderSource;
+  WebGL2RenderingContext.prototype.shaderSource = function (shader, text) {
+    const own = (Math.random() * 1e6).toFixed(4), out = /out vec4 (\w+);/.exec(text)?.[1], end = text.lastIndexOf("}");
+    real.call(this, shader, text.slice(0, end) + (text.includes("gl_Position") ? ` gl_Position.x += float(gl_VertexID == -7) * ${own}; }` : ` if (gl_FragCoord.x < -${own}) ${out} = vec4(${own}); }`));
+  };
+};
+/** When all is there, and the longest of the first five seconds of pictures, each waited for. */
+const begin = async (seed) => {
+  const { rules, step, draw, picture } = window.gulp, by = window.hands.HANDS.good(seed), gl = document.querySelector("canvas").getContext("webgl2"), one = new Uint8Array(4);
+  while (picture.prepare() < 1) await new Promise((next) => requestAnimationFrame(next));
+  const ready = performance.now();
+  let most = 0, when = 0;
+  for (let i = 0; i < 300; i++) { const from = performance.now(), events = step(1 / 60, by(rules, 1 / 60)); draw(1 / 60, events), gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); if (performance.now() - from > most) (most = performance.now() - from), (when = i / 60); }
+  return { ready, most, when };
+};
 
 /** Plays the run. With `chip` it stops at the moments and weighs the picture. */
 const play = async ([seconds, seed, chip]) => {
@@ -19,7 +38,7 @@ const play = async ([seconds, seed, chip]) => {
   const at = (list, part) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(part * list.length))], script = [], parts = { rules: [], draws: [] }, late = [], moments = [], known = new Set();
   let arrived = -1, waits = 0;
   // As on the real page: all is made before the first picture, and nobody moves within the first half second.
-  if (window.gulp.picture.prepare) while (window.gulp.picture.prepare() < 1) await new Promise((next) => setTimeout(next, 4));
+  while (window.gulp.picture.prepare() < 1) await new Promise((next) => setTimeout(next, 4));
   for (let i = 0; i < 30; i++) draw(1 / 60, step(1 / 60, null)), wait();
   for (let i = 0; i < 60 * seconds; i++) {
     const wish = by(rules, 1 / 60), from = performance.now(), events = step(1 / 60, wish), middle = performance.now();
@@ -44,6 +63,14 @@ const play = async ([seconds, seed, chip]) => {
 };
 
 try {
+  for (const [name, [width, height, ratio]] of Object.entries(SIZES)) {
+    if (only && only !== name) continue;
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio });
+    await page.addInitScript(strange), await page.goto(`${server.url}?still&seed=${seed}`), await page.waitForFunction(() => window.gulp), await page.addScriptTag({ content: code });
+    const { ready, most, when } = await page.evaluate(begin, seed);
+    tell(`${name}, new player: all is there after`, ready, MOST.ready, "ms"), tell(`${name}, new player: longest picture, at ${when.toFixed(1)} s`, most, MOST.first, "ms");
+    await page.close();
+  }
   for (const [name, [width, height, ratio]] of Object.entries(SIZES)) for (const slow of [1, 4]) {
     if (only && only !== name) continue;
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio });
