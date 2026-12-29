@@ -28,6 +28,7 @@ flat in vec3 vTorn;
 out vec4 outColor;
 uniform vec2 uChange; // how far a light has run through you, and how strong that is
 uniform float uOwnFins; // how far your fins shine in their own colour: clear ones have that of the water, which would make rose grey and gold green
+uniform vec3 uTide, uGift; // the colour of the light that runs through you, and that of your patterns
 uniform vec4 uShimmer, uTraits; // of yours: what shimmers in its back, and how much there is of shields, spots, a glow from within, and lamps along its side
 uniform vec4 uKeeps; // of a great fish: the light in which its fins and its milk shine by themselves, and how much of its colour it keeps although it is larger than you
 uniform vec3 uNight; // what the dark jelly of a hunter swallows of the light: that is the colour of its night
@@ -71,7 +72,7 @@ vec2 hexAt(vec2 p) {
 // What you have swallowed melts, and its light rises in you like a tide: out of the belly, through all of the body and into the fins, and there it sinks in.
 vec3 changed(vec3 light, float lit) {
   float far = length(vRest.xy - vec2(0.10, -0.08)), front = 3.4 * uChange.x, d = (far - front) / 0.34, much = smoothstep(front, front - 0.55, far) * smoothstep(0.0, 0.06, uChange.x) * smoothstep(1.0, 0.60, uChange.x);
-  vec3 own = uShimmer.rgb * uShimmer.rgb;
+  vec3 own = uTide;
   return mix(light, own * (0.30 + 1.05 * luminance(light)), 0.72 * uChange.y * much) + own * lit * 0.55 * uChange.y * exp(-d * d) * smoothstep(0.0, 0.10, uChange.x) * smoothstep(1.0, 0.75, uChange.x);
 }
 // What you have taken from the great fish lies in your jelly as light.
@@ -83,17 +84,17 @@ vec3 traitsAt(vec3 n, vec3 sun, float turn) {
   vec3 light = uShimmer.rgb * shimmers * (0.6 + 0.4 * sun);
   if (uTraits.x > 0.0) {
     vec2 one = hexAt(vec2(3.0 * vRest.x + 0.2, 1.45 * at));
-    light += uTraits.x * ends * high * (uShimmer.rgb * (0.65 * smoothstep(0.11, 0.03, one.x) + 0.22 * smoothstep(0.05, 0.40, one.x) * (0.5 + one.y)));
+    light += uTraits.x * ends * high * (uGift * (0.65 * smoothstep(0.11, 0.03, one.x) + 0.22 * smoothstep(0.05, 0.40, one.x) * (0.5 + one.y)));
   }
   if (uTraits.y > 0.0) {
     vec2 grid = vec2(4.2 * vRest.x, 4.2 * vRest.y + 2.1 * step(0.5, fract(2.1 * vRest.x))), cell = floor(grid);
     float a = hash12(cell + 3.0), far = length(grid - cell - 0.5 - 0.3 * vec2(a - 0.5, fract(7.0 * a) - 0.5));
     light += uTraits.y * ends * vec3(1.0, 0.86, 0.72) * 0.75 * smoothstep(0.10 + 0.16 * a, 0.04 + 0.10 * a, far) * step(0.35, a);
   }
-  light += uTraits.z * uShimmer.rgb * (0.10 + 0.34 * (1.0 - turn) * (1.0 - turn)) * (0.9 + 0.1 * sin(1.1 * uTime));
+  light += uTraits.z * uGift * (0.10 + 0.34 * (1.0 - turn) * (1.0 - turn)) * (0.9 + 0.1 * sin(1.1 * uTime));
   if (uTraits.w > 0.0) {
     float row = 6.5 * back, k = floor(row), lamp = length(vec2((row - k - 0.5) / 6.5, vRest.y - 0.02 - 0.10 * sin(1.4 * back)));
-    light += uTraits.w * smoothstep(0.45, 0.62, back) * smoothstep(uKind.y * 0.95, uKind.y * 0.75, back) * uShimmer.rgb * (1.7 * smoothstep(0.034, 0.018, lamp) + 0.40 * exp(-260.0 * lamp * lamp)) * (0.75 + 0.25 * sin(2.4 * uTime - 0.9 * k));
+    light += uTraits.w * smoothstep(0.45, 0.62, back) * smoothstep(uKind.y * 0.95, uKind.y * 0.75, back) * uGift * (1.7 * smoothstep(0.034, 0.018, lamp) + 0.40 * exp(-260.0 * lamp * lamp)) * (0.75 + 0.25 * sin(2.4 * uTime - 0.9 * k));
   }
   return light;
 }

@@ -4,9 +4,9 @@ import { formOf, made, type Look } from "./forms.ts";
 import { skinning, type Skin } from "./shapes.ts";
 
 /** What you are: a form, how far grown up in it, 0 to 1, and how far you have gone over into the next one. */
-export interface Self { readonly form: number; readonly grown: number; readonly part: number; /** How far a light has run through you as you have come into the next place, and 0 most of the time. */ readonly rises: number }
+export interface Self { readonly form: number; readonly grown: number; readonly part: number; /** How far a light has run through you as you have come into the next place, and 0 most of the time. */ readonly rises: number; /** The colour of whoever melts in you just now. */ readonly tide?: Colour }
 /** All of it that the chip is told: the light of your form, which goes over too. */
-export interface Lit { readonly skin: Colour; readonly shimmer: readonly number[]; readonly traits: readonly number[]; readonly shines: number; /** So high its trunk is where 1 is the length of its front. */ readonly tall: number }
+export interface Lit { readonly skin: Colour; readonly shimmer: readonly number[]; readonly traits: readonly number[]; readonly gift: readonly number[]; readonly shines: number; /** So high its trunk is where 1 is the length of its front. */ readonly tall: number }
 
 /** Two shapes with the same points, and when each point goes from the one to the other. */
 interface Pair { readonly from: Skin; readonly to: Skin; readonly begins: Float32Array | null }
@@ -64,7 +64,7 @@ export function createSelf() {
     },
     lit({ form, part }: Self): Lit {
       const a: Look = formOf(form), b = formOf(form + 1), k = smooth(0.15, 0.8, part);
-      return { skin: between(a.skin, b.skin, k) as unknown as Colour, shimmer: between(a.shimmer, b.shimmer, k), traits: between(a.traits, b.traits, k), shines: mix(a.shines, b.shines, k), tall: 1.08 * mix(a.high, b.high, smooth(0, 1, clamp((part - 0.10) / OPENS))) };
+      return { skin: between(a.skin, b.skin, k) as unknown as Colour, shimmer: between(a.shimmer, b.shimmer, k), traits: between(a.traits, b.traits, k), gift: between(a.gift ?? a.shimmer.slice(0, 3), b.gift ?? b.shimmer.slice(0, 3), k), shines: mix(a.shines, b.shines, k), tall: 1.08 * mix(a.high, b.high, smooth(0, 1, clamp((part - 0.10) / OPENS))) };
     },
   };
 }
