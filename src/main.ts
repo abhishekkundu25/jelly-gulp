@@ -8,6 +8,7 @@ import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { SCALE } from "./rules/numbers.ts";
 import { createRules } from "./rules/index.ts";
+import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
 // ?seed=7 is the same run each time, ?width=3.9 begins larger. ?new is the first run of a life. ?still lets a script move the time (window.gulp).
@@ -20,6 +21,7 @@ if (query.has("still") || query.has("seed") || query.has("width")) kept.run = nu
 if (query.has("start")) SCALE.start = Number(query.get("start"));
 if (query.has("end")) SCALE.end = Number(query.get("end"));
 const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
+const sound = createSound();
 page.querySelector(".first")!.innerHTML = firstWords(kept.run);
 
 function resize(): void { rules.shape(innerWidth / innerHeight), picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); }
@@ -50,7 +52,7 @@ addEventListener("keyup", ({ code }) => hand.key(code, false)), addEventListener
 for (const name of ["touchstart", "touchmove", "gesturestart", "contextmenu", "selectstart", "dragstart", "wheel"]) document.addEventListener(name, (event) => event.target instanceof HTMLButtonElement || calm(event), { passive: false });
 
 // ---- Leaving and coming back
-function pause(isOn: boolean): void { (isPaused = isOn && (rules.truth.phase === "running" || rules.truth.phase === "pulling")), page.classList.toggle("paused", isPaused); }
+function pause(isOn: boolean): void { (isPaused = isOn && (rules.truth.phase === "running" || rules.truth.phase === "pulling")), page.classList.toggle("paused", isPaused), sound.pause(isPaused); }
 /** Whoever goes away finds the run as it was, now or tomorrow. */
 function leave(): void {
   if (rules.truth.phase !== "waiting") (kept.run = rules.keep()), save(kept);
@@ -61,6 +63,7 @@ for (const name of ["pagehide", "visibilitychange"]) document.addEventListener(n
 function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
   water.step(dt, truth, events), bodies.step(dt, truth, events);
+  sound.hear(truth, events);
   signs.show(dt, truth, events);
   return events;
 }
@@ -82,6 +85,7 @@ function open(): void {
   window.loading?.at(part);
   if (part < 1) return;
   draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
+  sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
   if (told?.isPressed) rules.press();
@@ -99,7 +103,7 @@ function frame(now: number): void {
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
   if (dt > 0) draw(dt, step(dt));
 }
-if (query.has("still")) isOpen = true, window.loading?.done();
+if (query.has("still")) isOpen = true, sound.load(page), window.loading?.done();
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
 window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };
