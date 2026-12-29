@@ -166,6 +166,13 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     return out;
   });
   /** Juice in the water throws its colours on all that is near. Every sixth spot of it will do. */
+  /** Where juice is in the picture, from 0 to 1, with room for how far its skin rolls aside (burst.frag.glsl). */
+  const boxOf = ({ count, place }: NonNullable<Shown["clouds"]>): [number, number, number, number] => {
+    const [toX, toY] = shared["uSea"]!.value as [number, number], room = 0.7 * (shared["uDrift"]!.value as number[])[1]!;
+    let left = Infinity, low = Infinity, right = -Infinity, high = -Infinity;
+    for (let i = 0; i < 4 * count; i += 4) { const x = place[i]!, y = place[i + 1]!, r = place[i + 2]! + room; (left = Math.min(left, x - r)), (right = Math.max(right, x + r)), (low = Math.min(low, y - r)), (high = Math.max(high, y + r)); }
+    return [0.5 + 0.5 * toX * left, 0.5 + 0.5 * toY * low, 0.5 + 0.5 * toX * right, 0.5 + 0.5 * toY * high];
+  };
   const shines = ({ count, place, dye }: NonNullable<Shown["clouds"]>): Patch[] => Array.from({ length: Math.ceil(count / 6) }, (_, n) => {
     const i = 24 * n, size = 3.4 * place[i + 2]!;
     return { x: place[i]!, y: place[i + 1]!, wide: size, high: size, way: 0, light: [dye[i]! ** 2.2, dye[i + 1]! ** 2.2, dye[i + 2]! ** 2.2], much: 0.26 * dye[i + 3]! };
@@ -203,8 +210,10 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
       gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow([...around(under, pixel), ...around(all, pixel), ...around(self, pixel), ...(clouds ? shines(clouds) : []), ...(flashes?.patches ?? [])]);
       gpu.into(behind, { keep: true }), gpu.draw(water, 3), draw(far, distant), gpu.draw(ground, 3);
       gpu.into(rays, { keep: true }), gpu.draw(raysPass, 3);
-      if (clouds?.count) gpu.into(wet), gpu.draw(burstPass, 3);
-      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(under, near), draw(stones, near), draw(all, near), clouds?.count && gpu.draw(wetPass, 3), draw(self, near), weed?.(true), floats?.(), gpu.draw(lay, 3);
+      // Only where there is any: a jet is a small part of the picture.
+      const box = clouds?.count ? boxOf(clouds) : null;
+      if (box) gpu.into(wet), gpu.only(box), gpu.draw(burstPass, 3), gpu.only(null);
+      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(under, near), draw(stones, near), draw(all, near), box && (gpu.only(box), gpu.draw(wetPass, 3), gpu.only(null)), draw(self, near), weed?.(true), floats?.(), gpu.draw(lay, 3);
     },
   };
 }

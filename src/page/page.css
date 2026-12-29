@@ -15,6 +15,15 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 #page .say { bottom: 17%; font-size: clamp(18px, 2.4vw, 24px) }
 #page .say.on { opacity: 1 }
 #page[data-phase$="belly"] .say, #page[data-phase="over"] .say { opacity: 0 }
+/* On a phone, for one hand: on the side away from the thumb that steers. */
+#page .dash { display: none; left: auto; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffffff8c, #ffffff2e 46%, #ffffff1c); box-shadow: inset 0 0 0 1.5px #ffffff80, inset 0 -6px 14px #ffffff2e; transition: opacity .25s, transform .12s }
+#page .dash[data-side="left"] { right: auto; left: max(18px, env(safe-area-inset-left)) }
+#page.touch[data-phase="running"] .dash { display: block; opacity: .85; pointer-events: auto }
+#page.touch[data-phase="running"] .dash.empty { opacity: .28 }
+#page .dash.on { transform: scale(.92) }
+/* A fish that shoots off: two soft arrows. */
+.dash i::before, .dash i::after { content: ""; position: absolute; top: 27px; left: 20px; width: 15px; height: 15px; border: solid #fff; border-width: 4px 4px 0 0; border-radius: 4px; transform: rotate(45deg) }
+.dash i::after { left: 33px }
 #page .way { left: 0; top: 0; right: auto; width: 0; height: 0; transition: opacity .6s }
 .way.on { opacity: 1 !important }
 .way svg { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle, #ffd76bcc, #ffc83e55 45%, #ffc83e00 70%); animation: calls 1.6s ease-in-out infinite alternate }
