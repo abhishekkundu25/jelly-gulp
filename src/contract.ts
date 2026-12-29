@@ -245,6 +245,10 @@ export type GameEvent =
   /** A current has taken you, or has let go of you. */
   | { readonly kind: "ride"; readonly state: "begins" | "ends"; readonly x: number; readonly y: number }
   /** That was the last sea that is there: the run rests, and is kept. `isWon`: it was the last one of all. */
+  /** The fight with the kraken: an arm comes in, rolls up its tip, reaches, has missed and lies there with a golden tip, is bitten off, or has you. `ends`: it lets go of its last ones. `left`: so many are still to be bitten off. */
+  | { readonly kind: "arm"; readonly state: "comes" | "winds" | "reaches" | "misses" | "bitten" | "holds" | "ends"; readonly left: number; readonly x: number; readonly y: number }
+  /** The great fish of the very last sea is swallowed: the run is won. */
+  | { readonly kind: "won"; readonly size: number; readonly time: number }
   | { readonly kind: "rests"; readonly isWon: boolean; readonly size: number; readonly time: number }
   | { readonly kind: "over"; readonly size: number; readonly isBest: boolean };
 
@@ -330,6 +334,8 @@ export interface Sea {
   /** One can leap out of its water. */
   readonly isOpen?: boolean;
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
+  /** Its great fish fights, in the last place of it (src/rules/kraken.ts). */
+  readonly isFight?: boolean;
   readonly springs?: { readonly apart: number; readonly jets: number };
   /** How dark it is where nothing glows, 0 to 1. */
   readonly dark?: number;
