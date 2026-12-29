@@ -8,13 +8,14 @@ import vertex from "./float.vert.glsl?raw";
 import { AT, EACH, MOST, type Clouds } from "./index.ts";
 
 /** Draws clouds of juice, its drops and bubbles over the creatures, all of them flat tiles in one go. */
-export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment): Layer {
+export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, hasClouds = true): Layer {
   const most = MOST.clouds + MOST.drops + MOST.bubbles + MOST.grains + MOST.rings, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment: own, uniforms: shared, over: true, side: "both" });
   return {
     draw({ truth: { view }, water }: Scene) {
       const { clouds, drops, bubbles, grains, rings } = water as Clouds;
       let count = 0;
       [clouds, drops, bubbles, grains, rings].forEach(({ data, count: many }, kind) => {
+        if (!kind && !hasClouds) return;
         for (let n = 0; n < many; n++) {
           const a = EACH * n, part = data[a + AT.AGE]! / data[a + AT.LIFE]!, i = 4 * count, x = data[a + AT.X]! - view.x, y = data[a + AT.Y]! - view.y;
           // A cloud gets larger and thinner, a drop melts, a bubble is there at once.
