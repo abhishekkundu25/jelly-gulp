@@ -15,6 +15,7 @@ in vec3 vMouth;
 in float vGlow;
 in float vNear;
 in vec2 vLips;
+in vec4 vShade;
 in float vEnd;
 uniform int uPart; // 0 all of it, 1 only the near half of the lips, which lies before what goes in, 2 only its eyes, which lie before everything
 flat in vec2 vInner;
@@ -321,15 +322,13 @@ void main() {
 #endif
   if (isLips) {
 #ifdef SOLVED
-    float opens = smoothstep(0.05, 0.40, vLips.x);
-    alpha *= vLips.y;
-    // What glows in there shines on the inner side of the lip.
-    light += opens * vMouth.x * mix(vec3(0.34, 0.12, 0.08), vec3(0.34, 0.12, 0.80), cold);
+    // Shut it is no more than a shade of rose in the jelly, soft at its edges, and gone where the skin turns away. Open, what glows in there shines on its inner side.
+    float opens = smoothstep(0.05, 0.40, vLips.x), shade = smoothstep(0.05, 0.95, vShade.a) * smoothstep(0.10, 0.42, face);
+    vec3 rose = mix(mix(light, vShade.rgb * vShade.rgb * 0.98, 0.80), mix(vShade.rgb, vec3(0.5, 0.3, 1.0), 0.5) * 0.55, cold);
+    light = mix(rose, light + vMouth.x * mix(vec3(0.34, 0.12, 0.08), vec3(0.34, 0.12, 0.80), cold), opens), alpha *= mix(shade, vLips.y, opens);
 #else
-    float opens = 0.0;
+    light *= vDye * vDye;
 #endif
-    vec3 line_ = sun * exp(-absorbOf(vDye) * 0.46) * (0.75 + 0.60 * max(dot(n, LIGHT), 0.0)) + uLight * 0.6 * smoothstep(0.94, 0.98, dot(n, normalize(vec3(-0.34, 0.52, 0.78))));
-    light = mix(line_ * mix(vec3(1.0), vec3(0.24, 0.16, 0.50), cold), light, opens);
   }
   if (vHeart.w > 1.5) alpha *= 0.86 - 0.75 * vLook.w * vLook.w;
   show(light, alpha);

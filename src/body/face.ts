@@ -107,7 +107,7 @@ export class Mine {
     if (this.long < 0.5 && down.length < 2) face.bulges[2] = mix(0.16, belly, (this.long / 0.5) ** 0.85), face.bulges[3] = 0.055 * smooth(0, 0.1, this.long) * smooth(0.5, 0.36, this.long);
     const open = smooth(0, 1, this.way), small = this.fear * (1 - open), swallows = down.length ? Math.sin(Math.PI * clamp((down.at(-1)!.age - down.at(-1)!.snap) / 0.2)) : 0;
     this.nods = 0.12 * open - 0.08 * swallows * Math.min(1, 0.35 + this.size) - 0.10 * Math.sin(Math.PI * clamp(this.long / 0.5));
-    face.open = open + 0.40 * small, face.gape = mix(this.gape.at, 0.026, u < 0.4 ? snaps_ : 0) + (0.07 - this.gape.at) * small, face.beam = this.glad * (1 - open);
+    face.open = open + 0.85 * small, face.gape = mix(this.gape.at, 0.026, u < 0.4 ? snaps_ : 0) + (0.07 - this.gape.at) * small, face.beam = this.glad * (1 - open);
     face.pout = smooth(0, 0.06, u) * smooth(0.27, 0.10, u), face.cheeks = Math.min(1.25, (0.55 + 0.6 * this.size) * rowed) * smooth(0, 0.05, u) * smooth(0.26, 0.10, u);
     face.lookX = this.x.at, face.lookY = this.y.at;
     face.shut = Math.max(smooth(0, 0.07, this.blink) * smooth(0.20, 0.10, this.blink), smooth(0, 0.20, this.bliss) * smooth(1.0, 0.72, this.bliss) * (1 - this.fear));
