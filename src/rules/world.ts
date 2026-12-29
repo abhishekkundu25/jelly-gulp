@@ -10,6 +10,8 @@ export type Swimmer = Open<Creature> & {
   /** Seconds left of its mood, until it may hunt again, and how often it has rushed. */
   left: number; long: number; calm: number; rushes: number;
   readonly hunts: boolean; readonly flees: number;
+  /** From its middle to the tip of its tail, in its widths. */
+  readonly half: number;
   /** You draw it round to your mouth just now. */
   isDrawn: boolean;
   /** Seconds that it has been in the picture without a break. */
@@ -41,8 +43,8 @@ export function fitOf(ratio: number, was: Fit): Fit {
 }
 export const between = (random: () => number, [low, high]: readonly [number, number] | readonly number[]): number => low! + random() * (high! - low!);
 /** A kind of this sea that is so large. */
-export function kindFor(lives: readonly Lives[], width: number, hunts: boolean, random: () => number): Lives {
-  const all = lives.filter((one) => !!one.hunts === hunts), fits = all.filter(({ sizes }) => sizes[0] <= width && width <= sizes[1]), from = fits.length ? fits : all;
+export function kindFor(lives: readonly Lives[], width: number, hunts: boolean, random: () => number, isLarge = false): Lives {
+  const all = lives.filter((one) => !!one.hunts === hunts && (isLarge || !one.isLong)), fits = all.filter(({ sizes }) => sizes[0] <= width && width <= sizes[1]), from = fits.length ? fits : all;
   let at = random() * from.reduce((sum, { often }) => sum + often, 0);
   return from.find(({ often }) => (at -= often) < 0) ?? from[0]!;
 }

@@ -1,6 +1,6 @@
 import { clamp } from "../core.ts";
 import type { Lesson } from "./lesson.ts";
-import { CROWD } from "./numbers.ts";
+import { CROWD, HALF } from "./numbers.ts";
 import { wander } from "./mind.ts";
 import { between, fitOf, kindFor, type Shoal, type World } from "./world.ts";
 
@@ -15,8 +15,8 @@ export function createCrowd(world: World) {
   /** Brings some in just outside of the picture, rather from where you swim to. */
   function come(role: Role, how: "" | "ahead" | "slow" = ""): number {
     const { truth: { view, sea }, you, random, creatures } = world, wide = 0.5 * view.wide, tall = 0.5 * view.tall, w = you.width;
-    const size = w * (how && role !== "food" && role !== "even" ? 1.38 : between(random, WIDE[role])), lives = kindFor(sea.lives, size, role === "hunter", random);
-    const many = role === "food" ? Math.round(between(random, lives.shoal)) : role === "even" && !how && random() < 0.4 ? 2 : 1, room = role === "food" ? 2.2 * w : 2 * size;
+    const size = w * (how && role !== "food" && role !== "even" ? 1.38 : between(random, WIDE[role])), lives = kindFor(sea.lives, size, role === "hunter", random, role === "large" && how === "");
+    const many = role === "food" ? Math.round(between(random, lives.shoal)) : role === "even" && !how && random() < 0.4 ? 2 : 1, room = role === "food" ? 2.2 * w : Math.max(2, (lives.half ?? 0) + 0.3) * size;
     let x = 0, y = 0, best = -1;
     for (let i = 0; i < 5; i++) {
       const isAhead = random() < 0.75, goes = Math.hypot(you.vx, you.vy) > 1.5 * w, isAcross = !goes || Math.abs(you.vx) * tall > Math.abs(you.vy) * wide * 0.7 || random() < 0.3;
@@ -40,7 +40,7 @@ export function createCrowd(world: World) {
       // On rings, so that nobody lies on somebody else.
       const width = role === "food" ? size * (0.85 + 0.3 * random()) : size * (0.96 + 0.08 * random()), a = 2.4 * i + random(), out = (many > 1 ? 0.95 : 0) * Math.sqrt(i + 0.3) * 1.5 * size;
       const offX = 1.25 * out * Math.cos(a), offY = 0.8 * out * Math.sin(a);
-      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.cos(heading), width, colour: role === "food" && !how && random() < 0.3 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, hunts: role === "hunter", flees: lives.flees ?? 0, fit: fitOf(width / w, "even"), calm: 0.5 });
+      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.cos(heading), width, colour: role === "food" && !how && random() < 0.3 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, hunts: role === "hunter", flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitOf(width / w, "even"), calm: 0.5 });
       creatures.push(one), first ||= one.id;
     }
     return first;

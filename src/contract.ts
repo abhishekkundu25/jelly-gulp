@@ -161,7 +161,7 @@ export interface Rules {
 }
 
 /** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
-export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number }
+export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean }
 
 /** A sea is a record with a seed. Whatever is only for the eye is `look`, which the rules never read. */
 export interface Sea {

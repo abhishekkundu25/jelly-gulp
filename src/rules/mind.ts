@@ -44,7 +44,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
   if (inside?.by === one.id) {
     // With you in its belly it glides along, level and pleased.
     const side = Math.cos(one.heading) >= 0 ? 1 : -1;
-    go(one, side * 1.6 * w, one.y < 1.5 * one.width ? 0.6 * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, 2.2, dt);
+    go(one, side * 1.6 * w, one.y < 1.5 * one.width ? 0.6 * w : one.y > sea.tall - 2.4 * one.width ? -1.6 * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, 2.2, dt);
   } else if (one.mood === "sleepy") {
     go(one, 0, 0, 0.45, dt), one.speed = Math.hypot(one.vx, one.vy), one.bend *= 1 - ease(dt, 0.2);
     if (one.left < 0) one.mood = "swims", one.calm = Math.max(one.calm, between(world.random, HUNT.calm) * (1 - HUNT.sooner * much));
