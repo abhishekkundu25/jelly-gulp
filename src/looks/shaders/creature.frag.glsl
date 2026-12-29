@@ -108,6 +108,8 @@ void main() {
 #ifdef FAR
   // Somebody large far away: only as dark as the water between lets it be, with light along the back.
   float face_ = what < 0.75 ? max(n.z, 0.0) : 1.0, edge_ = what < 0.75 ? smoothstep(0.0, 0.30, face_) : smoothstep(0.0, vHeart.w < 0.0 ? 0.05 : 0.30, what - 1.0) * smoothstep(0.0, vHeart.w < 0.0 ? 0.02 : 0.35, vFinish.w);
+  // Above the waves it stands against the sky, in the deep colours of the sea.
+  if (world > uTall) water = mix(uMiddle, water, 0.30);
   if (what > 4.5) discard;
   if (what > 3.2 && what < 3.5) { show(vDye * vDye * (0.70 + 0.80 * n.z) * (1.0 - 0.5 * vLook.w), smoothstep(0.0, 0.25, n.z)); return; }
   if (what > 2.5) { show(mix(water, sun, 0.55 * smoothstep(0.80, 0.95, dot(n, normalize(vec3(-0.4, 0.5, 0.76))))), 0.50 * edge_); return; }

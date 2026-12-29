@@ -4,10 +4,11 @@ const DAY: Pick<SeaLook, "sky" | "clouds" | "juices" | "fizz" | "terraces" | "be
   sky: [[1.00, 0.95, 0.84], [0.66, 0.90, 0.94], [0.37, 0.72, 0.92]], clouds: [[1.00, 0.98, 0.94], [0.79, 0.86, 0.95]], fizz: 0, terraces: 0, beams: 1,
   juices: [[1.0, 0.34, 0.42], [1.0, 0.66, 0.16], [1.0, 0.90, 0.24], [0.52, 0.88, 0.30], [0.36, 0.62, 1.0], [0.78, 0.45, 0.98]],
 };
-export type LandId = "tide" | "coral" | "reef" | "kelp" | "kelpwood" | "soda" | "well" | "ice" | "icecave" | "wreck" | "hold" | "blue" | "bluedeep" | "midnight" | "moonwell" | "road" | "deep" | "trench" | "storm";
+export type LandId = "tide" | "coral" | "reef" | "kelp" | "kelpwood" | "soda" | "well" | "ice" | "icecave" | "wreck" | "hold" | "blue" | "bluedeep" | "midnight" | "moonwell" | "road" | "strait" | "deep" | "abyss" | "trench" | "storm";
 const DARK: Colour = [0.3, 0.3, 0.4], CORAL: Colour = [1.0, 0.44, 0.30], CREAM: Colour = [1.0, 0.97, 0.92], MOSS: Colour = [0.42, 0.66, 0.30], FROST: Colour = [0.86, 0.96, 1.0], ROSE: Colour = [1.0, 0.44, 0.62], VIOLET: Colour = [0.74, 0.40, 1.0], LILAC: Colour = [0.66, 0.54, 1.0], PEACH: Colour = [1.0, 0.56, 0.42];
 /** The light of a hearth, and what ice makes of the sun: slanting beams in faint colours below a floe. */
 const MOON: Colour = [0.55, 0.72, 1.0], NIGHT: SeaLook["sky"] = [[0.40, 0.40, 0.70], [0.12, 0.13, 0.36], [0.04, 0.04, 0.16]];
+const DUSK: SeaLook["sky"] = [[1.00, 0.76, 0.40], [1.00, 0.50, 0.44], [0.44, 0.34, 0.66]];
 const HEARTH: Colour = [1.0, 0.26, 0.04], BOW: readonly Shine[] = [[-1.7, [1.0, 0.35, 0.55]], [-0.7, [1.0, 0.75, 0.40]], [0.2, [0.35, 1.0, 0.60]], [1.1, [0.30, 0.65, 1.0]], [1.9, [0.70, 0.40, 1.0]]].map(([x, light]) => ({ x: x as number, y: -1.5, wide: 0.42, high: 1.5, way: -0.35, light: light as unknown as Colour, much: 0.16 }));
 /** How each of the twelve levels looks. No yellow stands anywhere near food: gold is what fits. No two neighbours are alike, neither in colour nor in how light they are nor in what one sees standing there. */
 export const LANDS: Readonly<Record<LandId, SeaLook>> = {
@@ -118,10 +119,30 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
     { kind: "glowcap", each: 17, often: 0.8, high: [2.0, 4.0], dyes: [[0.56, 0.80, 1.0], LILAC], shines: [{ x: -0.06, y: 0.72, wide: 0.75, high: 0.62, light: [0.10, 0.85, 0.80], much: 0.24 }] },
     { kind: "starfan", each: 12, often: 0.7, high: [1.4, 2.4], dyes: [LILAC], sways: 0.04, shines: [{ x: 0, y: 0.8, wide: 1.0, high: 0.6, light: [0.35, 0.45, 1.0], much: 0.20 }] },
   ] },
-  /** A wide morning in rose and gold, and mountains in the distance. */
-  road: { ...DAY, water: [[0.84, 0.56, 0.38], [0.60, 0.40, 0.52], [0.28, 0.30, 0.52]], light: [1.0, 0.88, 0.70], ground: [0.90, 0.78, 0.76], hills: [[0.80, 0.60, 0.70], [0.88, 0.70, 0.66], [0.62, 0.58, 0.76], [0.90, 0.76, 0.70]], weed: [[0.66, 0.60, 0.76], [0.80, 0.62, 0.70]], beams: 0.9, rise: 0, stands: [{ kind: "peak", each: 11, often: 0.95, high: [6, 11], dyes: [DARK], far: 0.68 }, { kind: "peak", each: 13, often: 0.9, high: [3, 6], dyes: [DARK], far: 0.3 }] },
-  /** Evening on the high sea: the sky burns, its light falls in red gold beams into dark cobalt. */
-  deep: { ...DAY, water: [[0.28, 0.31, 0.62], [0.11, 0.17, 0.49], [0.035, 0.05, 0.25]], light: [1.0, 0.70, 0.42], ground: [0.44, 0.40, 0.70], hills: [[0.36, 0.34, 0.76], [0.50, 0.36, 0.72], [0.30, 0.36, 0.80], [0.44, 0.40, 0.80]], weed: [[0.40, 0.44, 0.90], [0.60, 0.44, 0.80]], sky: [[1.00, 0.76, 0.40], [1.00, 0.50, 0.44], [0.44, 0.34, 0.66]], clouds: [[1.00, 0.78, 0.60], [0.66, 0.40, 0.60]], beams: 1.8, rise: 0 },
+  /** A wide morning in rose and gold: mountains in the distance, and currents one can see. */
+  road: { ...DAY, water: [[0.88, 0.58, 0.46], [0.58, 0.42, 0.60], [0.24, 0.30, 0.56]], light: [1.0, 0.90, 0.78], ground: [0.90, 0.78, 0.76], hills: [[0.80, 0.60, 0.70], [0.88, 0.70, 0.66], [0.62, 0.58, 0.76], [0.90, 0.76, 0.70]], weed: [[0.66, 0.60, 0.76], [0.80, 0.62, 0.70]], beams: 0.9, rise: 0, currents: [{ at: 0.66, half: 2.4, lift: 1.6, pace: 1.6 }, { at: 0.28, half: 2.0, lift: 1.2, pace: -1.3 }], stands: [
+    { kind: "peak", each: 11, often: 0.95, high: [6, 11], dyes: [DARK], far: 0.68 }, { kind: "peak", each: 13, often: 0.9, high: [3, 6], dyes: [DARK], far: 0.3 },
+    { kind: "yacht", each: 37, often: 0.8, high: [0.95, 1.1], dyes: [CREAM], hangs: true }, { kind: "bus", each: 47, often: 0.8, high: [0.72, 0.80], dyes: [CREAM], sinks: 0.12 },
+    { kind: "fan", each: 17, often: 0.7, high: [1.6, 3.0], dyes: [LILAC, [0.46, 0.80, 0.92]], sways: 0.03 },
+  ] },
+  /** A strait between old mountains, where the light falls in from one side and it is deep and still: plum below, lilac above, and never flesh. */
+  strait: { ...DAY, water: [[0.60, 0.46, 0.68], [0.29, 0.25, 0.51], [0.11, 0.12, 0.34]], light: [1.0, 0.88, 0.84], ground: [0.60, 0.58, 0.78], hills: [[0.80, 0.60, 0.70], [0.88, 0.70, 0.66], [0.62, 0.58, 0.76], [0.90, 0.76, 0.70]], weed: [[0.66, 0.60, 0.76], [0.80, 0.62, 0.70]], beams: 2.2, rise: 0, currents: [{ at: 0.62, half: 2.8, lift: 1.4, pace: 1.9 }], stands: [
+    { kind: "cliff", each: 27, often: 0.9, high: [24, 28], dyes: [DARK], far: 0.55 }, { kind: "arch", each: 24, often: 0.9, high: [9, 13], dyes: [DARK], far: 0.35 }, { kind: "peak", each: 15, often: 0.9, high: [4, 7], dyes: [DARK], far: 0.15 },
+    { kind: "marshbed", each: 71, often: 1, high: [2.9, 2.9], dyes: [CREAM], clears: 4.2, isBed: true },
+    { kind: "fan", each: 9, often: 0.75, high: [2.0, 4.0], dyes: [LILAC, [0.40, 0.76, 0.92], VIOLET], sways: 0.03 }, { kind: "tubes", each: 13, often: 0.6, high: [1.2, 2.4], dyes: [LILAC, [0.40, 0.76, 0.92]], sways: 0.01 },
+  ] },
+  /** Evening on the high sea: the sky burns, ships go home under it, and the last light falls in red gold beams into dark cobalt. */
+  deep: { ...DAY, water: [[0.24, 0.27, 0.58], [0.10, 0.16, 0.47], [0.035, 0.05, 0.25]], light: [1.0, 0.70, 0.42], ground: [0.44, 0.40, 0.70], hills: [[0.36, 0.34, 0.76], [0.50, 0.36, 0.72], [0.30, 0.36, 0.80], [0.44, 0.40, 0.80]], weed: [[0.40, 0.44, 0.90], [0.60, 0.44, 0.80]], sky: DUSK, clouds: [[1.00, 0.78, 0.60], [0.66, 0.40, 0.60]], beams: 1.8, rise: 0, floor: 0, stands: [
+    { kind: "ship", each: 19, often: 0.85, high: [2.2, 3.0], dyes: [DARK], far: 0.62, hangs: true, drifts: 0.12 }, { kind: "ship", each: 31, often: 0.8, high: [3.4, 4.4], dyes: [DARK], far: 0.25, hangs: true, drifts: 0.25 },
+    { kind: "whale", each: 43, often: 0.7, high: [1.6, 2.4], dyes: [DARK], far: 0.70, drifts: 0.3, lifts: 9 },
+  ] },
+  /** Deep below, where a city has sunk: pale columns, far streets of them, and the wheel of a fair whose lamps still burn. */
+  abyss: { ...DAY, water: [[0.50, 0.36, 0.50], [0.17, 0.21, 0.44], [0.055, 0.075, 0.23]], light: [1.0, 0.85, 0.72], ground: [0.56, 0.54, 0.74], hills: [[0.36, 0.34, 0.76], [0.50, 0.36, 0.72], [0.30, 0.36, 0.80], [0.44, 0.40, 0.80]], weed: [[0.40, 0.44, 0.90], [0.60, 0.44, 0.80]], sky: DUSK, clouds: [[1.00, 0.78, 0.60], [0.66, 0.40, 0.60]], beams: 2.4, rise: 0, sparks: 0.25, stands: [
+    { kind: "columns", each: 11, often: 0.95, high: [8, 12], dyes: [DARK], far: 0.55 }, { kind: "wheel", each: 41, often: 0.9, high: [9, 11], dyes: [DARK], far: 0.35 }, { kind: "columns", each: 13, often: 0.8, high: [5, 7], dyes: [DARK], far: 0.18 },
+    { kind: "templebed", each: 73, often: 1, high: [4.6, 4.6], dyes: [CREAM], clears: 2.8, isBed: true, shines: [{ x: 0, y: 0.05, wide: 2.0, high: 0.30, light: [0.75, 0.45, 1.0], much: 0.20 }] },
+    { kind: "wheel", each: 47, often: 0.85, high: [3.4, 3.9], dyes: [CREAM], shines: [{ x: 0, y: 0.55, wide: 0.75, high: 0.75, light: [0.85, 0.45, 1.0], much: 0.26 }] },
+    { kind: "columns", each: 17, often: 0.8, high: [2.4, 4.2], dyes: [CREAM] },
+  ] },
   /** Between two walls: a strip of green light above, and lamps in the black. */
   trench: { ...DAY, water: [[0.10, 0.45, 0.38], [0.02, 0.20, 0.20], [0.005, 0.045, 0.06]], light: [0.60, 1.0, 0.84], ground: [0.10, 0.22, 0.22], hills: [[0.10, 0.36, 0.34], [0.10, 0.30, 0.36], [0.14, 0.40, 0.34], [0.10, 0.26, 0.30]], weed: [[0.10, 0.70, 0.56], [0.20, 0.60, 0.70]], beams: 1.5, rise: 0, sparks: 0.6, stands: [{ kind: "cliff", each: 21, often: 1, high: [18, 20], dyes: [DARK], far: 0.10 }, { kind: "cliff", each: 13, often: 0.9, high: [17, 20], dyes: [DARK], far: 0.62 }] },
   /** Storm over the last sea: slate and lightning. */

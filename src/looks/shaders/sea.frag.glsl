@@ -2,6 +2,7 @@
 // below with the sun in it, and the farthest hills. Then the nearer hills and the ground of sugar. Half the size will do, and jellies bend it.
 in vec2 vAt;
 out vec4 outColor;
+uniform vec4 uCurrents[3]; // how high each lies, half as broad as it is, how far it winds and how fast it goes: src/seas/currents.ts
 uniform float uAurora, uFloor; // northern lights in it, and how far there is a ground
 uniform float uRise; // how high they stand, 1 as usual
 uniform vec3 uSweets[4]; // the puddings that the hills are
@@ -157,6 +158,17 @@ void main() {
     light.rgb += uAurora * curtain * mix(vec3(0.06, 0.46, 0.30), vec3(0.34, 0.12, 0.62), smoothstep(-0.02, 0.36, up)) * (0.85 - 0.25 * n);
   }
   if (uStorm > 0.0) { vec2 bolt = boltAt(); light.rgb += bolt.x * vec3(0.62, 0.66, 0.95) * (0.08 + 0.40 * high * high) * exp(-1.4 * abs(shown.x + 0.5 - bolt.y)); }
+  for (int i = 0; i < 3; i++) if (abs(uCurrents[i].w) > 0.05) {
+    // A current: long threads of light that run with it, closer and quicker in its middle, and grains that it carries.
+    vec4 c = uCurrents[i];
+    vec2 p = uView.xy + vAt;
+    float off = (p.y - c.x * uTall - c.z * sin(0.11 * p.x + 7.0 * c.x)) / c.y, in_ = max(1.0 - off * off, 0.0);
+    if (in_ <= 0.0) continue;
+    float s = p.x - 1.5 * c.w * uTime, threads = 0.6 * texture(uNoise, vec3(0.017 * s, 0.52 * off + 0.3 * float(i), 0.012 * uTime)).r + 0.4 * texture(uNoise, vec3(0.045 * s, 1.35 * off, 0.4)).g;
+    vec2 q = vec2(0.42 * s, 2.6 * off + 9.0), cell = floor(q);
+    float a = hash12(cell + 3.0 * float(i)), b = hash12(cell + 19.7), grain = smoothstep(1.0, 0.2, length((q - cell - 0.25 - 0.5 * vec2(a, b)) * vec2(3.6 + 2.0 * a, 14.0)));
+    light.rgb += uLight * mix(uHigh, vec3(1.0), 0.62) * smoothstep(0.0, 0.55, in_) * min(abs(c.w), 2.0) * (0.075 + 0.42 * smoothstep(0.50, 0.68, threads) + 0.55 * grain * step(a, 0.5));
+  }
   light = puddings(light, water, vec2(uDrift.x * 0.18 + vAt.x / uDrift.y, at.y - 0.4), 8.5, 8.2, 0.0);
   outColor = light;
 #else

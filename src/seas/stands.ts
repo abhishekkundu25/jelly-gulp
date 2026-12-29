@@ -15,7 +15,7 @@ export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y 
     for (let c = Math.floor((along - reach) / each); c <= (along + reach) / each; c++) {
       const own = c + 0.137 * (n + 1), at = (c + (of.isEven ? 0.5 : 0.18 + 0.64 * some(own + 0.29))) * each, high = low + (most - low) * some(own + 0.53) ** 1.5;
       if (some(own + 0.13) > often || (!far && !isIn(at))) continue;
-      all.push({ id: 1e6 * n + c, of, n, x: at - along, y: (hangs ? tall : far ? 0.2 : groundAt(at) - (of.sinks ?? 0.03) * high) - y, high, dye: Math.floor(dyes.length * some(own + 0.71)), side: !of.drifts && some(own + 0.91) < 0.5 ? -1 : 1, own: some(own + 0.17) });
+      all.push({ id: 1e6 * n + c, of, n, x: at - along, y: (hangs ? tall : far ? 0.2 + (of.lifts ?? 0) : groundAt(at) - (of.sinks ?? 0.03) * high) - y, high, dye: Math.floor(dyes.length * some(own + 0.71)), side: !of.drifts && some(own + 0.91) < 0.5 ? -1 : 1, own: some(own + 0.17) });
     }
   }
   const alone = all.filter(({ of }) => of.clears);
