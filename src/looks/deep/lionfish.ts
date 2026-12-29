@@ -18,7 +18,7 @@ const lionfish = (): Form => {
     .petal([0.40, -0.10, -0.24], { way: -2.05, long: 1.06, spread: 2.3, foot: 0.05, out: -0.30, full: 3.2, rays: 9, tongues: 6, wave: 0.03, hangs: 2, paint: silk, rows: 52, steps: 18 })
     .skin(96, 56, skin, DEEP, (u, a) => { const lit = band(u) * smooth(0.10, 0.22, u), belly = smooth(-0.35, -0.95, Math.cos(a)); return { dye: between(between(WINE, PEARL, lit), ROSE, 0.6 * belly), share: 0.30 * (1 - lit), milk: 0.08 + 0.50 * lit + 0.20 * belly }; });
   return form.petal([0.36, -0.08, 0.29], { way: -2.20, long: 1.16, spread: 2.5, foot: 0.05, out: 0.26, full: 3.2, rays: 9, tongues: 6, wave: 0.03, hangs: 2, isLeaf: true, paint: silk, rows: 60, steps: 20 })
-    .mouth(skin, { cap: 0.17, wide: 0.52, low: 0.36, up: 0.05, along: 0.050, thin: 0.022, thick: 0.030, rises: 0.55, dye: [255, 170, 190] })
+    .mouth(skin, { fits: true, cap: 0.17, wide: 0.52, low: 0.36, up: 0.05, along: 0.075, thin: 0.022, thick: 0.022, rises: 0.15, dye: [255, 170, 190] })
     .eye([0.755, 0.130, -0.255], 0.068, { lid: 0.40 }).eye([0.755, 0.130, 0.255], 0.068, { lid: 0.40 });
 };
 export const kind: Kind = { make: lionfish, tall: 0.93, shows: 0.34, fans: 0.66, heart: [0.34, -0.02, 0.24] };

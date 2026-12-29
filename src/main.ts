@@ -1,12 +1,13 @@
 import { createBodies } from "./body/index.ts";
 import { bring, loadForms, LOOKS } from "./looks/index.ts";
 import type { GameEvent, Wish } from "./contract.ts";
+import type { Finds } from "./finds/index.ts";
 import { createHand } from "./hand/index.ts";
 import { firstWords, load, save } from "./page/keep.ts";
 import type {} from "./page/loading/index.ts";
 import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
-import { seaOf } from "./seas/index.ts";
+import { OPEN, seaOf, SEAS } from "./seas/index.ts";
 import { createReady, startsWith } from "./ready.ts";
 import { createRules, SMALL } from "./rules/index.ts";
 import { createSound } from "./sound/index.ts";
@@ -24,7 +25,7 @@ if (deep) kept.run = { seed: Number(query.get("seed") ?? random()), depth: deep,
 /** A script finds everybody there at once, and with ?first no more than somebody waits for who comes for the first time. */
 const isWhole = query.has("still") && !query.has("first");
 let isOpen = false;
-const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: first, knows: (kind) => isWhole || !isOpen || ready.known.has(kind) }), start = isWhole ? LOOKS.filter((kind) => kind !== "candy") : startsWith(rules.truth), picture = createPicture(canvas, [...start, "candy"]), bodies = createBodies(), ready = createReady(bodies, picture), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
+const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: first, open: Number(query.get("open") ?? (deep ? SEAS.length : OPEN)), knows: (kind) => isWhole || !isOpen || ready.known.has(kind) }), start = isWhole ? LOOKS.filter((kind) => kind !== "candy") : startsWith(rules.truth), picture = createPicture(canvas, [...start, "candy"]), bodies = createBodies(), ready = createReady(bodies, picture), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
 const sound = createSound("beats" in bodies);
 page.querySelector(".first")!.innerHTML = firstWords(kept.run);
 
@@ -82,15 +83,18 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   isFed ||= events.some(({ kind }) => kind === "gulp");
   if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ready.ahead(truth);
   if (isWhole) ready.goes(PLAYS);
-  const all = [...events, ...bodies.beats];
+  const all: GameEvent[] = [...events, ...bodies.beats, ...(finds?.step(dt, truth, events) ?? []), ...(signs.hasHint ? [{ kind: "hint" } as const] : [])];
   sound.hear(truth, all), signs.show(dt, truth, all);
   // Whoever closes the page now goes on at the beginning of this sea, too.
-  if (events.some(({ kind }) => kind === "over")) (kept.run = rules.keep()), save(kept);
+  if (events.some(({ kind }) => kind === "over" || kind === "rests")) (kept.run = rules.keep()), save(kept);
   return all;
 }
-const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
+const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events, finds: finds?.shown });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
+let finds: Finds | null = null;
+/** The rare surprises, and the shelf that shows them (src/finds). */
+const fetchFinds = (): Promise<void> => import("./finds/index.ts").then(({ createFinds }) => void (finds = createFinds({ page, rules, isFirst: !kept.runs, meets: picture.meets })), () => { /* Then without them. */ });
 /** Milliseconds of each picture for making ready: behind the loading screen, and while one plays. That begins with the first meal, or after so many seconds without one. */
 const LOADS = 12, PLAYS = 1, HUNGRY = 8;
 /** Makes a little more of all that is needed once: shaders, shapes, and what the solver has to know of them. Tells how much of that is there, up to 1. */
@@ -111,7 +115,7 @@ function open(): void {
   const part = prepare();
   window.loading?.at(part);
   if (part < 1) return;
-  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), (opened = touched), void ready.ahead(rules.truth), void fetchWater();
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), (opened = touched), void ready.ahead(rules.truth), void fetchWater(), void fetchFinds();
   sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
@@ -126,6 +130,7 @@ function frame(now: number): void {
   picture.setPace(!rests && !isPaused);
   const dt = last < 0 ? 1 / 60 : Math.min(LONGEST, (now - last) / 1000);
   last = now;
+  if (finds?.shelf.turns()) return (isStale = true), picture.draw({ bodies, water, ...finds.scene(dt) });
   // A picture that stands is drawn once.
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
   if (dt <= 0) return;
@@ -135,7 +140,7 @@ function frame(now: number): void {
 }
 // A run that goes on in a later sea begins as what one is there, with those who live there.
 if (rules.truth.depth) await Promise.all([loadForms(), bring(start)]).catch(() => { /* Without a net. */ });
-if (query.has("still")) { if (isWhole) await Promise.all([loadForms(), fetchWater(), sound.load(page)]), void ready.ahead(rules.truth); (isOpen = true), window.loading?.done(); }
+if (query.has("still")) { if (isWhole) await Promise.all([loadForms(), fetchWater(), fetchFinds(), sound.load(page), ready.ahead(rules.truth)]); (isOpen = true), window.loading?.done(); }
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
-window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, ready, prepare, step, draw };
+window.gulp = { get isPaused() { return isPaused; }, get finds() { return finds; }, rules, hand, picture, bodies, water, ready, prepare, step, draw };

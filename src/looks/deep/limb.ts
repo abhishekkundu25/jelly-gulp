@@ -11,3 +11,7 @@ export function limb(form: Form, at: (along: number) => Point, size: (along: num
     return [p[0] + c * up[0] + s * side[0], p[1] + c * up[1] + s * side[1], p[2] + c * up[2] + s * side[2]];
   }, (u) => deep * size(u), paint, hangs);
 }
+/** A solid fin, thick as jelly is: it stands on the line `at`, `wide` to both sides of that along the body, and is round everywhere. */
+export function blade(form: Form, at: (along: number) => Point, wide: (along: number) => number, { rows = 26, round = 20, thick = 0.18, paint, hangs = 1 }: { readonly rows?: number; readonly round?: number; readonly thick?: number; readonly paint?: Paint; readonly hangs?: 0 | 1 | 2 } = {}): Form {
+  return form.skin(rows, round, (u, a) => { const [x, y, z] = at(u), w = wide(u); return [x + w * Math.cos(a), y, z + thick * w * Math.sin(a)]; }, (u) => 0.5 * wide(u), () => paint ?? {}, hangs);
+}

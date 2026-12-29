@@ -179,8 +179,14 @@ export class Body {
 
   /** Half as wide a mouth may open at most: no wider than the snout is, or all of a long one would be drawn in. */
   private readonly widest: number;
+  /** With lips: half as wide they open at most, so that no more than half of the height of a head is mouth. Yours knows by itself. */
+  readonly narrow: number;
+  /** How far somebody passes its lips just now, 0 to 1: they give way. */
+  passes = 0;
+  /** As wide as its head is on average, in its widths: no mouth is wider than that. */
+  readonly throat: number;
   constructor(skin: Skin, lead: Lead, dye: readonly [number, number, number]) {
-    this.own = dye, this.skin = skin, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.size = { at: lead.width, speed: 0 };
+    this.own = dye, this.skin = skin, this.narrow = lead.isLed ? 1 : skin.mouth, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.throat = Math.max(...Array.from({ length: Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))) }, (_, i) => skin.radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND)), this.size = { at: lead.width, speed: 0 };
     this.runs = [{ at: lead.x, speed: lead.vx }, { at: lead.y, speed: lead.vy }], this.times(), this.pitches.fill(lead.pitch), this.rounds.fill(Math.acos(clamp(lead.roll, -1, 1))), this.turning = { at: this.rounds[0]!, speed: 0 }, this.trails = { at: lead.pitch, speed: 0 }, this.ends = [{ at: lead.pitch, speed: 0 }, { at: this.rounds[0]!, speed: 0 }], this.trailing = { at: this.rounds[0]!, speed: 0 };
     this.swims(lead, 0), this.frames();
     for (let i = 0; i < ALONG; i++) this.dye.set(dye, 3 * i);
@@ -449,7 +455,7 @@ export class Body {
     for (const meal of this.meals) if (!meal.isIn && meal.age > 0.55 * FEEL.meal.goes) return (meal.isIn = true), meal.radius;
     return 0;
   }
-  private lipX = 0; private lipY = 0;
+  lipX = 0; lipY = 0;
   /** Where the middle of a mouth that can open is, and the way straight into the belly from there, one long. */
   mouthAt(): readonly [x: number, y: number, inX: number, inY: number] {
     const { lipX, lipY } = this, [bx, by] = this.place(0.40), long = Math.hypot(bx - lipX, by - lipY) || 1;
@@ -524,8 +530,8 @@ export class Body {
     for (const [n, back] of [0, 0.28].entries()) { const i = Math.min(ALONG - 1, Math.round(((this.slides + back) / this.skin.long) * (ALONG - 1))); to[a + 18 + n] = this.skin.radius[AROUND * i + 2]!; }
     to[a + 16] = this.tucks, to[a + 17] = this.glow, to[a + 20] = this.lags[0].at * w, to[a + 21] = this.lags[1].at * w, [to[a + 22], to[a + 23]] = this.lips();
     const { open, gape, pout, beam, cheeks, lookX, lookY, wide: stares, shut, happy, bulges } = this.looks;
-    to[a + 24] = open, to[a + 25] = gape, to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 31] = Math.cos(this.rounds[0]!), to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout, to[a + 35] = this.dash;
-    to.set(bulges, a + 40), to[a + 44] = this.puff.at;
+    to[a + 24] = open, to[a + 25] = Math.min(gape, this.narrow * (1 + 0.55 * this.passes)), to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 31] = Math.cos(this.rounds[0]!), to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout, to[a + 35] = this.dash;
+    to.set(bulges, a + 40), to[a + 44] = this.puff.at, to[a + 45] = this.narrow === 1 ? 1 : clamp(this.narrow / 0.22, 0.3, 0.99);
     // Its lips are where its flesh has the skin there.
     const { lips, nose, long, radius, ball } = this.skin;
     if (!lips) return;

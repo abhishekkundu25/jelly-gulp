@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { serveSource } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 /** How many great fish you have swallowed before each of the lands that are still to come, or are only drawn (docs/levels.md): you are what you have become by then. */
-const FORMS = { coral: 1, reef: 1, kelp: 2, kelpwood: 2, soda: 3, ice: 4, wreck: 5, blue: 6, midnight: 7, road: 8, deep: 9, trench: 10, storm: 11 };
+const FORMS = { coral: 1, reef: 1, kelp: 2, kelpwood: 2, soda: 3, well: 3, ice: 4, icecave: 4, wreck: 5, hold: 5, blue: 6, bluedeep: 6, midnight: 7, moonwell: 7, road: 8, deep: 9, trench: 10, storm: 11 };
 const LEAST = 8, server = process.env.URL ? null : await serveSource(), browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1.5 });
 page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 800)));
 await page.goto(process.env.URL ?? `${server.url}bench/looks.html`), await page.waitForFunction(() => window.bench, null, { timeout: 60000 });

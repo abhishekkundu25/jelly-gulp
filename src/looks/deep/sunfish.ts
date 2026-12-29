@@ -18,6 +18,6 @@ export const sunfish = (): Form => new Form()
   .petal([-0.06, -0.48, 0], { way: -1.86, long: 0.80, spread: 0.24, foot: 0.17, curl: -0.42, wave: 0.02, rays: 6, full: 2.2, paint: FIN, rows: 40, steps: 14 })
   .skin(100, 90, skin, DEEP, (u, a) => { const lit = moons(u, a), pale = Math.max(lit, 0.8 * smooth(0.45, 0.05, u)); return { dye: between(PEACH, MOON, pale), share: 0.08, milk: 0.16 + 0.36 * pale }; })
   .petal([0.20, -0.03, 0.245], { way: 2.75, long: 0.22, spread: 1.7, foot: 0.02, out: 0.08, hangs: 2, rays: 5, isLeaf: true, paint: FIN, rows: 26, steps: 8 })
-  .mouth(skin, { cap: 0.30, wide: 0.42, low: 0.20, up: 0.14, along: 0.030, thin: 0.018, thick: 0.030, rises: 0.80, dye: [255, 120, 110] })
+  .mouth(skin, { fits: true, cap: 0.30, wide: 0.42, low: 0.20, up: 0.14, along: 0.030, thin: 0.018, thick: 0.030, rises: 0.80, dye: [255, 120, 110] })
   .eye([0.690, 0.125, -0.250], 0.056).eye([0.690, 0.125, 0.250], 0.056);
 export const kind: Kind = { make: sunfish, tall: 1.20, shows: 0.26, keeps: 0.85, light: [0.92, 0.46, 0.10], heart: [0.30, 0, 0.30] };

@@ -6,7 +6,7 @@ const [depth = "1", seed = "7"] = process.argv.slice(2), browser = await chromiu
 page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 1500))), page.on("console", (message) => ["error", "warning"].includes(message.type()) && console.log(message.text().slice(0, 1000)));
 await page.goto(`${process.env.URL ?? "http://localhost:5293/"}?still&seed=${seed}&runs=9&depth=${depth}`), await page.waitForFunction(() => window.gulp);
 const told = await page.evaluate(async (seed) => {
-  const { rules, step, draw, ready, prepare } = window.gulp, { truth } = rules, { HANDS } = await import("/tests/hands.ts"), { kindsIn, nextOf } = await import("/src/seas/stands.ts"), { lookIn } = await import("/src/seas/ground.ts"), by = HANDS.good(seed), dt = 1 / 60, canvas = document.querySelector("canvas");
+  const { rules, step, draw, ready, prepare } = window.gulp, { truth } = rules, { HANDS } = await import("/tests/hands.ts"), { bedOf } = await import("/src/seas/stands.ts"), { lookIn } = await import("/src/seas/ground.ts"), by = HANDS.good(seed), dt = 1 / 60, canvas = document.querySelector("canvas");
   await ready.ahead(truth); while (prepare() < 1) await new Promise((next) => setTimeout(next)); rules.press();
   const W = 640, H = 400, columns = 3, most = 12, sheet = Object.assign(document.createElement("canvas"), { width: W * columns, height: (H * most) / columns }), to = sheet.getContext("2d"), notes = [], from = truth.depth;
   let shot = 0, rests = -1, last = -99;
@@ -14,7 +14,7 @@ const told = await page.evaluate(async (seed) => {
   for (let n = 0; n < 400 * 60 && shot < most; n++) {
     const events = step(dt, by(rules, dt)), body = truth.creatures.find(({ id }) => id === truth.giant.id), isNear = rests >= 0, of = lookIn(truth.sea, truth.sea.places.length - 1);
     for (const event of events) {
-      if (event.kind === "giant" && event.state === "rests") { rests = n; const bed = nextOf(of, "throne", truth.giant.bed - 1, 1); notes.push(`rests at ${(n / 60).toFixed(0)} s, ${Math.abs(truth.giant.bed - truth.you.x).toFixed(0)} units away, the throne is ${bed ? Math.abs(bed.x - truth.giant.bed).toFixed(2) : "?"} from its bed`); }
+      if (event.kind === "giant" && event.state === "rests") { rests = n; const bed = bedOf(of, truth.giant.bed - 1, 1); notes.push(`rests at ${(n / 60).toFixed(0)} s, ${Math.abs(truth.giant.bed - truth.you.x).toFixed(0)} units away, the one that stands there is ${bed ? Math.abs(bed.x - truth.giant.bed).toFixed(2) : "?"} from its bed`); }
       if (event.kind === "sock" || event.kind === "pull" || event.kind === "arrived") notes.push(`${event.kind} ${event.state ?? ""} at ${(n / 60).toFixed(1)}`);
     }
     if (n % 2 === 0 || isNear) draw(n % 2 && !isNear ? 0 : dt, events);

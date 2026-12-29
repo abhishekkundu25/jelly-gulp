@@ -28,6 +28,6 @@ export const turtle = (): Form => new Form()
   .skin(90, 40, skin, HIGH, (_, a) => { const belly = smooth(-0.1, -0.8, Math.cos(a)); return { dye: between(JADE, LIGHT, 0.55 * belly), share: 0.08, milk: 0.24 + 0.26 * belly }; })
   .skin(110, 110, dome, (u) => 0.40 * Math.sin(Math.PI * u) + 0.03, (u, a) => { const lit = light(u, a), rim = hill(Math.sin(Math.PI * u) * Math.cos(a) - 0.01, 0.10); return { dye: between(MOSS, LIGHT, Math.max(lit, 0.6 * rim)), share: 0.12, milk: 0.08 + 0.50 * lit + 0.30 * rim }; })
   .leaf([-0.44, -0.17, 0.27], { ...ROW, way: -2.50, long: 0.36, wide: 0.090, out: 0.10, curl: -0.4 }).leaf([0.36, -0.18, 0.33], { ...ROW, way: -2.20, long: 0.66, wide: 0.120, out: 0.18, curl: -0.70 })
-  .mouth(skin, { cap: 0.14, wide: 0.66, low: 0.42, up: 0.22, along: 0.026, thin: 0.017, thick: 0.022, rises: 0.60, dye: [255, 246, 190] })
+  .mouth(skin, { fits: true, cap: 0.14, wide: 0.66, low: 0.42, up: 0.22, along: 0.026, thin: 0.017, thick: 0.022, rises: 0.60, dye: [255, 246, 190] })
   .eye([0.865, 0.055, -0.180], 0.046, { lid: 0.22 }).eye([0.865, 0.055, 0.180], 0.046, { lid: 0.22 });
 export const kind: Kind = { make: turtle, tall: 0.95, shows: 0.26, keeps: 0.85, light: [0.30, 0.56, 0.12], heart: [-0.08, 0.10, 0.26] };

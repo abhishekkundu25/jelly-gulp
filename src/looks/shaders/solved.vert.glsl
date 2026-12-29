@@ -25,8 +25,15 @@ void main() {
   // A mouth goes with the skin that it lies on.
   bool isMouth = finish.y > 4.5;
   vec3 rest = position, out_ = normal;
-  reaches(rest, eachWay.w);
+  rolls(rest, out_, station(3, 11, uBody).x);
+  reaches(rest, eachWay.w, station(3, 11, uBody).x);
   folds(rest, finish, station(3, 11, uBody).x);
+  // A beak lifts, so that the mouth below it has room: `finish.w` is -2 there.
+  if (finish.y < 0.2 && finish.w < -1.5) {
+    float lifts = 0.10 * station(3, 6, uBody).x;
+    vec2 root = vec2(uKind.x - 0.10, 0.06), off = rest.xy - root;
+    rest.xy = root + mat2(cos(lifts), sin(lifts), -sin(lifts), cos(lifts)) * off, out_.xy = mat2(cos(lifts), sin(lifts), -sin(lifts), cos(lifts)) * out_.xy;
+  }
   float near = 0.0, fades = 1.0;
   Mouth mouth = mouthOf(uBody);
   if (isMouth) smiles(rest, out_, finish, place.x, mouth.beam, station(3, 7, uBody).w * uLips.w);
@@ -38,7 +45,8 @@ void main() {
   at.xy += ahead.xy * (at.z - b.spine.z) * s;
   up += ahead * ((c - 1.0) * along + s * up.z), up.z += (c - 1.0) * up.z - s * along;
   if (isMouth) opens(at, up, finish, place.x, mouth, near, fades);
-  else if (finish.y < 0.2) faces(at, up, mouth);
+  // Only the trunk runs out into its lips: a hammer, a beak or a hood stays what it is.
+  else if (finish.y < 0.2 && place.x <= 0.0) faces(at, up, mouth);
   if (uShows < 1.0) {
     Swum is = swims(position, normal, finish, false);
     at.xy = mix(eachPlace.xy + eachPlace.z * is.at.xy, at.xy, uShows), up = normalize(mix(is.up, up, uShows) + 1e-5);

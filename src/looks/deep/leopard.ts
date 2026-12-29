@@ -4,7 +4,7 @@ import type { Kind } from "../shapes.ts";
 const HIGH = through(0.070, 0.110, 0.142, 0.165, 0.178, 0.182, 0.178, 0.166, 0.148, 0.124, 0.098, 0.074, 0.056, 0.046), DEEP = through(0.105, 0.150, 0.172, 0.180, 0.180, 0.174, 0.162, 0.144, 0.122, 0.098, 0.074, 0.054, 0.040, 0.032);
 /** A slim shark, flat below its broad soft nose. */
 const skin: Surface = (u, a) => { const cos = Math.cos(a), front = capped(u, 0.12, 0.03); return [1 - 1.60 * u, HIGH(u) * front * cos * (cos < 0 ? 0.78 : 1.06) + 0.05 * smooth(0.70, 1.0, u), DEEP(u) * front * Math.sin(a)]; };
-const MOSS: Dye = [70, 96, 120], PALE: Dye = [226, 240, 228], SPOT: Dye = [150, 255, 214], between = (a: Dye, b: Dye, t: number): Dye => [0, 1, 2].map((k) => Math.round(a[k]! + (b[k]! - a[k]!) * t)) as unknown as Dye;
+const MOSS: Dye = [70, 96, 120], PALE: Dye = [226, 240, 228], SPOT: Dye = [255, 190, 96], between = (a: Dye, b: Dye, t: number): Dye => [0, 1, 2].map((k) => Math.round(a[k]! + (b[k]! - a[k]!) * t)) as unknown as Dye;
 /** Round spots of light: large ones in a row along its flank, smaller ones above between each two. */
 function spots(u: number, a: number): number {
   let most = 0;
@@ -28,7 +28,7 @@ const leopard = (): Form => {
   // Those along its flank are lamps, and shine in the dark of the groves too.
   for (let i = 0; i < 9; i++) for (const [row, size, off] of [[1.42, 0.027, 0], [0.80, 0.020, 0.5]] as const) { const u = 0.25 + 0.072 * (i + off); form.lamp(skin(u, row), size * (1 - 0.055 * i), SPOT); }
   return form.petal([0.430, -0.075, 0.160], { way: -2.40, long: 0.48, spread: 0.62, foot: 0.045, out: 0.17, curl: -0.42, hangs: 2, rays: 4, isLeaf: true, paint: FIN, rows: 26, steps: 10 })
-    .mouth(skin, { cap: 0.13, wide: 0.78, low: 0.46, up: 0.04, along: 0.040, thin: 0.013, thick: 0.022, rises: 0.60, dye: [206, 240, 236] })
+    .mouth(skin, { fits: true, cap: 0.13, wide: 0.78, low: 0.46, up: 0.04, along: 0.066, thin: 0.013, thick: 0.014, rises: 0.1, dye: [150, 112, 74] })
   .eye([0.800, 0.055, -0.168], 0.031, { lid: 0.36 }).eye([0.800, 0.055, 0.168], 0.031, { lid: 0.36 });
 };
-export const kind: Kind = { make: leopard, tall: 0.60, shows: 0.30, heart: [0.36, 0, 0.17] };
+export const kind: Kind = { make: leopard, tall: 0.60, shows: 0.30, night: [3.0, 3.7, 3.9], light: [1.0, 0.50, 0.12], heart: [0.36, 0, 0.17] };
