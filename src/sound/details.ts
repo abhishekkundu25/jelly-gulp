@@ -5,7 +5,7 @@ import type { voices } from "./voices.ts";
 export type Detail =
   | { kind: "bait"; id: number; x: number; y: number }
   | { kind: "ride"; state: "begins" | "ends"; x: number; y: number }
-  | { kind: "arm"; state: "winds" | "reaches" | "misses" | "bitten"; x?: number }
+  | { kind: "arm"; state: "comes" | "winds" | "reaches" | "misses" | "bitten" | "holds" | "ends"; x?: number }
   | { kind: "ice"; state: "slide" | "crack" | "off"; x: number }
   | { kind: "light"; of: string; x: number }
   | { kind: "hint" }

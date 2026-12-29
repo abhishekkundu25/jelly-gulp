@@ -7,6 +7,7 @@ import { createCrowd } from "./crowd.ts";
 import { createGiant } from "./giant.ts";
 import { createLesson } from "./lesson.ts";
 import { createIce } from "./ice.ts";
+import { evening } from "../seas/rounds.ts";
 import { createSwarm } from "./swarm.ts";
 import { breaches, fly, isOut, peak } from "./leap.ts";
 import { ride, springsOf } from "./springs.ts";
@@ -52,14 +53,14 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
   /** Goes on where somebody has left. Who was near then is not, and for a moment nobody comes. */
   function goOn(from: Kept): void {
     begin(from.seed), lesson.begin(false), world.random = dice(from.seed + 31 * from.depth + Math.round(from.time)), creatures.length = 0;
-    Object.assign(truth, { sea: seaOf(from.depth, from.seed), depth: from.depth, form: Math.min(FORMS, from.depth), unit: from.unit, time: from.time, size: from.size, now: from.width * from.unit }), within(truth.sea), places.begin(from.width);
+    Object.assign(truth, { sea: seaOf(from.depth, from.seed), depth: from.depth, form: Math.min(FORMS, from.depth), unit: from.unit, time: from.time, size: from.size, now: from.unit * from.width ** (seaOf(from.depth, from.seed).scale.slow ?? 1) }), within(truth.sea), places.begin(from.width);
     you.width = you.full = you.like = Math.min(from.width, most()), you.y = clamp(from.y, 1.5 * from.width, truth.tall - 2 * from.width), you.pearls = from.pearls, you.colour = last = from.colour, you.row = from.row, you.safe = 3, world.rest = 6;
     crowd.clear(), giant.begin(), ice.begin(), swarm.begin(), level.begin(from.hand), (isLeft = true), lens.put(you.x, you.y, truth.tall);
-    if (from.depth >= open) rests();
+    if (open < SEAS.length && from.depth >= open) rests();
   }
 
   /** There is no more sea yet, or that was the last one of all: one swims about in peace, and the run is kept. */
-  function rests(): void { truth.phase = "rests", truth.since = 0, tell({ kind: "rests", isWon: truth.depth >= SEAS.length, size: truth.size, time: truth.time }); }
+  function rests(): void { truth.phase = "rests", truth.since = 0, tell({ kind: "rests", isWon: open >= SEAS.length, size: truth.size, time: truth.time }); }
 
   /** The beginning of the sea in which one is, as whoever has lost goes on: as large as one was then, in the form that one has, with all pearls. */
   const anew = (): Kept => ({ seed: now, depth: truth.depth, unit: truth.unit, time: truth.time, size: truth.unit, width: 1, y: 9, pearls: 3, colour: you.colour, row: 0, hand: level.hand });
@@ -77,6 +78,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
   /** As wide as this from now on, but never too large for the sea. */
   const grow = (to: number): void => void (you.full = Math.max(you.full, Math.min(to, most())));
 
+  /** How large somebody so wide truly is just now, in metres. */
+  const real = (width: number): number => truth.unit * width ** (truth.sea.scale.slow ?? 1);
   const start = (): void => { (truth.phase = "running"), (truth.since = 0), tell({ kind: "start" }); };
 
   // ---- Eating
@@ -221,7 +224,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
 
   // ---- The giant is in: you swell, and the picture goes back
   function pull(): void {
-    truth.phase = "pulling", truth.since = 0, truth.next = seaOf(truth.depth + 1, now), before = you.width, size = truth.size, after = truth.sea.scale.grows, you.rush = 0;
+    truth.phase = "pulling", truth.since = 0, truth.next = truth.depth + 1 === SEAS.length && open >= SEAS.length ? evening(now) : seaOf(truth.depth + 1, now), before = you.width, size = truth.size, after = truth.sea.scale.grows, you.rush = 0; if (truth.next.id === "evening") tell({ kind: "won", size: real(after), time: truth.time });
     you.pearls = 3, truth.form = Math.min(FORMS, truth.depth + 1), tell({ kind: "pull", sea: truth.next }), tell({ kind: "evolve", to: truth.form });
   }
   function pulling(): void {
@@ -230,8 +233,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     // So large it needs water below it.
     you.y += Math.max(0, 0.85 * you.width - you.y) * ease(h, 0.2);
     slowly += (0.3 - slowly) * ease(h, 0.12), swim(you, null, h), others(h, slowly);
-    truth.now = Math.max(truth.now, mix(size, after * truth.unit, smooth(0, VIEW.swells, way)));
-    truth.size = Math.max(truth.size, mix(size, after * truth.unit, smooth(0, VIEW.swells, way)));
+    truth.now = Math.max(truth.now, mix(size, real(after), smooth(0, VIEW.swells, way)));
+    truth.size = Math.max(truth.size, mix(size, real(after), smooth(0, VIEW.swells, way)));
     truth.pull = lens.pull(way, you, after, truth.tall, truth.next!);
     if (since < VIEW.pulls) return;
     // One is there: all numbers become small again, and the picture stays.
@@ -240,8 +243,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     for (let i = creatures.length - 1; i >= 0; i--) { const one = creatures[i]!; if (one.heldBy || one.home || one === giant.body) { creatures.splice(i, 1); continue; } for (const key of ["x", "y", "vx", "vy", "speed", "width", "offX", "offY", "pushX", "pushY"] as const) one[key] /= by; one.rests /= by, one.hunts = false, one.isPast = true, one.prey = 0, one.mood = "swims", one.part = 0; }
     you.x /= by, you.y /= by, you.vx /= by, you.vy /= by, you.speed /= by, you.width = you.full = you.like = 1, you.safe = 1.5, boost.begin();
     truth.juice = null, lens.shrink(by), crowd.shrink(by), (last = -1), (you.row = 0);
-    pressed = -9, truth.unit *= by, truth.sea = truth.next!, within(truth.sea), truth.next = null, truth.depth++, places.begin(1), truth.pull = 1, truth.phase = "running", truth.since = 0;
-    giant.begin(), ice.begin(), swarm.begin(), tell({ kind: "arrived" }), truth.depth >= open && rests();
+    pressed = -9, truth.unit = real(by), truth.sea = truth.next!, within(truth.sea), truth.next = null, truth.depth++, places.begin(1), truth.pull = 1, truth.phase = "running", truth.since = 0;
+    giant.begin(), ice.begin(), swarm.begin(), tell({ kind: "arrived" }), (truth.depth === SEAS.length || (open < SEAS.length && truth.depth >= open)) && rests();
   }
 
   /** Meals float and melt, all others swim. */
@@ -327,7 +330,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     you.swell -= h, you.width += (full - you.width) * ease(h, full > you.width ? EAT.swells : you.swell > 0 ? 0.2 : EAT.settles), you.rush = Math.max(0, you.rush - h), you.safe = Math.max(0, you.safe - h);
     if (truth.phase === "over") wish = null;
     // It swims on by itself, calmly, where nothing of the page covers it.
-    if (truth.phase === "rests") wish = { x: 0.3 * (Math.cos(you.heading) < 0 ? -1 : 1), y: clamp(0.4 * (truth.view.y - you.y), -0.3, 0.3) };
+    if (truth.phase === "rests") wish = { x: 0.3 * (Math.cos(you.heading) < 0 ? -1 : 1), y: clamp(0.4 * ((truth.sea.id === "evening" ? truth.tall - 1.6 : truth.view.y) - you.y), -0.3, 0.3) };
     boost.step(wish, h, isRunning && !truth.inside && !you.sockOf);
     if (truth.inside) inBelly(wish, h);
     else if (you.sockOf) stretch(h);
@@ -369,11 +372,11 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       if (!you.sockOf && !truth.inside) you.mouth += (open - you.mouth) * ease(h, 0.045);
     }
     // Not what you are for a moment while you stretch or swell.
-    truth.now = Math.min(you.width, you.full) * truth.unit;
+    truth.now = real(Math.min(you.width, you.full));
     if (isRunning) truth.size = Math.max(truth.size, truth.now);
     // One sees more of the sky while one is up there, and the view goes ahead to where a leap ends.
     const { view, tall } = truth, top = isRunning && truth.sea.isOpen && !truth.inside ? peak(you, tall) : 0;
-    rise += (Math.max(world.isOut ? 0.30 * view.tall : 0, top && top - tall + 1.1 * you.width - 0.08 * view.tall) - rise) * ease(h, 0.3), lens.follow(top ? { ...you, y: Math.max(you.y, top - 0.2 * view.tall), vy: 0 } : you, tall + rise, h);
+    rise += (Math.max(world.isOut || truth.sea.id === "evening" ? 0.30 * view.tall : 0, top && top - tall + 1.1 * you.width - 0.08 * view.tall) - rise) * ease(h, 0.3), lens.follow(top ? { ...you, y: Math.max(you.y, top - 0.2 * view.tall), vy: 0 } : you, tall + rise, h);
   }
 
   lens.shape(aspect), kept ? goOn(kept) : begin(seed);
@@ -397,6 +400,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       if (truth.inside) { if (truth.since - pressed > BELLY.apart) (isPressed = true), (pressed = truth.since); return; }
       if (truth.phase === "over") { if (truth.since < 0.35) return; return again(); }
       if (truth.phase === "waiting") start();
+      // After the evening one swims on, through the seas that come round.
+      if (truth.phase === "rests" && truth.since > 1.5 && open >= SEAS.length) goOn(anew()), start();
     },
     shape: (to) => (within(truth.sea), lens.shape(to)),
     restart: (from) => (runs++, begin(from)),
@@ -407,6 +412,6 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       you.safe = Math.max(you.safe, FINDS.safe);
       if (you.pearls < 3) you.pearls++; else grow(FINDS.grows * you.full);
     },
-    keep: () => (truth.phase === "over" || truth.phase === "rests" ? anew() : truth.phase !== "running" && truth.phase !== "pulling" ? null : { seed: now, time: truth.time, size: truth.size, ...(truth.phase === "pulling" ? { depth: truth.depth + 1, unit: truth.unit * after, width: 1, y: 3 } : { depth: truth.depth, unit: truth.unit, width: you.full, y: you.y }), pearls: you.pearls, colour: you.colour, row: you.row, hand: level.hand }),
+    keep: () => (truth.phase === "over" || truth.phase === "rests" ? anew() : truth.phase !== "running" && truth.phase !== "pulling" ? null : { seed: now, time: truth.time, size: truth.size, ...(truth.phase === "pulling" ? { depth: truth.depth + 1, unit: real(after), width: 1, y: 3 } : { depth: truth.depth, unit: truth.unit, width: you.full, y: you.y }), pearls: you.pearls, colour: you.colour, row: you.row, hand: level.hand }),
   };
 }
