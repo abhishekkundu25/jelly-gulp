@@ -22,7 +22,7 @@ export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly se
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
     vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, ...more,
   });
-  const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0 }, best, view: lens.view, creatures } as unknown as Open<Truth>;
+  const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1 }, best, view: lens.view, creatures } as unknown as Open<Truth>;
   Object.assign(world, { truth, make });
   const crowd = createCrowd(world), giant = createGiant(world), tell = (event: GameEvent): void => void world.told.push(event);
   let you: Me;

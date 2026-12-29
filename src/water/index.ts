@@ -93,7 +93,7 @@ export function createWater(): Clouds {
   }
 
   return {
-    clouds, drops, bubbles, flow,
+    clouds, drops, bubbles, flow, weeds: [], tumbles: new Map(),
     step(dt, truth, events) {
       const { you } = truth;
       if (events.some(({ kind }) => kind === "arrived")) {
