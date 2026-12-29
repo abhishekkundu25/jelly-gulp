@@ -7,19 +7,21 @@ in vec4 eachDye; // its juice, and 1 for you, 2 when it waves up and down as an 
 in vec4 eachHeart; // the light in its middle, and a number for its own small differences
 uniform vec3 uKind; // of its kind: where its nose is, how long it is, and how much of its face it shows
 uniform vec3 uArms; // where its arms begin, how far they open and close, and how far each one waves by itself
+uniform float uFans; // how much of its fins lies folded, of a kind that can open them. Below 0: so many times as wide it can spread its arms
 // Arms are drawn together at once as it shoots off, and open slowly like a flower as it glides. That runs along them from their roots.
-void reaches(inout vec3 at, float beat) {
+void reaches(inout vec3 at, float beat, float open) {
   float far = uArms.x - at.x;
   if (uArms.y == 0.0 || far <= 0.0) return;
   float along = far / (uArms.x - uKind.x + uKind.y), turn = 0.62 * beat - 1.5 * along;
   float waves = uArms.z * along * along * sin(0.45 * beat - 2.6 * along + 4.0 * at.y + 3.0 * at.z);
   at.yz *= 1.0 + uArms.y * smoothstep(0.0, 0.5, along) * cos(turn + 0.7 * sin(turn));
+  // As it winds up they open like a flower.
+  if (uFans < 0.0) at.yz *= 1.0 - uFans * open * smoothstep(0.0, 0.40, along) * (1.0 - 0.80 * smoothstep(0.45, 0.95, along)), at.x += 0.10 * open * along * far;
   at.y += waves;
 }
-uniform float uFans; // how much of its fins lies folded, of a kind that can open them
 // Folded they lie back along its body, the more the farther out. Their roots stay. `open` 0 to 1, and a little more as they spring open.
 void folds(inout vec3 at, vec4 finish, float open) {
-  if (uFans == 0.0 || finish.y < 1.0 || finish.y > 2.0) return;
+  if (uFans <= 0.0 || finish.y < 1.0 || finish.y > 2.0) return;
   float much = uFans * (1.0 - open) * finish.w;
   at.yz *= 1.0 - much, at.x -= 0.34 * uKind.x * much * smoothstep(0.0, 0.5, abs(at.y) + abs(at.z));
 }
@@ -34,7 +36,7 @@ Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
     at.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * at.xy, up.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * up.xy;
     return Swum(at, up, 0.0);
   }
-  if (!isMeal) reaches(at, eachWay.w);
+  if (!isMeal) reaches(at, eachWay.w, 0.0);
   folds(at, finish, 0.0);
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.
   if (!isMeal && finish.y > 2.5 && finish.y < 3.2) at += 0.12 * (eachDye.a > 1.5 ? eachDye.a - 2.0 : eachDye.a < 0.5 ? eachDye.a : 0.0) * normal;
