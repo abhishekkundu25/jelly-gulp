@@ -1,6 +1,6 @@
 import type { Creature, GameEvent, Truth } from "../contract.ts";
 import { clamp, dice, mix, noseX, noseY, smooth } from "../core.ts";
-import { EAT } from "../rules/numbers.ts";
+import { EAT, FIT } from "../rules/numbers.ts";
 import { follow, type Swing } from "./clock.ts";
 
 /** What a face tells the shader (mouth.glsl): how far its mouth is open and how wide, how far its lips are pushed out, how it beams, how full its cheeks are, where it looks, how far its eyes are shut, narrow and wide. */
@@ -17,6 +17,9 @@ export const GULP = { snap: 0.155, down: 0.23, each: 0.05, least: 0.66 } as cons
 /** Half as wide the opening is at least and at most, in widths of its body. A shoal is so many, and so long after the last one it is over. */
 const LEAST = 0.08, MOST = 0.24, FAR = 2.6, SHOAL = 5, OVER = 0.42;
 
+/** Seconds after a great fish is in you: it melts, and then you go over into your next form for so long, and look at yourself. */
+export const EVOLVES = { melts: 0.7, begins: 1.15, goes: 1.6, looks: 1.0 } as const;
+
 export interface Gulp { readonly event: Extract<GameEvent, { kind: "gulp" }>; /** As wide as it is, in widths of the body. */ readonly size: number; readonly snap: number; readonly pop: number; /** How it lay. */ readonly turn: number; age: number; hasSnapped: boolean; hasPopped: boolean }
 
 /** Your face, and the story of each gulp. All that it does is one small play around a meal, a fright or a joy. */
@@ -29,6 +32,8 @@ export class Mine {
   readonly begins: Gulp[] = []; readonly snaps: Gulp[] = []; readonly pops: Gulp[] = [];
   /** The true beats, for whoever makes sound or bubbles of them. */
   readonly beats: GameEvent[] = [];
+  /** What you are. See `Bodies.self`. */
+  readonly self = { form: 0, grown: 0, part: 0 };
   /** How far its head nods, in radians: up for what comes, down as it swallows. */
   nods = 0;
   private readonly lay = new Map<number, number>();
@@ -39,7 +44,7 @@ export class Mine {
   private readonly gape: Swing = { at: LEAST, speed: 0 }; private readonly x: Swing = { at: 0, speed: 0 }; private readonly y: Swing = { at: 0, speed: 0 };
 
   /** `belly` is how far behind the nose that is, in widths. */
-  step(dt: number, { you, creatures, inside, phase }: Truth, events: readonly GameEvent[], vx: number, vy: number, belly: number): void {
+  step(dt: number, { you, creatures, inside, phase, since: pulls, depth, sea }: Truth, events: readonly GameEvent[], vx: number, vy: number, belly: number): void {
     const { face, gulps, begins, snaps, pops, beats, startled, lay, random } = this, w = you.width, cos = noseX(you), sin = noseY(you);
     let soonest = 9, half = 0, lookX = 0, lookY = 0, near = 0, danger = 0;
     startled.clear(), begins.length = snaps.length = pops.length = beats.length = 0;
@@ -64,7 +69,7 @@ export class Mine {
         const size = event.width / w, quick = Math.max(GULP.least, 1 - GULP.each * event.row), snap = Math.max(GULP.snap * quick * (0.9 + 0.25 * size), (1 - this.way) * MOUTH.opens);
         begins.push({ event, size, snap, pop: snap + GULP.down * quick * (0.8 + 0.5 * Math.min(size, 1)), turn: lay.get(event.id) ?? you.heading, age: 0, hasSnapped: false, hasPopped: false });
       } else if (event.kind === "burst" && event.of !== "") this.joy = 2.2;
-      else if (event.kind === "sock" && event.state === "done") this.joy = 1.6, this.isFed = true;
+      else if (event.kind === "sock" && event.state === "done") this.joy = 1.6, this.isFed = phase !== "pulling";
     }
     gulps.push(...begins);
     const beatOf = ({ event: { row, colour, isFeast }, size }: Gulp) => ({ row, colour, isFeast, weight: clamp((size - 0.3) / 0.7) });
@@ -94,10 +99,17 @@ export class Mine {
       this.bliss = this.isShoal || this.bliss > 7 ? 0 : this.bliss, this.isFed = this.isShoal = false;
     }
 
+    // You grow up within a sea, and after its great fish you become something new.
+    const { self } = this, was = self.part, changes = phase === "pulling" ? pulls - EVOLVES.begins : -1;
+    self.form = depth, self.part = phase === "pulling" ? clamp(changes / EVOLVES.goes) : 0;
+    if (phase === "running") self.grown += (clamp((you.width - 1) / (sea.giant.width / FIT.sock - 1)) - self.grown) * (1 - Math.exp(-dt / 0.6));
+    if (events.some(({ kind }) => kind === "arrived" || kind === "start")) self.grown = clamp((you.width - 1) / (sea.giant.width / FIT.sock - 1));
+    if (was < 1 && self.part === 1) beats.push({ kind: "evolved", form: depth + 1 }), (this.joy = 1.6);
+    const admires = smooth(EVOLVES.goes - 0.5, EVOLVES.goes - 0.2, changes) * smooth(EVOLVES.goes + EVOLVES.looks, EVOLVES.goes + EVOLVES.looks - 0.3, changes);
     // Now and then it blinks, and looks about.
     this.blink += dt;
     if ((this.next -= dt) < 0) this.next = 2.2 + 3.6 * random(), this.blink = near > 0.2 ? 9 : 0, this.glance = random() < 0.5 ? 0 : 6.283 * random();
-    const idles = Number(this.glance > 0) * smooth(5.0, 4.4, this.next) * (1 - near), k = Math.max(near, 0.75 * idles), toX = near > 0.02 ? lookX : Math.cos(this.glance), toY = near > 0.02 ? lookY : 0.6 * Math.sin(this.glance);
+    const idles = Number(this.glance > 0) * smooth(5.0, 4.4, this.next) * (1 - near), k = Math.max(near, 0.75 * idles, admires), toX = admires > 0.02 ? -Math.sign(cos) : near > 0.02 ? lookX : Math.cos(this.glance), toY = admires > 0.02 ? -0.25 : near > 0.02 ? lookY : 0.6 * Math.sin(this.glance);
     follow(this.x, k * toX, 3.4, dt), follow(this.y, k * toY, 3.4, dt);
 
     // One round bulge runs with each meal from the cheeks to the belly, the last two of them.

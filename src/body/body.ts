@@ -85,7 +85,8 @@ function bendingOf(skin: Skin): { readonly gives: Float64Array; readonly most: n
 }
 
 export class Body {
-  readonly skin: Skin;
+  /** Yours is another one after each great fish. */
+  skin: Skin;
   /** Where the joints are, x and y in turn. */
   readonly at = new Float64Array(2 * JOINTS);
   /** Up or down, that each joint points, without the wave. */

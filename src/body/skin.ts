@@ -21,6 +21,12 @@ export interface Skin {
 /** Half as wide the mouth is that a body pulls over another one, before it stretches, in widths. */
 export const LIP = 0.30, EDGES = 32;
 
+/** What is between two of them, as you go over from one form into the next. */
+export function between(a: Skin, b: Skin, part: number): Skin {
+  const mix = (v: number, to: number): number => v + (to - v) * part, long = mix(a.long, b.long), radius = new Float32Array(ALONG * AROUND), at = ({ long: its, radius }: Skin, back: number, k: number): number => { const u = clamp(back / its) * (ALONG - 1), i = Math.min(ALONG - 2, Math.floor(u)); return radius[AROUND * i + k]! + (radius[AROUND * (i + 1) + k]! - radius[AROUND * i + k]!) * (u - i); };
+  for (let i = 0; i < ALONG; i++) for (let k = 0; k < AROUND; k++) { const back = (i / (ALONG - 1)) * long; radius[AROUND * i + k] = mix(at(a, back, k), at(b, back, k)); }
+  return { long, nose: mix(a.nose, b.nose), radius, edge: mix(a.edge, b.edge), edges: a.edges.map((v, i) => mix(v, b.edges[i]!)), lips: a.lips && b.lips && [mix(a.lips[0], b.lips[0]), mix(a.lips[1], b.lips[1])] };
+}
 const known = new WeakMap<Shape, Skin>();
 /** Measures a shape, once. */
 export function skinOf(shape: Shape): Skin {

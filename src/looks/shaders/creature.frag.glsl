@@ -22,6 +22,9 @@ flat in vec2 vInner;
 flat in vec3 vTorn;
 #endif
 out vec4 outColor;
+uniform float uChange; // how far you have gone over into your next form: light runs out from your belly before it
+uniform float uOwnFins; // how far your fins shine in their own colour: clear ones have that of the water, which would make rose grey and gold green
+uniform vec4 uShimmer, uTraits; // of yours: what shimmers in its back, and how much there is of shields, spots, a glow from within, and lamps along its side
 uniform float uMyRim; // how far your own rim is dark
 uniform float uStill; // how far time stands still: then all that is wet flashes
 uniform vec4 uHeart; // of its kind: where the light in its middle is, how large, and how thick it is there
@@ -47,6 +50,43 @@ void show(vec3 light, float alpha) {
   outColor = vec4(developed(light) * alpha, alpha);
 #endif
 }
+
+#ifndef FAR
+// How near a place is to the edge of its hexagon, 0 there and 0.5 in the middle, and a number of that one.
+vec2 hexAt(vec2 p) {
+  const vec2 r = vec2(1.0, 1.7320508), h = 0.5 * r;
+  vec2 a = mod(p, r) - h, b = mod(p - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b;
+  return vec2(0.5 - max(abs(g.x), dot(abs(g), 0.5 * r)), hash12(floor((p - g) * 4.0 + 0.5)));
+}
+// The light of the one that melts in your belly runs through all of you, softly, and what is new grows behind it.
+vec3 changesAt() {
+  float far = length(vRest.xy - vec2(0.10, -0.08)), front = 2.6 * uChange, d = (far - front) / 0.42;
+  return uShimmer.rgb * 0.95 * exp(-d * d) * smoothstep(0.0, 0.10, uChange) * smoothstep(1.0, 0.75, uChange);
+}
+// What you have taken from the great fish lies in your jelly as light.
+vec3 traitsAt(vec3 n, vec3 sun, float turn) {
+  float back = uKind.x - vRest.x, ends = smoothstep(0.18, 0.75, back) * smoothstep(uKind.y * 0.86, uKind.y * 0.55, back), high = smoothstep(-0.10, 0.30, vRest.y / (0.5 + 1e-3)), at = atan(vRest.z, max(vRest.y, 0.02));
+  vec2 scales = hexAt(vec2(7.0 * vRest.x, 3.2 * at + 0.15 * vRest.x));
+  // Each scale gives light for a moment as the sun or the body goes on.
+  float glints = pow(0.5 + 0.5 * cos(TAU * (scales.y + 0.10 * uTime) + 9.0 * n.x + 5.0 * n.y), 10.0), shimmers = uShimmer.a * ends * high * (0.16 * smoothstep(0.0, 0.10, scales.x) * (1.0 - turn) + 0.75 * glints * smoothstep(0.02, 0.22, scales.x));
+  vec3 light = uShimmer.rgb * shimmers * (0.6 + 0.4 * sun);
+  if (uTraits.x > 0.0) {
+    vec2 one = hexAt(vec2(3.0 * vRest.x + 0.2, 1.45 * at));
+    light += uTraits.x * ends * high * (uShimmer.rgb * (0.65 * smoothstep(0.11, 0.03, one.x) + 0.22 * smoothstep(0.05, 0.40, one.x) * (0.5 + one.y)));
+  }
+  if (uTraits.y > 0.0) {
+    vec2 grid = vec2(4.2 * vRest.x, 4.2 * vRest.y + 2.1 * step(0.5, fract(2.1 * vRest.x))), cell = floor(grid);
+    float a = hash12(cell + 3.0), far = length(grid - cell - 0.5 - 0.3 * vec2(a - 0.5, fract(7.0 * a) - 0.5));
+    light += uTraits.y * ends * vec3(1.0, 0.86, 0.72) * 0.75 * smoothstep(0.10 + 0.16 * a, 0.04 + 0.10 * a, far) * step(0.35, a);
+  }
+  light += uTraits.z * uShimmer.rgb * (0.10 + 0.34 * (1.0 - turn) * (1.0 - turn)) * (0.9 + 0.1 * sin(1.1 * uTime));
+  if (uTraits.w > 0.0) {
+    float row = 6.5 * back, k = floor(row), lamp = length(vec2((row - k - 0.5) / 6.5, vRest.y - 0.02 - 0.10 * sin(1.4 * back)));
+    light += uTraits.w * smoothstep(0.45, 0.62, back) * smoothstep(uKind.y * 0.95, uKind.y * 0.75, back) * uShimmer.rgb * (1.7 * smoothstep(0.034, 0.018, lamp) + 0.40 * exp(-260.0 * lamp * lamp)) * (0.75 + 0.25 * sin(2.4 * uTime - 0.9 * k));
+  }
+  return light;
+}
+#endif
 
 void main() {
   float what = vFinish.y, size = vWay.z, tail = vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), cold = vLook.y * (1.0 - tail), dim = max(-vLook.x, 0.0);
@@ -114,6 +154,8 @@ void main() {
     light = mix(light, night, cold);
     light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
     light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
+    if (vYou > 0.5) light += changesAt() * (0.6 + 0.4 * ray);
+    if (vYou > 0.5) light = mix(light, light * 0.40 + vDye * vDye * (0.42 + 0.34 * ray * (1.0 - 0.4 * out_) + 0.55 * edge) * (0.55 + 0.45 * sun), uOwnFins);
     if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.62 * uMyRim * smoothstep(0.16, 0.03, rim));
 #ifdef SOLVED
     // Those beside a belly are no more than a veil while somebody sits in there.
@@ -246,6 +288,7 @@ void main() {
   light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));
   light += vHeart.rgb * (1.30 * heart * (1.0 + 0.3 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);
 
+  if (vYou > 0.5) light += traitsAt(n, sun, turn) + changesAt() * (0.35 + 0.65 * face);
   // Yours is the brightest thing in you, through all of the juice.
   if (vYou > 0.5) { float ember = exp(-3.4 * dot(off, off)) * beats; light = mix(light, vec3(1.0, 0.125, 0.045) + vec3(0.30, 0.28, 0.08) * core * core, 0.96 * ember); }
 
@@ -323,7 +366,7 @@ void main() {
     vec3 rose = mix(mix(light, vShade.rgb * vShade.rgb * 0.98, 0.80), mix(vShade.rgb, vec3(0.5, 0.3, 1.0), 0.5) * 0.55, cold);
     light = mix(rose, light + vMouth.x * mix(vec3(0.34, 0.12, 0.08), vec3(0.34, 0.12, 0.80), cold), opens), alpha *= mix(shade, vLips.y, opens);
 #else
-    light *= vDye * vDye;
+    light = mix(light, vDye * vDye, 0.8);
 #endif
   }
   if (vHeart.w > 1.5) alpha *= 0.86 - 0.75 * vLook.w * vLook.w;

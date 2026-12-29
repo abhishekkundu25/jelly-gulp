@@ -95,3 +95,15 @@ export function leap(shape) {
   const under = [{ kind: "croc", x: X + 0.27 * wide, y: high - 0.19 * tall, width: 0.95, heading: Math.PI - 0.12, roll: -1, sign: "large", juice: "lime", beat: 2 }, ...beans(X - 0.40 * wide, high - 0.17 * tall, SHOAL.slice(0, 4), "lemon", 0.62, "pearl")];
   return { sea: "soda-springs", high, x: X, y, tall, time: 7, drift: 540, clouds, drops, juice: juiceOf([-0.55, 0.8], [0.13, -0.07], 0.02), all: [...under, you] };
 }
+
+/** All that you become, one line for each great form, and the last one beside the hunter whose colour lies nearest to it. */
+export function forms(shape, flat = false, grown = 1) {
+  const all = Array.from({ length: 13 }, (_, i) => { const row = i < 4 ? 0 : i < 7 ? 1 : i < 10 ? 2 : 3, k = i - [0, 4, 7, 10][row]; return { kind: "you", self: { form: i, grown, part: 0 }, x: X - [15.5, 13.6, 13.4, 11.6][row] + [8.2, 12.6, 13.2, 14.6][row] * k, y: 25.6 - [0, 5.6, 12.0, 18.6][row], width: [1.6, 1.9, 2.2, 2.0][row], beat: 1 + i, heart: [1.25, 0.27, 0.12] }; });
+  return { x: X, y: 17, tall: 28, high: 300, time: 7, ...(flat ? { all: [], far: all.map(({ heart, ...one }) => ({ ...one, far: 0 })) } : { all }) };
+}
+export const formsFlat = (shape) => forms(shape, true);
+export const formsYoung = (shape) => forms(shape, false, 0);
+/** The first step beside itself at the size at which one plays, and the king beside a corsair. */
+export const formsBeside = () => ({ x: X, y: 20, tall: 14.3, high: 300, time: 7, all: [
+  ...[[0, 1, -8.6, 24], [1, 0, -3.8, 24], [1, 1, 2.2, 24]].map(([form, grown, x, y], i) => ({ kind: "you", self: { form, grown, part: 0 }, x: X + x, y, width: 1.3, beat: 1 + i, heart: [1.25, 0.27, 0.12] })),
+  { kind: "you", self: { form: 12, grown: 1, part: 0 }, x: X - 2.4, y: 17.4, width: 2.2, beat: 2, heart: [1.25, 0.27, 0.12] }, { kind: "corsair", x: X + 6.2, y: 17.2, width: 2.4, beat: 1, sign: "large", juice: "grape" }] });

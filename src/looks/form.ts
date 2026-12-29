@@ -20,7 +20,7 @@ export interface Petal {
   readonly foot?: number; readonly out?: number; readonly notch?: number; readonly curl?: number; readonly wave?: number;
   /** So many soft tongues its rim runs out in, and how much higher or lower it is at its end than where it begins. */
   readonly tongues?: number; /** Its sides come out of its foot as softly as its middle. */ readonly isLeaf?: boolean; readonly lean?: number;
-  readonly rays?: number; /** The more, the squarer. */ readonly full?: number; readonly paint?: Paint; readonly rows?: number; readonly steps?: number;
+  readonly rays?: number; /** The more, the squarer. */ readonly full?: number; readonly paint?: Paint; /** Its dye at the rim, if that is another one than at the foot. */ readonly rim?: Dye; readonly rows?: number; readonly steps?: number;
   /** As what it hangs loose: 0 the tail, 1 a fin above or below, 2 one at its side. */ readonly hangs?: 0 | 1 | 2;
 }
 export interface Leaf {
@@ -59,7 +59,7 @@ export class Form {
 
   private point([x, y, z]: Point, [a, b, c]: Point, { dye, share = 0, milk = 0, sugar = 0 }: Paint, deep: number, what: number, out = 0, which = 0): void {
     this.position.push(x, y, z), this.normal.push(a, b, c);
-    this.colour.push(...(dye ?? [255, 255, 255]), dye ? Math.round(255 * share) : 255), this.place.push(deep, what, milk, sugar), this.loose.push(out, which);
+    dye ? this.colour.push(dye[0], dye[1], dye[2], Math.round(255 * share)) : this.colour.push(255, 255, 255, 255), this.place.push(deep, what, milk, sugar), this.loose.push(out, which);
   }
 
   /**
@@ -131,16 +131,22 @@ export class Form {
   }
 
   /** A thin fin like a petal: from its foot it spreads around `way`, an angle, and its rim is round. Rays of light run outwards in it. */
-  petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, tongues = 0, lean = 0, isLeaf = false }: Petal): this {
+  petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, tongues = 0, lean = 0, isLeaf = false, rim }: Petal): this {
     const first = this.position.length / 3, e = 1e-3;
-    const at = (s: number, t: number): Point => {
-      const k = 2 * s - 1, reach = long * Math.max(1e-3, 1 - Math.abs(k) ** full) ** 0.5 * (1 - notch * Math.exp(-((k / 0.42) ** 2))) * (1 + lean * k) * (tongues ? 0.80 + 0.20 * Math.abs(Math.cos(Math.PI * tongues * s)) ** 0.7 : 1), turned = way + 0.5 * spread * k + curl * t;
-      return [foot[0] - Math.sin(way) * wide * k + Math.cos(turned) * reach * t, foot[1] + Math.cos(way) * wide * k + Math.sin(turned) * reach * t, foot[2] + out * t + wave * t * Math.sin(4.2 * k + 2.6 * t)];
+    const cos = Math.cos(way), sin = Math.sin(way), round = (k: number): number => Math.max(0, 1 - Math.abs(k) ** full);
+    /** How far out its rim is there. */
+    const reachOf = (s: number): number => { const k = 2 * s - 1; return long * Math.max(1e-3, 1 - Math.abs(k) ** full) ** 0.5 * (1 - notch * Math.exp(-((k / 0.42) ** 2))) * (1 + lean * k) * (tongues ? 0.80 + 0.20 * Math.abs(Math.cos(Math.PI * tongues * s)) ** 0.7 : 1); };
+    const at = (s: number, t: number, reach: number): Point => {
+      const k = 2 * s - 1, turned = way + 0.5 * spread * k + curl * t;
+      return [foot[0] - sin * wide * k + Math.cos(turned) * reach * t, foot[1] + cos * wide * k + Math.sin(turned) * reach * t, foot[2] + out * t + wave * t * Math.sin(4.2 * k + 2.6 * t)];
     };
-    for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
-      const s = 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
-      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: isLeaf ? t * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5 : t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
-      if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
+    for (let r = 0; r <= rows; r++) {
+      const s = 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), before = Math.max(0, s - e), after = Math.min(1, s + e), reach = reachOf(s), reachBefore = reachOf(before), reachAfter = reachOf(after), side = round(2 * s - 1) ** 0.5;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, n = across([0, 0, 0], sub(at(after, t, reachAfter), at(before, t, reachBefore)), sub(at(s, Math.min(1, t + e), reach), at(s, Math.max(0, t - e), reach))), size = Math.hypot(n[0], n[1], n[2]) || 1;
+        this.point(at(s, t, reach), [n[0] / size, n[1] / size, n[2] / size], { ...paint, ...(rim && paint.dye && { dye: paint.dye.map((v, i) => Math.round(v + (rim[i]! - v) * t ** 2.4)) as unknown as Dye }), sugar: isLeaf ? t * side : t }, rays * s, FIN + Math.min(1 - t, 0.5 * side), Math.max(t, 0.01), hangs);
+        if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
+      }
     }
     return this;
   }

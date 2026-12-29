@@ -14,3 +14,12 @@
 - **Juice in you** (`juice.ts`, `juice.glsl`): a level that stays with its weight and sloshes, two long waves, and at most six colours that have come in and curl into each other. The fish itself does not change by it: clear above the juice, and the coral heart is the warmest thing in all of it.
 - **Lights of a moment** (`flash.ts`): gulp, feast, knock, sip, burst, sock. While `Truth.pace` is near 0 all that is wet flashes.
 - **Red is never a smoke.** Juice in the water has a skin and three colours or more, or a burst looks like blood.
+
+## What you are
+You are the same fish in thirteen forms: plain, and one more after each great fish. A form is a record of numbers (`Look` in `src/looks/forms.ts`, those after the second in `later.ts`, which is fetched while the first sea is played): the trunk, its fins as petals, what grows on it, its light and its patterns.
+
+- **A great form has a light of its own**: Fry lilac, Veil rose, Moon silver blue, King violet, all with gold from the first great fish on. The body stays clear, since the juice in it tells what you have eaten. No form has less than the one before it.
+- **`Bodies.self`** tells which form, how far grown up in it, and how far gone over into the next. A young one has shorter fins, larger eyes and a shorter trunk.
+- **`self.ts`** makes the shape: two of them with the same points, and between them each point goes at its own time. From a form to the next both shapes have the fins of both, folded into their feet or open. They are made long before, one at a time.
+- **The solver** keeps one trunk and one length for all that share a great form (`you` in `shapes.ts`).
+- To look at them: `node scripts/still.mjs forms desk forms`, and `formsFlat`, `formsYoung`, `formsBeside`.

@@ -161,6 +161,10 @@ export class Flesh {
     this.still.set(this.measure(of.skin), 4 * NODES * slot), (this.of[slot] = of);
     this.isOn[BODY * slot + 7] = 1, this.out.fill(0, 4 * SHOWN * slot, 4 * SHOWN * (slot + 1)), this.lay(slot);
   }
+  /** It goes on as before in a skin that is between two others: as hard as the one it had. */
+  goesOver(skin: Skin, from: Skin): void { const { still, hard } = this.cutOf(from); Object.assign(this.cutOf(skin), { still, hard }); }
+  /** It has become another one. */
+  becomes(slot: number): void { const of = this.of[slot]; if (of) this.still.set(this.measure(of.skin), 4 * NODES * slot), this.lay(slot); }
   /** It lies quite still where its spine is. What one saw of it until now fades. */
   lay(slot: number): void {
     const of = this.of[slot], at = 4 * SHOWN * slot;

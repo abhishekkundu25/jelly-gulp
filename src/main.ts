@@ -8,6 +8,7 @@ import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { SCALE } from "./rules/numbers.ts";
 import { createRules } from "./rules/index.ts";
+import { loadForms } from "./looks/index.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
@@ -86,7 +87,7 @@ function open(): void {
   window.loading?.at(part);
   if (part < 1) return;
   draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
-  sound.load(page);
+  sound.load(page), void loadForms();
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
   if (told?.isPressed) rules.press();
@@ -104,7 +105,7 @@ function frame(now: number): void {
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
   if (dt > 0) draw(dt, step(dt));
 }
-if (query.has("still")) isOpen = true, sound.load(page), window.loading?.done();
+if (query.has("still")) isOpen = true, void loadForms(), sound.load(page), window.loading?.done();
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
 window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };

@@ -1,6 +1,7 @@
 // A bench for looks alone, without any rules: scripts/still.mjs, sign.mjs and looks-cost.mjs draw with `window.bench`. Needs `npx vite --port 5293 --strictPort`.
 import type { Colour, Scene, Weed } from "../src/contract.ts";
 import { createLooks, madeShown, SIGNS, weedShown, type Drawn } from "../src/looks/draw.ts";
+import { loadForms } from "../src/looks/forms.ts";
 import { numbersOf, SEA_NUMBERS } from "../src/looks/light.ts";
 import { noise } from "../src/looks/noise.ts";
 import type { LookId } from "../src/looks/shapes.ts";
@@ -37,4 +38,5 @@ function draw({ x, y, tall, time = 0, far = [], stones = [], weeds = [], all, se
   const you = all.find(({ kind }) => kind === "you"), self = all.filter((one) => one === you || (one.seed ?? 0) > 1);
   looks.draw({ far: put(far, at), stones: put(stones, at), all: put(all.filter((one) => !self.includes(one)), at), self: put(self, at), ...(you && juice && { inside: { level: [you.x - x + 0.1 * you.width * Math.cos(you.heading ?? 0), you.y - y + 0.1 * you.width * Math.sin(you.heading ?? 0), you.width, juice.level], slosh: juice.slosh, blobs: juice.blobs, dyes: juice.dyes } }), clouds: { count: clouds.length, place: Float32Array.from(clouds.flatMap(([cx, cy, size], i) => [cx! - x, cy! - y, size!, (0.37 * i) % 1])), dye: Float32Array.from(clouds.flatMap(([, , , r, g, b, much]) => [r!, g!, b!, much!])) } }, pixel, undefined, (isBefore) => (isBefore ? before : behind).draw(scene), () => floating.draw(scene));
 }
+await loadForms();
 Object.assign(window, { bench: { draw, finish: gpu.finish, uniforms, JUICES } });

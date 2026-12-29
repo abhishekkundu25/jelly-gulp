@@ -140,6 +140,8 @@ export type GameEvent =
   | { readonly kind: "snap" | "pop"; readonly row: number; readonly weight: number; readonly colour: number; readonly isFeast: boolean }
   /** After a whole shoal one more gulp, long and happy, with closed eyes: `row` tells how many there were before. */
   | { readonly kind: "content"; readonly row: number }
+  /** You have become the so many-th form, told by the bodies too, when all of it is there. */
+  | { readonly kind: "evolved"; readonly form: number }
   /** One that you have bumped has flown into somebody larger, who is dazed by that. */
   | { readonly kind: "knock"; readonly id: number; readonly on: number; readonly x: number; readonly y: number }
   /** Some of the juice that hangs in the water goes in, four times a second while you swim in it. */
@@ -280,6 +282,8 @@ export interface Bodies {
   readonly juice: { readonly map: Uint8Array; readonly bubbles: Float32Array; readonly up: readonly [number, number]; readonly fresh: number; /** Where its front is behind the nose, and whether it has drawn back from an open mouth. */ readonly front: readonly [number, number] };
   /** All that the solver does not move are jelly too: how much taller each is just now, as it trembles, below 0 flatter. */
   readonly trembles: ReadonlyMap<number, number>;
+  /** What you are: which form, from 0 on, how far grown up in it, 0 to 1, and how far gone over into the next one after a great fish. */
+  readonly self: { readonly form: number; readonly grown: number; readonly part: number };
   /** What a gulp does beside the rules, in this step: `snap`, `pop` and `content`. */
   readonly beats: readonly GameEvent[];
   /** How near those are to going into your mouth who are just about to, 0 to 1. */
