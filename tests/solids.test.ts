@@ -1,8 +1,9 @@
 // What is solid and what one sees are the same outline: whoever fits under a roof must see that, and whoever does not, too.
 import { expect, it } from "vitest";
 import { bring, shapeOf } from "../src/looks/shapes.ts";
-import { LANDS } from "../src/seas/lands.ts";
-import { SOLIDS } from "../src/seas/solids.ts";
+import { coralGarden } from "../src/seas/coral-garden.ts";
+import { lookIn } from "../src/seas/ground.ts";
+import { roomUnder, SOLIDS } from "../src/seas/solids.ts";
 
 /** Behind this nothing is in anybody's way: feet and backs stand there. */
 const BEHIND = -0.02;
@@ -25,9 +26,11 @@ it("has its roofs where they are drawn, open to both sides", async () => {
     for (let i = 0; i < position.length; i += 3) if (Math.abs(position[i]!) > (kind === "table" ? 1.1 : 0.86)) expect(position[i + 1]!, `${kind} is open at ${position[i]!.toFixed(2)}`).toBeGreaterThan(low - 0.06);
   }
 });
-it("leaves room in the Coral Garden for the small and not for its hunters", () => {
-  for (const land of ["coral", "reef"] as const) for (const { kind, high, far } of LANDS[land].stands ?? []) {
-    const bar = SOLIDS[kind]?.[0];
-    if (bar && !far) for (const one of high) expect(one * (bar.y - bar.half), kind).toBeGreaterThan(1.6), expect(one * (bar.y - bar.half), kind).toBeLessThan(2.6);
+it("leaves room below its roofs for you as you come to a place, and not for its hunter when that spreads out", () => {
+  const sea = coralGarden(7);
+  for (const [i, place] of sea.places.entries()) {
+    const hunter = place.lives.find(({ kind }) => kind === place.fears)!, you = Math.max(1, place.from), rooms = (lookIn(sea, i).stands ?? []).filter(({ kind, far }) => !far && SOLIDS[kind]).flatMap(({ kind, high }) => high.map((one) => roomUnder(kind, one)));
+    expect(rooms.length, place.id).toBeGreaterThan(0);
+    for (const room of rooms) expect(room, place.id).toBeGreaterThan(0.92 * you), expect(room, place.id).toBeLessThan(hunter.sizes[0] * (hunter.blows ?? 1));
   }
 });

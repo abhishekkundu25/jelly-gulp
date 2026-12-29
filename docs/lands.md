@@ -28,7 +28,7 @@ A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line
 - `table`: a flat plate on one foot, room below it for 0.76 of its height, 2.8 heights wide
 - `hollow`: a rock of round corals with a dark hollow, open to the left and right, room for 0.48 of its height, 2 heights wide
 
-The rules read just these (`roofsIn` in stands.ts), so what holds is what one sees. `roomUnder(kind, high)` gives the room in units. Feet, fans, arches and all else stand behind everybody. The bed of the Royal Seahorse is a `throne`: two tall fans, and between them a stalk with a loop for its tail, at 0.37 of its height. As soon as it fits it lies down at the next one out of sight (`nextOf`).
+The rules read just these (`roofsIn` in stands.ts), so what holds is what one sees. `roomUnder(kind, high)` gives the room in units. Feet, fans, arches and all else stand behind everybody. The bed of the Royal Seahorse is a `throne`: two tall fans, and between them a stalk with a loop for its tail, at 0.47 of its height. As soon as it fits it lies down at the next one out of sight (`nextOf`).
 
 ## Finds that tell how small one is
 1: an empty snail shell, a shell with a pearl. 2: a lost ring, a bottle with a letter in it, half sunk in the sand and longer than two of you. They are never golden.

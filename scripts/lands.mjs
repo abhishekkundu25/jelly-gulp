@@ -1,10 +1,10 @@
-// The places of a sea in the game itself: node scripts/lands.mjs [depth] [picture every so many units] [pictures] → .shots/lands.jpg. One swims to the right over the ground, and the last pictures show the way from one place into the next.
+// The places of a sea in the game itself: node scripts/lands.mjs [depth] [picture every so many units] [pictures] [how wide you are, for a later place] → .shots/lands.jpg. One swims to the right over the ground, and the last pictures show the way from one place into the next.
 // Needs `npx vite --port 5293 --strictPort`.
 import { writeFileSync } from "node:fs";
 import { chromium } from "./silent.mjs";
-const [depth = "1", apart = "14", pictures = "12", look = ""] = process.argv.slice(2), browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const [depth = "1", apart = "14", pictures = "12", width = "1", look = ""] = process.argv.slice(2), browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 1500))), page.on("console", (message) => ["error", "warning"].includes(message.type()) && console.log(message.text().slice(0, 1000)));
-await page.goto(`${process.env.URL ?? "http://localhost:5293/"}?still&seed=7&runs=9&depth=${depth}`), await page.waitForFunction(() => window.gulp);
+await page.goto(`${process.env.URL ?? "http://localhost:5293/"}?still&seed=7&runs=9&depth=${depth}&width=${width}`), await page.waitForFunction(() => window.gulp);
 const told = await page.evaluate(async ([apart, pictures, look]) => {
   const { rules, hand, step, draw, expect } = window.gulp, { truth } = rules, dt = 1 / 60, canvas = document.querySelector("canvas"), { kindsIn } = await import("/src/seas/stands.ts"), { LANDS } = await import("/src/seas/lands.ts");
   if (look) truth.sea = { ...truth.sea, id: look, look: LANDS[look] };
