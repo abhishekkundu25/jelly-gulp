@@ -6,10 +6,14 @@ import type { createCrowd } from "./crowd.ts";
 export const hereOf = ({ truth }: Pick<World, "truth">): Place => truth.sea.places[truth.place]!;
 /** You never get narrower than this just now. */
 export const leastOf = (world: Pick<World, "truth">): number => hereOf(world).least;
-/** What somebody is to you. That goes by how large it is, but whom you fear in a place is no toy, however large you are already: only in the next place it is food. */
+/**
+ * What somebody is to you. That goes by how large it is, and what fits you once fits you always: whom you fear here, and whoever hunted you before or was a great
+ * fish, can be had from behind until it goes in whole. Whom you fear goes in whole only in the next place. Only those who never were a danger are toys when they
+ * are about as large as you.
+ */
 export function fitTo(world: Pick<World, "truth" | "you">, kind: KindId, width: number, was: Creature["fit"]): Creature["fit"] {
-  const fit = fitOf(width / world.you.like, was), { places } = world.truth.sea;
-  return fit !== "sock" && places.length > 1 && hereOf(world).fears === kind ? "large" : fit;
+  const fit = fitOf(width / world.you.like, was), { lives, fears } = hereOf(world), isFeared = fears === kind && world.truth.sea.places.length > 1;
+  return (fit === "even" && (was === "sock" || isFeared || lives.some((one) => one.kind === kind && one.wasFeared))) || (fit === "food" && isFeared) ? "sock" : fit;
 }
 
 /** You grow out of one part of the sea into the next: without a cut, a word or another picture. What is in the picture stays, and all around it is the next place already. */

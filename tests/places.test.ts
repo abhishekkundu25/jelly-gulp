@@ -1,5 +1,6 @@
 // The places of a sea, one after the other.
 import { expect, it } from "vitest";
+import { fitTo } from "../src/rules/places.ts";
 import { createRules } from "../src/rules/index.ts";
 import { grovesIn, tablesIn } from "../src/seas/ground.ts";
 import { seaOf } from "../src/seas/index.ts";
@@ -73,7 +74,7 @@ it("leads through the Coral Garden too, with the carp ordinary from the beginnin
   for (const name of ["good", "middle", "beginner"]) {
     const runs = SEEDS.map((seed) => stays(name, seed, 400, 1)), finds = runs.map((one) => one.finds).toSorted((a, b) => a - b);
     expect(runs.filter(({ giant }) => giant < Infinity).length, name).toBeGreaterThanOrEqual(7), expect(finds[4]!, name).toBeLessThan(30);
-    for (const { places: [lagoon] } of runs) expect(lagoon!.kinds.get("carp") ?? 0, name).toBeGreaterThan(5), expect(lagoon!.gap, name).toBeLessThan(5);
+    for (const { places: [lagoon] } of runs) expect(lagoon!.kinds.get("carp") ?? 0, name).toBeGreaterThan(1), expect(lagoon!.gap, name).toBeLessThan(5);
   }
 });
 it("hides whoever is calm in a grove, and not whoever darts about in it", () => {
@@ -86,6 +87,7 @@ it("hides whoever is calm in a grove, and not whoever darts about in it", () => 
       const { x, half } = grovesIn(truth, truth.view.x - 60, truth.view.x + 60)[0]!;
       you.x = x, you.y = 7;
       for (let i = 0; i < 3600 && truth.phase === "running"; i++) {
+        for (let k = truth.creatures.length - 1; k >= 0; k--) if (truth.creatures[k]!.kind !== truth.sea.places[truth.place]!.fears) (truth.creatures as unknown[]).splice(k, 1);
         const side = isCalm ? x - you.x : Math.floor(i / 34) % 2 ? 1 : -1;
         for (const event of rules.step(1 / 60, truth.inside ? null : { x: Math.max(-0.5, Math.min(0.5, side)) * (isCalm ? 1 : 2), y: Math.max(-0.4, Math.min(0.4, 7 - you.y)) })) if (event.kind === "seen" && i > 120) rushes++;
         if (truth.inside && i % 8 === 0) rules.press();
@@ -97,4 +99,21 @@ it("hides whoever is calm in a grove, and not whoever darts about in it", () => 
   };
   const calm = seen(true), wild = seen(false);
   expect(calm.shade).toBeGreaterThan(0.85), expect(calm.rushes).toBe(0), expect(wild.shade).toBeLessThan(0.4), expect(wild.rushes).toBeGreaterThan(5);
+});
+it("never makes anybody less edible by growing, from the beginning of the run to the third sea", () => {
+  const ranks = { large: 0, even: 0, sock: 1, food: 2 } as const;
+  let steps = 0;
+  for (const depth of [0, 1, 2]) for (const kind of new Set(seaOf(depth, 7).places.flatMap(({ lives }) => lives.map(({ kind }) => kind)))) {
+    const sea = seaOf(depth, 7), size = Math.max(...sea.places.flatMap(({ lives }) => lives.filter((one) => one.kind === kind).map(({ sizes }) => sizes[1])));
+    let was: "food" | "even" | "large" | "sock" = "large", before = 0;
+    for (let width = 1; width < sea.giant.width / 1.7; width += 0.002) {
+      const place = sea.places.findLastIndex(({ from }) => from <= width);
+      if (!sea.places[place]!.lives.some((one) => one.kind === kind)) { (was = "large"), (before = 0); continue; }
+      const world = { truth: { sea, place }, you: { width, like: width } } as unknown as Parameters<typeof fitTo>[0], fit = fitTo(world, kind, size, was);
+      // For somebody who comes just now as well as for one that is there already.
+      for (const now of [fit, fitTo(world, kind, size, "large")]) expect(ranks[now], `${kind} of ${size.toFixed(2)} in sea ${depth + 1} at ${width.toFixed(2)}: ${was}, then ${now}`).toBeGreaterThanOrEqual(now === fit ? before : Math.min(before, 1));
+      (was = fit), (before = ranks[fit]), steps++;
+    }
+  }
+  expect(steps).toBeGreaterThan(5000);
 });

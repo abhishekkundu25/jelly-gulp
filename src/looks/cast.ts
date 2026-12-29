@@ -38,7 +38,7 @@ export function createCast() {
     const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, trembles, startled, rows } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     const seen = (one: Creature): Drawn => {
-      const isYou = one === you, want: Sign = isYou || (one.heldBy && one.heldBy !== you.id) ? SIGNS.none : SIGNS[one.fit];
+      const isYou = one === you, want: Sign = isYou || (one.heldBy && one.heldBy !== you.id) ? SIGNS.none : one.isPast && one.fit === "sock" ? SIGNS.former : SIGNS[one.fit];
       let is = known.get(one.id);
       if (!is) known.set(one.id, (is = { ...want, beat: 6.28 * one.seed, seen: turn }));
       const part = ease(dt, TURNS);

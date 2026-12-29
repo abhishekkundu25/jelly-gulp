@@ -29,7 +29,7 @@ import { kindOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
 
 /** The one sign of the game, the same in all seas. `gold`: 1 it fits, -1 it is about as large as you. `cold`: it is larger. `tail`: only that is gold. */
 export interface Sign { readonly gold: number; readonly cold: number; readonly tail: number }
-export const SIGNS = { food: { gold: 1, cold: 0, tail: 0 }, even: { gold: -1, cold: 0, tail: 0 }, large: { gold: 0, cold: 1, tail: 0 }, sock: { gold: 0, cold: 1, tail: 1 }, none: { gold: 0, cold: 0, tail: 0 } } as const satisfies Record<string, Sign>;
+export const SIGNS = { food: { gold: 1, cold: 0, tail: 0 }, /** A toy has its own colour, and no light. */ even: { gold: -0.3, cold: 0, tail: 0 }, /** Once feared, now to be had from behind: its own colour again, and only its tail glows. */ former: { gold: 0, cold: 0.3, tail: 1 }, large: { gold: 0, cold: 1, tail: 0 }, sock: { gold: 0, cold: 1, tail: 1 }, none: { gold: 0, cold: 0, tail: 0 } } as const satisfies Record<string, Sign>;
 
 /** One creature as it is drawn. Places are beside the middle of the view. */
 export interface Drawn extends Sign {

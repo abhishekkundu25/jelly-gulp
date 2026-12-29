@@ -56,7 +56,7 @@ export function createCrowd(world: World) {
     // For the first run of a life: where you swim to, on your way.
     if (how) best = 9, x = view.x + goes * (wide + room), y = clamp(you.y + (role === "large" ? 0.2 : role === "hunter" ? 2.5 : role === "past" ? 1.2 : 0.4), 1.5 * size, truth.tall - 2 * size);
     if (bait) best = 9, x = view.x + bait.side * (wide + room), y = groundAt(x) + 0.5 * size;
-    if (best < 1.5) return 0;
+    if (best < (role === "food" ? 0.3 : 1.5)) return 0;
     // Across the picture, not at you.
     const isOn = how === "ahead" && role === "large", heading = isOn ? (goes > 0 ? 0 : Math.PI) : x > view.x + 0.6 * wide ? Math.PI : x < view.x - 0.6 * wide ? 0 : random() < 0.5 ? 0 : Math.PI, colours = sea.look.juices.length, colour = how && role === "food" ? TAUGHT : Math.floor(random() * colours), other = Math.floor(random() * colours);
     const shoal: Shoal = { x, y, heading, toHeading: heading, low: habit === "hops" ? 0 : 1.2 * size + 1, high: isLow ? 2 : habit === "lurks" ? 5.5 : habit === "drifts" ? 9 : 1e9, scare: 0, speed: isOn ? 2.4 * quick(size) : habit ? GOES[habit] * quick(size) * (0.8 + 0.4 * random()) : (role === "food" ? 0.9 : role === "hunter" ? 2 : 1.2) * quick(size) * (0.8 + 0.5 * random()), next: how ? 20 : 2 + 2 * random() };
