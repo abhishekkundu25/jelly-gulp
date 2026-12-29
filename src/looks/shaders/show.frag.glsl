@@ -6,7 +6,7 @@ void main() {
   vec3 light = textureLod(uBehind, vAt / uView.zw + 0.5, 0.0).rgb;
   vec2 at = patternAt(vAt);
   float pixel = uPixel / uDrift.y;
-  float sugar = at.y < 2.5 ? smoothstep(0.0, 0.8, duneAt(at.x) - at.y) : 0.0;
+  float sugar = uView.y + vAt.y < 1.6 ? smoothstep(0.0, 0.8, (duneAt(vAt.x) - uView.y - vAt.y) / uDrift.y) : 0.0;
   if (sugar > 0.0) {
     vec2 grid = at * vec2(13.0, 17.0), cell = floor(grid);
     float a = hash12(cell), b = hash12(cell + 31.7), size = 0.14 + 0.24 * a, far = length(grid - cell - 0.5 - (1.0 - 2.0 * size) * vec2(b - 0.5, fract(61.0 * a) - 0.5)), grain = smoothstep(size + 13.0 * pixel, size * 0.4, far);

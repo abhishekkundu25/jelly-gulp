@@ -14,6 +14,7 @@ import netFragment from "./shaders/net.frag.glsl?raw";
 import raysFragment from "./shaders/rays.frag.glsl?raw";
 import seaFragment from "./shaders/sea.frag.glsl?raw";
 import showFragment from "./shaders/show.frag.glsl?raw";
+import weedFragment from "./shaders/weed.frag.glsl?raw";
 import solvedVertex from "./shaders/solved.vert.glsl?raw";
 import { kindOf, shapeOf, type LookId } from "./shapes.ts";
 
@@ -29,7 +30,7 @@ export interface Drawn extends Sign {
   readonly dye: Colour;
   /** The light in its middle. */
   readonly heart?: Colour;
-  /** Its own small differences, 0 to 1. Plants have -1, and a meal, which has no eyes any more, 2 more. */
+  /** Its own small differences, 0 to 1. What stands on the ground has -1, and a meal 2 more. That has no eyes, and `bend` says how round it is. */
   readonly seed?: number;
   /** How far away it is, 0 to 1: that much of it is water. Of a meal: how much of it has melted. */
   readonly far: number;
@@ -67,13 +68,16 @@ const mixed = (a: Colour, b: Colour, part: number): Colour => a.map((v, i) => v 
 export interface Shown {
   /** Far away between the hills. */
   readonly far: readonly Drawn[];
-  /** What stands on the ground. */
-  readonly plants: readonly Drawn[];
+  /** What stands on the ground and does not bend. */
+  readonly stones: readonly Drawn[];
   readonly all: readonly Drawn[];
 }
 
-/** The text of a shader that draws light, which is made ready for the screen where it is drawn. */
-export const shown = `#define SHOWN\n${common}`;
+/** What goes before a fragment shader that draws light, which is made ready for the screen where it is drawn. */
+const SHOWN = `#define SHOWN\n${common}\n`;
+/** The weed that src/water bends, in our jelly, and one of its shaders that gives light, for the same screen. */
+export const weedShown = SHOWN + weedFragment;
+export const madeShown = (fragment: string): string => `${SHOWN}${fragment.replace(/precision \w+ float;/, "").replace("void main()", "void given()")}\nvoid main() { given(); vec3 most = 1.2 * colour.aaa, over = max(colour.rgb - most, 0.0); colour.rgb = developed(min(colour.rgb, most) / max(colour.a, 1e-3)) * colour.a + over; }`;
 
 /**
  * All of the sea that is not juice: `behind` is the water with the hills and what is far, at half the size. The page shows it, and each jelly bends it.
@@ -105,11 +109,11 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   /** Those of a kind that follow each other go in one go, but for those that are solved. */
   function draw(all: readonly Drawn[], pass: typeof near): void {
     for (let i = 0; i < all.length; ) {
-      const { kind, row, own } = all[i]!, { tall, shows, isWavy = false, heart: place } = kindOf(kind), [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind);
+      const { kind, row, own } = all[i]!, { tall, shows, heart: place } = kindOf(kind), [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind);
       some.count = 0;
       do {
         const { x, y, width, heading, roll, bend, beat, dye, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, VIOLET, 0.34 * cold) : DARK } = all[i]!;
-        some.add({ place: [x, y, width, roll], way: [Math.cos(heading), Math.sin(heading), bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, Number(isWavy)], heart: [...heart, seed] });
+        some.add({ place: [x, y, width, roll], way: [Math.cos(heading), Math.sin(heading), bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, 0], heart: [...heart, seed] });
       } while (++i < all.length && row === undefined && all[i]!.kind === kind && all[i]!.row === undefined);
       shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0];
       if (row !== undefined) shared["uBody"]!.value = row, shared["uOwn"]!.value = own ?? DARK;
@@ -121,9 +125,9 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     if (seed > 1) return [];
     const { tall } = kindOf(kind), long = width / tall, out: Patch[] = [], more = Math.max(0.62 * width, 9 * pixel), own = dye.map((v) => v ** 2.2) as unknown as Colour, at = { x, y, way: heading };
     if (cold > 0) out.push({ ...at, wide: 1.6 * long, high: 1.5 * width, light: VIOLET, much: 0.10 * cold, takes: 0.55 * cold });
-    if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.0 * gold * breath(seed) ** 2, takes: 0.5 * gold });
+    if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.05 * gold * breath(seed), takes: 0.5 * gold });
     if (heart) out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: AURA, much: 0.42 });
-    if (tail > 0) out.push({ x: x - 0.80 * long * Math.cos(heading), y: y - 0.80 * long * Math.sin(heading), way: heading, wide: 0.80 * long, high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed) ** 2, takes: 0.5 * tail });
+    if (tail > 0) out.push({ x: x - 0.80 * long * Math.cos(heading), y: y - 0.80 * long * Math.sin(heading), way: heading, wide: 0.80 * long, high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
   });
   function drawGlow(all: readonly Patch[]): void {
@@ -132,14 +136,16 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     gpu.copies(glowPass, patches.send(), patches.count);
   }
   return {
+    /** What a pass has to be told that draws among all this. */
+    shared,
     resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, 4], [glow, 8]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
-    /** `now` are the rows of the solver, and `juice` draws what floats before all creatures. */
-    draw({ far, plants, all }: Shown, pixel: number, now?: Float32Array, juice?: () => void): void {
+    /** `now` are the rows of the solver. `weed` draws what stands behind all creatures or before them, and `juice` what floats before them. */
+    draw({ far, stones, all }: Shown, pixel: number, now?: Float32Array, weed?: (isBefore: boolean) => void, juice?: () => void): void {
       if (now) rows.set(now), gpu.refill(bodies);
       gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow(around(all, pixel));
       gpu.into(behind, { keep: true }), gpu.draw(water, 3), draw(far, distant), gpu.draw(ground, 3);
       gpu.into(rays, { keep: true }), gpu.draw(raysPass, 3);
-      gpu.into(null, { keep: true }), gpu.draw(show, 3), draw(plants, near), draw(all, near), juice?.(), gpu.draw(lay, 3);
+      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(stones, near), draw(all, near), weed?.(true), juice?.(), gpu.draw(lay, 3);
     },
   };
 }

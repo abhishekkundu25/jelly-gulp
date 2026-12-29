@@ -1,10 +1,4 @@
-import { capped, Form, type Dye } from "./form.ts";
-
-/** A blade of green jelly. Its foot is at x = 1 and its tip at -1, so that it bends as a tail does. */
-export function weed(): Form {
-  const wide = (u: number): number => 0.075 * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.95 * u))) * capped(u, 0.02, 0.25);
-  return new Form().skin(40, 14, (u, a) => [1 - 2 * u, wide(u) * Math.cos(a) * (1 + 0.14 * Math.sin(30 * u)), 0.5 * wide(u) * Math.sin(a)], () => 0.20);
-}
+import { Form, type Dye } from "./form.ts";
 
 /** A cluster of rock candy: six-sided crystals with blunt tips that lean out of one foot. */
 export function candy(): Form {

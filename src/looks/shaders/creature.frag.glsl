@@ -10,6 +10,7 @@ flat in vec4 vLook, vHeart;
 in vec3 vWay;
 #ifdef SOLVED
 in vec3 vMouth;
+in float vGlow;
 flat in vec3 vTorn;
 uniform vec3 uKind;
 #endif
@@ -33,8 +34,7 @@ void show(vec3 light, float alpha) {
   outColor = vec4(light * alpha, alpha);
 #else
   // Plants stand in the sugar of the ground.
-  vec2 at = patternAt(vAt);
-  if (vHeart.w < 0.0 && at.y < 2.4) alpha *= smoothstep(-0.65, -0.05, at.y - duneAt(at.x));
+  if (vHeart.w < 0.0) alpha *= smoothstep(-0.65, -0.05, (uView.y + vAt.y - duneAt(vAt.x)) / uDrift.y);
   outColor = vec4(developed(light) * alpha, alpha);
 #endif
 }
@@ -48,7 +48,7 @@ void main() {
 
 #ifdef SOLVED
   vec2 torn = cracksAt(vRest, vTorn.y, vTorn.z);
-  if (torn.y < 0.0 || (vTorn.x > 0.5 && vMouth.x > 0.03)) discard;
+  if (torn.y < 0.0) discard;
 #endif
 #ifdef FAR
   // Somebody large far away: only as dark as the water between lets it be, with light along the back.
@@ -68,7 +68,7 @@ void main() {
     vec2 bent = scale * (-1.9 * n.xy - 0.25 * vRest.xy);
     vec3 through = vec3(behindAt(vAt + 0.90 * bent).r, behindAt(vAt + bent).g, behindAt(vAt + 1.12 * bent).b);
     vec3 light = through * exp(-takes * 0.26) * (0.62 + 0.30 * lit) + sun * exp(-takes * 0.20) * (0.10 + 0.20 * lit * lit + 0.22 * smoothstep(0.7, 0.0, vRest.y));
-    light += sun * (0.75 * flash + 0.55 * edge * lit + 0.35 * netAt(0.16 * at + 0.4 * n.xy) * lit) + near.rgb * 0.8;
+    light += sun * (0.75 * flash + 0.55 * edge * lit + 0.16 * netAt(0.16 * at + 0.4 * n.xy) * lit) + near.rgb * 0.8;
     light += 0.30 * sun * edge * cos(TAU * (0.6 * vRest.y + n.x + vec3(0.0, 0.33, 0.67)));
     show(light, 0.96);
     return;
@@ -186,6 +186,7 @@ void main() {
   light = mix(light, 0.55 * behind * pale + sun * pale * 0.32 + vHeart.rgb * 0.25 + 0.30 * sun * inner, 0.85 * smoothstep(0.0, 0.25, vMouth.x));
   alpha *= 1.0 - 0.45 * clamp(vMouth.z, 0.0, 1.0) * smoothstep(0.50, 0.15, uKind.x - vRest.x) * (1.0 - edge);
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
+  light += vGlow * (0.45 * pale + 0.12);
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));
   light += clamp(torn.x, 0.0, 1.0) * vec3(1.9, 1.5, 0.85);
 #endif

@@ -26,6 +26,13 @@ void main() {
     colour = vec4(light * much + shine * rim, much);
     return;
   }
+  if (vKind > 3.5) {
+    // A ripple: a thin ring that bends the light a little.
+    float ring = exp(-pow((sqrt(far) - 0.80) / 0.085, 2.0)) * (0.55 + 0.45 * vAt.y);
+    colour = vec4(vDye.rgb, 0.35) * ring * vDye.a;
+    return;
+  }
+  if (vKind > 2.5) { colour = vec4(vDye.rgb * (0.8 + 0.3 * vAt.y), 1.0) * smoothstep(1.0, 0.45, far) * vDye.a; return; }
   float thin = 0.10 + 0.55 * edge * edge;
   colour = vec4(vec3(0.80, 0.97, 1.0) * thin + 0.9 * shine + 0.25 * smoothstep(0.90, 0.98, dot(n, normalize(vec3(0.45, -0.62, 0.64)))), thin * 0.7) * rim * vDye.a;
 }

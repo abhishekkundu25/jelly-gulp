@@ -77,7 +77,7 @@ export interface Inside {
 export interface View { readonly x: number; readonly y: number; readonly wide: number; readonly tall: number }
 
 /** shadow: only its shade glides over the sea. current: the water moves. body: it is there. */
-export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body"; /** Seconds in this state. */ readonly since: number; /** Where it swims to, 1 to the right or -1. */ readonly side: number }
+export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body"; /** Seconds in this state. */ readonly since: number; /** Where it swims to, 1 right or -1 left: the water goes there before one sees it. */ readonly side: number }
 
 /** pulling: the giant is swallowed, and the picture goes back until the sea is a pool in the next one. */
 export type Phase = "waiting" | "running" | "pulling" | "over";
@@ -216,6 +216,10 @@ export interface Floating {
   readonly width: number;
   readonly turn: number;
   readonly melted: number;
+  /** Once it is in it is a plain sweet: without a face, and rounder and rounder until it is a ball, 1. */
+  readonly round: number;
+  /** It lights up and flows into the colour of the body, 0 to 1. */
+  readonly glow: number;
   readonly seed: number;
 }
 
@@ -230,10 +234,17 @@ export interface Bodies {
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }
 
-/** How the water moves, and all that floats in it: clouds of juice, bubbles, weed. Only for the eye, but for the current of the giant, which the rules make themselves. */
+/** One blade of weed: where it stands, how high and how wide it is, and how far its middle and its tip are aside of that. `near`: before the creatures. */
+export interface Weed { readonly x: number; readonly y: number; readonly high: number; readonly wide: number; readonly middle: number; readonly tip: number; readonly near: boolean; readonly seed: number }
+
+/** How the water moves, and all that floats in it or stands in it: clouds of juice, bubbles, sand, weed. Only for the eye, but for the current of the giant, which the rules make themselves. */
 export interface Water {
   /** Units a second at a place, written into `out`. */
   flow(x: number, y: number, out: [number, number]): void;
+  /** All blades that one can see. */
+  readonly weeds: readonly Weed[];
+  /** Small ones that the current turns over and over: how far, as an angle to add to their heading. */
+  readonly tumbles: ReadonlyMap<number, number>;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }
 

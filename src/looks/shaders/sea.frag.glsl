@@ -62,7 +62,7 @@ void main() {
   light = puddings(light, water, vec2(uDrift.x * 0.40 + vAt.x / uDrift.y + 13.0, at.y - 0.3), 7.2, 5.4, 1.0);
   light = puddings(light, water, vec2(uDrift.x * 0.62 + vAt.x / uDrift.y + 27.0, at.y), 6.0, 3.3, 2.0);
   // The ground: sugar in soft dunes with ripples, on which the net of light lies. Farther back it goes into the water.
-  float dune = duneAt(at.x), below = dune - at.y, sand = smoothstep(-0.05, 0.05, below);
+  float below = (duneAt(vAt.x) - uView.y - vAt.y) / uDrift.y, sand = smoothstep(-0.05, 0.05, below);
   if (sand > 0.0) {
     float back = below / 2.6, far = 1.0 / (0.22 + 0.42 * back);
     vec2 on = vec2(uDrift.x + vAt.x / uDrift.y * (0.50 + 0.30 * far), -2.4 * far);
