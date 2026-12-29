@@ -65,3 +65,5 @@ Pictures from `lands.mjs` and numbers from `seen.mjs` after a merge: start the s
 `node scripts/tour.mjs 7 phone` plays a level by the real rules with a hand of code and lays its pictures on one sheet, `desk` or `phone`; it tells how long one saw nothing but water. `node scripts/glows.mjs` tells how much the gold light of food says in each land.
 
 A second place takes from the first one of its sea whatever it does not say itself: so every look says all, by way of `DAY`. What grows up from the ground ends at the waves; only what `hangs` stands out of the water.
+
+`node scripts/crossings.mjs phone` shows all the ways into the next sea, a row of pictures for each, and with `PLACES=1` those from the first place of a sea into its second. What reaches the waves (`REACHES` in src/looks/stands.ts: cliffs, walls, old stems, the rock of the lighthouse) never grows nor gets small, its end would be seen: it comes out of the water and goes back into it. Where the next sea has no ground all goes with the ground. What `hangs` stays at the surface as that rises.

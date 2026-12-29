@@ -1,6 +1,6 @@
 import type { Layer, Picture, Scene, Truth } from "../contract.ts";
-import { clamp, mix } from "../core.ts";
-import { createCast } from "../looks/cast.ts";
+import { mix } from "../core.ts";
+import { createCast, tallOf, wayOf } from "../looks/cast.ts";
 import { createLooks, madeShown, weedShown } from "../looks/draw.ts";
 import { numbersOf } from "../looks/light.ts";
 import { lookIn, placeAt } from "../seas/ground.ts";
@@ -78,17 +78,17 @@ export function createPicture(canvas: HTMLCanvasElement, start?: readonly string
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },
     setPace(isOn) { if (isOn !== isPaced) (isPaced = isOn), quick.rest(); },
     draw(now: Scene) {
-      const { dt, truth, truth: { view, sea, next, pull, you, tall }, bodies } = now, tell = (name: string, value: number | readonly number[]): void => void (shared[name]!.value = value);
+      const { dt, truth, truth: { view, sea, next }, bodies } = now, tell = (name: string, value: number | readonly number[]): void => void (shared[name]!.value = value);
       if (isPaced && quick.took(dt, true, ratio)) size();
       time = (time + dt) % 3600, pattern.follow(now);
       // In a new sea the ground and all that stands on it grows, since the old one was there a moment ago, and it was so much smaller.
       grown = now.events.some(({ kind }) => kind === "arrived") ? grownBy : 1 - (1 - grown) * Math.exp(-dt / GROWS);
       // On the way to the next sea its water comes in little by little.
-      const part = next ? clamp(-Math.log(pull) / Math.log((sea.scale.grows * sea.scale.start) / next.scale.start)) : 0;
+      const part = wayOf(truth);
       if (next) grownBy = 1 / sea.scale.grows;
       tell("uView", [view.x % 1000, view.y, view.wide, view.tall]), tell("uSea", [2 / view.wide, 2 / view.tall]), tell("uPixel", view.tall / canvas.height), tell("uTime", time), tell("uDrift", [pattern.drift, pattern.scale]);
       tell("uGroundAt", [(0.31 * view.x) % TURN, (0.83 * view.x + 1) % TURN, grown]), tell("uGrown", grown);
-      tell("uTall", next ? tall * ((next.places[0]!.tall * you.width) / tall) ** part : tall);
+      tell("uTall", tallOf(truth));
       // The light of the place where one is: it goes over softly as one swims from one into the next.
       const at = placeAt(truth, view.x), isSame = lit === sea && now.events.every(({ kind }) => kind !== "arrived");
       const own = lookIn(sea, truth.place).weed, coming = next && lookIn(next, 0).weed;
