@@ -39,7 +39,7 @@ wake.style.background = `linear-gradient(${water.join()})`;
 
 function resize(): void {
   const lens = createView(), width = run?.width ?? 1, ratio = Math.min(2, devicePixelRatio);
-  lens.shape(innerWidth / innerHeight), lens.put(0, run?.y ?? 9, width, 115);
+  lens.shape(innerWidth / innerHeight), lens.put(0, run?.y ?? 9, 115);
   unit = (innerHeight / lens.view.tall) * width, x = innerWidth / 2, y = innerHeight / 2 - (((run?.y ?? 9) - lens.view.y) / lens.view.tall) * innerHeight;
   canvas.width = Math.round(innerWidth * ratio), canvas.height = Math.round(innerHeight * ratio), pen.setTransform(ratio, 0, 0, ratio, 0, 0);
 }

@@ -1,11 +1,11 @@
 import type { Creature, Wish } from "../contract.ts";
 import { clamp, ease, smooth, wrap } from "../core.ts";
-import { PACE } from "./numbers.ts";
+import { quick } from "./numbers.ts";
 
 /** How you swim. Lengths in your own widths, seconds. */
 export const SWIM = {
   /** Widths a second with a whole wish, and how much more a rush gives. */
-  fast: 7.2 * PACE, rush: 1.4,
+  fast: 7.2, rush: 1.4,
   /** A flick of the hand may ask for so much more for a moment. */
   flick: 1.35,
   /** Seconds until it has taken up what is wished, longer when that goes against where it swims, and until it has glided out. */
@@ -13,7 +13,7 @@ export const SWIM = {
   /** The head goes round to where it swims, at most so quickly. */
   round: 0.07, most: 13,
   /** Slower than this it levels out again. */
-  level: 1.0 * PACE, levels: 0.6,
+  level: 1.0, levels: 0.6,
   /**
    * When so much of its way goes to the other side it turns round, past whoever looks. That is one movement of so many seconds: once begun it goes through,
    * and the next one begins no sooner than `again` after it began.
@@ -25,10 +25,10 @@ export const SWIM = {
 
 /**
  * The larger somebody is, the heavier: all turning takes so many times as long as for a small fish. That is the one rule for everybody, nobody passes numbers
- * of their own. What counts is how large it is in the picture, so a hunter stays as quick beside you while both of you grow. You are as light as the smallest.
+ * of their own. You are lighter than the others of your size, but you too get heavier as you grow.
  */
-export const HEAVY = { /** As wide as this beside you one is light. */ light: 0.6, grows: 0.5, /** So softly a heavy one begins and ends to tip its nose, for each time that it is heavier. */ softly: 0.06 } as const;
-export const heavyOf = (width: number, yours: number): number => Math.max(1, width / (HEAVY.light * yours ** 0.8)) ** HEAVY.grows;
+export const HEAVY = { /** As wide as this one is light. */ light: 0.6, grows: 0.5, you: 0.3, /** So softly a heavy one begins and ends to tip its nose, for each time that it is heavier. */ softly: 0.06 } as const;
+export const heavyOf = (width: number): number => Math.max(1, width / HEAVY.light) ** HEAVY.grows;
 
 type Swims = { -readonly [K in "x" | "y" | "heading" | "pitch" | "roll" | "speed" | "bend" | "width"]: Creature[K] } & { vx: number; vy: number; /** To which side it looks or is turning, 1 or -1, and seconds since that began. */ side: number; turning: number; /** How heavy it is, see HEAVY, and how fast its nose goes up just now. */ heavy: number; tipping: number };
 
@@ -49,7 +49,7 @@ export function lies(one: Swims, x: number, y: number, dt: number): void {
 
 /** Its head goes to where it swims, softly. What one sees of that is how it lies. */
 export function turn(one: Swims, dt: number): void {
-  const speed = Math.hypot(one.vx, one.vy), isMoving = speed > SWIM.level * one.width, most = SWIM.most / one.heavy;
+  const speed = Math.hypot(one.vx, one.vy), isMoving = speed > SWIM.level * quick(one.width), most = SWIM.most / one.heavy;
   if (isMoving) {
     const off = wrap(Math.atan2(one.vy, one.vx) - one.heading);
     one.heading = wrap(one.heading + clamp(off * ease(dt, SWIM.round * one.heavy), -most * dt, most * dt));
@@ -70,10 +70,11 @@ export function face(one: Swims, angle: number, dt: number, most = SWIM.most / o
 
 /** Moves you as somebody wishes. */
 export function swim(you: Swims, wish: Wish | null, dt: number, faster = 1): void {
-  const fast = SWIM.fast * you.width * faster;
+  const fast = SWIM.fast * quick(you.width) * faster;
+  you.heavy = Math.max(1, you.width) ** HEAVY.you;
   if (wish) {
     const far = Math.hypot(wish.x, wish.y), most = far > SWIM.flick ? (fast * SWIM.flick) / far : fast, toX = wish.x * most, toY = wish.y * most;
-    const isAgainst = toX * you.vx + toY * you.vy < 0, part = ease(dt, isAgainst ? SWIM.turns : SWIM.takes);
+    const isAgainst = toX * you.vx + toY * you.vy < 0, part = ease(dt, (isAgainst ? SWIM.turns : SWIM.takes) * you.heavy);
     you.vx += (toX - you.vx) * part, you.vy += (toY - you.vy) * part;
   } else {
     const part = ease(dt, SWIM.glides);

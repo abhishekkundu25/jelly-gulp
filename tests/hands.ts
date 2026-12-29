@@ -16,22 +16,22 @@ export interface Skill {
   readonly over: number; readonly tremble: number;
   /** Presses a second in a belly, after so many seconds of wondering. */
   readonly taps: number; readonly wonders: number;
-  /** They get out of the way of whoever hunts from so many widths on, and of everybody large from so far. */
+  /** They get out of the way of whoever hunts from so many units on, and of everybody large from so far. */
   readonly fears: number; readonly shuns: number;
-  /** How far they go for a tail that glows, in widths. 0: they do not know that. */
+  /** How far they go for a tail that glows, in units. 0: they do not know that. */
   readonly dares: number;
   /** Whether they go by the light on it, or only by what looks smaller to them, give or take so much. */
   readonly guesses: number;
   /** Whether they look for five of one colour. */
   readonly sorts: boolean;
 }
-const person: Skill = { sees: 0.24, thinks: 0.3, moves: 0.3, over: 0.12, tremble: 6, taps: 5.5, wonders: 0.45, fears: 5, shuns: 0, dares: 5, guesses: 0, sorts: false };
+const person: Skill = { sees: 0.24, thinks: 0.3, moves: 0.3, over: 0.12, tremble: 6, taps: 5.5, wonders: 0.45, fears: 6, shuns: 0, dares: 7, guesses: 0, sorts: false };
 export const SKILLS = {
   /** Does not know the rules: swims to whatever looks a little smaller, wonders in the belly, does not see a hunter as one until it rushes. */
-  fresh: { ...person, sees: 0.36, thinks: 0.55, moves: 0.42, over: 0.24, tremble: 11, taps: 4, wonders: 1.3, fears: 3, dares: 0, guesses: 0.3 },
-  beginner: { ...person, sees: 0.32, thinks: 0.45, moves: 0.4, over: 0.22, tremble: 10, taps: 4.5, wonders: 0.8, fears: 4, dares: 1.6 },
+  fresh: { ...person, sees: 0.36, thinks: 0.55, moves: 0.42, over: 0.24, tremble: 11, taps: 4, wonders: 1.3, fears: 3.5, dares: 0, guesses: 0.3 },
+  beginner: { ...person, sees: 0.32, thinks: 0.45, moves: 0.4, over: 0.22, tremble: 10, taps: 4.5, wonders: 0.8, fears: 5, dares: 2.4 },
   middle: person,
-  good: { ...person, sees: 0.18, thinks: 0.18, moves: 0.2, over: 0.06, tremble: 3, taps: 7, wonders: 0.25, fears: 5.5, dares: 9, sorts: true },
+  good: { ...person, sees: 0.18, thinks: 0.18, moves: 0.2, over: 0.06, tremble: 3, taps: 7, wonders: 0.25, fears: 6.5, dares: 11, sorts: true },
   /** Goes for everything that glows and looks at nothing else. */
   greedy: { ...person, fears: 0, dares: 12 },
   /** Keeps off from everybody larger. */
@@ -52,7 +52,7 @@ export function player(skill: Skill, seed: number): HandOf {
   let time = 0, think = 0, tap = 0, x = PAGE.width / 2, y = PAGE.height / 2, fromX = x, fromY = y, toX = x, toY = y, since = 9, shakeX = 0, shakeY = 0, inside = false, goal = 0, been = 0;
   const seen: { readonly time: number; readonly list: readonly Creature[] }[] = [];
   return (rules, dt) => {
-    const { truth } = rules, { you, view } = truth, w = you.width;
+    const { truth } = rules, { you, view } = truth, w = 1;
     time += dt, since += dt;
     if (truth.phase === "waiting" || (truth.phase === "over" && truth.since > 0.8)) rules.press();
     // They see what was there a moment ago.
@@ -67,8 +67,8 @@ export function player(skill: Skill, seed: number): HandOf {
       let best = -Infinity, seaX = you.x + 4 * w * Math.cos(you.heading), seaY = you.y, awayX = 0, awayY = 0;
       for (const one of seen[0]!.list) {
         if (one.heldBy) continue;
-        const dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy) / w, isSeen = Math.abs(one.x - view.x) < 0.52 * view.wide && Math.abs(one.y - view.y) < 0.52 * view.tall, ratio = one.width / w;
-        const isHunting = one.mood === "winds" || one.mood === "rushes" || (one.mood === "hunts" && skill.fears > 4), reach = isHunting ? skill.fears + ratio : ratio > 1.25 ? skill.shuns + ratio * 0.6 : 0;
+        const dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy) / w, isSeen = Math.abs(one.x - view.x) < 0.52 * view.wide && Math.abs(one.y - view.y) < 0.52 * view.tall, ratio = one.width / you.width;
+        const isHunting = one.mood === "winds" || one.mood === "rushes" || (one.mood === "hunts" && skill.fears > 4), reach = isHunting ? skill.fears + one.width : ratio > 1.25 ? skill.shuns + one.width * 0.6 : 0;
         if (reach && far < reach && you.safe <= 0 && truth.giant.id !== one.id) {
           // Out of its way to the side rather than straight on.
           const cross = Math.sign(-dx * Math.sin(one.heading) + dy * Math.cos(one.heading)) || 1, much = (reach - far) / reach + 0.3;
@@ -84,9 +84,9 @@ export function player(skill: Skill, seed: number): HandOf {
           if (skill.sorts && one.colour === you.colour && you.row > 1 && you.rush <= 0) worth += 0.7 * you.row;
         } else if (isTail) {
           // From behind: first to a place behind its tail, then in.
-          const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, isIn = behind < -0.7 * ratio && aside < 0.9 + 0.3 * far, back = isIn ? 0.75 : 1.9;
+          const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, isIn = behind < -0.7 * one.width && aside < 0.9 + 0.3 * far, back = isIn ? 0.75 : 1.9;
           (atX = one.x - back * one.width * cos), (atY = one.y - back * one.width * sin);
-          if (!isIn && aside < 1.2 * ratio) atY += 1.6 * one.width * (dy > 0 ? -1 : 1);
+          if (!isIn && aside < 1.2 * one.width) atY += 1.6 * one.width * (dy > 0 ? -1 : 1);
           const way = Math.hypot(atX - you.x, atY - you.y) / w;
           worth = way < skill.dares || truth.giant.id === one.id ? 6.5 - 0.8 * way + (truth.giant.id === one.id ? 20 : 0) : -Infinity;
         }

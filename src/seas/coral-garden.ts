@@ -3,14 +3,17 @@ import type { Sea } from "../contract.ts";
 /** Warm water at noon. The same as in the first one, still, but eels are at home here. */
 export const coralGarden = (seed: number): Sea => ({
   id: "coral-garden", name: "Coral Garden", seed, tall: 115,
+  // As wide as you are when it begins: 1. As wide as you are when the giant fits: almost 3.
   lives: [
-    { kind: "bean", sizes: [0.05, 1.6], shoal: [3, 5], often: 5, flees: 0.25 },
-    { kind: "shrimp", sizes: [0.4, 3.2], shoal: [3, 4], often: 3, flees: 0.7 },
-    { kind: "gummy", sizes: [0.7, 12], shoal: [2, 4], often: 3, flees: 0.5 },
-    { kind: "shark", sizes: [1.2, 16], shoal: [1, 1], often: 1, hunts: true },
-    { kind: "eel", sizes: [1.2, 14], shoal: [1, 1], often: 6, half: 2.7, isLong: true },
+    { kind: "bean", sizes: [0.48, 0.54], shoal: [4, 6], often: 4, flees: 0.25 },
+    { kind: "shrimp", sizes: [0.70, 0.77], shoal: [3, 5], often: 3, flees: 0.6 },
+    { kind: "gummy", sizes: [1.12, 1.22], shoal: [2, 4], often: 3, flees: 0.45 },
+    { kind: "eel", sizes: [1.50, 1.60], shoal: [1, 1], often: 3, half: 2.7 },
+    { kind: "shark", sizes: [1.85, 1.97], shoal: [1, 2], often: 2, hunts: true, flees: 0.3 },
+    // A stand-in, until there is one of its own for here.
+    { kind: "croc", sizes: [3.4, 3.6], shoal: [1, 1], often: 2, hunts: true },
   ],
-  giant: { kind: "whale", width: 12 },
+  giant: { kind: "whale", width: 5 },
   look: {
     water: [[1.0, 0.86, 0.80], [0.98, 0.60, 0.62], [0.62, 0.30, 0.55]],
     ground: [1.0, 0.80, 0.72],

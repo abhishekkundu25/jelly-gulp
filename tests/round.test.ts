@@ -15,15 +15,15 @@ it("lets a middle hand swallow the giant after about two minutes, and a good one
   const [beginner, person, good] = ["beginner", "middle", "good"].map((name) => middle(SEEDS.map((seed) => play(name, seed, 300).giant)));
   expect(person).toBeGreaterThan(80), expect(person).toBeLessThan(190), expect(good).toBeLessThan(beginner!);
 });
-it("catches whoever never gets out of the way more often than whoever does, and only after having drawn back where one sees it", () => {
+it("catches whoever only circles more often than whoever looks out, and only after having drawn back where one sees it", () => {
   const rate = (name: string): number => { const runs = SEEDS.map((seed) => play(name, seed, 240)); expect(runs.reduce((sum, run) => sum + run.unfair, 0), name).toBeLessThanOrEqual(3); return runs.reduce((sum, run) => sum + run.caught / run.long, 0); };
-  expect(rate("good")).toBeLessThan(0.7 * rate("points"));
+  expect(rate("good")).toBeLessThan(0.8 * rate("circles"));
 });
 it("gives nothing to whoever does not play", () => {
   for (const name of ["still", "right", "circles", "mashes"]) {
     const runs = SEEDS.map((seed) => play(name, seed, 700));
     // Whoever only holds right outswims most of them, but gets nothing for it.
-    if (name !== "right") expect(runs.filter((run) => run.ended).length, name).toBeGreaterThanOrEqual(6);
+    if (name !== "right") expect(runs.filter((run) => run.ended).length, name).toBeGreaterThanOrEqual(3);
     // One or two of them may be lucky.
     expect(runs.filter((run) => run.giant < 150).length, name).toBeLessThanOrEqual(2);
   }

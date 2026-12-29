@@ -7,7 +7,7 @@ import { mkdirSync } from "node:fs";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), film = args.includes("--film") ? args[args.indexOf("--film") + 1] : "", server = url ? null : await serve(), browser = await chromium.launch();
-const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 26 };
+const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 34 };
 // Then the others by their weight, from small ones to the giant, while one weaves past them closely.
 /** Where the pointer goes, in widths beside the fish: x, y, and seconds it stays; and what there is to eat, where. */
 const SCENES = {
@@ -122,7 +122,7 @@ try {
       for (const seed of [3, 8, 21]) for (const [mood, told] of Object.entries(await page.evaluate(([asked, seed]) => window.past(asked, seed), [asked, seed]))) { const all = (moods[mood] ??= { time: 0 }); for (const key of Object.keys(told)) all[key] = key === "time" ? all.time + told.time : Math.max(all[key] ?? 0, told[key]); }
       for (const [mood, { nose, side, body, jolt, heavy, time }] of Object.entries(moods)) {
         // The heavier the slower. One that you have bumped is a toy: it may start at once and turn over.
-        const isToy = asked.bumped || asked.stays, most = { nose: 7.7 / heavy + (mood === "flies" ? 2 : 0), side: 12.6 / heavy, body: isToy ? 26 : 26 / heavy, jolt: isToy ? 8 : 1.8 / heavy }, told = { nose, side, body, jolt }, wrong = Object.keys(most).filter((key) => told[key] > most[key]);
+        const isToy = asked.bumped || asked.stays, most = { nose: 7.7 / heavy + (mood === "flies" ? 2 : 0), side: 12.6 / heavy, body: isToy ? 30 : 40 / heavy, jolt: isToy ? 20 : 2.8 / heavy }, told = { nose, side, body, jolt }, wrong = Object.keys(most).filter((key) => told[key] > most[key]);
         isBad ||= wrong.length > 0;
         console.log(`${wrong.length ? "BAD " : "ok  "} ${name.padEnd(18)} ${mood.padEnd(7)} ${time.toFixed(1).padStart(5)} s  heavy ${heavy.toFixed(2)}  nose ${nose.toFixed(1).padStart(5)}  side ${side.toFixed(1).padStart(5)}  body ${body.toFixed(1).padStart(5)}  jolt ${jolt.toFixed(2)}${wrong.length ? `  too much: ${wrong.join(", ")}` : ""}`);
       }

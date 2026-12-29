@@ -30,7 +30,7 @@ export function createLesson(world: World, crowd: ReturnType<typeof createCrowd>
       } else if (step === "hunter") {
         if (!pupil) pupil = crowd.come("hunter", "slow"), since = 0;
         isDone ||= !!pupil && (!one || one.rushes > 0 && one.mood !== "rushes" || one.fit === "food");
-      } else if (!pupil || !one || Math.hypot(one.x - you.x, one.y - you.y) > 17 * you.width) pupil = crowd.come("large", "ahead");
+      } else if (!pupil || !one || Math.hypot(one.x - you.x, one.y - you.y) > 17) pupil = crowd.come("large", "ahead");
       if (isDone) at++, since = pupil = 0, isDone = false;
     },
   };

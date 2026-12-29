@@ -1,5 +1,5 @@
 import { clamp, ease } from "../core.ts";
-import { FIT, GIANT, PACE } from "./numbers.ts";
+import { FIT, GIANT, quick } from "./numbers.ts";
 import { heavyOf, turn } from "./swim.ts";
 import { between, type Swimmer, type World } from "./world.ts";
 
@@ -21,20 +21,22 @@ export function createGiant(world: World) {
       if (body) body.fit = isReady ? "sock" : "large";
       if (giant.state === "far") {
         if ((next -= dt) > 0) return;
-        side = you.vx > 0.5 * you.width ? 1 : you.vx < -0.5 * you.width ? -1 : random() < 0.5 ? 1 : -1;
+        side = you.vx > 0.5 ? 1 : you.vx < -0.5 ? -1 : random() < 0.5 ? 1 : -1;
         // Over you, or below when there is no room.
         say("shadow");
       } else if (giant.state === "shadow") { if (giant.since > GIANT.shadow) say("current"); }
       else if (giant.state === "current") {
         if (giant.since < GIANT.current) return;
-        const off = (0.5 * large + GIANT.beside * you.width + 0.5 * you.width) * (isReady ? 0.55 : 1), above = you.y + off, below = you.y - off;
+        const off = (0.5 * large + GIANT.beside + 0.5 * you.width) * (isReady ? 0.55 : 1), above = you.y + off, below = you.y - off;
         lane = above < sea.tall - 0.5 * large ? above : below > 0.55 * large ? below : clamp(above, 0.55 * large, sea.tall - 0.45 * large);
         body = world.make({ kind: sea.giant.kind, x: view.x - side * (0.5 * view.wide + 1.35 * large), y: lane, width: large, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 });
         creatures.push(body), say("body");
       } else if (body && you.sockOf !== body.id) {
-        const speed = (view.wide + 2.6 * large) / (isReady ? GIANT.slowly : GIANT.crosses);
-        body.age += dt, body.vx += (side * speed - body.vx) * ease(dt, 0.6), body.vy = 0.12 * speed * Math.sin(0.9 * body.age);
-        body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, sea.tall - 0.45 * large), (body.heavy = heavyOf(large, you.width)), turn(body, dt);
+        // Beyond the edge behind you it hurries until one sees it again, whatever way you swim meanwhile. What one sees of it is always calm.
+        const behind = clamp((-side * (body.x - view.x) - 0.5 * view.wide - 1.1 * large) / 3), off = body.y - view.y, beyond = Math.max(0, Math.abs(off) - 0.5 * view.tall);
+        const speed = (view.wide + 2.6 * large) / (isReady ? GIANT.slowly : GIANT.crosses) + behind * (Math.max(0, side * you.vx) + 5);
+        body.age += dt, body.vx += (side * speed - body.vx) * ease(dt, 0.6), body.vy += (0.3 * Math.sin(0.9 * body.age) - Math.sign(off) * 3 * clamp(beyond / 2) - body.vy) * ease(dt, 0.6);
+        body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, sea.tall - 0.45 * large), (body.heavy = heavyOf(large)), turn(body, dt);
         // It has passed, or somebody has swum so far ahead that it would never come: then it comes again soon.
         const ahead = side * (body.x - view.x), isLeft = ahead < -(1.1 * view.wide + 1.6 * large) || Math.abs(body.y - view.y) > 1.2 * view.tall + 1.5 * large;
         if (isLeft || ahead > 0.5 * view.wide + 1.5 * large) {
@@ -45,11 +47,11 @@ export function createGiant(world: World) {
     /** How it moves the water at a place, in units a second. */
     push(x: number, y: number, out: [number, number]): void {
       out[0] = out[1] = 0;
-      const { giant: { state, since } } = truth, { you } = world;
-      if (state === "current") out[0] = side * 1.5 * PACE * you.width * clamp(since / 1.2);
+      const { giant: { state, since } } = truth;
+      if (state === "current") out[0] = side * 1.5 * quick(1) * clamp(since / 1.2);
       else if (state === "body" && body && !isReady) {
         const dx = x - body.x, dy = y - body.y, near = clamp(1.6 - Math.hypot(dx / (1.3 * body.width), dy / (0.8 * body.width)));
-        out[0] = side * (0.6 + 2.2 * near) * PACE * you.width, out[1] = Math.sign(dy) * 2.4 * PACE * near * you.width;
+        out[0] = side * (0.6 + 2.2 * near) * quick(1), out[1] = Math.sign(dy) * 2.4 * quick(1) * near;
       }
     },
   };

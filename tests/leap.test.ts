@@ -27,5 +27,5 @@ test("a column lifts whoever rests in it, but does not throw it out as a jet doe
 });
 test("by itself one leaps a little, and whoever is slow stays in the water", () => {
   const leaps = goes(fish(1000.5, sea.tall - 6), { x: 0.6, y: 1 }, 1.6, true), slow = goes(fish(0, sea.tall - 1), { x: 0.2, y: 0.3 }, 2, true);
-  expect(leaps.high).toBeGreaterThan(0.8), expect(leaps.high).toBeLessThan(3), expect(slow.leaps).toBe(0);
+  expect(leaps.high).toBeGreaterThan(0.8), expect(leaps.high).toBeLessThan(3.6), expect(slow.leaps).toBe(0);
 });

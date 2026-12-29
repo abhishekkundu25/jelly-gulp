@@ -6,6 +6,7 @@ import { firstWords, load, save } from "./page/keep.ts";
 import type {} from "./page/loading/index.ts";
 import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
+import { SCALE } from "./rules/numbers.ts";
 import { createRules } from "./rules/index.ts";
 import { createWater } from "./water/index.ts";
 
@@ -16,6 +17,8 @@ const LONGEST = 0.05;
 const kept = load(), page = document.getElementById("page")!, random = (): number => (Math.random() * 1e9) | 0;
 if (query.has("new")) (kept.runs = 0), (kept.run = null), (kept.knows = []);
 if (query.has("still") || query.has("seed") || query.has("width")) kept.run = null;
+if (query.has("start")) SCALE.start = Number(query.get("start"));
+if (query.has("end")) SCALE.end = Number(query.get("end"));
 const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
 page.querySelector(".first")!.innerHTML = firstWords(kept.run);
 

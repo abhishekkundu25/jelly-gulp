@@ -2,8 +2,8 @@ import type { Truth, Wish } from "../contract.ts";
 import { clamp, ease, smooth } from "../core.ts";
 
 const HAND = {
-  /** Nearer than this to the pointer it rests, and from here on it swims with all its might. In your widths. */
-  rests: 0.3, all: 2.15,
+  /** Nearer than this to the pointer it rests, in your widths, and so much farther, as a part of the shorter side of the picture, it swims with all its might. */
+  rests: 0.3, all: 0.2,
   /** A pointer that trembles by less than so many points of the page does not count, and seconds over which it is smoothed. */
   tremble: 9, smooth: 0.03,
   /** Whoever asks for something quite different all at once gets so much more for a moment. */
@@ -37,7 +37,7 @@ export function createHand() {
     // As if the pointer pulled it on a short string: trembling does not move it.
     const offX = atX - x, offY = atY - y, long = Math.hypot(offX, offY), part = isFirst ? 1 : ease(dt, HAND.smooth) * Math.max(0, 1 - HAND.tremble / (long || 1));
     (x += offX * part), (y += offY * part), (isFirst = false);
-    const { you } = truth, [seaX, seaY] = toSea(x, y, truth), toX = (seaX - you.x) / you.width, toY = (seaY - you.y) / you.width, far = Math.hypot(toX, toY), much = clamp((far - HAND.rests) / (HAND.all - HAND.rests));
+    const { you } = truth, [seaX, seaY] = toSea(x, y, truth), toX = seaX - you.x, toY = seaY - you.y, far = Math.hypot(toX, toY), much = clamp((far - HAND.rests * you.width) / (HAND.all * Math.min(truth.view.wide, truth.view.tall)));
     // Where the pointer is it stops, and does not glide past.
     return much > 0 ? { x: (toX / far) * Math.sqrt(much), y: (toY / far) * Math.sqrt(much) } : { x: 0, y: 0 };
   }

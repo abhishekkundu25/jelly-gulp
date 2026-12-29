@@ -6,6 +6,8 @@ part types npx tsc --noEmit
 part chromium node scripts/live.mjs
 part webkit node scripts/live.mjs webkit
 part pace node scripts/pace.mjs
+part large node scripts/pace.mjs large
+part scale node scripts/scale.mjs
 part turns node scripts/turns.mjs
 part tests npx vitest run --maxWorkers=4
 echo "ALL GREEN"

@@ -29,7 +29,7 @@ export function play(name: string | HandOf, seed: number, seconds = 300, runs = 
       if (one.heldBy || Math.abs(one.x - view.x) > 0.5 * view.wide || Math.abs(one.y - view.y) > 0.5 * view.tall) continue;
       if (!since.has(one.id)) since.set(one.id, t);
       if (one.mood === "winds") drew.set(one.id, t);
-      if (one.width > 0.16 * you.width && one.id !== truth.giant.id) one.fit === "food" ? food++ : one.fit === "even" ? even++ : (one.mood === "hunts" || one.mood === "winds" || one.mood === "rushes" ? hunters++ : large++);
+      if (one.id !== truth.giant.id) one.fit === "food" ? food++ : one.fit === "even" ? even++ : (one.mood === "hunts" || one.mood === "winds" || one.mood === "rushes" ? hunters++ : large++);
     }
     for (const one of creatures) {
       const dx = one.x - you.x, dy = one.y - you.y, along = dx * noseX(you) + dy * noseY(you), aside = dy * noseX(you) - dx * noseY(you), rod = Math.max(-1.1 * you.width, Math.min(0.5 * you.width, along));
