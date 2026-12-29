@@ -44,16 +44,16 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     if (shows !== isOn) say.classList.toggle("on", (isOn = shows)), shows && hints++;
   }
   /** What only one level has: what to do with it is said the first time that it is near, until one has done it. */
-  const ONLY: readonly { readonly id: string; readonly text: string; isNear(truth: Truth): boolean; isDone(truth: Truth, events: readonly GameEvent[]): boolean }[] = [
-    { id: "hide", text: "Hide between the stems", isNear: (truth) => grovesIn(truth, truth.you.x - 7 * truth.you.width, truth.you.x + 7 * truth.you.width).length > 0, isDone: ({ shade, sea, place }) => shade > 0.7 && !!sea.places[place]!.ground.groves },
+  const ONLY: readonly { readonly id: string; readonly text: string; /** One may be there by chance: that counts only once it has been said. */ readonly isPlace?: boolean; isNear(truth: Truth): boolean; isDone(truth: Truth, events: readonly GameEvent[]): boolean }[] = [
+    { id: "hide", isPlace: true, text: "Hide between the stems", isNear: (truth) => grovesIn(truth, truth.you.x - 7 * truth.you.width, truth.you.x + 7 * truth.you.width).length > 0, isDone: ({ shade, sea, place }) => shade > 0.7 && !!sea.places[place]!.ground.groves },
     { id: "lift", text: "Ride the bubbles up", isNear: ({ springs = [], you }) => springs.some(({ x }) => Math.abs(x - you.x) < 7 * you.width), isDone: (_, events) => events.some(({ kind }) => kind === "leap") },
     { id: "ice", text: "Rush up: the ice breaks", isNear: ({ creatures, you, view, cracks }) => !!cracks && creatures.some(({ kind, x, y }) => kind === "snowfin" && y > you.y + 0.6 * you.width && y > view.y + 0.3 * view.tall && Math.abs(x - you.x) < 5 * you.width), isDone: ({ cracks }) => !!cracks && [...cracks.values()].some((much) => much >= 1) },
-    { id: "swarm", text: "Hide in the shoal: swim calmly", isNear: (truth) => among(truth, 9) > 14 && among(truth, 4) < 8, isDone: (truth) => among(truth, 4) > 14 },
-    { id: "room", text: "Slip in through a window", isNear: (truth) => cabinAt(truth, 6) && !cabinAt(truth, 0), isDone: (truth) => cabinAt(truth, 0) },
+    { id: "swarm", isPlace: true, text: "Hide in the shoal: swim calmly", isNear: (truth) => among(truth, 9) > 14 && among(truth, 4) < 8, isDone: (truth) => among(truth, 4) > 14 },
+    { id: "room", isPlace: true, text: "Slip in through a window", isNear: (truth) => cabinAt(truth, 6) && !cabinAt(truth, 0), isDone: (truth) => cabinAt(truth, 0) },
     { id: "lure", text: "One light hangs on a rod: leave it", isNear: (truth) => sees(truth, "angler", 8, true), isDone: () => false },
     { id: "ride", text: "Let the current carry you", isNear: ({ currents = [], carried = 0 }) => currents.length > 0 && carried > 0.15, isDone: ({ carried = 0 }) => carried > 0.8 },
     { id: "ship", text: "Snap the ship from below", isNear: (truth) => sees(truth, "ship", 9), isDone: (_, events) => events.some((event) => event.kind === "gulp" && event.of === "ship") },
-    { id: "cave", text: "Caves are safe: slip in", isNear: (truth) => wallAt(truth, 5), isDone: (truth) => wallAt(truth, 0) },
+    { id: "cave", isPlace: true, text: "Caves are safe: slip in", isNear: (truth) => wallAt(truth, 5), isDone: (truth) => wallAt(truth, 0) },
   ];
   let calm = 0, isTested = false, bounced = 0;
   /** What somebody has not done yet is said once when it is calm and the thing itself is there. */
@@ -63,7 +63,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     for (const event of events) if (event.kind === "burst" || event.kind === "spat") isTested = true; else if (event.kind === "bump" && creatures.find(({ id }) => id === event.id)?.fit === "sock") bounced++;
     // Somebody has rushed past you.
     if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
-    for (const { id, isDone } of ONLY) if (!knows(id) && isDone(truth, events)) learnt(id), over(id);
+    for (const { id, isDone, isPlace } of ONLY) if (!knows(id) && (!isPlace || heard.has(id)) && isDone(truth, events)) learnt(id), over(id);
     // The fight at the end has its own words, and nothing else is said there.
     if (calm < 0.8 || quiet > 0 || line || later.length || (truth.sea.isFight && truth.giant.state === "body")) return;
     if (truth.since > 4) for (const { id, text, isNear } of ONLY) if (!knows(id) && !heard.has(id) && isNear(truth)) return quiet = 8, tell(id, text, 5);
@@ -109,9 +109,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "arm" && event.state === "bitten") learnt("tip"), over("tip");
         else if (event.kind === "ready") tell("great", `Now swallow the ${truth.sea.giant.name}. ${truth.sea.giant.way}.`, 6);
         // Its new name is the one line of that moment. The rest comes after it.
-        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.add("on"), (named = NAMED), (isHeld = false);
+        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.remove("find"), name.classList.add("on"), (named = NAMED), (isHeld = false);
         // A find is named the same way, with how many there are by now, also while one swims.
-        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on"), (named = FOUND), (isHeld = true); }
+        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on", "find"), (named = FOUND), (isHeld = true); }
         else if (event.kind === "pull") line = null, later.length = 0;
         // The evolution speaks for itself. The very first time one line says what has happened.
         else if (event.kind === "evolve" && !knows("sea")) learnt("sea"), tell("sea", "You grow into a new sea", 5);

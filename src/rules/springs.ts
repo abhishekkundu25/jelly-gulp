@@ -12,6 +12,8 @@ export const SPRINGS = {
   column: 6.5, jet: 25,
   /** How soon that takes one along, and draws one to its middle. */
   takes: [0.22, 0.07], draws: 1.6,
+  /** At the very top it spreads like a fountain: whoever does not leap out is carried off to the side so fast, or one would hang there. */
+  spreads: 5, top: 1.5,
   /** A jet rests, gathers and blows. */
   rests: 2.3, gathers: 0.9, blows: 1.1,
   /** So far beyond nose and tail of whoever sleeps in a bed none rises: it would push you away from there. */
@@ -50,8 +52,9 @@ export function ride(one: Rides, springs: readonly Spring[], tall: number, dt: n
   for (const { x, wide, isJet, blows } of springs) {
     const off = (one.x - x) / (0.5 * wide + 0.25 * one.width), much = blows * smooth(1.25, 0.55, Math.abs(off));
     if (much <= 0) continue;
-    const { column, jet, takes, draws } = SPRINGS, rises = (isJet ? jet : column) * one.width * much;
+    const { column, jet, takes, draws, spreads, top } = SPRINGS, over = one.vy < 3.4 * one.width ? smooth(tall - top * one.width, tall - 0.3 * one.width, one.y) : 0, rises = (isJet ? jet : column) * one.width * much * (1 - over);
+    if (over > 0) { const side = Math.sign(off) || 1; one.vx += (side * spreads * one.width - one.vx) * (1 - Math.exp((-dt * over) / 0.18)); }
     if (rises > one.vy) one.vy += (rises - one.vy) * (1 - Math.exp((-dt * much) / takes[isJet ? 1 : 0]));
-    one.vx -= off * draws * one.width * much * dt * 6;
+    one.vx -= off * draws * one.width * much * (1 - over) * dt * 6;
   }
 }

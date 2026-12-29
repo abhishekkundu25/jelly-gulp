@@ -2,7 +2,7 @@ import { Form, type Dye, type Paint } from "../form.ts";
 import type { Kind } from "../shapes.ts";
 import { glows, turned, WHITE } from "./lathe.ts";
 
-const STONE: Paint = { dye: [112, 112, 156], milk: 0.8, sugar: 0.35 };
+const STONE: Paint = { dye: [84, 86, 138], milk: 0.8, sugar: 0.2 };
 /** The tower alone, its foot at 0 and 1 high, in red and white, with a cool light. */
 export function tower(form: Form, x = 0, y = 0, size = 1): Form {
   const own = { x, rows: 24, round: 16 };

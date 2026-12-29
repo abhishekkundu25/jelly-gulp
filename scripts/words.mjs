@@ -10,7 +10,7 @@ mkdirSync(".shots", { recursive: true });
 await Promise.all([["desk", 1280, 800], ["phone", 390, 844]].map(async ([shape, width, height]) => {
   const page = await browser.newPage({ viewport: { width, height } });
   page.on("pageerror", (error) => (console.log("BAD ", String(error).slice(0, 300)), (isBad = true)));
-  await page.goto(`${asked ?? server.url}?still&seed=7&width=1.05`), await page.waitForFunction(() => window.gulp), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
+  await page.goto(`${asked ?? server.url}?still&seed=7&width=1.05`), await page.waitForFunction(() => window.gulp?.finds), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
   const places = await page.evaluate(async () => {
     const { SEAS } = await import("/src/seas/index.ts"), { lookIn } = await import("/src/seas/ground.ts"), { LANDS } = await import("/src/seas/lands.ts"), { rules, step } = window.gulp;
     window.looks = [...SEAS.flatMap((make) => { const sea = make(7); return sea.places.map((place, i) => [`${sea.name}, ${place.id}`, lookIn(sea, i)]); }), ...Object.entries(LANDS).map(([id, look]) => [`land ${id}`, look])];
@@ -23,14 +23,14 @@ await Promise.all([["desk", 1280, 800], ["phone", 390, 844]].map(async ([shape, 
     };
     return window.looks.map(([name]) => name);
   });
-  const LINES = { say: ["You grow into a new sea", ""], near: ["Hold to dash. It costs a little size.", "translate(50vw, 62vh) translateX(-50%)"], name: ["Veil", `translate(${width / 2}px, ${0.36 * height}px) translate(-50%, -50%)`], press: ["", ""] };
+  const LINES = { say: ["You grow into a new sea", ""], near: ["Hold to dash. It costs a little size.", "translate(50vw, 62vh) translateX(-50%)"], name: ["Veil", `translate(${width / 2}px, ${0.36 * height}px) translate(-50%, -50%)`], found: ["The Party Submarine", `translate(${width / 2}px, ${0.36 * height}px) translate(-50%, -50%)`], press: ["", ""] };
   for (const [n, place] of places.entries()) for (const [where, part] of [["ground", 0], ["middle", 0.5], ["top", 1]]) {
     await page.evaluate(([n, part]) => window.stands(n, part), [n, part]);
     for (const [line, [text, transform]] of Object.entries(LINES)) {
       const box = await page.evaluate(([line, text, transform]) => {
-        const page = document.querySelector("#page"), one = page.querySelector(line === "press" ? ".press" : line === "name" ? ".name" : ".say");
+        const page = document.querySelector("#page"), one = page.querySelector(line === "press" ? ".press" : line === "name" || line === "found" ? ".name" : ".say");
         for (const other of page.children) other.style.visibility = other === one ? "visible" : "hidden";
-        page.dataset.phase = line === "press" ? "running belly" : "running", one.classList.toggle("near", line === "near"), one.classList.add("on"), (one.style.transform = transform), text && (one.textContent = text);
+        page.dataset.phase = line === "press" ? "running belly" : "running", one.classList.toggle("near", line === "near"), one.classList.toggle("find", line === "found"), one.classList.add("on"), (one.style.transform = transform), text && (one.textContent = text);
         const range = document.createRange(); range.selectNodeContents(line === "press" ? one.querySelector("b") : one);
         const { x, y, width, height } = range.getBoundingClientRect();
         return { x, y, width, height, isIn: x >= 0 && x + width <= innerWidth };

@@ -139,6 +139,9 @@ export function voices(ctx: BaseAudioContext) {
     tone, noise, hit, plop, release, clear,
     get mostMeals() { return mostMeals; },
     get most() { return most; },
+    fade(at: number) {
+      for (const voice of active) release(voice, at, .105);
+    },
     trim(at: number) {
       for (let i = active.length - 1; i >= 0; i--) if (active[i]!.end <= at) active.splice(i, 1);
     },

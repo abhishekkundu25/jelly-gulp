@@ -109,3 +109,11 @@ Files of their own in `src/looks/deep`, each with a line in `LATER`. `node scrip
 - **The kraken** draws as many arms as `arms` says, 7 without it (`limbs`), and its ember is brighter with each that is gone. `bring(["kraken"])` fetches `arm` and `tip` too.
 - **A hunter never glows like honey**, or it looks like food.
 - No mouth opens wider than the head it is in (`throat` in `src/body/body.ts`).
+
+## Darkness, currents and the song
+
+- **Dark** (`src/rules/dark.ts`, level 8 and a little in level 11): `truth.dark` tells how dark it is and all that glows. Their light is drawn small into `uLamps`; `inDark` in `common.glsl` shows what is in it as it is, and all else as a shade, a little darker than the water and never black. Lamps and eyes are always seen. There is one light around you, that of `dark`.
+- **The angler's lure** hangs among real lanterns. It swings on its rod and does not drift. Who bites it sees the angler for half a second. Then it draws back three times as fast as other hunters, so that whoever swims away gets away.
+- **Currents** (`src/rules/currents.ts`, level 9): threads of light that run along `lineAt`, and fine bubbles in them. They come and go softly.
+- **The song**: three rings from where the whale is. From far away they are bent as if it were near, so that one sees from which side they come. A ring keeps the place where it began.
+- `node scripts/seen.mjs` looks at you in the dark by nothing but your own light. `node scripts/late.mjs --depth 7` plays from level 8 on.

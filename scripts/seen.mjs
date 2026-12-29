@@ -1,5 +1,5 @@
 // How well you are seen everywhere: node scripts/seen.mjs [--sheet]. Part of `npm run check`.
-// For the top, the middle and the ground of every place of the game, and of every land that is still to come, you are drawn, and along your outline, fins and all, the colours just
+// For the top, the middle and the ground of every place of the game, and of every land that is still to come, you are drawn, in a dark sea by nothing but your own light, and along your outline, fins and all, the colours just
 // inside are held against the water just outside (as far apart as eyes find them, OKLab, times 100). Told is what the weaker quarter of your outline has: below `LEAST` one loses you.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { serveSource } from "./serve.mjs";
@@ -10,8 +10,8 @@ const LEAST = 8, server = process.env.URL ? null : await serveSource(), browser 
 page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 800)));
 await page.goto(process.env.URL ?? `${server.url}bench/looks.html`), await page.waitForFunction(() => window.bench, null, { timeout: 60000 });
 const { rows, sheet } = await page.evaluate(async (FORMS) => {
-  const { draw, shapeOf, kindOf, LANDS } = window.bench, { SEAS } = await import("/src/seas/index.ts"), { lookIn, groundAt } = await import("/src/seas/ground.ts"), { formOf } = await import("/src/looks/forms.ts"), { youOf } = await import("/src/looks/shapes.ts"), canvas = document.querySelector("canvas"), TALL = 14.3, WIDTH = 1.3, X = 100;
-  const places = [...SEAS.flatMap((make, form) => { const sea = make(7); return sea.places.map((place, i) => ({ name: `${sea.name}, ${place.id}`, look: lookIn(sea, i), high: Math.min(place.tall, 40), form })); }), ...Object.entries(LANDS).filter(([id]) => id !== "tide").map(([id, look]) => ({ form: FORMS[id], name: `land ${id}`, look, high: 30 }))];
+  const { draw, shapeOf, kindOf, LANDS } = window.bench, { SEAS } = await import("/src/seas/index.ts"), { lookIn, groundAt } = await import("/src/seas/ground.ts"), { darkOf } = await import("/src/rules/dark.ts"), { formOf } = await import("/src/looks/forms.ts"), { youOf } = await import("/src/looks/shapes.ts"), canvas = document.querySelector("canvas"), TALL = 14.3, WIDTH = 1.3, X = 100;
+  const places = [...SEAS.flatMap((make, form) => { const sea = make(7); return sea.places.map((place, i) => ({ name: `${sea.name}, ${place.id}`, dark: sea.dark, look: lookIn(sea, i), high: Math.min(place.tall, 40), form })); }), ...Object.entries(LANDS).filter(([id]) => id !== "tide").map(([id, look]) => ({ form: FORMS[id], name: `land ${id}`, look, high: 30 }))];
   // Where the outline of what you are is: the same bends as swims.glsl, with its beat at 0.
   const { shows } = kindOf("you"), outlineOf = (form) => {
     const { position, index } = shapeOf(youOf(form)), tall = 1.08 * formOf(form).high, nose = 1 / tall, long = 2 / tall, scale = (900 / TALL) * WIDTH, at = [];
@@ -21,12 +21,12 @@ const { rows, sheet } = await page.evaluate(async (FORMS) => {
   const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), lab = (r, g, b) => { const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.026 * l + 0.7828 * m - 0.8087 * s]; }, far = (a, b) => 100 * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const copy = new OffscreenCanvas(1440, 900), pen = copy.getContext("2d", { willReadFrequently: true }), W = 288, H = 180, out = new OffscreenCanvas(3 * W + 330, places.length * H), ink = out.getContext("2d"), rows = [];
   (ink.fillStyle = "#0c1420"), ink.fillRect(0, 0, out.width, out.height);
-  for (const [n, { name, look, high, form }] of places.entries()) {
+  for (const [n, { name, look, high, form, dark }] of places.entries()) {
     const found = [], { at, index } = outlineOf(form);
     for (const [k, y] of [high - 1.3, 0.5 * high, groundAt(X) + 1.2].entries()) {
       const middle = Math.max(0.40 * TALL, Math.min(high - 0.30 * TALL, y));
       // Nobody and nothing beside you, only the water, the light and the hills: what stands there is somewhere else the next moment.
-      draw({ look, bare: true, x: X, y: middle, tall: TALL, high, time: 7, all: [{ kind: "you", self: { form, grown: 1, part: 0, rises: 0 }, heart: [1.25, 0.27, 0.12], x: X, y, width: WIDTH, heading: 0, beat: 0, bend: 0 }] });
+      draw({ look, night: dark && darkOf({ sea: { dark }, form, you: { x: X, y, width: WIDTH }, creatures: [], inside: null }), bare: true, x: X, y: middle, tall: TALL, high, time: 7, all: [{ kind: "you", self: { form, grown: 1, part: 0, rises: 0 }, heart: [1.25, 0.27, 0.12], x: X, y, width: WIDTH, heading: 0, beat: 0, bend: 0 }] });
       pen.drawImage(canvas, 0, 0, 1440, 900);
       const { data } = pen.getImageData(0, 0, 1440, 900), low = 450 - (900 / TALL) * (y - middle), mask = new OffscreenCanvas(1440, 900), brush = mask.getContext("2d");
       for (let i = 0; i < index.length; i += 3) { brush.beginPath(); for (let j = 0; j < 3; j++) { const [px, py] = at[index[i + j]]; brush[j ? "lineTo" : "moveTo"](px, low + py); } brush.closePath(), brush.fill(), brush.stroke(); }

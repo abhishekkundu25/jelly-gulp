@@ -13,6 +13,6 @@ void main() {
   }
   // A thread: sparks with long tails, one behind the other.
   float far = vAt.y / 6.5 + 7.0 * vOwn, part = fract(far), spark = pow(part, 2.0) * smoothstep(1.0, 0.985, part), middle = 1.0 - 0.6 * abs(vLook.z);
-  float much = (1.0 - a * a) * (0.34 + spark) * middle * vLook.x;
+  float much = (1.0 - a * a) * (0.46 + spark) * middle * vLook.x;
   colour = vec4(mix(uHigh, uLight, 0.75) * (0.75 + 0.5 * pow(part, 12.0)), 1.0) * clamp(0.95 * much, 0.0, 1.0);
 }

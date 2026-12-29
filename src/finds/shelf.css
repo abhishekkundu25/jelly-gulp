@@ -24,3 +24,6 @@
 canvas.was { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: goes .35s forwards }
 @keyframes goes { to { opacity: 0 } }
 @media (max-height: 520px) { #page .finds { left: max(16px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); transform: none } }
+/* A bright moment has no dark pill: the letters carry their own soft shade, and behind them lies the blue of the sea, no darker than `words.mjs` asks for. */
+#page .name.find { text-shadow: 0 0 3px #06304ae6, 0 0 7px #06304acc, 0 0 14px #06304a99 }
+#page .name.find::before { inset: -.55em -1em; background: #09446ab8; filter: blur(.7em) }

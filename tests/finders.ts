@@ -3,6 +3,7 @@ import type { GameEvent, Rules, Truth, Wish } from "../src/contract.ts";
 import { clamp } from "../src/core.ts";
 import type { Now } from "../src/finds/watch.ts";
 import { visitOf, type Finds } from "../src/finds/keep.ts";
+import { solidsIn } from "../src/seas/stands.ts";
 import { HANDS } from "./hands.ts";
 
 /** To a place, slower when it is near. */
@@ -13,6 +14,31 @@ export const WAYS: Readonly<Record<string, () => Way>> = {
   "golden-shrimp": () => (truth, { play }) => { const { you } = truth, dx = play.x - you.x, dy = play.y - you.y, far = Math.hypot(dx, dy) || 1; return { x: dx / far, y: dy / far }; },
   "clams-pearl": () => (truth, { play }) => { const { you } = truth, x = play.x + 1.6 * (Math.sign(you.x - play.x) || 1), y = play.y + 1.1 + 0.4 * you.width; return Math.hypot(you.x - x, you.y - y) < 1 ? null : to(truth, x, y); },
   "bottle-ship": () => { let off = 0; return (truth, { play }, dt) => { const { you } = truth; if (Math.hypot(you.x - play.x, (you.y - play.y) * 1.4) < 1.25 + 0.4 * you.width) off = 0.5; return (off -= dt) > 0 ? { x: 0.15, y: 1 } : to(truth, play.x, play.y, 0); }; },
+  // Into the grove, and still.
+  leaf: () => (truth, { play }) => (Math.hypot(truth.you.x - play.x, truth.you.y - play.y) < 1.8 ? null : ((wish) => ({ x: 0.8 * wish.x, y: 0.8 * wish.y }))(to(truth, play.x, play.y - 0.5, 1.2))),
+  marble: () => (truth, { play }) => to(truth, play.x, play.y + 1.1, 0.4),
+  // Below it, and up out of the water a little before it.
+  duck: () => { let goes = 0, left = 0; return (truth, { play }, dt) => {
+    const { you, tall } = truth, dx = play.x - you.x;
+    if (you.y > tall) return { x: Math.max(-1, Math.min(1, 0.8 * dx)), y: 1 };
+    if ((left -= dt) > 0) return { x: 0.45 * goes, y: 0.95 };
+    goes = Math.sign(dx) || 1;
+    if (you.y < tall - 3.2 * you.width && Math.abs(Math.abs(dx) - 2.6 * you.width) < 0.8) return left = 1.3, { x: 0.45 * goes, y: 0.95 };
+    return to(truth, play.x - 2.6 * goes * you.width, tall - 4.4 * you.width, 0.1);
+  }; },
+  "bubble-fish": () => (truth, { play }) => to(truth, play.x + 1.6, play.y, 0.4),
+  "frozen-shrimp": () => (truth, { play }) => (Math.abs(play.x - truth.you.x) > 0.8 ? to(truth, play.x, play.y - 3 - truth.you.width, 0.2) : { x: 0, y: 1 }),
+  penguin: () => (truth, { play }) => to(truth, play.x, play.y - 0.9 * truth.you.width, 0.2),
+  "music-box": () => { let a = 0; return (truth, { play }, dt) => { const { you } = truth, r = 1.5 + 0.5 * you.width; if (Math.hypot(you.x - play.x, you.y - play.y) < r + 1.4) a += 2.2 * dt; else a = Math.atan2(you.y - play.y, you.x - play.x); return to(truth, play.x + r * Math.cos(a), play.y + 0.75 * r * Math.sin(a), 0.1); }; },
+  // Over the ship, down through the hole in its deck, and into the room where he is.
+  captain: () => (truth, { play }) => {
+    const { you } = truth, all = solidsIn(truth, play.x - 16, play.x + 16).filter(({ kind, long, thick, x }) => kind === "cabin" && long > 2 * thick && Math.abs(x - play.x) < 11), low = all.filter(({ under }) => under < play.y).sort((a, b) => a.x - b.x), high = all.filter(({ under }) => under > play.y).sort((a, b) => a.x - b.x);
+    if (low.length < 2 || high.length < 2) return to(truth, play.x, play.y, 0.8);
+    const holeOf = ([a, b]: typeof all): number => 0.5 * (a!.x + a!.long + b!.x - b!.long), top = high[0]!.under, floor = low[0]!.under + low[0]!.thick, isIn = you.x > low[0]!.x - low[0]!.long && you.x < low[1]!.x + low[1]!.long;
+    if (isIn && you.y > floor && you.y < top) return to(truth, play.x, play.y, 1.4);
+    if (you.y < floor && isIn) return Math.abs(you.x - holeOf(low)) > 0.6 ? to(truth, holeOf(low), low[0]!.under - 1.4, 0.1) : { x: 0, y: 1 };
+    return Math.abs(you.x - holeOf(high)) > 0.8 ? to(truth, holeOf(high), top + 1.2 + you.width, 0.1) : { x: 0, y: -1 };
+  },
   twin: () => { let a = 0; return (truth, _, dt) => { a += 2.5 * dt; const low = truth.you.y < 2.5 * truth.you.width; return { x: Math.cos(a), y: Math.sin(a) + (low ? 0.4 : 0) }; }; },
 };
 
@@ -39,10 +65,10 @@ export async function begin({ rules, finds }: Gulp, id: string): Promise<void> {
   finds.kept.visit = { of: visitOf(truth.sea.seed, truth.depth), ids: [id] }, time = 0, hand = finder("good", 5, () => finds.watch.now);
 }
 /** Plays on until it is in the picture, until it is found, or until so many seconds after that. */
-export function until({ rules, finds, step, draw }: Gulp, what: "seen" | "found" | "since", seconds: number): { time: number; since: number; part: number; is: string } {
+export function until({ rules, finds, step, draw }: Gulp, what: "seen" | "found" | "since", seconds: number): { time: number; since: number; part: number; is: string; shown: number } {
   const at = (): Now | null => finds.watch.now, isDone = (): boolean => { const is = at(); return what === "seen" ? !!is && is.shown > 0.9 : what === "found" ? !!is && is.since >= 0 : !is || is.since >= seconds; };
-  for (let i = 0; i < 60 * (what === "seen" ? 90 : what === "found" ? seconds : 8) && !isDone(); i++) { const events = step(1 / 60, hand(rules, 1 / 60)); time += 1 / 60; if (i % 4 === 0) draw(1 / 60, events); }
+  for (let i = 0; i < 60 * (what === "seen" ? 60 : what === "found" ? seconds : 8) && !isDone(); i++) { const events = step(1 / 60, hand(rules, 1 / 60)); time += 1 / 60; if (i % (what === "seen" ? 20 : 4) === 0) draw(1 / 60, events); }
   draw(1e-3);
   const is = at();
-  return { time, since: is?.since ?? -1, part: is?.play.part ?? 0, is: is?.entry.id ?? "" };
+  return { time, since: is?.since ?? -1, part: is?.play.part ?? 0, is: is?.entry.id ?? "", shown: is?.shown ?? 0 };
 }

@@ -71,7 +71,8 @@ for (const name of ["touchstart", "touchmove", "gesturestart", "contextmenu", "s
 function pause(isOn: boolean): void { (isPaused = isOn && (rules.truth.phase === "running" || rules.truth.phase === "pulling")), page.classList.toggle("paused", isPaused), sound.pause(isPaused); }
 /** Whoever goes away finds the run as it was, now or tomorrow. */
 function leave(): void {
-  if (rules.truth.phase !== "waiting") (kept.run = rules.keep()), save(kept);
+  const { truth } = rules, isOver = truth.phase === "pulling", sea = (isOver && truth.next) || truth.sea;
+  if (truth.phase !== "waiting") (kept.run = rules.keep()), (kept.wakes = { sea: sea.id, place: isOver ? 0 : truth.place, start: sea.scale.start, tall: isOver ? sea.places[0]!.tall : truth.tall, form: truth.form }), save(kept);
   hand.drop(), pause(true), (isStale = true);
 }
 for (const name of ["pagehide", "visibilitychange"]) document.addEventListener(name, () => document.hidden && leave()), addEventListener(name, () => name === "pagehide" && leave());
@@ -82,6 +83,8 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
   isFed ||= events.some(({ kind }) => kind === "gulp");
   if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ready.ahead(truth, seedOf());
+  // The loading screen shows what you are the next time, also without a net.
+  if (truth.form && events.some(({ kind }) => kind === "arrived")) new Image().src = `./you/${truth.form}.webp`;
   if (isWhole) ready.goes(PLAYS);
   const all: GameEvent[] = [...events, ...bodies.beats, ...(finds?.step(dt, truth, events) ?? []), ...(signs.hasHint ? [{ kind: "hint" } as const] : [])];
   sound.hear(truth, all), signs.show(dt, truth, all);

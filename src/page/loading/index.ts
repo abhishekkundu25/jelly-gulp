@@ -3,8 +3,9 @@
 // that has arrived. Then the game stands behind it with the same picture, and it fades away.
 import { clamp, ease } from "../../core.ts";
 import { createView } from "../../rules/view.ts";
+import { within } from "../../rules/numbers.ts";
 import { firstWords, load } from "../keep.ts";
-import { BEAN, FIRST, WATER, YOU, type Cut } from "./first.ts";
+import { BEAN, FIRST, FORMS, SEAS, WATER, YOU, type Cut } from "./first.ts";
 
 /** What the game tells it, and what it tells the game. */
 export interface Loading {
@@ -25,8 +26,10 @@ const FADE = 260, LONG = 25000;
 const STRIPS = 44;
 
 const wake = document.getElementById("wake")!, canvas = wake.querySelector("canvas")!, pen = canvas.getContext("2d")!, words = document.querySelector<HTMLElement>("#page .first")!, trouble = document.getElementById("trouble")!, isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const query = new URLSearchParams(location.search), { run } = ["still", "seed", "width", "new"].some((key) => query.has(key)) ? { run: null } : load(), water = WATER[(run?.depth ?? 0) % WATER.length]!;
-const pictureOf = ({ url }: Cut): HTMLImageElement => Object.assign(new Image(), { src: url }), me = pictureOf(YOU), food = pictureOf(BEAN);
+const query = new URLSearchParams(location.search), { run, wakes } = ["still", "seed", "width", "new"].some((key) => query.has(key)) ? { run: null, wakes: null } : load(), depth = Number(query.get("depth") ?? run?.depth ?? 0);
+/** A run goes on where it was left: in the water of that place, and as what you are by then. */
+const sea = (run && wakes?.sea) || SEAS[depth % SEAS.length]!, form = Math.min(FORMS.length, run && wakes ? wakes.form : depth), waters = WATER[sea] ?? WATER[SEAS[0]!]!, water = waters[(run && wakes?.place) || 0] ?? waters[0]!, looks: Cut = form ? { url: `./you/${form}.webp`, wide: FORMS[form - 1]![0], tall: FORMS[form - 1]![1] } : YOU;
+const pictureOf = ({ url }: Cut): HTMLImageElement => Object.assign(new Image(), { src: url }), me = pictureOf(looks), food = pictureOf(BEAN);
 const whole = document.createElement("canvas"), strips = whole.getContext("2d")!;
 /** Points of the page for one width of you, and where your middle is. */
 let unit = 100, x = 0, y = 0, isDone = false, isGone = false, last = 0, time = 0, news = performance.now(), files = 0, share = 0, given = 0, turn = 0, swell = 0, speed = 0;
@@ -38,8 +41,8 @@ if (run) words.innerHTML = firstWords(run);
 wake.style.background = `linear-gradient(${water.join()})`;
 
 function resize(): void {
-  const lens = createView(), width = run?.width ?? 1, ratio = Math.min(2, devicePixelRatio);
-  lens.shape(innerWidth / innerHeight), lens.put(0, run?.y ?? 9, 115);
+  const lens = (run && wakes && within({ scale: { start: wakes.start, end: 1, grows: 1 } }), createView()), width = run?.width ?? 1, ratio = Math.min(2, devicePixelRatio);
+  lens.shape(innerWidth / innerHeight), lens.put(0, run?.y ?? 9, (run && wakes?.tall) || 115);
   unit = (innerHeight / lens.view.tall) * width, x = innerWidth / 2, y = innerHeight / 2 - (((run?.y ?? 9) - lens.view.y) / lens.view.tall) * innerHeight;
   canvas.width = Math.round(innerWidth * ratio), canvas.height = Math.round(innerHeight * ratio), pen.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
@@ -48,11 +51,11 @@ function draw(): void {
   pen.clearRect(0, 0, innerWidth, innerHeight);
   const bean = (dx: number, dy: number, size: number): void => { const wide = BEAN.wide * unit * size, tall = BEAN.tall * unit * size; pen.drawImage(food, x + dx * unit - wide, y + dy * unit - tall, 2 * wide, 2 * tall); };
   // The first one lies where it will lie.
-  if (!run && food.complete) bean(FIRST[0], -FIRST[1], 1);
+  if (!run && !depth && food.complete) bean(FIRST[0], -FIRST[1], 1);
   for (const { age, from } of beans) { const t = age / 0.5, near = 1 - t ** 1.6; bean(0.75 + 5.5 * near, from * near, 0.85 * clamp(1.6 - 1.2 * t)); }
   if (!me.complete || !me.naturalWidth) return;
   // The strips are put together on whole points first, where none lies over another, and then all of it is turned.
-  const ratio = Math.min(2, devicePixelRatio), wide = Math.round(2 * YOU.wide * unit * ratio), tall = Math.round(2.6 * YOU.tall * unit * ratio), much = isCalm ? 0.2 : 1, edge = (i: number): number => Math.round((i * wide) / STRIPS);
+  const ratio = Math.min(2, devicePixelRatio), wide = Math.round(2 * looks.wide * unit * ratio), tall = Math.round(2.6 * looks.tall * unit * ratio), much = isCalm ? 0.2 : 1, edge = (i: number): number => Math.round((i * wide) / STRIPS);
   if (whole.width !== wide || whole.height !== tall) (whole.width = wide), (whole.height = tall);
   else strips.clearRect(0, 0, wide, tall);
   for (let i = 0; i < STRIPS; i++) {
