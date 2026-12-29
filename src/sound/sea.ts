@@ -135,9 +135,10 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           shelf.clear();
           eating.clear();
           holding = false;
+          if (e.kind === "start") band.fade(at);
+          if (!won || !quiet) bed.begin(at);
           won = false;
           spray = answer = from = place = 0;
-          bed.begin(at);
           reveal = -1;
           break;
         case "cross":
