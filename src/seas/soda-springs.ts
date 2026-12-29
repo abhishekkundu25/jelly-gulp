@@ -2,7 +2,7 @@ import type { Sea } from "../contract.ts";
 
 /** Raspberry soda in the last light of the day. Bubbles rise in strings, and whoever leaps out of it sees a sky of candy floss. */
 export const sodaSprings = (seed: number): Sea => ({
-  id: "soda-springs", name: "Soda Springs", seed, tall: 115,
+  id: "soda-springs", name: "Soda Springs", seed, tall: 115, springs: { apart: 17, jets: 0.45 },
   lives: [
     { kind: "pearl", sizes: [0.05, 1.6], shoal: [6, 9], often: 5, flees: 0.2 },
     { kind: "ring", sizes: [0.3, 4], shoal: [3, 6], often: 3, flees: 0.35 },

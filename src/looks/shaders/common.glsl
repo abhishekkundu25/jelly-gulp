@@ -57,10 +57,13 @@ vec3 netAt(vec2 at) {
 vec4 glowAt(vec2 beside) { return textureLod(uGlow, beside / uView.zw + 0.5, 0.0); }
 #endif
 
+uniform vec4 uWaves[6]; // what stands out of the surface or runs over it: where beside the middle of the view, how wide, how high, and how far a ring has run
 // How high the water stands beside the middle of the view: it swings a little.
 float surfaceAt(float beside) {
+  float more = 0.0;
+  for (int i = 0; i < 6; i++) if (uWaves[i].z > 0.0) { float off = (abs(beside - uWaves[i].x) - uWaves[i].w) / uWaves[i].y; more += uWaves[i].z * exp(-off * off); }
   float x = uDrift.x + beside / uDrift.y;
-  return uTall + uDrift.y * (0.14 * sin(0.9 * x + 0.8 * uTime) + 0.08 * sin(2.1 * x - 1.1 * uTime + 1.0) + 0.03 * sin(5.3 * x + 1.9 * uTime));
+  return uTall + more + uDrift.y * (0.14 * sin(0.9 * x + 0.8 * uTime) + 0.08 * sin(2.1 * x - 1.1 * uTime + 1.0) + 0.03 * sin(5.3 * x + 1.9 * uTime));
 }
 // The sky without clouds, `over` the water in heights of the view.
 vec3 skyAt(float over) { return mix(mix(uSky[0], uSky[1], smoothstep(0.02, 0.34, over)), uSky[2], smoothstep(0.26, 0.95, over)); }

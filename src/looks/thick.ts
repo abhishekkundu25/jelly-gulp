@@ -14,7 +14,7 @@ function beside(own: Colour, juices: readonly Colour[], random: number): Colour 
 /** The clouds of juice in the water as soft spots that add up (splat.vert.glsl): where many are it is thick, and one body. */
 export function createThick() {
   let place = new Float32Array(1200), dye = new Float32Array(1200);
-  return ({ truth: { view, sea: { look: { juices } } }, water }: Scene): NonNullable<Shown["clouds"]> => {
+  return ({ truth: { view, sea: { look: { juices, water: [, sweet] } } }, water }: Scene): NonNullable<Shown["clouds"]> => {
     const { clouds: { data, count: many } } = water as Clouds;
     if (4 * many > place.length) place = new Float32Array(8 * many), dye = new Float32Array(8 * many);
     let count = 0;
@@ -26,6 +26,13 @@ export function createThick() {
       const colour = beside([data[a + AT.RED]!, data[a + AT.RED + 1]!, data[a + AT.RED + 2]!], juices, (own * 7.31) % 1);
       place[i] = x, place[i + 1] = y, place[i + 2] = size, place[i + 3] = own;
       dye[i] = colour[0], dye[i + 1] = colour[1], dye[i + 2] = colour[2], dye[i + 3] = 0.62 * Math.min(1, 14 * part) * (0.55 + 0.9 * own), count++;
+    }
+    // Water in the air is a body of its own too: a crown and its tongues, not only drops.
+    const { spray } = water as Clouds;
+    if (4 * (count + spray.count) > place.length) { const was = place, wasDye = dye; place = new Float32Array(8 * (count + spray.count)), dye = new Float32Array(8 * (count + spray.count)), place.set(was), dye.set(wasDye); }
+    for (let n = 0; n < spray.count; n++) {
+      const a = EACH * n, x = spray.data[a + AT.X]! - view.x, y = spray.data[a + AT.Y]! - view.y, part = spray.data[a + AT.AGE]! / spray.data[a + AT.LIFE]!, size = spray.data[a + AT.SIZE]! * 3.1 * (1 - 0.6 * part), i = 4 * count++;
+      place[i] = x, place[i + 1] = y, place[i + 2] = size, place[i + 3] = spray.data[a + AT.OWN]!, dye[i] = 0.75 * sweet[0] + 0.25, dye[i + 1] = 0.75 * sweet[1] + 0.25, dye[i + 2] = 0.75 * sweet[2] + 0.25, dye[i + 3] = 0.42;
     }
     // And what flies about after somebody has burst (src/water/juice.ts).
     const { juice } = water as Clouds;
