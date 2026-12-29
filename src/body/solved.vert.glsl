@@ -10,11 +10,12 @@ in vec2 place;
 out vec3 vNormal, vRest;
 out vec4 vPaint, vLook, vDye;
 // How much jelly lies behind a point, in widths, how deep in the open mouth it is, and whether that is over somebody: then nothing is seen of it.
-out float vThick, vBag;
-flat out float vSock;
+// `vOpen` goes to `smileAt` (smile.glsl).
+out float vThick, vBag, vOpen;
+flat out float vSock, vStrain, vBursts;
 void main() {
   Bent b = bent(position, normal, place, uBody);
   vNormal = b.normal, vRest = position, vPaint = paint, vLook = uLook, vDye = vec4(b.dye, uDye.a);
-  vThick = place.y > 0.5 ? 0.09 : 2.0 * abs(b.at.z - b.spine.z) / b.wide, vBag = b.bag, vSock = b.isSock ? 1.0 : 0.0;
+  vThick = place.y > 0.5 ? 0.09 : 2.0 * abs(b.at.z - b.spine.z) / b.wide * (1.0 - 0.80 * b.covers), vBag = b.bag, vOpen = b.open, vStrain = b.strain, vBursts = b.bursts, vSock = b.isSock ? 1.0 : 0.0;
   gl_Position = vec4(b.at.xy * uSea, -b.at.z * uSea.y * 0.1, 1.0);
 }
