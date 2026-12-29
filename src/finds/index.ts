@@ -10,7 +10,7 @@ import { SWEETS } from "./sweets.ts";
 import { createWatch } from "./watch.ts";
 
 /**
- * The 24 finds (docs/finds.md): who is about in the level where one is, and the shelf with all of them. All of it is fetched after the first picture.
+ * The 24 finds: who is about in the level where one is, and the shelf with all of them. All of it is fetched after the first picture.
  * `meets` gives a shape to the chip.
  */
 export function createFinds({ page, rules, isFirst, meets }: { readonly page: HTMLElement; readonly rules: Rules; readonly isFirst: boolean; readonly meets: (kind: string) => void }) {

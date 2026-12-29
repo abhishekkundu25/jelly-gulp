@@ -1,7 +1,7 @@
 import { loadForms } from "../looks/forms.ts";
 import type { Find } from "./find.ts";
 
-/** One of the 24, as the shelf tells of it (docs/finds.md). The words are what somebody reads who has not found it yet. */
+/** One of the 24, as the shelf tells of it. The words are what somebody reads who has not found it yet. */
 export interface Entry {
   readonly id: string; /** From 0 on, as `Truth.depth`. */ readonly level: number; readonly name: string; readonly hint: string;
   /** It comes only where one sees the ground, or only from this place of its level on. */

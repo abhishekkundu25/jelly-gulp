@@ -1,4 +1,4 @@
-// The 24 finds: how many a run brings, and that each of them can be found by whoever goes for it, and by nobody without that (docs/finds.md).
+// The 24 finds: how many a run brings, and that each of them can be found by whoever goes for it, and by nobody without that.
 import { expect, it } from "vitest";
 import { dice } from "../src/core.ts";
 import { chanceOf, meets, read, visitOf } from "../src/finds/keep.ts";
