@@ -12,7 +12,7 @@ export const tidePool = (seed: number): Sea => ({
       id: "meadow", from: 0, least: 0.9, tall: 16, fears: "puffer", shadow: "carp", rests: 40, once: 120, hunters: 1, calm: 0.55, feeds: 0.62,
       lives: [
         { kind: "bean", sizes: [0.48, 0.54], shoal: [6, 9], often: 4, flees: 0.15, habit: "drifts" },
-        { kind: "shrimp", sizes: [0.70, 0.77], shoal: [4, 6], often: 6, flees: 0.6, habit: "hops" },
+        { kind: "shrimp", sizes: [0.67, 0.74], shoal: [4, 6], often: 6, flees: 0.6, habit: "hops" },
         { kind: "puffer", sizes: [1.30, 1.36], shoal: [1, 1], often: 1, hunts: true, habit: "lurks", eats: ["shrimp"], blows: 1.42, half: 0.8, later: { shoal: [2, 3] } },
       ],
       ground: { weed: 0.95, blades: 13, high: 0.72, near: 0.2, stones: 0.1, rocks: 0, pairs: 0, corals: 0 },
@@ -25,7 +25,7 @@ export const tidePool = (seed: number): Sea => ({
       id: "reef", from: 1.65, least: 1.65, tall: 19, fears: "shark", shadow: "corsair", rests: 12, hunters: 2, calm: 0.55, feeds: 0.42,
       lives: [
         { kind: "gummy", sizes: [1.06, 1.16], shoal: [5, 8], often: 4, flees: 0.45, habit: "schools" },
-        { kind: "eel", sizes: [1.50, 1.60], shoal: [1, 1], often: 1, half: 2.7, flees: 0.3, habit: "peeks" },
+        { kind: "eel", sizes: [1.27, 1.33], shoal: [1, 1], often: 1, half: 2.7, flees: 0.3, habit: "peeks" },
         { kind: "shark", sizes: [1.94, 2.02], shoal: [1, 1], often: 2, hunts: true, half: 1.45, habit: "patrols", eats: ["gummy", "puffer"], blows: 1.30, later: { shoal: [3, 4] } },
       ],
       ground: { weed: 0.45, blades: 6, high: 0.6, near: 0.1, stones: 0.75, rocks: 0.6, pairs: 0.85, corals: 0.5 },
@@ -35,7 +35,7 @@ export const tidePool = (seed: number): Sea => ({
       id: "blue", from: 2.45, least: 2.45, tall: 60, fears: "corsair", shadow: "carp", rests: 38, hunters: 1, calm: 0.55, feeds: 0.125,
       lives: [
         { kind: "silver", half: 2.0, sizes: [1.55, 1.66], shoal: [5, 7], often: 4, flees: 0.5, habit: "schools" },
-        { kind: "parasol", sizes: [2.5, 2.7], shoal: [1, 1], often: 2, habit: "glides" },
+        { kind: "parasol", sizes: [1.94, 2.02], shoal: [1, 1], often: 2, habit: "glides" },
         { kind: "corsair", sizes: [3.4, 3.6], shoal: [1, 1], often: 2, hunts: true, half: 1.65, habit: "patrols", eats: ["shark"] },
       ],
       ground: { weed: 0.12, blades: 4, high: 0.5, near: 0, stones: 0.12, rocks: 0.25, pairs: 0, corals: 0 },
@@ -46,7 +46,7 @@ export const tidePool = (seed: number): Sea => ({
     },
   ],
   scale: SCALE,
-  giant: { kind: "carp", name: "carp", width: great(SCALE), half: 1.33 },
+  giant: { kind: "carp", name: "carp", way: "From behind", width: great(SCALE), half: 1.33 },
   look: {
     water: [[0.30, 0.74, 0.78], [0.12, 0.58, 0.68], [0.05, 0.40, 0.55]],
     ground: [1.00, 0.92, 0.78],

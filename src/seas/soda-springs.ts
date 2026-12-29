@@ -15,7 +15,7 @@ export const sodaSprings = (seed: number): Sea => ({
     { kind: "croc", sizes: [1.2, 16], shoal: [1, 1], often: 1, hunts: true },
   ], "lochie", "croc"),
   scale: SCALE,
-  giant: { kind: "lochie", name: "lake monster", width: great(SCALE) },
+  giant: { kind: "lochie", name: "lake monster", way: "From behind", width: great(SCALE) },
   look: {
     water: [[1.00, 0.77, 0.64], [0.93, 0.50, 0.62], [0.48, 0.24, 0.57]],
     ground: [1.00, 0.94, 0.77],

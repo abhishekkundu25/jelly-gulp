@@ -4,13 +4,45 @@ import { long, save, type Kept } from "./keep.ts";
 /** The few words over the sea: the line at the start, how large you are, your pearls, what to do in a belly, and the end. */
 export function createSigns(page: HTMLElement, kept: Kept) {
   const make = (name: string, inside = ""): HTMLElement => { const one = document.createElement("div"); one.className = name, one.innerHTML = inside, page.append(one); return one; };
-  const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), dash = make("dash", "<i></i>"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), way = make("way", `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 26 20 15 31" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`), end = make("end", "<b></b><p></p><span>Press to go again</span>"), bar = press.querySelector("i")!;
+  const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), dash = make("dash", "<i></i>"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), way = make("way", `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 26 20 15 31" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`), end = make("end", `<b></b><p></p><button class="on">Go on</button><button class="new">New</button>`), bar = press.querySelector("i")!;
   make("pause", "<b>Press to go on</b>");
   page.classList.add("title");
-  let text = "", left = 0, saying = 0, quiet = 0, hasTitle = true, shown = "", points = false;
-  const tell = (what: string, seconds: number): void => { say.textContent = what, say.classList.add("on"), (saying = seconds); };
+  let text = "", left = 0, quiet = 0, hasTitle = true, shown = "", points = false;
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
-  let taught = 0;
+  /** One line at a time, and none while somebody draws back to rush at you: then it waits. `isNear`: beside your fish, and not at the bottom. */
+  interface Line { readonly id: string; readonly text: string; readonly isNear?: boolean; left: number }
+  let line: Line | null = null, isOn = false;
+  const later: Line[] = [], heard = new Map<string, number>();
+  const tell = (id: string, text: string, seconds: number, isNear = false): void => { if (line?.id !== id && !later.some((one) => one.id === id)) later.push({ id, text, left: seconds, isNear }), heard.set(id, (heard.get(id) ?? 0) + 1); };
+  const over = (id: string): void => { if (line?.id === id) line = null; const at = later.findIndex((one) => one.id === id); if (at >= 0) later.splice(at, 1); };
+  function lines(dt: number, { phase, inside, creatures, you, view }: Truth): void {
+    const isFree = phase !== "over" && !inside && !creatures.some(({ mood }) => mood === "winds" || mood === "rushes");
+    if (isFree && !line) line = later.shift() ?? null;
+    if (isFree && line && (line.left -= dt) <= 0) line = null;
+    const shows = isFree && !!line;
+    if (shows) {
+      if (say.textContent !== line!.text) say.textContent = line!.text;
+      say.classList.toggle("near", !!line!.isNear);
+      // Under your fish, or over it when there is no room.
+      if (line!.isNear) { const y = (you.y - view.y) / view.tall, isLow = y < -0.22; say.style.transform = `translate(${(50 + 100 * Math.max(-0.22, Math.min(0.22, (you.x - view.x) / view.wide))).toFixed(2)}vw, ${(50 - 100 * (y + (isLow ? 1.5 : -1.3) * (you.width / view.tall)) - (isLow ? 4 : 0)).toFixed(2)}vh) translateX(-50%)`; } else say.style.transform = "";
+    }
+    if (shows !== isOn) say.classList.toggle("on", (isOn = shows));
+  }
+  let calm = 0, isTested = false, bounced = 0;
+  /** What somebody has not done yet is said once when it is calm and the thing itself is there. */
+  function teaches(dt: number, truth: Truth, events: readonly GameEvent[]): void {
+    const { phase, you, inside, creatures } = truth, near = (one: { readonly x: number; readonly y: number }): number => Math.hypot(one.x - you.x, one.y - you.y) / you.width, isHunted = creatures.some(({ mood }) => mood === "hunts" || mood === "winds" || mood === "rushes");
+    quiet -= dt, calm = phase === "running" && !inside && !you.sockOf && !isHunted ? calm + dt : 0;
+    for (const event of events) if (event.kind === "burst" || event.kind === "spat") isTested = true; else if (event.kind === "bump" && creatures.find(({ id }) => id === event.id)?.fit === "sock") bounced++;
+    // Somebody has rushed past you.
+    if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
+    if (calm < 0.8 || quiet > 0 || line || later.length) return;
+    // Once, and once more when one has only bounced off.
+    const often = heard.get("tail") ?? 0;
+    if (!knows("sock") && truth.time > 6 && (often < 1 || (often < 2 && bounced >= 3)) && creatures.some((one) => one.fit === "sock" && one.id !== truth.giant.id && near(one) < 6)) return bounced = 0, quiet = 5, tell("tail", "Golden tail: bite from behind", 6);
+    const side = Math.sign(Math.cos(you.heading)) || 1;
+    if (!knows("dash") && isTested && you.breath > 0.8 && (heard.get("dash") ?? 0) < 2 && !creatures.some((one) => one.fit !== "food" && near(one) < 5) && creatures.filter((one) => one.fit === "food" && !one.heldBy && near(one) < 9 && (one.x - you.x) * side > 0).length >= 3) quiet = 25, tell("dash", `${page.classList.contains("touch") ? "Second finger: dash" : "Hold to dash"}. It costs a little size.`, 6, true);
+  }
   return {
     /** Somebody plays with fingers. The one that steers has come down so far to the right, 0 to 1: the button lies on the other side. */
     touched(at: number | null): void { page.classList.add("touch"), at !== null && (dash.dataset["side"] = at < 0.5 ? "right" : "left"); },
@@ -23,31 +55,28 @@ export function createSigns(page: HTMLElement, kept: Kept) {
       const { giant, view } = truth, great = giant.state === "rests" && phase === "running" && !inside && !you.sockOf ? creatures.find(({ id }) => id === giant.id) : undefined, x = great ? (great.x - view.x) / (0.5 * view.wide) : 0, y = great ? (great.y - view.y) / (0.5 * view.tall) : 0, far = Math.max(Math.abs(x), Math.abs(y)), isAway = !!great && far > 1;
       if (isAway !== points) way.classList.toggle("on", (points = isAway));
       if (isAway) way.style.transform = `translate(${(50 + (44 * x) / far).toFixed(2)}vw, ${(50 - (42 * y) / far).toFixed(2)}vh) rotate(${Math.atan2(-y * view.tall, x * view.wide).toFixed(3)}rad)`;
-      // As large as one is: a dash makes one smaller. What counts at the end is the largest.
-      const now = long(you.width * truth.unit);
+      // As large as one really is: a dash makes one smaller, a stretch does not make one larger. What counts at the end is the largest.
+      const now = long(truth.now);
       dash.classList.toggle("empty", you.breath < 0.08), dash.classList.toggle("on", you.dash > 0.1);
       if (you.pearls !== left) pearls.dataset["left"] = String(left = you.pearls);
       if (now !== text) size.textContent = text = now;
-      if (saying > 0 && (saying -= dt) <= 0) say.classList.remove("on");
       for (const event of events) {
         if (event.kind === "press") bar.style.transform = `scaleX(${event.part})`;
         else if (event.kind === "swallowed") (bar.style.transform = "scaleX(0)"), press.style.setProperty("--long", `${inside?.left ?? 3}s`);
-        else if (event.kind === "sock" && event.state === "done") learnt("sock"), say.classList.remove("on");
-        else if (event.kind === "dash" && event.state === "begins") { if (taught > 0) say.classList.remove("on"); taught = 0, learnt("dash"); }
-        // When it helps for the first time: somebody draws back to rush at you.
-        else if (event.kind === "seen" && !knows("dash") && you.breath > 0.5 && !taught) taught = 1, tell(page.classList.contains("touch") ? "Second finger: dash" : "Hold to dash", 2);
-        else if (event.kind === "ready") tell(`Now swallow the ${truth.sea.giant.name}. From behind.`, 6);
-        else if (event.kind === "pull") say.classList.remove("on");
-        else if (event.kind === "start") say.classList.remove("on"), kept.runs++, save(kept);
+        else if (event.kind === "sock" && event.state === "done") learnt("sock"), over("tail");
+        else if (event.kind === "dash" && event.state === "begins") learnt("dash"), over("dash");
+        else if (event.kind === "ready") tell("great", `Now swallow the ${truth.sea.giant.name}. ${truth.sea.giant.way}.`, 6);
+        else if (event.kind === "pull") line = null, later.length = 0;
+        // The evolution speaks for itself. The very first time one line says what has happened.
+        else if (event.kind === "evolve" && !knows("sea")) learnt("sea"), tell("sea", "You grow into a new sea", 5);
+        else if (event.kind === "start") line = null, later.length = 0, isTested = false, kept.runs++, save(kept);
         else if (event.kind === "over") {
           (end.querySelector("b")!.textContent = long(event.size)), (end.querySelector("p")!.textContent = event.isBest ? "Your largest so far" : `Best ${long(truth.best)}`);
           if (event.isBest) (kept.best = truth.best);
-          (kept.run = null), save(kept);
+          save(kept);
         }
       }
-      // Not in the first run, which shows it, and only until somebody has done it once.
-      quiet -= dt;
-      if (quiet <= 0 && kept.runs > 1 && phase === "running" && !inside && saying <= 0 && !knows("sock") && truth.time > 12 && creatures.some((one) => one.fit === "sock" && Math.hypot(one.x - you.x, one.y - you.y) < 6 * you.width)) tell("A golden tail? Swallow it from behind.", 4.5), (quiet = 25);
+      teaches(dt, truth, events), lines(dt, truth);
     },
   };
 }

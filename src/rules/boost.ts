@@ -1,6 +1,6 @@
 import type { Drop, Wish } from "../contract.ts";
 import { clamp, ease, mix, noseX, noseY, smooth, wrap } from "../core.ts";
-import { quick, short } from "./numbers.ts";
+import { BELLY, quick, short } from "./numbers.ts";
 import { leastOf } from "./places.ts";
 import { SWIM, turn } from "./swim.ts";
 import type { Open, Swimmer, World } from "./world.ts";
@@ -35,7 +35,7 @@ export const BOOST = {
   wake: { from: 0.35, faster: 1.42, longer: 1.3, aside: 0.4 },
 } as const;
 
-type Hangs = Open<Drop> & { /** By area, and seconds. */ gives: number; age: number; /** The middle of your way there, and how far aside it began. */ midX: number; midY: number; readonly offX: number; readonly offY: number };
+type Hangs = Open<Drop> & { /** By area, and seconds. */ gives: number; age: number; /** The middle of your way there, and how far aside it began. */ midX: number; midY: number; readonly offX: number; readonly offY: number; readonly stays: number };
 /** They come from behind the fins at your sides: so far behind your middle and so far aside, in your widths. Behind you the two rows close to so much of that, within so many seconds. */
 export const SIDES = { behind: 0.12, aside: 0.40, closes: 0.45, within: 0.38 } as const;
 /** How much of that is left of it after so many seconds. */
@@ -51,7 +51,7 @@ export function createBoost(world: World) {
     const { you, creatures, truth } = world, w = you.width, isFree = !truth.inside && !you.sockOf;
     for (let i = trail.length - 1; i >= 0; i--) {
       const one = trail[i]!;
-      one.age += dt, one.left = 1 - one.age / BOOST.stays;
+      one.age += dt, one.left = 1 - one.age / one.stays;
       let isGone = one.left <= 0;
       { const aside = closing(one.age); one.x = one.midX + one.offX * aside, one.y = one.midY + one.offY * aside; }
       const dx = you.x - one.x, dy = you.y - one.y, far = Math.hypot(dx, dy);
@@ -91,6 +91,17 @@ export function createBoost(world: World) {
 
   return {
     trail,
+    /** What somebody has kept of you hangs around the place to which you shoot out, so much by area. You can have all of it back. */
+    spills(area: number): void {
+      const { you, truth } = world, many = BELLY.pearls, x = you.x + 0.25 * you.vx, y = you.y + 0.25 * you.vy;
+      if (area < 1e-6) return;
+      for (let i = 0; i < many; i++) {
+        const turn = 2.4 * i, far = (0.9 + 1.5 * Math.sqrt(i / many)) * you.width / SIDES.closes;
+        if (trail.length >= BOOST.drops) trail.shift();
+        const offX = far * Math.cos(turn), offY = clamp(0.7 * far * Math.sin(turn), (0.6 - y) / SIDES.closes, (truth.tall - 0.6 - y) / SIDES.closes);
+        trail.push({ x, y, midX: x, midY: y, offX, offY, radius: (i % 2 ? 0.175 : 0.135) * you.width ** 0.65, colour: BOOST.colours[i % BOOST.colours.length]!, left: 1, seed: world.random(), gives: area / many, age: 0, stays: BELLY.stays });
+      }
+    },
     begin(): void { trail.length = 0, held = lost = since = 0, waits = 1, dashed = -9, isOn = false, isSpent = true, world.you.dash = 0, world.you.breath = 0; },
     /** `isFree`: you swim, and are in nobody. */
     step(wish: Wish | null, dt: number, isFree: boolean): void {
@@ -116,7 +127,7 @@ export function createBoost(world: World) {
           const cos = noseX(you), sin = noseY(you), side = count % 2 ? 1 : -1, midX = you.x - SIDES.behind * you.width * cos, midY = you.y - SIDES.behind * you.width * sin, off = side * SIDES.aside * you.width, seed = world.random();
           if (trail.length >= BOOST.drops) trail.shift();
           // A large one, a small one, as on a string. Beside a small fish they are larger, or one would not see what they are.
-          trail.push({ x: midX - off * sin, y: midY + off * cos, midX, midY, offX: -off * sin, offY: off * cos, radius: (count % 4 < 2 ? 0.175 : 0.120) * you.width ** 0.65, colour: BOOST.colours[count++ % BOOST.colours.length]!, left: 1, seed, gives: BOOST.worth * lost, age: 0 }), (lost = since = 0);
+          trail.push({ x: midX - off * sin, y: midY + off * cos, midX, midY, offX: -off * sin, offY: off * cos, radius: (count % 4 < 2 ? 0.175 : 0.120) * you.width ** 0.65, colour: BOOST.colours[count++ % BOOST.colours.length]!, left: 1, seed, gives: BOOST.worth * lost, age: 0, stays: BOOST.stays }), (lost = since = 0);
         }
       }
       hangs(dt), others(dt);

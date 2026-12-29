@@ -20,11 +20,14 @@ export function createCrowd(world: World) {
   let shoals: Shoal[] = [];
   const since: Record<Role, number> = { food: 9, even: 9, large: 9, hunter: 9, past: 9 };
   let looks = 0, hungry = 0, baits = 0;
+  /** So many of the last great fish are about. */
+  const greats = (): number => { const kinds = hereOf(world).lives.filter(({ wasGreat }) => wasGreat).map(({ kind }) => kind); return world.creatures.filter(({ kind, heldBy }) => !heldBy && kinds.includes(kind)).length; };
   /** The kinds of the place of your size that are that to you just now. Who hops comes only where one sees the ground, and who is at home somewhere comes by itself. */
   function kindsOf(role: Role, isTaught: boolean): { readonly one: Lives; readonly ratio: number }[] {
     const { truth: { view }, you: { width } } = world;
     if (role === "past") { const { sea, place } = world.truth; return hereOf(world).lives.filter(({ kind }) => kind === sea.places[place - 1]?.fears).map((one) => ({ one, ratio: 1 })); }
-    return hereOf(world).lives.filter(({ habit }) => habit !== "peeks" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
+    const great = greats();
+    return hereOf(world).lives.filter(({ wasGreat }) => !wasGreat || great < CROWD.great).filter(({ habit }) => habit !== "peeks" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
       const fit = fitTo(world, one.kind, middle(one), "food"), isLarge = fit === "large" || fit === "sock";
       return role === "hunter" ? !!one.hunts && isLarge && ratio <= CROWD.dares : role === "large" ? !one.hunts && isLarge && (!isTaught || ratio <= FIT.sock) : fit === role;
     });
@@ -40,7 +43,7 @@ export function createCrowd(world: World) {
     const { truth, truth: { view, sea }, you, random, creatures } = world, wide = 0.5 * view.wide, tall = 0.5 * view.tall, lives = bait?.lives ?? kindOf(role, !!how);
     if (!lives) return 0;
     // The more of them the larger you are: later one goes through a shoal and takes many at once.
-    const { habit } = lives, isLow = habit === "hops", size = middle(lives), many = role === "food" ? Math.round(between(random, lives.shoal) * clamp(0.55 / (size / you.width), 1, 1.8)) : role === "even" && !how && !habit && random() < 0.4 ? 2 : role === "large" ? between(random, lives.shoal) : 1, room = role === "food" ? 0.8 + 1.2 * size * Math.sqrt(many) : Math.max(1.6, (lives.half ?? HALF) + 0.3) * size;
+    const { habit } = lives, isLow = habit === "hops", size = middle(lives), wants = role === "food" ? Math.round(between(random, lives.shoal) * clamp(0.55 / (size / you.width), 1, 1.8)) : role === "even" && !how && !habit && random() < 0.4 ? 2 : role === "large" ? between(random, lives.shoal) : 1, many = lives.wasGreat ? Math.min(Math.round(wants), CROWD.great - greats()) : wants, room = role === "food" ? 0.8 + 1.2 * size * Math.sqrt(many) : Math.max(1.6, (lives.half ?? HALF) + 0.3) * size;
     let x = 0, y = 0, best = -1;
     for (let i = 0; i < 5; i++) {
       const isAhead = random() < 0.75, goes = Math.hypot(you.vx, you.vy) > 1.5 * quick(you.width), isAcross = !goes || Math.abs(you.vx) * tall > Math.abs(you.vy) * wide * 0.7 || random() < 0.3;

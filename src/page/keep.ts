@@ -16,4 +16,4 @@ export function long(metres: number): string {
   return `${much < 9.95 ? much.toFixed(1) : Math.round(much).toLocaleString("en")} ${unit}`;
 }
 /** What stands over the sea before a run: the name and the line, or the run that was left. */
-export const firstWords = (run: Run | null): string => (run ? `<h1>${long(run.size)}</h1><p>Press to go on</p><button>New</button>` : "<h1>Jelly Gulp</h1><p>Eat what fits. Swallow the whale.</p>");
+export const firstWords = (run: Run | null): string => (run ? `<h1>${long(run.size)}</h1><p>Press to go on</p><button class="new">New</button>` : "<h1>Jelly Gulp</h1><p>Eat small. Grow big. Swallow the whale.</p>");

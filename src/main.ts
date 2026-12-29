@@ -39,14 +39,19 @@ addEventListener("pointermove", (event) => {
   hand.mouse(event.clientX, event.clientY), event.buttons || hand.hold("mouse", false);
 });
 addEventListener("pointerdown", (event) => {
-  if (event.target instanceof HTMLButtonElement) return;
+  if (event.target instanceof HTMLButtonElement) return event.target.className === "on" ? press() : undefined;
   calm(event), press();
   if (event.pointerType !== "touch") return hand.mouse(event.clientX, event.clientY), hand.hold("mouse", true);
   const isButton = event.target instanceof Element && !!event.target.closest(".dash");
   signs.touched(hand.touch("down", event.clientX, event.clientY, event.pointerId, isButton) ? event.clientX / innerWidth : null);
 }, { passive: false });
 for (const name of ["pointerup", "pointercancel"] as const) addEventListener(name, (event) => (event.pointerType === "touch" ? hand.touch("up", event.clientX, event.clientY, event.pointerId) : hand.hold("mouse", false)));
-addEventListener("click", (event) => { if (event.target instanceof HTMLButtonElement) (kept.run = null), rules.restart(random()), rules.press(); });
+addEventListener("click", ({ target }) => {
+  if (!(target instanceof HTMLButtonElement)) return;
+  // From the very beginning only by one's own wish.
+  if (target.className === "new") (kept.run = null), rules.restart(random()), rules.press();
+  else press();
+});
 addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.code === "Escape" || event.code === "KeyP") return event.repeat ? undefined : pause(!isPaused);
@@ -72,6 +77,8 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
   const all = [...events, ...bodies.beats];
   sound.hear(truth, all), signs.show(dt, truth, all);
+  // Whoever closes the page now goes on at the beginning of this sea, too.
+  if (events.some(({ kind }) => kind === "over")) (kept.run = rules.keep()), save(kept);
   return all;
 }
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });

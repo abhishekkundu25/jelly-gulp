@@ -28,7 +28,7 @@ export const kelpForest = (seed: number): Sea => ({
     },
   ],
   scale: SCALE,
-  giant: { kind: "turtle", name: "turtle", width: great(SCALE), half: 1.05 },
+  giant: { kind: "turtle", name: "turtle", way: "From behind", width: great(SCALE), half: 1.05 },
   look: {
     water: [[0.90, 0.80, 0.40], [0.46, 0.52, 0.18], [0.14, 0.26, 0.12]],
     ground: [0.80, 0.70, 0.46],

@@ -12,7 +12,7 @@ export const coralGarden = (seed: number): Sea => ({
     {
       id: "lagoon", from: 0, least: 0.9, tall: 14, fears: "lionfish", shadow: "seahorse", rests: 40, hunters: 1, calm: 0.9, feeds: 0.47,
       lives: [
-        { kind: "star", sizes: [1.02, 1.10], shoal: [1, 1], often: 1, flees: 0.2, habit: "drifts" },
+        { kind: "star", sizes: [0.62, 0.68], shoal: [2, 4], often: 2, flees: 0.2, habit: "drifts" },
         { kind: "lionfish", sizes: [1.07, 1.12], shoal: [1, 1], often: 2, hunts: true, habit: "lurks", eats: ["silver"], blows: 1.5, half: 0.85, later: { shoal: [2, 3] } },
       ],
       ground: { weed: 0.6, blades: 6, high: 0.5, near: 0.1, stones: 0.5, rocks: 0.3, pairs: 0, corals: 0.9, tables: 0.9, room: 1.45 },
@@ -27,7 +27,7 @@ export const coralGarden = (seed: number): Sea => ({
     },
   ],
   scale: SCALE,
-  giant: { kind: "seahorse", name: "seahorse", width: great(SCALE), half: 0.95, stands: 1.36 },
+  giant: { kind: "seahorse", name: "seahorse", way: "From below", width: great(SCALE), half: 0.95, stands: 1.36 },
   look: {
     water: [[1.0, 0.86, 0.80], [0.98, 0.60, 0.62], [0.62, 0.30, 0.55]],
     ground: [1.0, 0.80, 0.72],

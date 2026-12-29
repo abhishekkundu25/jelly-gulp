@@ -22,9 +22,9 @@ export function handsOn(sea: Sea, before: Sea | null): Sea {
       const since = (one.since ?? 0) + 1, fades = FADES[since];
       if (!fades) return [];
       const { often } = one, was = FADES[since - 1]!;
-      return [{ ...(one.hunts ? { ...tamed(one, by), shoal: [1, 2] as const } : { ...one, sizes: [one.sizes[0] / by, one.sizes[1] / by] as const }), often: (often * fades) / was, since }];
+      return [{ ...(one.hunts ? { ...tamed(one, by), shoal: [1, 2] as const } : { ...one, sizes: [one.sizes[0] / by, one.sizes[1] / by] as const }), wasGreat: false, often: (often * fades) / was, since }];
     });
-    if (!own.has(before.giant.kind)) come.push({ kind: before.giant.kind, half: before.giant.half, stands: before.giant.stands, sizes: [0.97 * width, 1.03 * width], shoal: [1, 2], often: 3, wasFeared: true, since: 1, flees: 0.3, habit: "glides" });
+    if (!own.has(before.giant.kind)) come.push({ kind: before.giant.kind, half: before.giant.half, stands: before.giant.stands, sizes: [0.97 * width, 1.03 * width], shoal: [1, 2], often: 3, wasFeared: true, wasGreat: true, since: 1, flees: 0.3, habit: "glides" });
     // All through the sea, and not only at its beginning.
     for (const [i, place] of places.entries()) places[i] = { ...place, lives: [...place.lives, ...come] };
   }

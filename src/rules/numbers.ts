@@ -70,10 +70,11 @@ export const HUNT = {
 } as const;
 export const BELLY = {
   long: 3.5,
-  /** Presses for one that is just larger, for each width more, and so many more when it is hard. The very first time in a life it takes only a few, however long that lasts. */
-  least: 9, more: 5, harder: 7.5, most: 28, first: 4,
-  /** So many more when you were in a belly a short while ago, and how long that counts. */
-  again: 3.4, forgets: 30,
+  /**
+   * So many presses, fewer in each later sea and for whoever is larger, and fewer with each time that one has not got out, but never less than `least`: whoever
+   * presses four or five times a second and does not give up gets out. The very first time in a life it takes only a few, however long that lasts.
+   */
+  presses: 8, later: 0.4, larger: 1.5, eases: 2, least: 4, first: 4,
   /** Two presses count when there is so much between them. */
   apart: 0.075,
   /** By area so much of it is yours after bursting out, but never more than so many times your width. */
@@ -81,7 +82,7 @@ export const BELLY = {
   /** Its juice hangs there for so many seconds, so many times as wide as it was, and gives so much more to whoever swims in it, within so many seconds. */
   juice: { long: 7, wide: 1.25, gives: 0.07, takes: 2.2 },
   /** Spat out you are so much of what you were, never less than the place has as its least. */
-  spat: 0.84,
+  spat: 0.90, /** What you lose hangs around you in so many pearls, for so many seconds. */ pearls: 12, stays: 9,
   /** You shoot out so fast and cannot be caught for a while. */
   shoots: 13, safe: 1.8,
   /** Nobody hunts you for so long after you got out by yourself, and after you were spat out. */
@@ -123,7 +124,7 @@ export const HOPS = { far: 1.5, high: 2.7, falls: 5.5, sinks: 1.9, rests: [0.7, 
 export const PEEKS = { out: 1.9, near: 3.6, waits: 1.6 } as const;
 /** Who comes. Counted on the screen and just beyond it. */
 export const CROWD = {
-  food: 5.5, most: 8.5, even: 2, large: 1, /** So many of the last great fish at a time in a later sea, one soon after the other. */ past: 3,
+  food: 5.5, most: 8.5, even: 2, large: 1, /** So many of the last great fish at a time in a later sea, one soon after the other. */ past: 3, /** And never more of the last great fish than so many. */ great: 3,
   /** Nobody hunts you who is more than so many times as wide as you, so the greatest come only when you have grown. */
   dares: 2.65,
   /** So long there may be nothing to eat in sight. */

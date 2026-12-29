@@ -1,3 +1,4 @@
+import type { Lives } from "../src/contract.ts";
 import { seaOf } from "../src/seas/index.ts";
 import { expect, it } from "vitest";
 import type { Rules } from "../src/contract.ts";
@@ -44,7 +45,9 @@ it("goes on with a run that was left", () => {
 it("makes toys of those that are about as large as you, and dazes whoever they hit", () => {
   let bumps = 0, knocks = 0;
   for (let seed = 1; seed <= 24; seed++) {
-    // In the second sea, where such live from the beginning.
+    // No level has any now. One is let in here.
+    const { places } = seaOf(1, seed) as unknown as { places: { lives: Lives[] }[] };
+    if (!places[0]!.lives.some(({ kind }) => kind === "bottle")) places[0]!.lives.push({ kind: "bottle", sizes: [1.02, 1.10], shoal: [1, 1], often: 2, flees: 0.2 });
     const rules = createRules({ seed, aspect: 1.6, kept: { seed, depth: 1, unit: 0.03, time: 0, size: 0.03, width: 1, y: 9, pearls: 3, colour: 1, row: 0, hand: 0 } }), by = HANDS["middle"]!(seed);
     for (let time = 0; time < 120; time += 1 / 60) for (const event of rules.step(1 / 60, by(rules, 1 / 60))) {
       const one = event.kind === "bump" || event.kind === "knock" ? rules.truth.creatures.find(({ id }) => id === (event.kind === "bump" ? event.id : event.on)) : undefined;
