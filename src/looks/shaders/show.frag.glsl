@@ -15,10 +15,36 @@ void main() {
     float turned = 0.5 + 0.5 * sin(40.0 * a + 1.3 * uTime);
     light += sugar * 2.2 * step(0.972, fract(17.0 * b)) * grain * turned * turned * (0.55 + 0.45 * cos(6.2832 * (a * 5.0 + vec3(0.0, 0.33, 0.67))));
   }
+  float over = uView.y + vAt.y - surfaceAt(vAt.x), depth = -over / uDrift.y;
+  if (uFizz > 0.0 && over < 0.0) {
+    // Strings of bubbles that rise from one place each, as in a glass, and larger ones that go by themselves.
+    for (int i = 0; i < 3; i++) {
+      float near = float(i), size = 1.05 + 0.75 * near, own = 0.4 + 0.25 * near;
+      vec2 p = vec2(at.x * (0.55 + 0.22 * near) - uDrift.x * (0.55 + 0.22 * near) + uDrift.x * own, at.y * (0.6 + 0.2 * near)) * size;
+      p.x += 0.07 * sin(1.6 * p.y - 1.3 * uTime + 5.0 * near);
+      float column = floor(p.x), a = hash12(vec2(column, 3.0 + near)), rises = (1.0 + 0.8 * a) * uTime, y = p.y * (2.6 + 1.6 * a) - rises * 1.8, cell = floor(y), b = hash12(vec2(column + 0.5, cell));
+      if (a > 0.52 || b > 0.80) continue;
+      float r = (0.050 + 0.075 * b * b) * (0.8 + 0.5 * near), k = 2.6 + 1.6 * a;
+      vec2 o = vec2(p.x - column - 0.35 - 0.3 * a, (y - cell - 0.5) / k) / r;
+      float far = length(o), blur = clamp(1.6 * pixel * size / r + 0.35 * (2.0 - near) * 0.4, 0.06, 0.9);
+      if (far > 1.0 + blur) continue;
+      float seen = (1.0 - smoothstep(1.0 - blur, 1.0 + blur, far)) * (0.45 + 0.25 * near) * uFizz, ring = smoothstep(0.55, 0.96, far);
+      light = mix(light, light * (1.10 - 0.16 * ring) + uLight * (0.10 + 0.34 * ring * smoothstep(-0.1, 0.9, dot(o, vec2(0.45, -0.88))) + 1.0 * smoothstep(0.40, 0.16, length(o - vec2(-0.36, 0.40)))), seen);
+    }
+  }
   vec4 glow = glowAt(vAt);
   light = light * (1.0 - min(glow.a, 0.75)) + glow.rgb;
   vec2 drift = at * 0.62 + vec2(0.05, 0.09) * uTime, cell = floor(drift);
   float one = hash12(cell + 5.5), size = 0.018 + 0.030 * fract(one * 57.0), far = length(drift - cell - 0.25 - 0.5 * vec2(fract(one * 91.0), fract(one * 37.0)));
-  if (one < 0.30) light += uLight * 0.16 * smoothstep(size + 0.8 * pixel, size * 0.2, far);
+  if (one < 0.30 && over < 0.0) light += uLight * 0.16 * smoothstep(size + 0.8 * pixel, size * 0.2, far);
+  // Where the water ends: a wet bright line, light under it, and a soda that spits.
+  float line = abs(over) / uDrift.y;
+  light = mix(light, light * 0.6 + uLight * mix(uSky[0], vec3(1.0), 0.45) * 1.25, smoothstep(0.075 + pixel, 0.02, line));
+  if (over < 0.0) light += uLight * mix(uMiddle, uSky[0], 0.5) * (0.42 * exp(-2.2 * depth) + 0.10 * exp(-0.6 * depth));
+  if (uFizz > 0.0 && over > 0.0 && depth > -1.5) {
+    vec2 q = vec2(at.x * 5.0, 0.0), cellS = floor(q);
+    float a = hash12(cellS + 0.5), t = fract(0.9 * uTime + a * 7.0), high = (0.35 + 1.1 * fract(31.0 * a)) * 4.0 * t * (1.0 - t), size = 0.030 + 0.030 * fract(17.0 * a);
+    light += uLight * 0.9 * smoothstep(size + pixel, size * 0.4, length(vec2((q.x - cellS.x - 0.5) / 5.0, -depth - high))) * step(a, 0.75) * uFizz;
+  }
   outColor = vec4(developed(light), 1.0);
 }

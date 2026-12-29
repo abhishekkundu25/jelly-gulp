@@ -1,6 +1,6 @@
 import bodied from "../body/bodied.glsl?raw";
 import cracks from "../body/cracks.glsl?raw";
-import juiceIn from "../body/juice.glsl?raw";
+import belly from "../body/juice.glsl?raw";
 import { JUICE } from "../body/juice.ts";
 import { BODY_ROWS, MOST_BODIES } from "../body/rows.ts";
 import type { Bodies, Colour } from "../contract.ts";
@@ -11,14 +11,18 @@ import creatureVertex from "./shaders/creature.vert.glsl?raw";
 import full from "./shaders/full.vert.glsl?raw";
 import glowFragment from "./shaders/glow.frag.glsl?raw";
 import glowVertex from "./shaders/glow.vert.glsl?raw";
+import burstFragment from "./shaders/burst.frag.glsl?raw";
 import layFragment from "./shaders/lay.frag.glsl?raw";
 import netFragment from "./shaders/net.frag.glsl?raw";
 import raysFragment from "./shaders/rays.frag.glsl?raw";
 import seaFragment from "./shaders/sea.frag.glsl?raw";
 import showFragment from "./shaders/show.frag.glsl?raw";
+import splatFragment from "./shaders/splat.frag.glsl?raw";
+import splatVertex from "./shaders/splat.vert.glsl?raw";
 import weedFragment from "./shaders/weed.frag.glsl?raw";
+import wetFragment from "./shaders/wet.frag.glsl?raw";
 import solvedVertex from "./shaders/solved.vert.glsl?raw";
-import { kindOf, shapeOf, type LookId } from "./shapes.ts";
+import { kindOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
 
 /** The one sign of the game, the same in all seas. `gold`: 1 it fits, -1 it is about as large as you. `cold`: it is larger. `tail`: only that is gold. */
 export interface Sign { readonly gold: number; readonly cold: number; readonly tail: number }
@@ -39,9 +43,11 @@ export interface Drawn extends Sign {
   /** The solver has bent it: its rows, and the juice that is its own there. */
   readonly row?: number;
   readonly own?: Colour;
+  /** Where its spine is then: places beside the middle of the view, x and y, near its nose, in its middle and near its tail. */
+  readonly spine?: readonly number[];
 }
 /** Light around a creature, and how much light it takes there. */
-interface Patch { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly way: number; readonly light: Colour; readonly much: number; readonly takes?: number }
+export interface Patch { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly way: number; readonly light: Colour; readonly much: number; readonly takes?: number }
 
 const PARTS = ["place", "way", "look", "dye", "heart"] as const, NAMES = { place: "eachPlace", way: "eachWay", look: "eachLook", dye: "eachDye", heart: "eachHeart" } as const;
 type Part = (typeof PARTS)[number];
@@ -66,8 +72,6 @@ class Many {
 const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], NOTHING = [0, 0, 0, 0] as const;
 const mixed = (a: Colour, b: Colour, part: number): Colour => a.map((v, i) => v + (b[i]! - v) * part) as unknown as Colour;
 
-/** A light, and how much of it there is, 0 to 1. */
-export interface Glow { readonly x: number; readonly y: number; readonly size: number; readonly much: number }
 /** What is drawn, one after the other as it is given. */
 export interface Shown {
   /** Far away between the hills. */
@@ -75,8 +79,12 @@ export interface Shown {
   /** What stands on the ground and does not bend. */
   readonly stones: readonly Drawn[];
   readonly all: readonly Drawn[];
-  /** Your heart, which shines through whatever floats before it. */
-  readonly heart?: Glow;
+  /** You, what is in you, and whoever has you: before the juice in the water, so that one never loses you. */
+  readonly self?: readonly Drawn[];
+  /** Thick juice in the water: `place` and `dye` have four numbers for each of `count` spots, see splat.vert.glsl. */
+  readonly clouds?: { readonly count: number; readonly place: Float32Array; readonly dye: Float32Array };
+  /** Lights of a moment, and how far time stands still just now, 0 to 1. */
+  readonly flashes?: { readonly patches: readonly Patch[]; readonly still: number };
 }
 
 /** What goes before a fragment shader that draws light, which is made ready for the screen where it is drawn. */
@@ -90,17 +98,17 @@ export const madeShown = (fragment: string): string => `${SHOWN}${fragment.repla
  * `uniforms` are those of the picture: uView, uSea, uDrift, uTime, uTall, uPixel, the colours of the water, uSweets and uNoise.
  */
 export function createLooks(gpu: Gpu, uniforms: Uniforms) {
-  const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true });
+  const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear), wet = gpu.target(4, 4, { format: BYTES, filter: "linear" });
   const rows = new Float32Array(4 * 32 * BODY_ROWS * MOST_BODIES), bodies = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: rows });
-  const sloshes = new Uint8Array(4 * JUICE.wide * JUICE.high), belly = gpu.texture(JUICE.wide, JUICE.high, { format: BYTES, data: sloshes, filter: "linear" });
-  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKind: { value: [1, 2, 0] }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uJuice: { value: belly }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uBody: { value: 0 }, uOwn: { value: [1, 1, 1] } };
+  const inBelly = new Uint8Array(4 * JUICE.wide * JUICE.high), sloshes = gpu.texture(JUICE.wide, JUICE.high, { format: BYTES, data: inBelly, filter: "linear" });
+  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKind: { value: [1, 2, 0] }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 } };
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
   const whole = (own: string, more: { over?: boolean; adds?: boolean } = {}, ...defines: string[]) => gpu.pass({ vertex: text(full), fragment: text(own, ...defines), uniforms: shared, ...more });
   const netPass = whole(netFragment, {}, "TILE"), water = whole(seaFragment), ground = whole(seaFragment, { over: true }, "NEAR"), show = whole(showFragment, {}, "SHOWN"), raysPass = whole(raysFragment), lay = whole(layFragment, { adds: true });
-  const near = gpu.pass({ vertex: text(creatureVertex), fragment: text(creatureFragment, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(creatureVertex, "FAR"), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
-  const solved = gpu.pass({ vertex: text(`${bodied}\n${solvedVertex}`), fragment: text(`${cracks}\n${juiceIn}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
+  const near = gpu.pass({ vertex: text(creatureVertex), fragment: text(`${belly}\n${creatureFragment}`, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(creatureVertex, "FAR"), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
+  const solved = gpu.pass({ vertex: text(`${bodied}\n${solvedVertex}`), fragment: text(`${cracks}\n${belly}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
   const glowPass = gpu.pass({ vertex: text(glowVertex), fragment: text(glowFragment), uniforms: shared, adds: true, side: "both" });
-  const heartPass = gpu.pass({ vertex: text(glowVertex), fragment: text(glowFragment), uniforms: shared, ...over });
+  const splats = new Mesh(), splatPass = gpu.pass({ vertex: text(splatVertex), fragment: text(splatFragment), uniforms: shared, adds: true, side: "both" }), burstPass = whole(burstFragment, {}, "SHOWN"), wetPass = whole(wetFragment, { over: true });
   const many = new Map<LookId, Many>(), patches = new Many();
   patches.mesh.send("position", Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3).send("index", Uint32Array.of(0, 1, 2, 0, 2, 3), 1);
   const manyOf = (kind: LookId): Many => {
@@ -130,35 +138,52 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     }
   }
   /** What each one throws into the water around it, and on what is near. What fits is a lamp, what is large takes light away. */
-  const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading, gold, cold, tail, dye, heart, seed = 0.5 }) => {
+  const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading, gold, cold, tail, dye, heart, spine, seed = 0.5 }) => {
     if (seed > 1) return [];
     const { tall } = kindOf(kind), long = width / tall, out: Patch[] = [], more = Math.max(0.62 * width, 9 * pixel), own = dye.map((v) => v ** 2.2) as unknown as Colour, at = { x, y, way: heading };
     if (cold > 0) out.push({ ...at, wide: 1.6 * long, high: 1.5 * width, light: VIOLET, much: 0.10 * cold, takes: 0.55 * cold });
-    if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.05 * gold * breath(seed), takes: 0.5 * gold });
+    // Somebody long who bends has its light where it lies.
+    if (gold > 0 && spine && long > 2.2 * width) for (let i = 0; i < 6; i += 2) out.push({ x: spine[i]!, y: spine[i + 1]!, way: 0, wide: 0.42 * long + 1.5 * more, high: 0.42 * long + 1.5 * more, light: mixed(GOLD, own, 0.12), much: 0.62 * gold * breath(seed), takes: 0.28 * gold });
+    else if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.05 * gold * breath(seed), takes: 0.5 * gold });
     if (heart) out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: AURA, much: 0.42 });
-    if (tail > 0) out.push({ x: x - 0.80 * long * Math.cos(heading), y: y - 0.80 * long * Math.sin(heading), way: heading, wide: 0.80 * long, high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
+    if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * Math.cos(heading), y: spine ? spine[5]! : y - 0.80 * long * Math.sin(heading), way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
+  });
+  /** Juice in the water throws its colours on all that is near. Every sixth spot of it will do. */
+  const shines = ({ count, place, dye }: NonNullable<Shown["clouds"]>): Patch[] => Array.from({ length: Math.ceil(count / 6) }, (_, n) => {
+    const i = 24 * n, size = 3.4 * place[i + 2]!;
+    return { x: place[i]!, y: place[i + 1]!, wide: size, high: size, way: 0, light: [dye[i]! ** 2.2, dye[i + 1]! ** 2.2, dye[i + 2]! ** 2.2], much: 0.26 * dye[i + 3]! };
   });
   function drawGlow(all: readonly Patch[]): void {
     gpu.into(glow), (patches.count = 0);
     for (const { x, y, wide, high, way, much, light, takes = 0 } of all) patches.add({ place: [x, y, wide, high], way: [Math.cos(way), Math.sin(way), much, takes], look: NOTHING, dye: [...light, 0], heart: NOTHING });
     gpu.copies(glowPass, patches.send(), patches.count);
   }
-  function drawHeart({ x, y, size, much }: Glow): void {
-    patches.count = 0, patches.add({ place: [x, y, size, size], way: [1, 0, much * (0.92 + 0.08 * Math.sin(1.9 * (shared["uTime"]!.value as number))), 0.86 * much], look: NOTHING, dye: [1.0, 0.42, 0.26, 0], heart: NOTHING });
-    gpu.copies(heartPass, patches.send(), 1);
-  }
+  /** One of each kind, far beside the picture, with every shader that may ever draw it: the chip too makes much only for the first one. */
+  const unseen = LOOKS.map((kind): Drawn => ({ kind, x: 1e4, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: DARK, far: 0, ...SIGNS.none }));
+  let made = 0;
   return {
+    /** Makes one more of all shapes. Tells how much of them is there, up to 1. */
+    prepare(): number {
+      if (made === unseen.length) return 1;
+      const one = [unseen[made++]!];
+      gpu.into(behind, { keep: true }), draw(one, distant), gpu.into(null, { keep: true }), draw(one, near), draw([{ ...one[0]!, row: 0 }], near);
+      return made / unseen.length;
+    },
     /** What a pass has to be told that draws among all this. */
     shared,
-    resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
-    /** `now` is what the solver tells of the bodies. `weed` draws what stands behind all creatures or before them, and `juice` what floats before them. */
-    draw({ far, stones, all, heart }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, juice?: () => void): void {
-      if (now) rows.set(now.rows), gpu.refill(bodies), sloshes.set(now.juice.map), gpu.refill(belly), (shared["uBubbles"]!.value = now.juice.bubbles), (shared["uUp"]!.value = now.juice.up);
-      gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow(around(all, pixel));
+    resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
+    /** `now` is what the solver tells of the bodies. `weed` draws what stands behind all creatures or before them, and `floats` what floats before them. */
+    draw({ far, stones, all, self = [], clouds, flashes }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, floats?: () => void): void {
+      if (now) rows.set(now.rows), gpu.refill(bodies), inBelly.set(now.juice.map), gpu.refill(sloshes), shared["uBubbles"]!.value = now.juice.bubbles, shared["uUp"]!.value = now.juice.up, shared["uFresh"]!.value = now.juice.fresh;
+      shared["uStill"]!.value = flashes?.still ?? 0;
+      gpu.into(thick);
+      if (clouds?.count) splats.send("eachPlace", clouds.place, 4, 4 * clouds.count).send("eachDye", clouds.dye, 4, 4 * clouds.count), gpu.strips(splatPass, splats, 4, clouds.count);
+      gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow([...around(all, pixel), ...around(self, pixel), ...(clouds ? shines(clouds) : []), ...(flashes?.patches ?? [])]);
       gpu.into(behind, { keep: true }), gpu.draw(water, 3), draw(far, distant), gpu.draw(ground, 3);
       gpu.into(rays, { keep: true }), gpu.draw(raysPass, 3);
-      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(stones, near), draw(all, near), heart && drawHeart(heart), weed?.(true), juice?.(), gpu.draw(lay, 3);
+      if (clouds?.count) gpu.into(wet), gpu.draw(burstPass, 3);
+      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(stones, near), draw(all, near), clouds?.count && gpu.draw(wetPass, 3), draw(self, near), weed?.(true), floats?.(), gpu.draw(lay, 3);
     },
   };
 }

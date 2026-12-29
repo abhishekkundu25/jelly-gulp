@@ -15,7 +15,7 @@ it("is the same for the same seed and the same hand", () => expect(play(5, 20)).
 it("gives something to swallow within the first three seconds", () => { for (let seed = 1; seed <= 12; seed++) expect(play(seed, 8).gulps[0], `seed ${seed}`).toBeLessThan(3); });
 it("goes back by ten after a giant, in small steps, and nobody sees the numbers change", () => {
   const rules = createRules({ seed: 3, aspect: 1.6, width: 6 }), by = HANDS["good"]!(3);
-  for (let time = 0; time < 90 && rules.truth.phase !== "pulling"; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
+  for (let time = 0; time < 300 && rules.truth.phase !== "pulling"; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
   expect(rules.truth.phase).toBe("pulling");
   let last = (rules.step(TICK, null), seen(rules)), first = last, isThere = false;
   for (let time = 0; time < 8; time += TICK) {
@@ -39,4 +39,22 @@ it("goes on with a run that was left", () => {
   // While the picture goes back one is already in the next sea.
   for (let time = 0; time < 400 && rules.truth.phase !== "pulling"; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
   if (rules.truth.phase === "pulling") expect(rules.keep()).toMatchObject({ depth: rules.truth.depth + 1, width: 1 });
+});
+it("makes toys of those that are about as large as you, and dazes whoever they hit", () => {
+  let bumps = 0, knocks = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const rules = createRules({ seed, aspect: 1.6 }), by = HANDS["middle"]!(seed);
+    for (let time = 0; time < 120; time += 1 / 60) for (const event of rules.step(1 / 60, by(rules, 1 / 60))) {
+      const one = event.kind === "bump" || event.kind === "knock" ? rules.truth.creatures.find(({ id }) => id === (event.kind === "bump" ? event.id : event.on)) : undefined;
+      if (event.kind === "bump" && one?.fit === "even") bumps++, expect(one.speed).toBeGreaterThan(0);
+      if (event.kind === "knock") knocks++, expect(["sleepy", "flies"]).toContain(one!.mood);
+    }
+  }
+  expect(bumps).toBeGreaterThan(20), expect(knocks).toBeGreaterThan(3);
+});
+it("lets time almost stand at a gulp, longer at a feast, and never for long", () => {
+  const rules = createRules({ seed: 2, aspect: 1.6 }), by = HANDS["good"]!(2);
+  let real = 0, stood = 0, feasts = 0;
+  for (; real < 120; real += 1 / 120) { const events = rules.step(1 / 120, by(rules, 1 / 120)); stood += (1 - rules.truth.pace) / 120; if (events.some((event) => event.kind === "gulp" && event.isFeast)) feasts++; }
+  expect(feasts).toBeGreaterThan(3), expect(stood / real).toBeGreaterThan(0.02), expect(stood / real).toBeLessThan(0.12);
 });

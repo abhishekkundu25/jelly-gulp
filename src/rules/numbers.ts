@@ -13,13 +13,19 @@ export const EAT = {
   /** Whoever touches you is eaten: your body goes from the tail to the head and is so thick, and what comes so near to it, before you or anywhere, is drawn round to the mouth, so quickly, while the head turns to it. */
   tail: -1.1, head: 0.5, thick: 0.4, before: 0.5, around: 0.33, sucks: 10, looks: 6,
   /** So much of a meal you become, by area, and how quickly you swell. */
-  grows: 0.09, swells: 0.16, settles: 0.7,
+  grows: 0.092, swells: 0.16, settles: 0.7,
   /** A sea is too small for more than so many times the width at which its giant fits: from there on you grow no more. */
   full: 1.22,
   /** Seconds to the belly, and there until it is molten. */
   in: 0.16, melts: 2.2,
   /** Meals so quickly one after the other are a row, for the notes. */
-  row: 0.9,
+  row: 1.4,
+  /** The fifth of a row is a feast: it counts so many times as much. */
+  feast: 5, counts: 2,
+  /** Time almost stands for so many seconds, for a small meal and for a large one, for a feast, and after you have somebody large in or have burst out. */
+  holds: [0.040, 0.062], feastHolds: 0.11, greatHolds: 0.12, stands: 0.06,
+  /** It throws you forward, in widths a second, and the view comes a little closer for a moment. */
+  jolt: [1.6, 3.4], closer: [0.006, 0.030],
   /** So many of one colour make a rush, so long, with a mouth so much wider. */
   colour: 5, rush: 4, wider: 1.45,
 } as const;
@@ -27,13 +33,13 @@ export const EAT = {
 export const HALF = 1.05;
 export const SOCK = {
   /** From so near to its tail, at most so far aside from the way it looks (radians). */
-  near: 0.62, aside: 1.35,
+  near: 0.6, aside: 1.05,
   /** How long you are at it, how slowly the others swim meanwhile, so much less of the sea one sees then, how wide you are over it, and so much of its width is yours in the end. */
   long: 0.8, others: 0.62, close: 0.74, over: 0.96, gives: 0.86, slow: 1.4,
 } as const;
 export const HUNT = {
   /** It comes nearer until it is so far off, draws back for a while, which gets shorter (`hard`), and rushes. */
-  near: 6.2, comes: 4.3, winds: [1.2, 0.72], back: 1.3, rush: 9.4, long: 0.85, bends: [1.3, 1.75],
+  near: 6.2, comes: 4.3, winds: [1.3, 0.84], back: 1.3, rush: 9.4, long: 0.85, bends: [1.3, 1.75],
   /** It rushes to where you are going to be, for so much of the way that it takes. */
   leads: 0.65,
   /** Then it is out of breath, and leaves you alone for a while. After so many rushes it goes. The pause is so much shorter when it is hard. */
@@ -48,13 +54,15 @@ export const HUNT = {
 export const BELLY = {
   long: 3.5,
   /** Presses for one that is just larger, for each width more, and so many more when it is hard. The very first time in a life it takes only a few, however long that lasts. */
-  least: 8, more: 4.5, harder: 7.5, most: 28, first: 4,
+  least: 9, more: 5, harder: 7.5, most: 28, first: 4,
   /** So many more when you were in a belly a short while ago, and how long that counts. */
-  again: 2.5, forgets: 25,
+  again: 3.4, forgets: 30,
   /** Two presses count when there is so much between them. */
   apart: 0.075,
   /** By area so much of it is yours after bursting out, but never more than so many times your width. */
-  gives: 0.07, mostly: 1.12,
+  gives: 0.05, mostly: 1.10,
+  /** Its juice hangs there for so many seconds, so many times as wide as it was, and gives so much more to whoever swims in it, within so many seconds. */
+  juice: { long: 7, wide: 1.25, gives: 0.07, takes: 2.2 },
   /** Spat out you are so much of what you were, never less than `small`. */
   spat: 2 / 3, small: 0.62,
   /** You shoot out so fast and cannot be caught for a while. */
@@ -80,9 +88,11 @@ export const LEVEL = {
   /** Never less than so much of the most in this run, nor than so much for each sea, and never more than the last. */
   keeps: 0.55, floor: 0.16, end: 2.4,
 } as const;
+/** Whoever is about as large as you is a toy: so fast it flies off, for so many seconds, and whoever it hits is dazed for so long. When somebody large lies roughly in its way (radians), at most so far off, it flies there. */
+export const BUMP = { flies: 5.5, more: 0.75, long: 1.1, daze: 2.4, keeps: 0.85, helps: 1, far: 9 } as const;
 /** Who comes. Counted on the screen and just beyond it. */
 export const CROWD = {
-  food: 10, most: 17, even: 2, large: 1,
+  food: 6, most: 9, even: 2, large: 1,
   /** Seconds from the beginning of a run until the first of them, and between two that come. */
   from: { even: 7, large: 13, hunter: 18 }, gap: { food: 0.55, even: 3.2, large: 13, hunter: 7 },
   /** From this level on two hunt at a time, and so much sooner they come then. */

@@ -4,9 +4,9 @@ import type { Sea } from "../contract.ts";
 export const coralGarden = (seed: number): Sea => ({
   id: "coral-garden", name: "Coral Garden", seed, tall: 115,
   lives: [
-    { kind: "bean", sizes: [0.05, 1.6], shoal: [5, 8], often: 5, flees: 0.25 },
-    { kind: "shrimp", sizes: [0.4, 3.2], shoal: [4, 6], often: 3, flees: 0.7 },
-    { kind: "gummy", sizes: [0.7, 12], shoal: [3, 5], often: 3, flees: 0.5 },
+    { kind: "bean", sizes: [0.05, 1.6], shoal: [3, 5], often: 5, flees: 0.25 },
+    { kind: "shrimp", sizes: [0.4, 3.2], shoal: [3, 4], often: 3, flees: 0.7 },
+    { kind: "gummy", sizes: [0.7, 12], shoal: [2, 4], often: 3, flees: 0.5 },
     { kind: "shark", sizes: [1.2, 16], shoal: [1, 1], often: 1, hunts: true },
     { kind: "eel", sizes: [1.2, 14], shoal: [1, 1], often: 6, half: 2.7, isLong: true },
   ],
@@ -16,6 +16,9 @@ export const coralGarden = (seed: number): Sea => ({
     ground: [1.0, 0.80, 0.72],
     light: [1.0, 0.97, 0.86],
     hills: [[1.00, 0.54, 0.42], [1.00, 0.70, 0.48], [1.00, 0.50, 0.68], [0.77, 0.55, 1.00]],
+    sky: [[1.00, 0.95, 0.84], [0.66, 0.90, 0.94], [0.37, 0.72, 0.92]],
+    clouds: [[1.00, 0.98, 0.94], [0.79, 0.86, 0.95]],
+    fizz: 0, terraces: 0,
     juices: [[1.0, 0.34, 0.42], [1.0, 0.66, 0.16], [1.0, 0.90, 0.24], [0.52, 0.88, 0.30], [0.36, 0.62, 1.0], [0.78, 0.45, 0.98]],
   },
 });

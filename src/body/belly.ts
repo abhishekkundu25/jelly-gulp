@@ -4,6 +4,8 @@ import type { Body } from "./body.ts";
 
 /** So many float at once, for so many seconds until they have melted, and so long each is on its way in. */
 const MOST = 8, MELTS = 9, SINKS = 0.38;
+/** So many seconds after it was swallowed a meal pops and is only juice. */
+export const POPS = 0.42;
 type Meal = { -readonly [K in keyof Floating]: Floating[K] };
 /** `u` along the body and `v` up are where it is in the belly. */
 type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; depth: number; flows: number; /** So wide it may be as long as it has its shape, and so many seconds it keeps that. */ most: number; stays: number; u: number; v: number; turning: number };
@@ -40,7 +42,7 @@ export class Belly {
       const one = meals[i]!, t = (one.age += dt);
       if (t >= MELTS) { meals.splice(i, 1); continue; }
       if (one.stays && t >= one.stays && one.flows < 0) one.flows = 0, this.takes = 1.1;
-      if (!one.stays && t >= SINKS * (one.size > 0.6 ? 2.2 : 0.9)) { this.pops.push({ u: one.u, v: one.v, size: one.size, colour: one.colour }), (body.glow = Math.min(1, body.glow + 0.25)), meals.splice(i, 1); continue; }
+      if (!one.stays && t >= POPS * (one.size > 0.6 ? 2 : 1)) { this.pops.push({ u: one.u, v: one.v, size: one.size, colour: one.colour }), (body.glow = Math.min(1, body.glow + 0.25)), meals.splice(i, 1); continue; }
       one.melted = one.stays ? 0 : smooth(1.2, MELTS, t), one.round = one.stays ? 0 : smooth(0.04, 0.45, t);
       // It lights up, runs to the middle and is only colour.
       if (one.flows >= 0) { one.flows += dt / this.takes; if (one.flows >= 1) { body.glow = Math.min(1, body.glow + 0.34), meals.splice(i, 1); continue; } one.glow = smooth(0, 0.4, one.flows); }

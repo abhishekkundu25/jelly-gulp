@@ -21,6 +21,10 @@ export interface Petal {
   readonly rays?: number; /** The more, the squarer. */ readonly full?: number; readonly paint?: Paint; readonly rows?: number; readonly steps?: number;
   /** As what it hangs loose: 0 the tail, 1 a fin above or below, 2 one at its side. */ readonly hangs?: 0 | 1 | 2;
 }
+export interface Leaf {
+  readonly way: number; readonly long: number; /** Half as wide as it is. */ readonly wide: number; readonly out?: number; readonly curl?: number;
+  /** How thick it is, as a part of its width. */ readonly thick?: number; readonly paint?: Paint; readonly hangs?: 0 | 1 | 2;
+}
 
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** What stands upright on a triangle. */
@@ -53,15 +57,16 @@ export class Form {
   /**
    * A closed skin of rings from the nose to the tail. `at` is asked with how far along it is, 0 to 1, and how far round, as an
    * angle from the top; `deep` is half of how thick it is in its middle, for the light that goes through it. The rings lie closer
-   * towards both ends, so that these are round. A ring at an end may be a point or a flat edge. What `hangs` loose is no part of the body itself: see `Petal`.
+   * towards both ends, so that these are round. A ring at an end may be a point or a flat edge, and in a loop the last one is the first one. What `hangs` loose is no part of the body itself: see `Petal`.
    */
-  skin(rows: number, round: number, at: Surface, deep: (along: number) => number, paint: (along: number, angle: number) => Paint = () => ({}), hangs?: 0 | 1 | 2): this {
-    const first = this.position.length / 3, wide = round + 1, all = (rows + 1) * wide, places: Point[] = [], alongAt = (r: number): number => 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), angleAt = (i: number): number => (2 * Math.PI * (i % round)) / round;
+  skin(rows: number, round: number, at: Surface, deep: (along: number) => number, paint: (along: number, angle: number) => Paint = () => ({}), hangs?: 0 | 1 | 2, isLoop = false): this {
+    const first = this.position.length / 3, wide = round + 1, all = (rows + 1) * wide, places: Point[] = [], alongAt = (r: number): number => (isLoop ? r / rows : 0.5 - 0.5 * Math.cos((Math.PI * r) / rows)), angleAt = (i: number): number => (2 * Math.PI * (i % round)) / round;
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= round; i++) places.push(at(alongAt(r), angleAt(i)));
     const isPoint = (r: number): boolean => { const [x, y, z] = places[r * wide]!; return places.slice(r * wide, (r + 1) * wide).every(([a, b, c]) => Math.hypot(a - x, b - y, c - z) < 1e-6); }, starts = isPoint(0), ends = isPoint(rows);
     /** Places that share a normal: the two ends of a ring, a whole ring that is a point, and both sides of a flat edge. */
     const alike = (k: number): number[] => {
       const r = Math.floor(k / wide), i = (k % wide) % round, isEnd = r === 0 || r === rows;
+      if (isEnd && isLoop) return [i, rows * wide + i];
       if (isEnd && (r ? ends : starts)) return Array.from({ length: round }, (_, j) => r * wide + j);
       return isEnd ? [r * wide + i, r * wide + ((round - i) % round)] : [r * wide + i];
     };
@@ -87,6 +92,14 @@ export class Form {
     }
     for (const corner of corners) this.index.push(first + corner);
     return this;
+  }
+
+  /** A flipper, a leg or a fluke: a leaf of jelly, thick at its root and bent like a sickle. */
+  leaf([x, y, z]: Point, { way, long, wide, out = 0, curl = 0, thick = 0.30, paint = {}, hangs = 2 }: Leaf): this {
+    return this.skin(26, 20, (u, a) => {
+      const turned = way + curl * u, half = wide * capped(u, 0.42, 0.62), along = long * u;
+      return [x + along * Math.cos(turned) - half * Math.cos(a) * Math.sin(turned), y + along * Math.sin(turned) + half * Math.cos(a) * Math.cos(turned), z + out * u + thick * half * Math.sin(a)];
+    }, () => 0.10, () => paint, hangs);
   }
 
   /** A round ball, drawn out along its axes. */

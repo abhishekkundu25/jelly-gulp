@@ -1,4 +1,6 @@
+import type { Colour } from "../contract.ts";
 import { clamp, smooth } from "../core.ts";
+import { light } from "../looks/light.ts";
 import type { Body } from "./body.ts";
 import type { Exports } from "./flesh.ts";
 import { ALONG, AROUND } from "./skin.ts";
@@ -20,6 +22,8 @@ export const FEEL = {
 export class Juice {
   readonly map: Uint8Array;
   readonly bubbles: Float32Array;
+  /** How fresh the last meal in it is, 0 to 1. */
+  fresh = 0;
   /** Where up is on the straight body, from the nose backwards and to its back. */
   readonly up: [number, number] = [0, 1];
   private readonly forces: Float32Array;
@@ -38,8 +42,8 @@ export class Juice {
     this.map = new Uint8Array(code.memory.buffer, code.juice_address(0), 4 * JUICE.wide * JUICE.high), this.forces = floats(1, 10), this.above = floats(2, STATIONS), this.below = floats(3, STATIONS), this.bubbles = floats(4, 4 * JUICE.bubbles);
   }
 
-  /** The belly of this body, with juice of a colour in it. */
-  fill(body: Body, dye: readonly [number, number, number]): void {
+  /** The belly of this body, with your own juice in it: two sorts of honey. */
+  fill(body: Body): void {
     const { skin } = body, { forces, above, below } = this, most = 0.60 * skin.long;
     for (let i = 0; i < STATIONS; i++) {
       // Its room is that of the body, but for a wall of jelly, and round at its end.
@@ -47,12 +51,14 @@ export class Juice {
       above[i] = FEEL.wall * at(0) * ends - 0.01, below[i] = -FEEL.wall * at(6) * ends + 0.01;
     }
     forces[7] = 0.055, forces[8] = most - 0.02, forces[9] = most, this.isNew = true;
-    this.code.juice_empty(), (this.count = this.code.juice_pour(FEEL.rests, 0.42 * most, -0.12, 0.30, 0, ...dye));
+    this.code.juice_empty(), this.code.juice_pour(0.6 * FEEL.rests, 0.42 * most, -0.12, 0.30, 0, 1.0, 0.74, 0.30), (this.count = this.code.juice_pour(0.4 * FEEL.rests, 0.5 * most, -0.05, 0.22, 0, 1.0, 0.56, 0.36));
     this.isNew = true;
   }
 
   /** A meal bursts in there: its colour shoots through the juice, with air. `x` and `y` on the straight body, `size` in widths. */
-  pop(x: number, y: number, size: number, dye: readonly [number, number, number]): void {
+  pop(x: number, y: number, size: number, own: Colour): void {
+    const dye = light(own);
+    this.fresh = 1;
     this.count = this.code.juice_pour(Math.round(FEEL.least + FEEL.meal * size * size), x, y, 0.10 + 0.32 * size, 3.5 + 7 * size, ...dye);
     this.code.juice_blow(Math.round(3 + 12 * size), x, y, 0.3 + 0.4 * size, 0.02 + 0.045 * size);
   }
@@ -73,10 +79,12 @@ export class Juice {
     this.wx = ax, this.wy = ay, this.wz = az, this.turn += (turn - this.turn) * soon, this.round += (Math.min(12, aside) - this.round) * soon;
     forces[0] = this.px, forces[1] = this.py, forces[2] = this.turn, forces[3] = clamp((this.turn - was) / dt, -90, 90), forces[4] = this.round, forces[5] = s * body.skin.long, forces[6] = 0;
     this.code.juice_step(dt, 1);
-    this.thirst += dt * FEEL.drinks * clamp((this.count - FEEL.rests) / 220, 0, 3);
+    this.fresh *= Math.exp(-dt / 0.5), this.thirst += dt * FEEL.drinks * clamp((this.count - FEEL.rests) / 220, 0, 3);
     if (this.thirst > 4) (this.count = this.code.juice_drink(4)), (this.thirst -= 4);
     const size = Math.hypot(ay, oy) || 1;
     this.up[0] = -ay / size, this.up[1] = oy / size;
   }
+  /** A sip from the water. */
+  sip(own: Colour): void { this.count = this.code.juice_pour(16, 0.18, -0.05, 0.05, 1.5, ...light(own)); }
   show(): void { this.code.juice_show(); }
 }
