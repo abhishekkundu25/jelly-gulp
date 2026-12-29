@@ -2,16 +2,12 @@ import { clockOf } from "../body/clock.ts";
 import type { GameEvent, Truth } from "../contract.ts";
 import { clamp, dice, smooth } from "../core.ts";
 import { FIT, GIANT, SOCK } from "../rules/numbers.ts";
-import { meals, type Beat } from "./meals.ts";
+import { meals } from "./meals.ts";
 import { voices } from "./voices.ts";
 
 const morning = [0, 2, 4, 7, 9], coral = [0, 3, 5, 7, 10];
 const tide = [0, 3, 5, 2, 4, 3, 1, 5, 3, 2, 0, 4];
 const garden = [0, 4, 3, 6, 3, 1, 5, 4, 0, 3, 2, 1];
-type Cue = GameEvent | Beat | { readonly kind: "content"; readonly row: number } | { readonly kind: "cross"; readonly to: number }
-  | { readonly kind: "dash"; readonly state: "begins" | "ends" | "empty"; readonly x: number };
-type Scene = Truth & { readonly place?: number; readonly you: Truth["you"] & { readonly dash?: number; readonly breath?: number } };
-
 export function score(ctx: BaseAudioContext, hasBeats = false) {
   const band = voices(ctx), { tone, noise, plop } = band, random = dice(9102);
   let scale = morning, tune = tide, root = 196, beat = 0, nextWave = 0, nextNote = 0;
@@ -19,8 +15,9 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   let hunter = 0, puffer = false, inside = false;
   let wind: ReturnType<typeof tone>, stretch: ReturnType<typeof tone>;
   let holding = false, nextJet = 0, jetX = 0;
-  let reveal = -1, note = 0;
-  const chord = [0, 3, 5, 7, 9, 10, 8, 5, 3], when = [.21, .37, .58, .86, 1.19, 1.6, 2.09, 2.72, 3.54];
+  let reveal = -1, note = 0, form = 0;
+  const chord = [0, 3, 5, 6, 8, 10], when = [.2, .39, .62, .89, 1.14, 1.38];
+  const great = (to: number) => to === 4 || to === 7 || to === 10 || to === 12;
   const pitch = (n: number) => root * 2 ** (Math.floor(n / 5) + scale[n % 5]! / 12);
 
   const eating = meals(band, pitch, hasBeats);
@@ -62,6 +59,26 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     tone(at + .086, spread, pitch(3), level, .32, .55);
     tone(at + .155, -.28, pitch(to === 1 ? 5 : 7), level * .73, .29, .48);
     if (to === 2) tone(at + .21, .45, pitch(5), .082, .32, .65);
+  }
+
+  // The colour travels from the belly out to both fin tips. Let the last
+  // two voices meet in tune exactly when the body finishes opening.
+  function open(at: number) {
+    const wide = great(form), x = (.15 + .15 * note) * (note % 2 ? -1 : 1);
+    const hz = pitch(chord[note]!), level = (wide ? .29 : .21) * (1 - .083 * note);
+    tone(at, x, hz, level, .29, .76, hz * .94, .105);
+    tone(at + .058, -x, hz * 1.003, level * .72, .32, .67, hz * 1.035, .12);
+    if (wide && note === 0) tone(at, 0, root / 2, .29, .91, 1.03, root * .4, .29);
+    note++;
+  }
+
+  function opened(at: number, to: number) {
+    const level = great(to) ? .29 : .18;
+    tone(at, 0, root, level, .09, .72);
+    tone(at, -.81, pitch(3), level * .73, .18, .69);
+    tone(at + .055, .81, pitch(5), level * .69, .21, .73);
+    if (to === 12) tone(at + .29, -.37, pitch(13), .107, .12, .96);
+    reveal = -1;
   }
 
   function dash(at: number, x: number, state: "begins" | "ends" | "empty", size: number) {
@@ -118,7 +135,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     }
   }
 
-  function hear(at: number, truth: Scene, events: readonly Cue[]) {
+  function hear(at: number, truth: Truth, events: readonly GameEvent[]) {
     band.trim(at);
     const { you, view, giant, creatures, phase } = truth;
     const growth = clamp((you.width - 1) / Math.max(1, truth.sea.giant.width / FIT.sock - 1));
@@ -218,9 +235,15 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           }
           break;
         }
-        case "pull":
+        case "evolve":
           reveal = at;
+          form = e.to;
           note = 0;
+          break;
+        case "evolved":
+          opened(at, e.form);
+          break;
+        case "pull":
           eating.clear();
           holding = false;
           plop(at + .072, 0, .46, .81);
@@ -251,11 +274,9 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     eating.step(at);
     if ((holding || (you.dash ?? 0) > .1) && !inside && phase === "running") jet(at, you.dash ?? 1, you.breath ?? 1);
     if (phase === "running" && !inside && !you.sockOf) bed(at);
-    if (reveal >= 0 && phase === "pulling" && note < chord.length && at - reveal >= when[note]!) {
-      const hz = pitch(chord[note]!), x = Math.sin(2.34 * note) * .86;
-      tone(at, x, hz, .22, .24, .78, hz * .98, .13);
-      tone(at + .095, -x, hz * 1.004, .135, .24, .67);
-      note++;
+    if (reveal >= 0 && phase === "pulling") {
+      if (note < chord.length && at - reveal >= when[note]!) open(at);
+      if (!hasBeats && at - reveal >= 1.65) opened(at, form);
     }
   }
 

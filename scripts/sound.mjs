@@ -8,9 +8,22 @@ import { player, SKILLS } from "../tests/hands.ts";
 import * as browsers from "./silent.mjs";
 
 const meals = process.argv.includes("--meals");
-const seconds = meals ? 24 : 60, rate = 48000, frames = [], dt = 1 / 60;
+const evolve = process.argv.includes("--evolve");
+const seconds = meals ? 24 : evolve ? 30 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
-if (meals) {
+if (evolve) {
+  const view = { x: 0, wide: 15 }, you = { x: 0, width: 2 };
+  for (const to of [0, 1, 3, 4, 7, 10, 12]) {
+    for (let i = 0; i < (to === 12 ? 360 : 240); i++) {
+      const sea = { id: to <= 1 ? "tide-pool" : "kelp-forest", giant: { width: 4 } };
+      const events = i === 0 ? [{ kind: "start" }] : [];
+      if (i === 12) events.push(...(to ? [{ kind: "pull" }, { kind: "evolve", to }] : [{ kind: "cross", to: 2 }]));
+      if (to && i === 111) events.push({ kind: "evolved", form: to });
+      const phase = to && i >= 12 && i < 168 ? "pulling" : "running";
+      frames.push([{ phase, sea, you, view, creatures: [], giant: {} }, events]);
+    }
+  }
+} else if (meals) {
   const sea = { id: "tide-pool", giant: { width: 5 } }, view = { x: 0, wide: 15 };
   for (let i = 0; i < seconds * 60; i++) {
     const t = i / 60, elapsed = t - 20, breath = Math.max(0, 1 - elapsed / 1.7);
@@ -46,7 +59,7 @@ if (meals) {
     [49, [{ kind: "giant", state: "current" }]],
     [51, [{ kind: "giant", state: "body" }]],
     [52, [{ kind: "sock", state: "begins", id: 10 }]],
-    [54.4, [{ kind: "sock", state: "done", id: 10 }, { kind: "pull" }]],
+    [54.4, [{ kind: "sock", state: "done", id: 10 }, { kind: "pull" }, { kind: "evolve", to: 1 }]],
     [58.8, [{ kind: "arrived" }]],
   ]);
   for (let i = 0; i < seconds * 60; i++) {
@@ -61,7 +74,7 @@ if (meals) {
     frames.push([{ phase, place: here, sea, you, giant, creatures, view: { x: 0, wide: 15 } }, events.get(t) ?? []]);
   }
 } else {
-  const seed = 7, rules = createRules({ seed, runs: 5, width: 2, aspect: 1.6 });
+  const seed = 2, rules = createRules({ seed, runs: 5, width: 2, aspect: 1.6 });
   const hand = player({ ...SKILLS.greedy, taps: 8 }, seed), counts = {};
   for (let i = 0; i < seconds * 60; i++) {
     const events = rules.step(dt, hand(rules, dt));
@@ -109,7 +122,7 @@ try {
     }
     busy.sort((a, b) => a - b);
     return { voices: music.most, mealVoices: music.mostMeals, average: total / times.length, event95: busy[Math.floor(busy.length * .95)], peak: Math.max(...times), over };
-  }, { rate, meals });
+  }, { rate, meals: meals || evolve });
   if (session) await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   console.log(session ? "4x slower" : "normal", stats);
   assert(stats.voices <= 14 && stats.mealVoices <= 3 && stats.average < 1 && stats.event95 <= 1.01);
@@ -131,7 +144,7 @@ try {
     data.push(Buffer.from(pcm, "base64"));
   }
   const input = Buffer.concat(data);
-  const path = `.shots/jelly-gulp${meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
+  const path = `.shots/jelly-gulp${evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
   assert.equal(input.length, 8 * seconds * rate);
   const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", `afade=t=out:st=${seconds - .6}:d=0.6,ebur128=peak=true:framelog=verbose`, "-c:a", "pcm_s16le", path], { input });
   assert.equal(file.status, 0, String(file.stderr));
@@ -164,6 +177,15 @@ try {
       const section = spawnSync("ffmpeg", ["-y", "-hide_banner", "-ss", String(start), "-t", String(end - start), "-i", path, "-af", `afade=t=in:d=0.04,afade=t=out:st=${end - start - .08}:d=0.08`, path.replace("meals", label)]);
       assert.equal(section.status, 0, String(section.stderr));
     }
+  }
+  if (evolve) {
+    const levels = [0, 4, 8, 12, 16, 20, 24].map(at => {
+      const result = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", String(at + .2), "-t", "2.6", "-i", path, "-af", "ebur128=framelog=verbose", "-f", "null", "-"]);
+      return Number(String(result.stderr).match(/I:\s+([-\d.]+) LUFS/)?.[1]);
+    });
+    console.log("Crossing, fins, shield, veil, moon, king and crown in LUFS", levels);
+    assert(levels[0] + 3 < Math.min(...levels.slice(1, 3)));
+    assert(Math.max(...levels.slice(1, 3)) + 1.5 < Math.min(...levels.slice(3)));
   }
   if (places) {
     const levels = [14, 34, 54.4].map(at => {
