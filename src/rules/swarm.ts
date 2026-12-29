@@ -9,30 +9,32 @@ export const SWARM = {
   /** How far it reaches along and up, and how fast it goes. */
   long: 5.2, high: 3.0, fast: 1.25,
   /** Room that they leave around you and around hunters, in widths: along the body and across. */
-  parts: [2.0, 1.25],
+  parts: [2.3, 1.45],
   /** Whoever is calmer than this (widths a second) in its midst for so long is hidden there, and takes it along. */
   calm: 4.6, takes: 0.5, follows: 0.8,
   /** Whoever darts about in it or eats of it startles it: it bursts apart, and is together again after so many seconds. */
-  darts: 6.4, scares: 2.6, wide: 1.7,
+  darts: 6.4, scares: 2.6, wide: 1.7, /** So much of that is one bite. */ bites: 0.24, /** So often one more joins it from beyond the edge. */ joins: 0.35,
   /** It turns after so many seconds, and that runs through it from its head to its tail. */
   turns: [5, 9], ripple: 0.09,
 } as const;
 
 /** The great shoal of a place (`habit: "swarms"`): there is always one about. It makes room for you, and in its midst nobody finds you. */
 export function createSwarm(world: World) {
-  let x = 0, y = 0, side = 1, toSide = 1, next = 5, scare = 0, calm = 0, wave = 0, many = 0, own = dice(1);
+  let x = 0, y = 0, side = 1, toSide = 1, next = 5, scare = 0, calm = 0, wave = 0, many = 0, joins = 0, own = dice(1);
   const { truth } = world, all = (): Swimmer[] => world.creatures.filter(({ habit, heldBy }) => habit === "swarms" && !heldBy);
   /** Fills it up as long as nobody sees it. */
-  function fill(members: readonly Swimmer[]): void {
+  function fill(members: readonly Swimmer[], dt: number): void {
     const lives = hereOf(world).lives.find(({ habit }) => habit === "swarms");
     if (!lives) return;
     const { view, sea } = truth, { creatures, random } = world, most = lives.shoal[1], wide = 0.5 * view.wide + SWARM.long + 2;
     if (!members.length) side = toSide = random() < 0.5 ? 1 : -1, x = view.x - side * wide, y = clamp(world.you.y + between(random, [-2, 2]), 4, truth.tall - 4), many = 0, wave = 9;
-    else if (Math.abs(x - view.x) < wide - 1) return;
+    const isSeen = Math.abs(x - view.x) < wide - 1;
+    if (isSeen && (joins -= dt) > 0) return;
+    joins = SWARM.joins;
     const colour = Math.floor(random() * sea.look.juices.length);
-    for (let i = members.length; i < most; i++) {
+    for (let i = members.length; i < (isSeen ? Math.min(most, members.length + 1) : most); i++) {
       const n = many++ % most, r = Math.sqrt((n + 0.5) / most), a = 2.39996 * n, offX = SWARM.long * r * Math.cos(a), offY = SWARM.high * r * Math.sin(a);
-      creatures.push(world.make({ kind: lives.kind, x: x + offX, y: y + offY, offX, offY, width: between(random, lives.sizes), colour: random() < 0.7 ? colour : Math.floor(random() * sea.look.juices.length), heading: side > 0 ? 0 : Math.PI, roll: side, habit: "swarms", eats: [], flees: lives.flees ?? 0, half: lives.half ?? HALF, thick: THICK, fit: "food" }));
+      creatures.push(world.make({ kind: lives.kind, x: isSeen ? view.x + Math.sign(x - view.x || 1) * (0.5 * view.wide + 1.5) : x + offX, y: y + offY, offX, offY, width: between(random, lives.sizes), colour: random() < 0.7 ? colour : Math.floor(random() * sea.look.juices.length), heading: side > 0 ? 0 : Math.PI, roll: side, habit: "swarms", eats: [], flees: lives.flees ?? 0, half: lives.half ?? HALF, thick: THICK, fit: "food" }));
     }
   }
   return {
@@ -41,7 +43,7 @@ export function createSwarm(world: World) {
     begin(): void { const left = all(); own = dice(truth.sea.seed + 11), scare = calm = 0, many = left.length, x = left.reduce((sum, one) => sum + one.x, 0) / (left.length || 1), y = left.reduce((sum, one) => sum + one.y, 0) / (left.length || 1); },
     step(dt: number): void {
       const { you, creatures } = world, { view, tall } = truth, members = all();
-      if (!truth.inside && truth.phase === "running") fill(members);
+      if (!truth.inside && truth.phase === "running") fill(members, dt);
       if (!members.length) return void (calm = 0);
       const speed = Math.hypot(you.vx, you.vy), w = you.width, isIn = Math.hypot((you.x - x) / SWARM.long, (you.y - y) / SWARM.high) < 0.75 && members.length > 9 && !truth.inside && !you.sockOf;
       if (isIn && (speed > SWARM.darts * quick(w) || you.dash > 0.4)) scare = 1;
@@ -71,6 +73,6 @@ export function createSwarm(world: World) {
       }
     },
     /** One of it was eaten. */
-    startles(): void { scare = Math.max(scare, 0.8); },
+    startles(): void { scare = Math.min(1, scare + SWARM.bites); },
   };
 }
