@@ -88,8 +88,9 @@ export function createCrowd(world: World) {
     if (lives && !springs.length) for (const { id, kind, x, under, long } of solidsIn(truth, view.x - view.wide, view.x + view.wide)) {
       // Through each cave of a wall a row of them.
       if (kind === "wall") {
-        const cave = truth.tall * (under > 0.5 * truth.tall ? 0.64 : 0.24), at = id * 10 + (under > 0.5 * truth.tall ? 1 : 2);
-        if (under < 0.2 * truth.tall || Math.abs(x - view.x) < 0.5 * view.wide + long || creatures.some(({ home }) => home?.id === at)) continue;
+        // Below each of its two upper blocks there is a cave, 0.16 of its height high, and it is as high as four times what it goes to one side.
+        const high = 4 * long, cave = under - 0.08 * high, at = id * 10 + (under > 0.5 * high ? 1 : 2);
+        if (under < 0.2 * high || Math.abs(x - view.x) < 0.5 * view.wide + long || creatures.some(({ home }) => home?.id === at)) continue;
         const colour = Math.floor(random() * sea.look.juices.length);
         for (let i = 0; i < lives.shoal[1]; i++) { const on = x + long * 1.5 * (i / (lives.shoal[1] - 1) - 0.5), y = cave + 0.3 * Math.sin(1.9 * i); creatures.push(world.make({ kind: lives.kind, x: on, y, width: between(random, lives.sizes), colour, home: { id: at, x: on, y, side: random() < 0.5 ? 1 : -1 }, half: lives.half ?? HALF, ...ways(lives), fit: "food" })); }
         continue;
