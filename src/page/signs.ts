@@ -14,6 +14,8 @@ const cabinAt = (truth: Truth, far: number): boolean => { const { you } = truth;
 const sees = ({ creatures, you, view }: Truth, kind: string, far: number, hunts = false): boolean => creatures.some((one) => one.kind === kind && (!hunts || one.fit !== "food") && Math.hypot(one.x - you.x, one.y - you.y) < far * you.width && Math.abs(one.x - view.x) < 0.45 * view.wide);
 /** Whether a wall with caves is so many of your widths away, or you are in it. */
 const wallAt = (truth: Truth, far: number): boolean => { const { you } = truth; return solidsIn(truth, you.x - 16, you.x + 16).some(({ kind, x, long }) => kind === "wall" && Math.abs(x - you.x) < long + far * you.width); };
+/** At least one, and one of them is a minute. */
+const minutes = (seconds: number): string => { const many = Math.max(1, Math.round(seconds / 60)); return `${many} ${many === 1 ? "minute" : "minutes"}`; };
 /** How many of a great shoal are that near to you, in your widths. */
 const among = ({ creatures, you, sea }: Truth, far: number): number => { const kinds = new Set(sea.places.flatMap(({ lives }) => lives.filter(({ habit }) => habit === "swarms").map(({ kind }) => kind))); return kinds.size ? creatures.filter(({ kind, x, y }) => kinds.has(kind) && Math.hypot(x - you.x, y - you.y) < far * you.width).length : 0; };
 /** The few words over the sea: the line at the start, how large you are, your pearls, what to do in a belly, and the end. */
@@ -119,7 +121,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "start") page.classList.remove("rests", "won"), end.querySelector(".on")!.textContent = "Go on", line = null, later.length = 0, isTested = false, kept.runs++, save(kept);
         else if (event.kind === "rests") {
           page.classList.add("rests"), page.classList.toggle("won", event.isWon);
-          end.querySelector("b")!.textContent = event.isWon ? "King of the seas" : "To be continued", end.querySelector("p")!.textContent = event.isWon ? `${long(event.size)} in ${Math.round(event.time / 60)} minutes` : `${long(event.size)} so far. Your run is kept.`, end.querySelector(".on")!.textContent = event.isWon ? "Swim on" : "Go on";
+          end.querySelector("b")!.textContent = event.isWon ? "King of the seas" : "To be continued", end.querySelector("p")!.textContent = event.isWon ? `${long(event.size)} in ${minutes(event.time)}` : `${long(event.size)} so far. Your run is kept.`, end.querySelector(".on")!.textContent = event.isWon ? "Swim on" : "Go on";
         }
         else if (event.kind === "over") {
           (end.querySelector("b")!.textContent = long(event.size)), (end.querySelector("p")!.textContent = event.isBest ? "Your largest so far" : `Best ${long(truth.best)}`);
