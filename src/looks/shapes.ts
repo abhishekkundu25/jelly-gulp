@@ -44,6 +44,8 @@ const LATER = {
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
   ice: () => import("./lands/ice.ts"), wreck: () => import("./lands/wreck.ts"), peak: () => import("./lands/peak.ts"), cliff: () => import("./lands/cliff.ts"),
   anemone: () => import("./lands/anemone.ts"), table: () => import("./lands/table.ts"), hollow: () => import("./lands/hollow.ts"), throne: () => import("./lands/throne.ts"),
+  nest: () => import("./lands/nest.ts"), trunk: () => import("./lands/trunk.ts"), vent: () => import("./lands/vent.ts"), basin: () => import("./lands/basin.ts"),
+  teacup: () => import("./lands/teacup.ts"), lostkey: () => import("./lands/lostkey.ts"), pail: () => import("./lands/pail.ts"), straw: () => import("./lands/straw.ts"),
   snail: () => import("./lands/snail.ts"), clam: () => import("./lands/clam.ts"), lostring: () => import("./lands/lostring.ts"), flask: () => import("./lands/flask.ts"),
 } satisfies Record<string, () => Promise<{ readonly kind: Kind }>>;
 /** Their names, for whoever wants all of them. */

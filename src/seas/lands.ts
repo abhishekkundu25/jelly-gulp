@@ -4,8 +4,8 @@ const DAY: Pick<SeaLook, "sky" | "clouds" | "juices" | "fizz" | "terraces" | "be
   sky: [[1.00, 0.95, 0.84], [0.66, 0.90, 0.94], [0.37, 0.72, 0.92]], clouds: [[1.00, 0.98, 0.94], [0.79, 0.86, 0.95]], fizz: 0, terraces: 0, beams: 1,
   juices: [[1.0, 0.34, 0.42], [1.0, 0.66, 0.16], [1.0, 0.90, 0.24], [0.52, 0.88, 0.30], [0.36, 0.62, 1.0], [0.78, 0.45, 0.98]],
 };
-export type LandId = "tide" | "coral" | "reef" | "kelp" | "kelpwood" | "soda" | "ice" | "wreck" | "blue" | "midnight" | "road" | "deep" | "trench" | "storm";
-const DARK: Colour = [0.3, 0.3, 0.4], CORAL: Colour = [1.0, 0.44, 0.30], ROSE: Colour = [1.0, 0.44, 0.62], VIOLET: Colour = [0.74, 0.40, 1.0], LILAC: Colour = [0.66, 0.54, 1.0], PEACH: Colour = [1.0, 0.56, 0.42];
+export type LandId = "tide" | "coral" | "reef" | "kelp" | "kelpwood" | "soda" | "well" | "ice" | "wreck" | "blue" | "midnight" | "road" | "deep" | "trench" | "storm";
+const DARK: Colour = [0.3, 0.3, 0.4], CORAL: Colour = [1.0, 0.44, 0.30], CREAM: Colour = [1.0, 0.97, 0.92], MOSS: Colour = [0.42, 0.66, 0.30], ROSE: Colour = [1.0, 0.44, 0.62], VIOLET: Colour = [0.74, 0.40, 1.0], LILAC: Colour = [0.66, 0.54, 1.0], PEACH: Colour = [1.0, 0.56, 0.42];
 /** How each of the twelve levels looks. No yellow stands anywhere near food: gold is what fits. No two neighbours are alike, neither in colour nor in how light they are nor in what one sees standing there. */
 export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   /** Morning over sea grass: green and gold. */
@@ -24,7 +24,7 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   /** An old reef: violet shade between arches, hollows under the rock, and light that falls in from above. */
   reef: { ...DAY, water: [[0.32, 0.68, 0.90], [0.16, 0.38, 0.74], [0.10, 0.17, 0.46]], light: [1.0, 0.95, 0.90], ground: [0.93, 0.88, 0.94], hills: [[0.56, 0.44, 0.92], [0.40, 0.60, 0.92], [0.44, 0.44, 0.92], [0.70, 0.46, 0.86]], weed: [[0.92, 0.42, 0.62], [0.66, 0.44, 0.96]], beams: 1.9, rise: 0.8, stands: [
     { kind: "arch", each: 11, often: 0.9, high: [8, 12], dyes: [DARK], far: 0.45 }, { kind: "hollow", each: 9, often: 0.85, high: [3.5, 7], dyes: [DARK], far: 0.15 },
-    { kind: "throne", each: 58, often: 1, high: [7.8, 7.8], dyes: [VIOLET], sways: 0.012, clears: 1.0 },
+    { kind: "throne", each: 58, often: 1, high: [7.8, 7.8], dyes: [VIOLET], sways: 0.012, clears: 1.0, isBed: true },
     { kind: "arch", each: 27, often: 0.75, high: [7.5, 9.5], dyes: [LILAC, [0.44, 0.76, 0.84]], haze: 0.10 },
     { kind: "fan", each: 11, often: 0.6, high: [2.6, 4.6], dyes: [CORAL, ROSE, VIOLET], sways: 0.03 },
     { kind: "hollow", each: 21, often: 1, high: [3.5, 3.65], dyes: [LILAC, [0.40, 0.70, 0.86], PEACH] },
@@ -34,13 +34,27 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   /** The edge of a wood of kelp in the afternoon: tall dark stems in deep green, and honey light only high above. Those near by stand in groves (`grovesIn`). */
   kelp: { ...DAY, water: [[0.42, 0.55, 0.15], [0.12, 0.35, 0.17], [0.03, 0.15, 0.12]], light: [1.0, 0.88, 0.52], ground: [0.52, 0.60, 0.42], hills: [[0.20, 0.50, 0.30], [0.30, 0.54, 0.28], [0.18, 0.44, 0.34], [0.36, 0.52, 0.26]], weed: [[0.46, 0.66, 0.18], [0.70, 0.62, 0.18]], beams: 2.6, rise: 0.25, stands: [
     { kind: "kelp", each: 4.2, often: 0.9, high: [22, 30], dyes: [DARK], far: 0.62 }, { kind: "kelp", each: 5.5, often: 0.8, high: [20, 28], dyes: [DARK], far: 0.25 },
+    { kind: "teacup", each: 53, often: 0.8, high: [0.95, 1.1], dyes: [CREAM], sinks: 0.10 },
+    { kind: "lostkey", each: 37, often: 0.75, high: [0.9, 1.0], dyes: [LILAC] },
   ] },
   /** Its dark middle: the light comes in few, thick beams. */
-  kelpwood: { ...DAY, water: [[0.34, 0.50, 0.14], [0.07, 0.25, 0.12], [0.015, 0.09, 0.075]], light: [1.0, 0.88, 0.52], ground: [0.52, 0.60, 0.42], hills: [[0.20, 0.50, 0.30], [0.30, 0.54, 0.28], [0.18, 0.44, 0.34], [0.36, 0.52, 0.26]], weed: [[0.46, 0.66, 0.18], [0.70, 0.62, 0.18]], beams: 3.2, rise: 0.25, stands: [
+  kelpwood: { ...DAY, water: [[0.24, 0.42, 0.16], [0.05, 0.22, 0.13], [0.012, 0.08, 0.08]], light: [0.92, 0.92, 0.58], ground: [0.52, 0.60, 0.42], hills: [[0.20, 0.50, 0.30], [0.30, 0.54, 0.28], [0.18, 0.44, 0.34], [0.36, 0.52, 0.26]], weed: [[0.22, 0.50, 0.20], [0.40, 0.50, 0.16]], beams: 1.9, rise: 0.25, stands: [
     { kind: "kelp", each: 3.1, often: 0.95, high: [22, 30], dyes: [DARK], far: 0.62 }, { kind: "kelp", each: 5.5, often: 0.8, high: [20, 28], dyes: [DARK], far: 0.25 },
+    { kind: "trunk", each: 17, often: 0.8, high: [3.2, 3.9], dyes: [[0.30, 0.50, 0.20], [0.42, 0.46, 0.16]], haze: 0.16 },
+    { kind: "nest", each: 57, often: 1, high: [3.2, 3.2], dyes: [MOSS], clears: 1.7, isBed: true },
+    { kind: "lostkey", each: 61, often: 0.7, high: [0.9, 1.0], dyes: [LILAC] },
   ] },
   /** Grape soda in the last light of the day: terraces, and pillars of bubbles. */
-  soda: { ...DAY, water: [[0.68, 0.38, 0.77], [0.42, 0.21, 0.62], [0.19, 0.07, 0.38]], light: [1.00, 0.88, 0.84], ground: [1.00, 0.92, 0.84], hills: [[1.00, 0.62, 0.76], [1.00, 0.85, 0.63], [0.78, 0.61, 1.00], [1.00, 0.54, 0.61]], weed: [[0.73, 0.55, 1.00], [1.00, 0.50, 0.65]], sky: [[1.00, 0.82, 0.54], [1.00, 0.62, 0.69], [0.49, 0.44, 0.82]], clouds: [[1.00, 0.90, 0.82], [0.78, 0.56, 0.82]], fizz: 1, terraces: 1 },
+  soda: { ...DAY, water: [[0.68, 0.38, 0.77], [0.42, 0.21, 0.62], [0.19, 0.07, 0.38]], light: [1.00, 0.88, 0.84], ground: [1.00, 0.92, 0.84], hills: [[1.00, 0.62, 0.76], [1.00, 0.85, 0.63], [0.78, 0.61, 1.00], [1.00, 0.54, 0.61]], weed: [[0.73, 0.55, 1.00], [1.00, 0.50, 0.65]], sky: [[1.00, 0.82, 0.54], [1.00, 0.62, 0.69], [0.49, 0.44, 0.82]], clouds: [[1.00, 0.90, 0.82], [0.78, 0.56, 0.82]], fizz: 1, terraces: 1, stands: [
+    { kind: "straw", each: 27, often: 0.75, high: [1.2, 1.7], dyes: [CREAM] },
+    { kind: "pail", each: 49, often: 0.8, high: [1.0, 1.15], dyes: [CREAM], sinks: 0.12 },
+  ] },
+  /** The deep spring: dusk above, and the light comes from below, out of the vents. */
+  well: { ...DAY, water: [[0.36, 0.24, 0.60], [0.24, 0.11, 0.47], [0.66, 0.32, 0.58]], light: [1.0, 0.86, 0.88], ground: [1.0, 0.80, 0.78], hills: [[0.86, 0.44, 0.72], [1.00, 0.62, 0.56], [0.62, 0.44, 0.96], [0.96, 0.46, 0.62]], weed: [[0.90, 0.46, 0.76], [0.66, 0.44, 0.96]], sky: [[1.00, 0.70, 0.52], [0.80, 0.46, 0.70], [0.32, 0.28, 0.62]], clouds: [[1.00, 0.80, 0.76], [0.56, 0.40, 0.72]], beams: 0.5, fizz: 1, rise: 0.35, stands: [
+    { kind: "vent", each: 9, often: 0.85, high: [4.5, 9], dyes: [DARK], far: 0.55 }, { kind: "vent", each: 12, often: 0.7, high: [3, 5.5], dyes: [DARK], far: 0.2 },
+    { kind: "basin", each: 62, often: 1, high: [1.8, 1.8], dyes: [ROSE], clears: 4.6, isBed: true },
+    { kind: "straw", each: 33, often: 0.6, high: [1.2, 1.6], dyes: [CREAM] },
+  ] },
   /** Under a roof of clear ice: white above, and deep blue water below. */
   ice: { ...DAY, water: [[0.36, 0.69, 0.91], [0.15, 0.47, 0.80], [0.07, 0.27, 0.62]], light: [0.94, 0.99, 1.0], ground: [0.96, 0.98, 1.00], hills: [[0.80, 0.94, 1.00], [0.90, 0.90, 1.00], [0.74, 0.90, 0.96], [0.94, 0.98, 1.00]], weed: [[0.60, 0.86, 0.94], [0.78, 0.84, 1.00]], beams: 0.5, rise: 0.8, stands: [
     { kind: "ice", each: 5.2, often: 1, high: [2.6, 5.2], dyes: [[0.86, 0.96, 1.0]], hangs: true }, { kind: "ice", each: 4.6, often: 1, high: [3, 7], dyes: [DARK], hangs: true, far: 0.5 },

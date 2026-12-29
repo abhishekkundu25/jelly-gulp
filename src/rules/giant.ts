@@ -1,7 +1,7 @@
 import { clamp, ease } from "../core.ts";
 import type { Truth } from "../contract.ts";
 import { groundAt, lookIn } from "../seas/ground.ts";
-import { nextOf, roofsIn } from "../seas/stands.ts";
+import { bedOf, roofsIn } from "../seas/stands.ts";
 import { hereOf } from "./places.ts";
 import { FIT, GIANT, HALF, quick } from "./numbers.ts";
 import { face, heavyOf, turn, upright } from "./swim.ts";
@@ -15,8 +15,8 @@ export function createGiant(world: World) {
   const born = (x: number, y: number): Swimmer => { const { giant: { kind, width, half = HALF, stands = 0 } } = truth.sea; return world.make({ kind, x, y, width, half, stands, pitch: stands, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 }); };
   /** From there on away from you the first place without a roof near it. */
   const freeFrom = (x: number): number => { for (let i = 0; i < 12 && roofsIn(truth, x - 9, x + 9).some((one) => Math.abs(one.x - x) < one.long + GIANT.free); i++) x += 3 * side; return x; };
-  /** Where it lies down: a sea may have beds that everybody sees (`throne`), then at the next one out of sight, else anywhere. */
-  const bedFrom = (x: number): number => nextOf(lookIn(truth.sea, truth.sea.places.length - 1), "throne", x, side)?.x ?? freeFrom(x);
+  /** Where it lies down: a sea may have beds that everybody sees (`Stand.isBed`), then at the next one out of sight, else anywhere. */
+  const bedFrom = (x: number): number => bedOf(lookIn(truth.sea, truth.sea.places.length - 1), x, side)?.x ?? freeFrom(x);
   /** Its bed is on the ground just out of sight, where you swim to. Whoever is there already glides down to it. */
   function rest(): void {
     const { you } = world, { view } = truth, large = truth.sea.giant.width;
