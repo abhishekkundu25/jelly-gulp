@@ -35,3 +35,8 @@ export function close() {
     of("gummy", -2.7, -1.3, 1.1, { sign: "food", juice: "raspberry" }), of("gummy", -0.5, -1.3, 1.1, { sign: "even", juice: "lime" }), of("shark", 2.1, -1.2, 1.3, { sign: "large", juice: "currant", heading: Math.PI, roll: -1 }),
   ] };
 }
+/** The eel and the giant, from near by. */
+export function long() {
+  const of = (kind, x, y, width, more = {}) => ({ kind, x: X + x, y: 7 + y, width, ...more });
+  return { x: X, y: 7, tall: 5, time: 7, all: [of("whale", 1.0, 0.7, 2.6, { sign: "large", juice: "sky", beat: 0.4 }), of("eel", -1.9, -1.0, 0.44, { sign: "food", juice: "raspberry", beat: 1 }), of("eel", 1.9, -1.05, 0.44, { sign: "large", juice: "sky", beat: 3 }), of("eel", -1.9, -1.9, 0.44, { sign: "even", juice: "lime", beat: 2 }), of("eel", 1.9, -1.9, 0.44, { sign: "sock", juice: "grape", beat: 5 })] };
+}

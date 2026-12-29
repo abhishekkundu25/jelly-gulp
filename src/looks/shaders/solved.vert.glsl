@@ -2,7 +2,7 @@
 in vec3 position, normal;
 in vec4 paint, finish;
 in vec2 place;
-in vec4 eachLook, eachDye, eachHeart;
+in vec4 eachLook, eachDye, eachHeart; // the last number of the dye is 1 for you: you stay clear, whatever you have swallowed
 out vec3 vNormal, vDye, vRest, vWay;
 out vec4 vFinish;
 out vec2 vAt;
@@ -23,7 +23,7 @@ void main() {
   at.xy -= ahead.xy * (at.z - b.spine.z) * s;
   up += ahead * ((c - 1.0) * along - s * up.z), up.z += (c - 1.0) * up.z + s * along;
   vNormal = up, vRest = position, vFinish = finish, vLook = eachLook, vHeart = eachHeart, vCalm = max(uKind.x - position.x, 0.0) / uKind.y;
-  vDye = mix(paint.rgb, mix(eachDye.rgb, b.dye, smoothstep(0.05, 0.40, distance(b.dye, uOwn))), paint.a);
+  vDye = mix(paint.rgb, mix(eachDye.rgb, b.dye, smoothstep(0.05, 0.40, distance(b.dye, uOwn)) * (eachDye.a == 1.0 ? 0.16 : 1.0)), paint.a);
   vWay = vec3(normalize(ahead.xy + 1e-5), b.wide), vMouth = vec3(b.bag, max(b.covers, 0.0) * (1.0 - b.ring), b.open), vGlow = b.glow + 0.35 * max(-b.covers, 0.0), vTorn = vec3(b.isSock ? 1.0 : 0.0, b.strain, b.bursts);
   vAt = at.xy;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);

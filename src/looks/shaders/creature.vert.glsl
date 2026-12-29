@@ -5,7 +5,7 @@ in vec4 finish; // half of how thick it is (for a fin: where its rays are), what
 in vec4 eachPlace; // beside the middle of the view, how high it is, and how it rolls: 1 upright to the right, -1 upright to the left
 in vec4 eachWay; // where its head points, how it turns, and the beat of its tail
 in vec4 eachLook; // gold: 1 it fits, -1 it is only dim. How cold it is, how gold its tail, and how far away
-in vec4 eachDye; // its juice
+in vec4 eachDye; // its juice, and 2 when it waves up and down as an eel does, not to the eye and away
 in vec4 eachHeart; // the light in its middle, and a number for its own small differences
 out vec3 vNormal, vDye, vRest;
 out vec4 vFinish;
@@ -24,10 +24,11 @@ void main() {
     at = finish.y > 2.5 ? vec3(0.0) : mix(position, finish.y > 0.5 ? vec3(0.0) : 0.42 * ball, eachWay.z), up = normalize(mix(normal, ball, eachWay.z));
   }
   // Where the middle line of its body is at this place, and which way that goes there.
-  float calm = back / uKind.y, beat = eachWay.w - 2.1 * calm, much = 0.17 * uKind.y * calm * calm, swing = much * sin(beat), slope = 2.0 * much / max(back, 0.05) * sin(beat) - much * 2.1 / uKind.y * cos(beat);
+  float calm = back / uKind.y, wave = eachDye.a > 1.5 ? 7.5 : 2.1, beat = eachWay.w - wave * calm, much = eachDye.a > 1.5 ? 0.062 * uKind.y * calm * (1.4 - 0.4 * calm) : 0.17 * uKind.y * calm * calm, swing = much * sin(beat), slope = (eachDye.a > 1.5 ? 1.0 : 2.0) * much / max(back, 0.05) * sin(beat) - much * wave / uKind.y * cos(beat);
   if (isMeal) swing = slope = 0.0;
   float c = 1.0 / sqrt(1.0 + slope * slope), s = slope * c;
-  at = vec3(at.x + s * at.z, at.y, swing + c * at.z), up.xz = vec2(c * up.x + s * up.z, c * up.z - s * up.x);
+  if (eachDye.a > 1.5) at = vec3(at.x + s * at.y, swing + c * at.y, at.z), up.xy = vec2(c * up.x + s * up.y, c * up.y - s * up.x);
+  else at = vec3(at.x + s * at.z, at.y, swing + c * at.z), up.xz = vec2(c * up.x + s * up.z, c * up.z - s * up.x);
   float turned = isMeal ? 0.0 : -0.10 * eachWay.z * calm;
   vec2 t = vec2(cos(turned), sin(turned));
   at.xy = vec2(uKind.x, 0.0) + mat2(t.x, t.y, -t.y, t.x) * (at.xy - vec2(uKind.x, 0.0)), up.xy = mat2(t.x, t.y, -t.y, t.x) * up.xy;
