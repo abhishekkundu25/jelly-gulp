@@ -39,9 +39,11 @@ Graphics 5 ms at 1440 x 900 double and 4 ms at 390 x 844 triple, at the dearest 
 | Every shader used once before the first picture, a few at a time, each waited for | A new player's first picture stood still for 360 to 430 ms, now for some 20 |
 | Shapes, what the solver knows of each kind, and a hidden burst made there too | Longest script of a picture 13 to 5 ms, on a slow processor 56 to 12 to 16 |
 | A burst throws its drops in the module and not in the script | Its first time on a slow processor 10 to 3 ms |
-| Where a shard has no skin left is known after eight cells and not after 27 | The half second after a burst 13 % |
+| Where a shard has no skin left is known after eight cells and not after 27, and farther cells are ruled out side by side | In a belly 16 %, in a burst 13 %: when the giant bursts 6.8 to 4.7 ms |
 
 Tried here in vain: the height of the juice in you worked out once on a map and not eighteen times for each point (same picture, not a hundredth less), a skin of triangles around flying juice (three times the script, 20 kB more), cracks from eight cells only (one sees them jump).
+
+**Waste.** Each picture leaves some 280 kB behind (lists and small objects made anew, most of all in `looks/draw.ts` and `body/body.ts`). The browser clears that away in one go of 4 ms now and then, 17 on a processor four times slower. Whoever writes something that runs in each picture keeps its lists.
 
 **Our machines remember shaders.** What a new player sees is only seen with shaders that nobody has compiled yet: `budget.mjs` does that by itself, `late.mjs --new` in real time.
 
