@@ -84,7 +84,7 @@ export function voices(ctx: BaseAudioContext) {
     node.connect(amp).connect(pan).connect(sea);
     source.start(at);
     source.stop(end + .006);
-    const voice = { source, amp, at, peak, level, decay, part, end: end + .006 };
+    const voice = { source, amp, pan, at, peak, level, decay, part, end: end + .006 };
     active.push(voice);
     most = Math.max(most, active.length);
     if (part) {

@@ -9,9 +9,22 @@ import * as browsers from "./silent.mjs";
 
 const meals = process.argv.includes("--meals");
 const evolve = process.argv.includes("--evolve");
-const seconds = meals ? 24 : evolve ? 30 : 60, rate = 48000, frames = [], dt = 1 / 60;
+const fish = "carp seahorse turtle croc narwhal manta lochie sunfish whale serpent squid kraken".split(" ");
+const calls = process.argv.includes("--calls");
+const seconds = calls ? 108 : meals ? 24 : evolve ? 30 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
-if (evolve) {
+if (calls) {
+  for (const [depth, of] of fish.entries()) {
+    const sea = { id: depth ? "coral-garden" : "tide-pool", giant: { kind: of, width: 4 } };
+    const view = { x: 0, wide: 15 }, you = { x: 0, width: 1 };
+    for (let i = 0; i < 540; i++) {
+      const giant = { of, state: i < 252 ? "shadow" : "rests", side: depth % 2 ? -1 : 1, bed: i < 360 ? -20 : 20 };
+      const events = i === 0 ? [{ kind: "start" }] : [];
+      if (i === 12 || i === 252) events.push({ kind: "giant", state: giant.state });
+      frames.push([{ phase: "running", depth, place: 0, sea, you, view, creatures: [], giant }, events]);
+    }
+  }
+} else if (evolve) {
   const view = { x: 0, wide: 15 }, you = { x: 0, width: 2 };
   for (const to of [0, 1, 3, 4, 7, 10, 12]) {
     for (let i = 0; i < (to === 12 ? 360 : 240); i++) {
@@ -85,7 +98,7 @@ if (evolve) {
     }
     frames.push([{
       phase, place, sea: { id: sea.id, giant: sea.giant }, you: { x: you.x, width: you.width, sockOf: you.sockOf, dash: you.dash, breath: you.breath },
-      inside: !!inside, view: { ...view }, giant: { id: giant.id, side: giant.side, of: giant.of },
+      inside: !!inside, view: { ...view }, giant: { ...giant },
       creatures: creatures.filter(c => c.mood === "winds" || c.mood === "rushes").map(({ id, kind, x, mood, part }) => ({ id, kind, x, mood, part })),
     }, events]);
   }
@@ -144,7 +157,7 @@ try {
     data.push(Buffer.from(pcm, "base64"));
   }
   const input = Buffer.concat(data);
-  const path = `.shots/jelly-gulp${evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
+  const path = `.shots/jelly-gulp${calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
   assert.equal(input.length, 8 * seconds * rate);
   const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", `afade=t=out:st=${seconds - .6}:d=0.6,ebur128=peak=true:framelog=verbose`, "-c:a", "pcm_s16le", path], { input });
   assert.equal(file.status, 0, String(file.stderr));
@@ -176,6 +189,22 @@ try {
     for (const [label, start, end] of [["singles", 0, 13], ["shoal", 13, 16], ["hunter", 16.5, 19], ["dash", 19.7, 23]]) {
       const section = spawnSync("ffmpeg", ["-y", "-hide_banner", "-ss", String(start), "-t", String(end - start), "-i", path, "-af", `afade=t=in:d=0.04,afade=t=out:st=${end - start - .08}:d=0.08`, path.replace("meals", label)]);
       assert.equal(section.status, 0, String(section.stderr));
+    }
+  }
+  if (calls) {
+    const energy = (at, duration, side) => {
+      let power = 0;
+      for (let i = Math.round(at * rate); i < Math.round((at + duration) * rate); i++) power += input.readFloatLE(i * 8 + 4 * side) ** 2;
+      return power;
+    };
+    const whale = 9 * fish.indexOf("whale"), balance = at => 10 * Math.log10(energy(at, 1, 0) / energy(at, 1, 1));
+    console.log("Whale left minus right in dB", balance(whale + 4.9), balance(whale + 6.5));
+    assert(balance(whale + 4.9) > 6 && balance(whale + 6.5) < -6);
+    for (const [i, of] of fish.entries()) {
+      const power = t => energy(i * 9 + t, 3, 0) + energy(i * 9 + t, 3, 1);
+      const difference = 10 * Math.log10(power(.2) / power(4.2));
+      console.log(of, difference.toFixed(1), "dB softer at rest");
+      assert(difference > 1, of);
     }
   }
   if (evolve) {

@@ -2,6 +2,7 @@ import { clockOf } from "../body/clock.ts";
 import type { GameEvent, Truth } from "../contract.ts";
 import { clamp, dice, smooth } from "../core.ts";
 import { FIT, GIANT, SOCK } from "../rules/numbers.ts";
+import { calls } from "./calls.ts";
 import { meals } from "./meals.ts";
 import { voices } from "./voices.ts";
 
@@ -20,7 +21,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   const great = (to: number) => to === 4 || to === 7 || to === 10 || to === 12;
   const pitch = (n: number) => root * 2 ** (Math.floor(n / 5) + scale[n % 5]! / 12);
 
-  const eating = meals(band, pitch, hasBeats);
+  const eating = meals(band, pitch, hasBeats), giants = calls(band, pitch);
 
   // Let the old notes ring out. New ones move outwards, with the reef's
   // higher answers giving way to the same tune an octave lower in the blue.
@@ -130,8 +131,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
       tone(at, -.58 * giant.side, pitch(3) / 4, .225, .86, .85, root / 2, .53);
       noise(at, -.35 * giant.side, 290, 138, .13, .88, .65);
     } else {
-      tone(at, -.48 * giant.side, root * .5, .26, .65, .74, root * .39, .45);
-      tone(at + .32, .28 * giant.side, pitch(3) * .5, .14, .64, .59, root * .56, .39);
+      nextNote = Math.max(nextNote, at + 2.6);
+      giants.sing(at, giant.of, -.74 * giant.side, false);
     }
   }
 
@@ -149,6 +150,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
       switch (e.kind) {
         case "start":
         case "arrived":
+          giants.clear();
           eating.clear();
           holding = false;
           from = place = 0;
@@ -217,6 +219,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           break;
         case "giant":
           if (e.state === "shadow") shadow(at, giant);
+          if (e.state === "rests") giants.clear();
           if (e.state === "current") noise(at, -.5 * giant.side, 174, 455, .34, .9, .7);
           break;
         case "ready":
@@ -273,7 +276,12 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     }
     eating.step(at);
     if ((holding || (you.dash ?? 0) > .1) && !inside && phase === "running") jet(at, you.dash ?? 1, you.breath ?? 1);
-    if (phase === "running" && !inside && !you.sockOf) bed(at);
+    if (phase === "running" && !inside && !you.sockOf) {
+      if (giant.state === "rests" && giant.bed !== undefined) {
+        giants.guide(at, giant.of, clamp(1.9 * (giant.bed - you.x) / view.wide, -.91, .91));
+      }
+      bed(at);
+    }
     if (reveal >= 0 && phase === "pulling") {
       if (note < chord.length && at - reveal >= when[note]!) open(at);
       if (!hasBeats && at - reveal >= 1.65) opened(at, form);
@@ -282,6 +290,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
 
   function rest(at: number) {
     band.clear(at);
+    giants.clear();
     inside = false;
     eating.clear();
     holding = false;
