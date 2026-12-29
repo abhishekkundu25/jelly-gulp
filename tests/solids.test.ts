@@ -22,7 +22,7 @@ it("has its roofs where they are drawn, open to both sides", async () => {
     const xs = front.map(([x]) => x);
     expect(Math.min(...xs), `${kind}, its left end`).toBeGreaterThan(from - 0.06), expect(Math.max(...xs), `${kind}, its right end`).toBeLessThan(to + 0.06);
     // Nothing that looks like a wall stands at its sides.
-    for (let i = 0; i < position.length; i += 3) if (Math.abs(position[i]!) > 0.86) expect(position[i + 1]!, `${kind} is open at ${position[i]!.toFixed(2)}`).toBeGreaterThan(low - 0.06);
+    for (let i = 0; i < position.length; i += 3) if (Math.abs(position[i]!) > (kind === "table" ? 1.1 : 0.86)) expect(position[i + 1]!, `${kind} is open at ${position[i]!.toFixed(2)}`).toBeGreaterThan(low - 0.06);
   }
 });
 it("leaves room in the Coral Garden for the small and not for its hunters", () => {

@@ -7,7 +7,7 @@ export interface Bar { readonly from: number; readonly to: number; readonly y: n
  * whoever is lower than that. Feet, fans, arches and all else stand behind everybody, one swims past before them. As one sees it in src/looks/lands.
  */
 export const SOLIDS: Readonly<Record<KindId, readonly Bar[]>> = {
-  table: [{ from: -0.95, to: 0.95, y: 0.865, half: 0.10 }],
+  table: [{ from: -1.38, to: 1.38, y: 0.865, half: 0.10 }],
   hollow: [{ from: -1.02, to: 1.02, y: 0.74, half: 0.26 }],
 };
 /** How much room there is under the roof of one that is so high. */

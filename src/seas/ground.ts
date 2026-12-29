@@ -48,18 +48,6 @@ export function stonesIn(where: Where, from: number, to: number): Stone[] {
   for (const { id, x, wide } of homesIn(where, from - 9, to + 9)) for (const side of [-1, 1]) all.push({ x: x + 0.5 * side * wide, width: 5 + 1.6 * some(id + 0.5 * side + 0.61), lean: -0.5 * side, of: "candy" });
   return all;
 }
-/** A table: a roof on one foot, `room` high below, `long` to both sides of its middle and `thick`. */
-export interface Table { readonly x: number; readonly room: number; readonly long: number; readonly thick: number }
-const TABLE = 26;
-export function tablesIn(where: Where, from: number, to: number): Table[] {
-  const all: Table[] = [];
-  if (!where.sea.places.some(({ ground }) => ground.tables)) return all;
-  for (let c = Math.floor(from / TABLE) - 1; c <= to / TABLE + 1; c++) {
-    const x = (c + 0.3 + 0.4 * some(c + 0.47)) * TABLE, { tables = 0, room = 1.5 } = where.sea.places[placeAt(where, x)]!.ground;
-    if (some(c + 0.83) < tables && x > from && x < to) all.push({ x, room, thick: 0.45 * room, long: 1.45 * 1.55 * room });
-  }
-  return all;
-}
 /** Where somebody small can go to when it startles: the nearest weed or stone. */
 export function coverNear(where: Where, x: number, far: number): number | null {
   let best: number | null = null, least = far;

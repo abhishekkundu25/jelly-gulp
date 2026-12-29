@@ -238,12 +238,12 @@ export interface Place {
   /** How much a meal gives, 1 as usual. */
   readonly feeds: number;
   /** What stands on the ground: how many of its stretches have weed, 0 to 1, of up to so many blades, so many times as high as usual, how many of them stand in front, how many small and large stones, and how many pairs of large ones, with room for somebody behind. */
-  readonly ground: { readonly weed: number; readonly blades: number; readonly high: number; readonly near: number; readonly stones: number; readonly rocks: number; readonly pairs: number; /** So many of all stones but the pairs are corals, 0 to 1. */ readonly corals: number; /** How many of its stretches of 26 units have a table with room below it, 0 to 1, and how high that is. No hunter and nobody large gets in there, and you only as long as you are at most 1.08 times as wide. */ readonly tables?: number; readonly room?: number };
+  readonly ground: { readonly weed: number; readonly blades: number; readonly high: number; readonly near: number; readonly stones: number; readonly rocks: number; readonly pairs: number; /** So many of all stones but the pairs are corals, 0 to 1. */ readonly corals: number; };
   /** Whatever looks otherwise here than in the sea as a whole. */
   readonly look?: Partial<SeaLook>;
 }
 
-/** A sea is a record with a seed. Whatever is only for the eye is `look`, which the rules never read. */
+/** A sea is a record with a seed. Whatever is only for the eye is `look`. The rules read of it only what is solid (src/seas/solids.ts) and where the bed of the great fish is, since that has to be just as one sees it. */
 /**
  * The whole game has one true scale: everybody is as large in one sea as in the next. Within a sea the picture is as high from its beginning to its end.
  * So wide are you, as a part of the shorter side of the picture, when it begins, and when its giant fits. The giant makes you exactly `grows` times as wide
@@ -266,7 +266,7 @@ export interface Sea {
 }
 /** Colours are red, green and blue from 0 to 1, as they are seen. */
 /** A sort of thing that stands around. One may stand in each stretch `each` units long, as often as `often` says (0 to 1), `high` units high. */
-export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number }
+export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number; /** How much of its height lies in the ground, 0.03 as usual. */ readonly sinks?: number }
 
 export type Colour = readonly [number, number, number];
 export interface SeaLook {

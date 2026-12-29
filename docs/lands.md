@@ -16,6 +16,7 @@ One `Stand` for each sort: `kind`, one may stand in each stretch of `each` units
 | `sways` | How far the water moves it, as a part of its height |
 | `hangs` | From the surface down |
 | `haze` | How much of the water lies before it |
+| `sinks` | How much of its height lies in the ground, 0.03 as usual |
 | `clears` | Nothing else stands so near to it, in its heights |
 
 They are drawn in the order in which they are told, so the large ones come first. All comes out of the place alone (`standsIn`), so it is there again when one comes back. `rise` is how high the hills stand, `sparks` how much glows by itself in the dark.
@@ -24,13 +25,13 @@ A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line
 
 ## Solid, and room for the small
 `SOLIDS` in `src/seas/solids.ts` tells what nobody gets through: bars along the ground, in heights of the thing. Two have a roof, and one sees at once who fits under it:
-- `table`: a flat plate on one foot, room below it for 0.76 of its height, 1.9 heights wide
+- `table`: a flat plate on one foot, room below it for 0.76 of its height, 2.8 heights wide
 - `hollow`: a rock of round corals with a dark hollow, open to the left and right, room for 0.48 of its height, 2 heights wide
 
-`roomUnder(kind, high)` gives that in units. Feet, fans, arches and all else stand behind everybody. `nearest(look, "throne", x)` tells where the resting place of the Royal Seahorse is: two tall fans, and between them a stalk with a loop for its tail, at 0.37 of its height.
+The rules read just these (`roofsIn` in stands.ts), so what holds is what one sees. `roomUnder(kind, high)` gives the room in units. Feet, fans, arches and all else stand behind everybody. The bed of the Royal Seahorse is a `throne`: two tall fans, and between them a stalk with a loop for its tail, at 0.37 of its height. As soon as it fits it lies down at the next one out of sight (`nextOf`).
 
 ## Finds that tell how small one is
-1: an empty snail shell, a shell with a pearl. 2: a lost ring, a bottle with a letter in it, longer than four of you. They are never golden.
+1: an empty snail shell, a shell with a pearl. 2: a lost ring, a bottle with a letter in it, half sunk in the sand and longer than two of you. They are never golden.
 
 ## To look at it
 `node scripts/lands.mjs 1 16 9`: the second sea in the game itself, a picture every 16 units. `node scripts/lands-cost.mjs coral reef`: what it costs.

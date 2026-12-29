@@ -17,7 +17,7 @@ One unit is as wide as you are when a sea begins. `scale` of a sea says the rest
 | `hunters` | So many of its hunter are about at a time. Only one goes for you at once |
 | `calm` | So many times as long as usual a hunter waits between two rushes |
 | `feeds` | How much a meal gives. With this one sets how long a place lasts |
-| `ground` | `weed`: how many stretches of 5.5 units have some, 0 to 1. `blades`: up to so many in one. `high`: times 9.5 units. `near`: how many stand in front. `stones`, `rocks`: small ones each 9 units, large ones each 47. `pairs`: two large ones each 24 units, with a home behind them. `corals`: how many of the stones are corals. `tables`: how many stretches of 26 units have a roof on one foot (kind `table`), with `room` units below it. Hunters and large ones never get in below, and there nobody hunts you. You get in up to 1.08 times that room |
+| `ground` | `weed`: how many stretches of 5.5 units have some, 0 to 1. `blades`: up to so many in one. `high`: times 9.5 units. `near`: how many stand in front. `stones`, `rocks`: small ones each 9 units, large ones each 47. `pairs`: two large ones each 24 units, with a home behind them. `corals`: how many of the stones are corals. Roofs are no part of it: whatever of the look is in `SOLIDS` (docs/lands.md) has room below it. Hunters and large ones never get in there, and nobody hunts you. You get in as long as you are at most 1.08 times as wide as the room that one sees |
 | `look` | Whatever is different here from the look of the sea |
 
 A place ends where its hunter fits into you: `from` of the next one is the width of the hunter divided by 0.83.

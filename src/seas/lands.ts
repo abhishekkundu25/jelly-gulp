@@ -14,8 +14,8 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   coral: { ...DAY, water: [[0.32, 0.80, 0.94], [0.12, 0.64, 0.88], [0.04, 0.42, 0.74]], light: [1.0, 0.99, 0.95], ground: [1.00, 0.97, 0.90], hills: [[1.00, 0.62, 0.40], [1.00, 0.50, 0.56], [0.72, 0.56, 1.00], [1.00, 0.80, 0.42]], weed: [[1.00, 0.62, 0.30], [0.92, 0.42, 0.62]], beams: 0.8, rise: 0.45, stands: [
     { kind: "fan", each: 6.5, often: 0.75, high: [4, 8], dyes: [DARK], far: 0.66 }, { kind: "tubes", each: 9, often: 0.6, high: [3, 5], dyes: [DARK], far: 0.5 },
     { kind: "fan", each: 8.5, often: 0.72, high: [3.0, 6.0], dyes: [CORAL, VIOLET, PEACH, ROSE], sways: 0.03 },
-    { kind: "flask", each: 71, often: 0.8, high: [2.3, 2.6], dyes: [[0.6, 0.95, 0.85]] },
-    { kind: "table", each: 19, often: 0.8, high: [2.3, 3.0], dyes: [LILAC, [0.46, 0.84, 0.76]] },
+    { kind: "flask", each: 71, often: 0.8, high: [1.35, 1.5], dyes: [[0.6, 0.95, 0.85]], sinks: 0.32 },
+    { kind: "table", each: 21, often: 0.9, high: [1.95, 2.15], dyes: [LILAC, [0.46, 0.84, 0.76]] },
     { kind: "tubes", each: 10, often: 0.6, high: [1.4, 2.8], dyes: [LILAC, ROSE, PEACH], sways: 0.01 },
     { kind: "branch", each: 7.5, often: 0.68, high: [1.3, 2.7], dyes: [CORAL, ROSE, [0.50, 0.86, 0.92]], sways: 0.012 },
     { kind: "anemone", each: 9, often: 0.6, high: [1.0, 1.7], dyes: [[0.56, 0.90, 0.50], VIOLET, ROSE], sways: 0.13 },
@@ -24,9 +24,9 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   /** An old reef: violet shade between arches, hollows under the rock, and light that falls in from above. */
   reef: { ...DAY, water: [[0.32, 0.68, 0.90], [0.16, 0.38, 0.74], [0.10, 0.17, 0.46]], light: [1.0, 0.95, 0.90], ground: [0.93, 0.88, 0.94], hills: [[0.56, 0.44, 0.92], [0.40, 0.60, 0.92], [0.44, 0.44, 0.92], [0.70, 0.46, 0.86]], weed: [[0.92, 0.42, 0.62], [0.66, 0.44, 0.96]], beams: 1.9, rise: 0.8, stands: [
     { kind: "arch", each: 11, often: 0.9, high: [8, 12], dyes: [DARK], far: 0.45 }, { kind: "hollow", each: 9, often: 0.85, high: [3.5, 7], dyes: [DARK], far: 0.15 },
-    { kind: "throne", each: 140, often: 1, high: [9, 9], dyes: [VIOLET], sways: 0.012, clears: 1.25 },
+    { kind: "throne", each: 58, often: 1, high: [8.6, 8.6], dyes: [VIOLET], sways: 0.012, clears: 1.0 },
     { kind: "arch", each: 27, often: 0.75, high: [7.5, 9.5], dyes: [LILAC, [0.44, 0.76, 0.84]], haze: 0.10 },
-    { kind: "hollow", each: 17, often: 0.8, high: [3.8, 4.8], dyes: [LILAC, [0.40, 0.70, 0.86], PEACH] },
+    { kind: "hollow", each: 21, often: 0.9, high: [3.6, 3.75], dyes: [LILAC, [0.40, 0.70, 0.86], PEACH] },
     { kind: "fan", each: 11, often: 0.6, high: [2.6, 4.6], dyes: [CORAL, ROSE, VIOLET], sways: 0.03 },
     { kind: "tubes", each: 12, often: 0.6, high: [1.5, 2.8], dyes: [PEACH, LILAC], sways: 0.01 },
     { kind: "anemone", each: 9.5, often: 0.6, high: [1.0, 1.8], dyes: [ROSE, [0.40, 0.84, 0.86], PEACH], sways: 0.13 },
