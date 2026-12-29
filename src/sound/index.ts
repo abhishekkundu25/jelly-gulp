@@ -4,7 +4,7 @@ import type { score } from "./sea.ts";
 const key = "jelly-gulp.muted";
 
 /** A gesture may arrive before the loading screen has gone or the sound file is ready. */
-export function createSound() {
+export function createSound(hasBeats: boolean) {
   let ctx: AudioContext | undefined, music: ReturnType<typeof score> | undefined;
   let make: typeof score | undefined, button: HTMLButtonElement | undefined;
   let muted = false, paused = false;
@@ -31,7 +31,7 @@ export function createSound() {
       ctx ??= waiting ?? open();
       waiting = undefined;
       void ctx.resume().catch(() => {});
-      if (make) music ??= make(ctx);
+      if (make) music ??= make(ctx, hasBeats);
     } catch { /* Leave the game playable without an output device. */ }
   }
 
@@ -67,7 +67,7 @@ export function createSound() {
     load(page: HTMLElement) {
       void import("./sea.ts").then(module => {
         make = module.score;
-        if (ctx && !muted) music = make(ctx);
+        if (ctx && !muted) music = make(ctx, hasBeats);
       }).catch(() => {});
       button = document.createElement("button");
       button.type = "button";
