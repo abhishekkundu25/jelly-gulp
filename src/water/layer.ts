@@ -11,6 +11,7 @@ import { AT, EACH, MOST, type Clouds } from "./index.ts";
 export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, hasClouds = true): Layer {
   const most = MOST.clouds + MOST.drops + MOST.bubbles + MOST.grains + MOST.rings, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment: own, uniforms: shared, over: true, side: "both" });
   return {
+    prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachDye", dye, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 4, 1); },
     draw({ truth: { view }, water }: Scene) {
       const { clouds, drops, bubbles, grains, rings } = water as Clouds;
       let count = 0;
@@ -39,6 +40,7 @@ const JOINTS = 15;
 export function createWeedLayer(gpu: Gpu, shared: Uniforms, near: boolean, own = weedFragment): Layer {
   const most = 160, place = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex: weedVertex, fragment: own, uniforms: shared, over: true, side: "both", defines: { JOINTS } });
   return {
+    prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 2 * JOINTS, 1); },
     draw({ truth: { view }, water }: Scene) {
       let count = 0;
       for (const one of water.weeds) {

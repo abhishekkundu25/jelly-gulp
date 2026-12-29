@@ -163,14 +163,19 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   }
   /** One of each kind, far beside the picture, with every shader that may ever draw it: the chip too makes much only for the first one. */
   const unseen = LOOKS.map((kind): Drawn => ({ kind, x: 1e4, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: DARK, far: 0, ...SIGNS.none }));
+  /** All that is needed once: each shape, and each shader with where it draws to. */
+  const firsts: (() => void)[] = [
+    ...unseen.map((one) => () => { gpu.into(behind, { keep: true }), draw([one], distant), gpu.into(null, { keep: true }), draw([one], near); }), () => draw([{ ...unseen[0]!, row: 0 }], near),
+    ...([[net, netPass], [behind, water], [behind, ground], [rays, raysPass], [wet, burstPass], [null, show], [null, wetPass], [null, lay]] as const).map(([to, pass]) => () => { gpu.into(to, { keep: true }), gpu.draw(pass, 3); }),
+    () => drawGlow([{ x: 1e4, y: 0, wide: 1, high: 1, way: 0, light: DARK, much: 0 }]),
+    () => { gpu.into(thick), splats.send("eachPlace", Float32Array.of(1e4, 0, 1, 0), 4).send("eachDye", new Float32Array(4), 4), gpu.strips(splatPass, splats, 4, 1); },
+  ];
   let made = 0;
   return {
-    /** Makes one more of all shapes. Tells how much of them is there, up to 1. */
+    /** Makes one more of what is needed once. Tells how much of that is there, up to 1. */
     prepare(): number {
-      if (made === unseen.length) return 1;
-      const one = [unseen[made++]!];
-      gpu.into(behind, { keep: true }), draw(one, distant), gpu.into(null, { keep: true }), draw(one, near), draw([{ ...one[0]!, row: 0 }], near);
-      return made / unseen.length;
+      firsts[made++]?.();
+      return Math.min(1, made / firsts.length);
     },
     /** What a pass has to be told that draws among all this. */
     shared,

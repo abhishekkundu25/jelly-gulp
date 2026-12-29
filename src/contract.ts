@@ -281,6 +281,8 @@ export interface Scene {
 
 /** Something that draws: water and light behind, creatures, juice before them. It has its own passes and buffers. */
 export interface Layer {
+  /** Draws one of what it ever draws, far beside the picture: the chip makes much only for the first one. */
+  prepare?(): void;
   draw(scene: Scene): void;
 }
 
