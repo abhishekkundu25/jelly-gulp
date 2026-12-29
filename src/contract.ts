@@ -28,7 +28,7 @@ export interface Creature {
   /** Its middle. */
   readonly x: number;
   readonly y: number;
-  /** Where its head points, and how much of its back one sees above: 1 it swims to the right and is upright, -1 to the left, in between it rolls over. */
+  /** Where its head points. Its back is always up: to turn round it flips sideways, in one step here, and `roll` says how far one sees that: 1 it looks to the right, -1 to the left, 0 at whoever looks. */
   readonly heading: number;
   readonly roll: number;
   /** How high its body is. All of its shape goes by that. */

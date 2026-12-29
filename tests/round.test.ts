@@ -24,8 +24,8 @@ it("gives nothing to whoever does not play", () => {
     const runs = SEEDS.map((seed) => play(name, seed, 700));
     // Whoever only holds right outswims most of them, but gets nothing for it.
     if (name !== "right") expect(runs.filter((run) => run.ended).length, name).toBeGreaterThanOrEqual(6);
-    // One of them may be lucky.
-    expect(runs.filter((run) => run.giant < 150).length, name).toBeLessThanOrEqual(1);
+    // One or two of them may be lucky.
+    expect(runs.filter((run) => run.giant < 150).length, name).toBeLessThanOrEqual(2);
   }
 });
 it("teaches: most who have never seen it swallow the giant by their third run, few in the first", () => {

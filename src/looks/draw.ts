@@ -30,7 +30,7 @@ export const SIGNS = { food: { gold: 1, cold: 0, tail: 0 }, even: { gold: -1, co
 export interface Drawn extends Sign {
   readonly kind: LookId;
   readonly x: number; readonly y: number; readonly width: number;
-  readonly heading: number; readonly roll: number; readonly bend: number; readonly beat: number;
+  readonly heading: number; /** How far the current has turned it over. */ readonly tumbled?: number; readonly roll: number; readonly bend: number; readonly beat: number;
   readonly dye: Colour;
   /** The light in its middle. */
   readonly heart?: Colour;
@@ -123,8 +123,9 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
       const { kind, row, own } = all[i]!, { tall, shows, isWavy = false, heart: place } = kindOf(kind), isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind);
       some.count = 0;
       do {
-        const { x, y, width, heading, roll, bend, beat, dye, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, VIOLET, 0.34 * cold) : DARK } = all[i]!;
-        some.add({ place: [x, y, width, roll], way: [Math.cos(heading), Math.sin(heading), bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, isWavy ? 2 : isMe ? 1 : 0], heart: [...heart, seed] });
+        const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, VIOLET, 0.34 * cold) : DARK } = all[i]!;
+        const side = seed <= 1 && Math.cos(heading) < 0 ? -1 : 1, up = (side < 0 ? Math.PI - heading : heading) + side * tumbled;
+        some.add({ place: [x, y, width, roll], way: [Math.cos(up), Math.sin(up), bend * side, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, isWavy ? 2 : isMe ? 1 : 0], heart: [...heart, seed] });
       } while (++i < all.length && row === undefined && all[i]!.kind === kind && all[i]!.row === undefined);
       shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0];
       if (row !== undefined) shared["uBody"]!.value = row, shared["uOwn"]!.value = own ?? DARK;

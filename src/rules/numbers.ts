@@ -13,7 +13,7 @@ export const EAT = {
   /** Whoever touches you is eaten: your body goes from the tail to the head and is so thick, and what comes so near to it, before you or anywhere, is drawn round to the mouth, so quickly, while the head turns to it. */
   tail: -1.1, head: 0.5, thick: 0.4, before: 0.5, around: 0.33, sucks: 10, looks: 6,
   /** So much of a meal you become, by area, and how quickly you swell. */
-  grows: 0.10, swells: 0.16, settles: 0.7,
+  grows: 0.092, swells: 0.16, settles: 0.7,
   /** A sea is too small for more than so many times the width at which its giant fits: from there on you grow no more. */
   full: 1.22,
   /** Seconds to the belly, and there until it is molten. */
@@ -33,7 +33,7 @@ export const EAT = {
 export const HALF = 1.05;
 export const SOCK = {
   /** From so near to its tail, at most so far aside from the way it looks (radians). */
-  near: 0.62, aside: 1.35,
+  near: 0.6, aside: 1.05,
   /** How long you are at it, how slowly the others swim meanwhile, so much less of the sea one sees then, how wide you are over it, and so much of its width is yours in the end. */
   long: 0.8, others: 0.62, close: 0.74, over: 0.96, gives: 0.86, slow: 1.4,
 } as const;
@@ -54,15 +54,15 @@ export const HUNT = {
 export const BELLY = {
   long: 3.5,
   /** Presses for one that is just larger, for each width more, and so many more when it is hard. The very first time in a life it takes only a few, however long that lasts. */
-  least: 8, more: 4.5, harder: 7.5, most: 28, first: 4,
+  least: 9, more: 5, harder: 7.5, most: 28, first: 4,
   /** So many more when you were in a belly a short while ago, and how long that counts. */
-  again: 2.5, forgets: 25,
+  again: 3.4, forgets: 30,
   /** Two presses count when there is so much between them. */
   apart: 0.075,
   /** By area so much of it is yours after bursting out, but never more than so many times your width. */
   gives: 0.05, mostly: 1.10,
   /** Its juice hangs there for so many seconds, so many times as wide as it was, and gives so much more to whoever swims in it, within so many seconds. */
-  juice: { long: 7, wide: 1.25, gives: 0.09, takes: 2.2 },
+  juice: { long: 7, wide: 1.25, gives: 0.07, takes: 2.2 },
   /** Spat out you are so much of what you were, never less than `small`. */
   spat: 2 / 3, small: 0.62,
   /** You shoot out so fast and cannot be caught for a while. */

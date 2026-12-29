@@ -15,7 +15,7 @@ it("is the same for the same seed and the same hand", () => expect(play(5, 20)).
 it("gives something to swallow within the first three seconds", () => { for (let seed = 1; seed <= 12; seed++) expect(play(seed, 8).gulps[0], `seed ${seed}`).toBeLessThan(3); });
 it("goes back by ten after a giant, in small steps, and nobody sees the numbers change", () => {
   const rules = createRules({ seed: 3, aspect: 1.6, width: 6 }), by = HANDS["good"]!(3);
-  for (let time = 0; time < 90 && rules.truth.phase !== "pulling"; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
+  for (let time = 0; time < 300 && rules.truth.phase !== "pulling"; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
   expect(rules.truth.phase).toBe("pulling");
   let last = (rules.step(TICK, null), seen(rules)), first = last, isThere = false;
   for (let time = 0; time < 8; time += TICK) {

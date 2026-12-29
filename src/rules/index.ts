@@ -151,7 +151,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   }
 
   // ---- In a belly
-  const isCaught = (one: Swimmer): boolean => one.mood === "rushes" && one.shown > HUNT.stays && Math.hypot(one.x + HUNT.mouth * one.width * Math.cos(one.heading) - you.x, one.y + HUNT.mouth * one.width * Math.sin(one.heading) - you.y) < HUNT.catches * one.width + HUNT.wider * you.width;
+  /** Not while it is still turning round: its mouth is not there yet. */
+  const isCaught = (one: Swimmer): boolean => one.mood === "rushes" && one.roll * Math.cos(one.heading) > 0.75 * Math.abs(Math.cos(one.heading)) && one.shown > HUNT.stays && Math.hypot(one.x + HUNT.mouth * one.width * Math.cos(one.heading) - you.x, one.y + HUNT.mouth * one.width * Math.sin(one.heading) - you.y) < HUNT.catches * one.width + HUNT.wider * you.width;
   function swallowed(one: Swimmer): void {
     if (you.sockOf) tell({ kind: "sock", id: you.sockOf, state: "lost" }), (you.sockOf = 0), (you.sock = 0);
     const isFirst = bellies++ === 0, needs = isFirst ? BELLY.first : Math.min(BELLY.most, Math.round(BELLY.least + BELLY.more * (one.width / you.width - FIT.even) + BELLY.again * tired + BELLY.harder * world.much));

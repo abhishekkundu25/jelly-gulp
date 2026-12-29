@@ -3,7 +3,7 @@ import type { createCrowd } from "./crowd.ts";
 import type { World } from "./world.ts";
 
 /** The first run of a life teaches by doing: one new thing at a time, each waits until the one before is done, or until so many seconds have passed. */
-const STEPS = ["beans", "shoal", "even", "hunter", "sock"] as const, LONGEST = { beans: 10, shoal: 7, even: 9, hunter: 16, sock: 22 } as const;
+const STEPS = ["beans", "shoal", "even", "hunter", "sock"] as const, LONGEST = { beans: 10, shoal: 4, even: 9, hunter: 16, sock: 22 } as const;
 export type Lesson = (typeof STEPS)[number] | null;
 
 export function createLesson(world: World, crowd: ReturnType<typeof createCrowd>) {

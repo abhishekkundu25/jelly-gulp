@@ -13,15 +13,18 @@ export const SWIM = {
   round: 0.07, most: 13,
   /** Slower than this it levels out again. */
   level: 1.0, levels: 0.6,
-  /** A back that has come to lie below rolls up again within so many seconds. */
-  rolls: 0.13,
+  /** When so much of its way goes to the other side it turns round, and what one sees of that takes about so many seconds. */
+  flips: 0.26, rolls: 0.10,
 } as const;
 
 type Swims = { -readonly [K in "x" | "y" | "heading" | "roll" | "speed" | "bend" | "width"]: Creature[K] } & { vx: number; vy: number };
 
 /** Its head goes to where it swims, its body bends into the turn, and its back stays up. */
 export function turn(one: Swims, dt: number, round = SWIM.round as number, most = SWIM.most as number): void {
-  const speed = Math.hypot(one.vx, one.vy), before = one.heading;
+  const speed = Math.hypot(one.vx, one.vy);
+  // To the other side it flips round sideways, at once, and never goes over its head.
+  if (speed > SWIM.level * one.width && one.vx * Math.cos(one.heading) < 0 && Math.abs(one.vx) > SWIM.flips * speed) one.heading = wrap(Math.PI - one.heading);
+  const before = one.heading;
   if (speed > SWIM.level * one.width) {
     const off = wrap(Math.atan2(one.vy, one.vx) - one.heading);
     one.heading = wrap(one.heading + clamp(off * ease(dt, round), -most * dt, most * dt));
