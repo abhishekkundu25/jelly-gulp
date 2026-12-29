@@ -10,7 +10,7 @@ export const LEAP = {
   /** Whoever comes up faster than this shoots out, by so much faster, but never faster than `most`. Slower ones stay below. */
   from: 3.4, more: 1.85, most: 13,
   /** So many seconds before that the view knows, and goes ahead to where one will be highest. */
-  known: 0.4,
+  known: 0.5,
   /** One always goes on ahead, at least so fast, and the hand still draws one a little that way. */
   ahead: 2.6, steers: 0.7,
   /** So much of its speed is left when it falls back in. */

@@ -29,6 +29,8 @@ export type Swimmer = Open<Creature> & {
   readonly thick: number;
   /** Of one that lures: how bright its light is, and seconds until that may light up again. */
   lit?: number; lured: number;
+  /** You have bitten its lure, and this is the rush that follows. */
+  isBitten?: boolean;
   /** Somebody else moves it: the fight. */
   isLed: boolean;
   isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;

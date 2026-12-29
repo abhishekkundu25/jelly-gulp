@@ -20,7 +20,7 @@ const dragon = (): Form => {
     .skin(130, 40, skin, (u) => 0.80 * HIGH(u), (_, a) => { const belly = smooth(0.0, -0.7, Math.cos(a)); return { dye: mixed(INK, TEAL, belly), share: 0.04, milk: 0.02 + 0.10 * belly }; });
   for (let i = 0; i < 13; i++) { const [x, y, z] = skin(0.20 + 0.055 * i, 1.72); form.lamp([x, y, z], 0.0165 - 0.0005 * i, EMBER, (i + 1) / 13); }
   whisker(form, [0.770, -0.095, 0.08], -1.35, 0.62, -0.95, 0.10, 0.040), whisker(form, [0.730, 0.165, 0.06], 1.35, 0.46, 1.10, 0.08, 0.032);
-  return form.mouth(skin, { axis: 0.050, cap: 0.075, wide: 0.86, low: 0.40, up: 0.10, along: 0.025, thin: 0.010, thick: 0.020, rises: 0.6, dye: [255, 196, 160] })
+  return form.mouth(skin, { fits: true, axis: 0.050, cap: 0.075, wide: 0.86, low: 0.40, up: 0.10, along: 0.046, thin: 0.010, thick: 0.012, rises: 0.1, dye: [255, 196, 160] })
     .eye([0.825, 0.095, -0.098], 0.036, { lid: 0.38 }).eye([0.815, 0.095, 0.110], 0.040, { lid: 0.38 });
 };
 export const kind: Kind = { make: dragon, tall: 0.56, shows: 0.28, keeps: 0.40, light: [0.66, 0.13, 0.03] };

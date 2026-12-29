@@ -23,11 +23,13 @@ export const save = (finds: Finds): void => { try { localStorage.setItem(KEPT, J
 
 /**
  * How likely one is to come in a level: about 1 in 3. Rather one that has never been found, and more so each time that it did not come, so that nobody waits
- * for ever for the last ones. Whoever has found nothing at all yet soon meets the first.
+ * for ever for the last ones. Whoever has found only a few meets more of them (`easeOf`).
  */
-export const CHANCE = { again: 0.22, first: 0.33, more: 0.12, most: 0.8, never: 0.55 } as const;
+export const CHANCE = { again: 0.22, first: 0.30, more: 0.12, most: 0.8, eased: 0.18 } as const;
+/** The first finds of a life teach that there are any, without a word: so far, 1 to 0, it is made easy for somebody. Whole for the first three, and from the seventh on no more. */
+export const easeOf = ({ found }: Pick<Finds, "found">): number => Math.max(0, Math.min(1, (6 - found.length) / 4));
 export const chanceOf = ({ found, waits }: Finds, id: string): number =>
-  found.includes(id) ? CHANCE.again : Math.max(found.length ? 0 : CHANCE.never, Math.min(CHANCE.most, CHANCE.first + CHANCE.more * (waits[id] ?? 0)));
+  found.includes(id) ? CHANCE.again : Math.min(CHANCE.most, CHANCE.first + CHANCE.eased * easeOf({ found }) + CHANCE.more * (waits[id] ?? 0));
 /** Who of these comes in this visit of a level, `of` its seed. Writes it down, so that going on or beginning the level again changes nothing. */
 export function meets(finds: Finds, of: number, all: readonly Entry[], random: () => number): readonly string[] {
   if (finds.visit.of === of) return finds.visit.ids;

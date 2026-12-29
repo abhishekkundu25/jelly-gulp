@@ -101,6 +101,11 @@ fn random() -> f32 {
 /// The colours of a burst, one after the other along whoever bursts.
 static mut ROW: [u32; 8] = [0; 8];
 
+/// So many particles one piece of a burst has, about, and so many pieces there are at most.
+const PIECE: usize = 28;
+const PIECES: usize = 36;
+const APART_AT_ONCE: f32 = 0.95;
+
 /// Somebody bursts, half as long and high as `a` and `b`, lying along `cos` and `sin`: `count` particles as close as in liquid. They fly apart in
 /// fingers, at most as fast as `fast` beside `vx` and `vy`, and hang there for about `lasts` seconds.
 #[unsafe(no_mangle)]
@@ -109,6 +114,16 @@ pub extern "C" fn burst(count: usize, colours: usize, x: f32, y: f32, a: f32, b:
     // In some directions it goes much farther than between them.
     let fingers = (5.0 + 4.0 * random()) as i32 as f32;
     let (first, wave) = (TURN * random(), TURN * random());
+    // It flies apart in pieces, and each of them gets round by itself: a few dozen pearls, large and small. The farther out one lies the faster it
+    // goes, and there is a gap around each from the beginning: so no two of them meet and become a sausage.
+    let pieces = (count / PIECE).clamp(1, PIECES);
+    let mut middles = [[0.0f32; 3]; PIECES];
+    for (i, one) in middles.iter_mut().enumerate().take(pieces) {
+        let way = 2.39996 * i as f32 + 0.7 * random();
+        let out = lane::sqrt((i as f32 + 0.2 + 0.7 * random()) / pieces as f32);
+        let peak = crate::lane::sin(0.5 * fingers * way + first).max(0.0);
+        *one = [out * crate::lane::sin(way + 0.25 * TURN), out * crate::lane::sin(way), (0.75 + 0.45 * peak * peak) * (0.85 + 0.3 * random())];
+    }
     for i in 0..count {
         let way = 2.39996 * i as f32;
         let up = 1.0 - 2.0 * (i as f32 + 0.5) / count as f32;
@@ -117,14 +132,23 @@ pub extern "C" fn burst(count: usize, colours: usize, x: f32, y: f32, a: f32, b:
         let out = random().max(random()).max(random());
         let (c, s) = (crate::lane::sin(way + 0.25 * TURN), crate::lane::sin(way));
         let (u, v, w) = (out * ring * c, out * ring * s, out * up);
-        let peak = crate::lane::sin(0.5 * fingers * way + first).max(0.0);
-        let go = fast * out * (0.45 + 1.1 * peak * peak * peak * peak) * (0.8 + 0.4 * random());
+        let mut its = middles[0];
+        let mut least = f32::MAX;
+        for one in &middles[..pieces] {
+            let (dx, dy) = (one[0] - u, one[1] - v);
+            let far = dx * dx + dy * dy;
+            if far < least {
+                least = far;
+                its = *one;
+            }
+        }
+        let go = fast * its[2];
         // Colours lie side by side along the body, with a border that winds.
         let part = 0.5 + 0.5 * u + 0.12 * crate::lane::sin(5.0 * v + wave) + 0.05 * (random() - 0.5);
         let colour = unsafe { ROW[((part * colours as f32).max(0.0) as usize).min(colours - 1) & 7] };
-        let (px, py) = (u * a, v * b);
-        let at = [x + cos * px - sin * py, y + sin * px + cos * py, 0.7 * w * b];
-        let speed = [vx + go * (cos * u - sin * v), vy + go * (sin * u + cos * v), 0.4 * go * w];
+        let (px, py) = ((u + APART_AT_ONCE * its[0]) * a, (v + APART_AT_ONCE * its[1]) * b);
+        let at = [x + cos * px - sin * py, y + sin * px + cos * py, 0.55 * w * b];
+        let speed = [vx + go * (cos * its[0] - sin * its[1]), vy + go * (sin * its[0] + cos * its[1]), 0.0];
         loose::add(colour as u8, 0.85 + 0.3 * random(), at, speed, lasts * (0.6 + 0.8 * random()));
     }
 }

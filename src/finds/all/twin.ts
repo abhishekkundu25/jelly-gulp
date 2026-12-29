@@ -12,7 +12,8 @@ function begins({ truth, side }: Where): Play {
   /** Where the mirror stands: what you do to the right of it is done to the left. It never comes nearer than your two noses. */
   let mirror = truth.view.x + side * (0.5 * TWIN.beside + 0.12 * truth.view.wide), x = 2 * mirror - truth.you.x, y = truth.you.y, was = NaN, turned = 0, part = 0, isGone = false, me = truth.you, roll = -me.roll, pitch = 0, beat = 0, there = 0, bend = 0, stays = 0;
   return {
-    get x() { return x; }, get y() { return y; }, get part() { return part; }, get isGone() { return isGone; },
+    get x() { return x; }, get y() { return y; }, /** It is never nearer than its mirror allows. */
+    get touch() { return Math.abs(x - me.x) < 3.4 * me.width ? [me.x, me.y] as const : null; }, get part() { return part; }, get isGone() { return isGone; },
     step(dt, truth, _, does, since) {
       const { you } = truth, goes = Math.hypot(you.vx, you.vy);
       me = you, beat += dt * (2.4 + (3 * you.speed) / you.width), there = Math.min(1, there + dt / 0.8);

@@ -21,6 +21,8 @@ Level 12 has two places. In the first one eats, and the kraken passes only as a 
 ## What has to stay true (`tests/kraken.test.ts`)
 
 - No arm gets hold of anybody who has not seen it for a second, with its tip rolled up for a second.
+- At least two thirds of the curl are in the picture while it winds up, on narrow pages too. The curl lies behind the tip and beside it (`KRAKEN.arm.curls`). Where it comes in the edge glows (`flash.ts`).
+- An arm that has shown itself reaches, wherever one swims. When it lies there it drifts along, so that one goes on seeing its gold.
 - Nobody ever sees the root of an arm. The arm that one sees bends and lags behind the one of the rules by up to 4 units, so `KRAKEN.arm.hides` is 5.
 - At least 7 of 10 get out of its belly at four presses a second.
 

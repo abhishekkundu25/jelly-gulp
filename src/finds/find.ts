@@ -1,6 +1,7 @@
 import type { Colour, GameEvent, Truth } from "../contract.ts";
 import { groundAt, lookIn, placeAt, stonesIn, STRETCH, tuftOf } from "../seas/ground.ts";
 import { solidsIn, standsIn } from "../seas/stands.ts";
+import type { Form } from "../looks/form.ts";
 import type { Kind } from "../looks/shapes.ts";
 
 /** One piece of what is drawn of a find: a kind, where its middle or its foot is in the sea, and how high it is there. */
@@ -20,6 +21,8 @@ export interface Does {
   /** Nobody begins to hunt you for so many seconds. Only while somebody is really at it, or it would be a place to hide for ever. */
   calm(seconds: number): void;
   push(x: number, y: number): void;
+  /** Up to there the picture is to reach just now, for what is above the water. */
+  looks(y: number): void;
 }
 /** One that is about just now. Its own rules know nothing of pictures and run in Node. */
 export interface Play {
@@ -27,12 +30,14 @@ export interface Play {
   readonly x: number; readonly y: number;
   /** How far one has come with it, 0 to 1. At 1 it is found, and then it plays its own little play for `FEAST` seconds. */
   readonly part: number;
+  /** Where somebody touches it who does not know yet what to do, when that is not its place. Null: that is not possible. */
+  readonly touch?: readonly [x: number, y: number] | null;
   /** It has gone, and nobody has found it. */
   readonly isGone?: boolean;
   /** `since`: seconds since it was found, below 0 before that. */
   step(dt: number, truth: Truth, events: readonly GameEvent[], does: Does, since: number): void;
   pieces(time: number, since: number): readonly Piece[];
-  /** What glints, seen from the corner of the eye. */
+  /** What glints, seen from the corner of the eye. In a dark sea it is the light by which one sees it. */
   shines?(time: number, since: number): readonly Shine[];
 }
 export interface Where { readonly truth: Truth; readonly random: () => number; /** To which side of the picture it comes, 1 right, -1 left. */ readonly side: 1 | -1 }
@@ -44,6 +49,12 @@ export interface Find {
   readonly begins: (where: Where) => Play | null;
   /** How it lies on the shelf, alive: around 0 and at most 1 high and 1.3 wide. */
   readonly sits: (time: number) => readonly Piece[];
+}
+/** Changes what a form is made of, once all of it is there: forms may be made in small pieces later on (`changed` in src/looks/form.ts). */
+export function repaint<F extends Form>(form: F, change: () => void): F {
+  const late = form as unknown as { changed?(put: () => void, change: () => void): void };
+  late.changed ? late.changed(() => { /* It is there already. */ }, change) : change();
+  return form;
 }
 /** So many seconds the moment lasts after it is found. */
 export const FEAST = 2.6;
@@ -72,4 +83,9 @@ export function groundBeside({ truth, side }: Where, wide: number): { readonly x
     if (free > best) best = free, x = at;
   }
   return { x, y: groundAt(x) };
+}
+/** The caves in the walls of the trench: the nearest one that is out of the picture, to one side. `lower` or the upper one of the two that each wall has: its middle, and its floor. */
+export function caveBeside({ truth, side }: Where, isLower: boolean): { readonly x: number; readonly floor: number } | null {
+  const edge = truth.view.x + side * (0.5 * truth.view.wide + 2.5), far = edge + side * 70, bars = solidsIn(truth, Math.min(edge, far), Math.max(edge, far)).filter(({ kind, x }) => kind === "wall" && side * (x - edge) > 0).sort((a, b) => side * (a.x - b.x) || a.under - b.under), floor = bars[isLower ? 0 : 1];
+  return floor && floor.x === bars[0]!.x ? { x: floor.x, floor: floor.under + floor.thick } : null;
 }

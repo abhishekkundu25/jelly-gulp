@@ -268,8 +268,8 @@ export interface Rules {
   shape(aspect: number): void;
   /** A new run at once, from the very beginning. After a loss a press goes on at the beginning of the same sea instead. */
   restart(seed: number): void;
-  /** What one of the finds does to you: nobody begins to hunt you for so many seconds, a push, or it is found and gives you its treat. */
-  find(does: { readonly calm?: number; readonly push?: readonly [x: number, y: number]; readonly isFound?: boolean }): void;
+  /** What one of the finds does to you: nobody begins to hunt you for so many seconds, a push, how high the picture is to reach for a moment (only if that takes little), or it is found and gives you its treat. */
+  find(does: { readonly calm?: number; readonly push?: readonly [x: number, y: number]; readonly looks?: number; readonly isFound?: boolean }): void;
   /** The run as it is, or null when there is none. */
   keep(): Kept | null;
 }

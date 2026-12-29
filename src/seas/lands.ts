@@ -1,4 +1,4 @@
-import type { Colour, SeaLook, Shine } from "../contract.ts";
+import type { Colour, SeaLook, Shine, Stand } from "../contract.ts";
 import { DAY, FIRST, type LandId } from "./first-lands.ts";
 
 export type { LandId };
@@ -9,6 +9,9 @@ const MOON: Colour = [0.55, 0.72, 1.0], NIGHT: SeaLook["sky"] = [[0.40, 0.40, 0.
 const GLOOM: SeaLook["sky"] = [[0.62, 0.62, 0.70], [0.34, 0.34, 0.46], [0.18, 0.17, 0.28]];
 const DUSK: SeaLook["sky"] = [[1.00, 0.76, 0.40], [1.00, 0.50, 0.44], [0.44, 0.34, 0.66]];
 const HEARTH: Colour = [1.0, 0.26, 0.04], BOW: readonly Shine[] = [[-1.7, [1.0, 0.35, 0.55]], [-0.7, [1.0, 0.75, 0.40]], [0.2, [0.35, 1.0, 0.60]], [1.1, [0.30, 0.65, 1.0]], [1.9, [0.70, 0.40, 1.0]]].map(([x, light]) => ({ x: x as number, y: -1.5, wide: 0.42, high: 1.5, way: -0.35, light: light as unknown as Colour, much: 0.16 }));
+/** So many times as long as it is high is one piece of a range of far mountains, and the next one goes on where it ends. */
+export const RANGE = 5.6;
+const range = (high: number, far: number): Stand => ({ kind: "range", each: RANGE * high, often: 1, high: [high, high], dyes: [DARK], far, isEven: true });
 /** All lands of the game: that of the first level, and those that come later. */
 export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   ...FIRST,
@@ -98,7 +101,7 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   ] },
   /** Deep in it a lone mountain rises into the last light, and mountains behind it: cobalt, and quite still. */
   bluedeep: { ...DAY, water: [[0.12, 0.36, 0.82], [0.03, 0.17, 0.56], [0.02, 0.07, 0.32]], light: [0.78, 0.90, 1.0], ground: [0.52, 0.64, 0.92], hills: [[0.34, 0.50, 0.98], [0.30, 0.70, 0.95], [0.46, 0.44, 0.96], [0.30, 0.62, 1.00]], weed: [[0.34, 0.60, 0.98], [0.40, 0.50, 0.98]], beams: 1.6, rise: 0, stands: [
-    { kind: "peak", each: 17, often: 0.9, high: [6, 10], dyes: [DARK], far: 0.6 }, { kind: "school", each: 37, often: 0.7, high: [9, 13], dyes: [DARK], far: 0.45, drifts: 0.5 }, { kind: "peak", each: 21, often: 0.8, high: [3, 5], dyes: [DARK], far: 0.2 },
+    range(10, 0.6), { kind: "school", each: 37, often: 0.7, high: [9, 13], dyes: [DARK], far: 0.45, drifts: 0.5 }, range(5, 0.2),
     { kind: "shellbed", each: 67, often: 1, high: [3.5, 3.5], dyes: [FROST], clears: 3.2, isBed: true },
     { kind: "fan", each: 11, often: 0.75, high: [3.0, 5.0], dyes: [[0.36, 0.62, 1.0], LILAC, [0.40, 0.86, 0.92]], sways: 0.03 },
     { kind: "tubes", each: 13, often: 0.7, high: [1.6, 3.0], dyes: [[0.40, 0.70, 1.0], LILAC], sways: 0.01 },
@@ -120,13 +123,13 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   ] },
   /** A wide morning in rose and gold: mountains in the distance, and currents one can see. */
   road: { ...DAY, water: [[0.80, 0.54, 0.62], [0.53, 0.41, 0.64], [0.22, 0.30, 0.58]], light: [1.0, 0.89, 0.82], ground: [0.90, 0.78, 0.76], hills: [[0.80, 0.60, 0.70], [0.88, 0.70, 0.66], [0.62, 0.58, 0.76], [0.90, 0.76, 0.70]], weed: [[0.66, 0.60, 0.76], [0.80, 0.62, 0.70]], beams: 0.9, rise: 0, stands: [
-    { kind: "peak", each: 11, often: 0.95, high: [6, 11], dyes: [DARK], far: 0.68 }, { kind: "peak", each: 13, often: 0.9, high: [3, 6], dyes: [DARK], far: 0.3 },
+    range(10.5, 0.68), range(5.5, 0.3),
     { kind: "yacht", each: 37, often: 0.8, high: [0.95, 1.1], dyes: [CREAM], hangs: true }, { kind: "bus", each: 47, often: 0.8, high: [0.72, 0.80], dyes: [CREAM], sinks: 0.12 },
     { kind: "fan", each: 17, often: 0.7, high: [1.6, 3.0], dyes: [LILAC, [0.46, 0.80, 0.92]], sways: 0.03 },
   ] },
   /** A strait between old mountains, where the light falls in from one side and it is deep and still: plum below, lilac above, and never flesh. */
   strait: { ...DAY, water: [[0.52, 0.45, 0.72], [0.25, 0.25, 0.53], [0.10, 0.12, 0.35]], light: [0.96, 0.90, 1.0], ground: [0.60, 0.58, 0.78], hills: [[0.80, 0.60, 0.70], [0.88, 0.70, 0.66], [0.62, 0.58, 0.76], [0.90, 0.76, 0.70]], weed: [[0.66, 0.60, 0.76], [0.80, 0.62, 0.70]], beams: 2.2, rise: 0, stands: [
-    { kind: "cliff", each: 27, often: 0.9, high: [32, 36], dyes: [DARK], far: 0.55 }, { kind: "arch", each: 24, often: 0.9, high: [9, 13], dyes: [DARK], far: 0.35 }, { kind: "peak", each: 15, often: 0.9, high: [4, 7], dyes: [DARK], far: 0.15 },
+    { kind: "cliff", each: 27, often: 0.9, high: [32, 36], dyes: [DARK], far: 0.55 }, { kind: "arch", each: 24, often: 0.9, high: [9, 13], dyes: [DARK], far: 0.35 }, range(6.5, 0.15),
     { kind: "lotus", each: 71, often: 1, high: [2.9, 2.9], dyes: [CREAM], clears: 4.2, isBed: true, shines: [{ x: 0, y: 1.9, wide: 1.5, high: 2.4, light: [0.95, 0.80, 1.0], much: 0.16 }, { x: 0, y: 0.7, wide: 2.6, high: 0.9, light: [0.60, 0.75, 1.0], much: 0.18 }] },
     { kind: "fan", each: 9, often: 0.75, high: [2.0, 4.0], dyes: [LILAC, [0.40, 0.76, 0.92], VIOLET], sways: 0.03 }, { kind: "tubes", each: 13, often: 0.6, high: [1.2, 2.4], dyes: [LILAC, [0.40, 0.76, 0.92]], sways: 0.01 },
   ] },
@@ -161,7 +164,7 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   ] },
   /** Storm over the last sea: slate, rain and lightning, a lighthouse no higher than you, and ships as small as toys. */
   storm: { ...DAY, water: [[0.52, 0.54, 0.65], [0.27, 0.26, 0.39], [0.12, 0.09, 0.19]], light: [0.94, 0.94, 1.0], ground: [0.36, 0.32, 0.42], hills: [[0.36, 0.30, 0.46], [0.42, 0.34, 0.44], [0.30, 0.30, 0.44], [0.44, 0.36, 0.50]], weed: [[0.40, 0.36, 0.56], [0.50, 0.36, 0.50]], sky: GLOOM, clouds: [[0.58, 0.58, 0.68], [0.20, 0.19, 0.30]], beams: 0.4, rise: 0, storm: 1, stands: [
-    { kind: "columns", each: 17, often: 0.8, high: [9, 13], dyes: [DARK], far: 0.62 }, { kind: "school", each: 33, often: 0.8, high: [7, 10], dyes: [DARK], far: 0.55, drifts: 1.4 }, { kind: "peak", each: 11, often: 0.8, high: [6, 12], dyes: [DARK], far: 0.3 },
+    { kind: "columns", each: 17, often: 0.8, high: [9, 13], dyes: [DARK], far: 0.62 }, { kind: "school", each: 33, often: 0.8, high: [7, 10], dyes: [DARK], far: 0.55, drifts: 1.4 }, range(10.5, 0.3),
     { kind: "lighthouse", each: 47, often: 0.9, high: [1.25, 1.4], dyes: [CREAM], hangs: true, haze: 0.5, shines: [{ x: 0, y: 0.94, wide: 3.4, high: 0.9, light: MOON, much: 0.40 }] },
     { kind: "yacht", each: 19, often: 0.7, high: [0.26, 0.34], dyes: [CREAM], hangs: true }, { kind: "yacht", each: 29, often: 0.6, high: [0.40, 0.46], dyes: [CREAM], hangs: true },
     { kind: "fan", each: 9, often: 0.8, high: [2.0, 4.6], dyes: [[0.56, 0.44, 0.86], [0.40, 0.56, 0.84], [0.76, 0.44, 0.74]], sways: 0.09 }, { kind: "branch", each: 8, often: 0.6, high: [1.0, 2.0], dyes: [[0.40, 0.56, 0.84], [0.76, 0.44, 0.74]], sways: 0.03 },
@@ -169,13 +172,13 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   ] },
   /** The eye of the storm: all at once it is still, one broad light falls down into wine dark water, and there lies what has moved it all. */
   eye: { ...DAY, water: [[0.56, 0.50, 0.66], [0.27, 0.15, 0.36], [0.11, 0.045, 0.16]], light: [1.0, 0.90, 0.88], ground: [0.42, 0.32, 0.48], hills: [[0.36, 0.30, 0.46], [0.42, 0.34, 0.44], [0.30, 0.30, 0.44], [0.44, 0.36, 0.50]], weed: [[0.40, 0.36, 0.56], [0.50, 0.36, 0.50]], sky: GLOOM, clouds: [[0.70, 0.66, 0.74], [0.26, 0.22, 0.36]], beams: 3.0, rise: 0, storm: 0.15, stands: [
-    { kind: "peak", each: 13, often: 0.9, high: [9, 16], dyes: [DARK], far: 0.45 }, { kind: "hull", each: 27, often: 0.8, high: [1.4, 2.2], dyes: [DARK], far: 0.20 },
+    range(14.5, 0.45), { kind: "hull", each: 27, often: 0.8, high: [1.4, 2.2], dyes: [DARK], far: 0.20 },
     { kind: "toybed", each: 79, often: 1, high: [3.9, 3.9], dyes: [CREAM], clears: 3.2, isBed: true, shines: [{ x: 0, y: 0.7, wide: 2.2, high: 1.6, light: [0.85, 0.70, 1.0], much: 0.20 }] },
     { kind: "columns", each: 19, often: 0.7, high: [1.0, 1.7], dyes: [CREAM] }, { kind: "bus", each: 37, often: 0.6, high: [0.16, 0.20], dyes: [CREAM] },
   ] },
   /** The evening after the storm, when all is won: a mild sky with a rainbow, rose light in clear turquoise, boats on their way home, and great shoals. */
   evening: { ...DAY, water: [[0.48, 0.78, 0.80], [0.22, 0.53, 0.70], [0.14, 0.26, 0.54]], light: [1.0, 0.91, 0.85], ground: [0.80, 0.76, 0.86], hills: [[0.66, 0.60, 0.86], [0.80, 0.62, 0.78], [0.54, 0.68, 0.86], [0.84, 0.72, 0.80]], weed: [[0.40, 0.72, 0.70], [0.80, 0.56, 0.72]], sky: [[1.00, 0.82, 0.64], [0.98, 0.68, 0.70], [0.52, 0.60, 0.86]], clouds: [[1.00, 0.90, 0.84], [0.78, 0.62, 0.80]], beams: 1.7, rise: 0, rainbow: 1, stands: [
-    { kind: "school", each: 27, often: 0.8, high: [6, 9], dyes: [DARK], far: 0.70, drifts: 0.3 }, { kind: "peak", each: 13, often: 0.9, high: [5, 9], dyes: [DARK], far: 0.55 },
+    { kind: "school", each: 27, often: 0.8, high: [6, 9], dyes: [DARK], far: 0.70, drifts: 0.3 }, range(8.5, 0.55),
     { kind: "lighthouse", each: 47, often: 0.9, high: [1.25, 1.4], dyes: [CREAM], hangs: true, haze: 0.25, shines: [{ x: 0, y: 0.94, wide: 1.6, high: 0.8, light: MOON, much: 0.22 }] }, { kind: "yacht", each: 11, often: 0.85, high: [0.26, 0.40], dyes: [CREAM], hangs: true },
     { kind: "fan", each: 9, often: 0.75, high: [1.4, 3.2], dyes: [LILAC, [0.40, 0.76, 0.92], ROSE], sways: 0.03 }, { kind: "tubes", each: 14, often: 0.6, high: [1.0, 2.0], dyes: [LILAC, [0.40, 0.76, 0.92]], sways: 0.01 },
   ] },

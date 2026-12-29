@@ -11,7 +11,7 @@ const slower = (far: number): number => (far ? 0.62 - 0.45 * far : 1);
 export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y, tall: seen }: View, tall: number, isIn: (x: number) => boolean = () => true, time = 0): Stood[] {
   const all: Stood[] = [];
   for (const [n, of] of stands.entries()) {
-    const { each, often, high: [low, most], far = 0, hangs, dyes } = of, along = x * slower(far) - (of.drifts ?? 0) * time, reach = 0.5 * wide + (of.clears ? 4 : 1.4) * most;
+    const { each, often, high: [low, most], far = 0, hangs, dyes } = of, along = x * slower(far) - (of.drifts ?? 0) * time, reach = 0.5 * wide + Math.max((of.clears ? 4 : 1.4) * most, far && of.isEven ? 0.7 * each : 0);
     for (let c = Math.floor((along - reach) / each); c <= (along + reach) / each; c++) {
       const own = c + 0.137 * (n + 1), at = (c + (of.isEven ? 0.5 : 0.18 + 0.64 * some(own + 0.29))) * each, high = low + (most - low) * some(own + 0.53) ** 1.5;
       if (some(own + 0.13) > often || (!far && !isIn(at))) continue;
@@ -51,8 +51,10 @@ export function solidsIn(where: Pick<Truth, "sea" | "place" | "borders" | "tall"
   return all;
 }
 const each = (kinds: readonly KindId[]): KindId[] => [...new Set(kinds)];
+/** Whoever a fight needs besides the great fish itself. */
+export const FIGHTERS: readonly KindId[] = ["arm", "tip"];
 /** Who may come at one place of a sea, its great fish only at the last. */
-export const livesAt = (sea: Sea, place: number): KindId[] => each([...sea.places[place]!.lives.map(({ kind }) => kind), ...(place === sea.places.length - 1 ? [sea.giant.kind] : [])]);
+export const livesAt = (sea: Sea, place: number): KindId[] => each([...sea.places[place]!.lives.map(({ kind }) => kind), ...(place === sea.places.length - 1 ? [sea.giant.kind, ...(sea.isFight ? FIGHTERS : [])] : [])]);
 /** Everybody from there on, in the order in which one meets them, and then those of the places before. */
 export const livesFrom = (sea: Sea, place: number): KindId[] => each([...sea.places.slice(place).flatMap((one, i) => [...livesAt(sea, place + i), one.shadow]), sea.giant.kind, ...sea.places.flatMap((_, i) => livesAt(sea, i))]);
 /** What only stands there. */

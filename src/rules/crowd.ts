@@ -83,7 +83,7 @@ export function createCrowd(world: World) {
   const ways = ({ habit, eats = [], blows = 1, stands = 0, thick = THICK }: Lives) => ({ habit, eats, blows, stands, thick });
   /** Over each spring some sweets hang in the air, and come again after a while. In two of three floes some are frozen, until it breaks. */
   function hang(): void {
-    const { truth, creatures, random } = world, { view, sea, springs = [] } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "hangs");
+    const { truth, creatures, random } = world, { view, sea, springs = [] } = truth, lives = hereOf(world).lives.find(({ kind, habit }) => habit === "hangs" && world.knows(kind));
     if (lives && !springs.length) for (const { id, kind, x, under, long } of solidsIn(truth, view.x - view.wide, view.x + view.wide)) {
       // Through each cave of a wall a row of them.
       if (kind === "wall") {

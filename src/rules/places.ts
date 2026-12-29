@@ -1,3 +1,4 @@
+import { clamp } from "../core.ts";
 import type { Creature, KindId, Place } from "../contract.ts";
 import { PLACES } from "./numbers.ts";
 import { fitOf, type Swimmer, type World } from "./world.ts";
@@ -29,8 +30,9 @@ export function createPlaces(world: World, crowd: ReturnType<typeof createCrowd>
     },
     step(dt: number, isFree: boolean): void {
       const { you, creatures } = world, { view, sea: { places } } = truth;
-      // The tide comes in, quickly only where nobody sees it.
-      truth.tall = Math.min(tallOf(hereOf(world)), truth.tall + dt * PLACES.rises * (view.y + view.tall < truth.tall ? 5 : 1));
+      // The tide comes in or goes out, softly, and quickly only where nobody sees it.
+      const to = tallOf(hereOf(world)), most = dt * PLACES.rises * (view.y + view.tall < Math.min(to, truth.tall) ? 5 : 1);
+      truth.tall += clamp(to - truth.tall, -most, most);
       // What has gone out of the picture of an earlier place is gone: who turns back finds the next one there.
       const reach = 0.5 * view.wide + PLACES.beyond, isWider = ([from, to]: readonly [number, number]): boolean => from <= to && (from < view.x - reach || to > view.x + reach);
       if (truth.borders.some(isWider)) truth.borders = truth.borders.map((one) => (isWider(one) ? [Math.max(one[0], view.x - reach), Math.min(one[1], view.x + reach)] : one));

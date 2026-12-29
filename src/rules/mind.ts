@@ -68,7 +68,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
     if (one.left < 0) one.mood = "rushes", one.left = HUNT.long, one.part = 0, one.rushes++;
   } else if (one.mood === "rushes") {
     const fast = (one.isSlow ? HUNT.slow.rush : HUNT.rush) * own;
-    face(one, aim(one, you), dt, (mix(HUNT.bends[0], HUNT.bends[1], much) * HUNT.usual) / one.heavy), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
+    face(one, aim(one, you), dt, (mix(HUNT.bends[0], HUNT.bends[1], much) * HUNT.usual * (one.isBitten ? parts.later!.DARK.lure.bends : 1)) / one.heavy), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
     one.part = clamp(1 - one.left / HUNT.long), mouth = 1;
     if (one.left < 0) one.mood = "sleepy", one.left = HUNT.tired, one.part = 0;
   } else if (one.habit === "lures" && isHunter) {

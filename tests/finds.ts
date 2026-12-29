@@ -16,6 +16,8 @@ export interface Told { readonly comes: number; readonly met: number; readonly f
 export function visit(id: string, name: string, seed: number, sees = 1, seconds = 260): Told {
   const { level } = LIST.find((one) => one.id === id)!, rules = createRules({ seed, aspect: PAGE.width / PAGE.height, ...(level && { open: 12, kept: { seed, depth: level, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }) }), { truth } = rules, kept = read(null);
   kept.visit = { of: visitOf(truth.sea.seed, level), ids: sees < 0 ? [] : [id] };
+  // Somebody who has found some already: nothing is made easier for him.
+  kept.found.push(...LIST.filter((one) => one.id !== id).slice(0, 8).map((one) => one.id));
   const watch = createWatch({ kept, rules, get: (id) => finds.get(id) }), hand = sees > 0 ? finder(name, seed, () => watch.now, () => (seed * 0.618) % 1 < sees) : HANDS[name]!(seed), told = { comes: 0, met: 0, found: 0, after: 0, takes: 0, caught: 0, long: 0 };
   let was: unknown = null, seen = 0;
   for (let time = 0; time < seconds; time += 1 / 60) {

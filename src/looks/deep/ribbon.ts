@@ -19,7 +19,7 @@ const ribbon = (): Form => {
   form.skin(150, 26, skin, (u) => 0.36 * HIGH(u), (u, a) => ({ dye: mixed(SILVER, DEEP, 0.75 * smooth(0.1, 0.9, Math.cos(a)) + 0.25 * smooth(0.5, 1, u)), share: 0.12, milk: 0.03 + 0.10 * smooth(0.0, -0.8, Math.cos(a)) }));
   for (let i = 0; i < 18; i++) { const u = 0.10 + 0.049 * i, [x, y] = skin(u, Math.PI / 2); form.lamp([x, y, 0.36 * HIGH(u)], 0.0185 - 0.0004 * i, LAMPS, (i + 1) / 18); }
   plume(form, [0.880, 0.020, 0.03], -2.05, 0.50, 0.50, 0.06, 0.020);
-  return form.mouth(skin, { axis: 0.060, cap: 0.022, wide: 0.80, low: 0.40, up: 0.02, along: 0.010, thin: 0.006, thick: 0.012, rises: 0.6, dye: [255, 180, 205] })
+  return form.mouth(skin, { fits: true, axis: 0.060, cap: 0.022, wide: 0.80, low: 0.40, up: 0.02, along: 0.022, thin: 0.006, thick: 0.008, rises: 0.15, dye: [255, 180, 205] })
     .eye([0.915, 0.085, -0.044], 0.024, { lid: 0.34 }).eye([0.905, 0.083, 0.052], 0.027, { lid: 0.34 });
 };
 export const kind: Kind = { make: ribbon, tall: 0.40, shows: 0.24, isWavy: true, keeps: 0.55, light: [0.46, 0.055, 0.22] };

@@ -1,7 +1,7 @@
 import type { Bodies, KindId, Picture, Truth } from "./contract.ts";
 import { bring, loadForms, makes, youOf } from "./looks/index.ts";
 import { loadLater } from "./rules/parts.ts";
-import { seaOf } from "./seas/index.ts";
+import { ALL, evening, seaOf } from "./seas/index.ts";
 import { livesAt, livesFrom, thingsIn } from "./seas/stands.ts";
 
 /** Whose bodies have to be known before the first picture: yourself, and who lives in the place where one begins. All others come while one plays. */
@@ -38,7 +38,7 @@ export function createReady(bodies: Bodies, picture: Picture) {
       const next = seaOf(sea.id === "evening" ? depth : depth + 1, seed);
       await Promise.all([sees(thingsIn(sea)).catch(none), meets(livesFrom(sea, place)), loadForms().catch(none)]);
       coming.push(measures(youOf(depth)), measures(youOf(depth + 1)));
-      await Promise.all([sees(thingsIn(next)).catch(none), meets(livesFrom(next, 0))]);
+      await Promise.all([sees(thingsIn(next)).catch(none), meets(livesFrom(next, 0)), ...(depth === ALL - 1 ? [sees(thingsIn(evening(seed))).catch(none)] : [])]);
       // Whoever begins anew comes back to where all begins.
       if (depth) await meets(livesAt(seaOf(0, seed), 0));
     },
