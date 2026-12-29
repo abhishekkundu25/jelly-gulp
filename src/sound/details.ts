@@ -2,24 +2,18 @@ import type { GameEvent, Truth } from "../contract.ts";
 import { clamp, dice, smooth } from "../core.ts";
 import type { voices } from "./voices.ts";
 
-export type Detail =
-  | { kind: "bait"; id: number; x: number; y: number }
-  | { kind: "ride"; state: "begins" | "ends"; x: number; y: number }
-  | { kind: "arm"; state: "comes" | "winds" | "reaches" | "misses" | "bitten" | "holds" | "ends"; x?: number }
-  | { kind: "ice"; state: "slide" | "crack" | "off"; x: number }
-  | { kind: "light"; of: string; x: number }
-  | { kind: "hint" }
-  | { kind: "sip"; lost?: boolean; x: number };
+type Detail = Extract<GameEvent, { kind: "bait" | "ride" | "arm" | "ice" | "light" | "hint" | "sip" | "spat" }>;
 
 export function details({ tone, noise, plop, release }: ReturnType<typeof voices>, pitch: (n: number) => number) {
   const random = dice(670), spread = new Set<number>();
   let lure: ReturnType<typeof tone>[] = [];
   let current = 0;
+  let coil: ReturnType<typeof tone>;
   let sliding = false, nextSlide = 0, nextBubble = 0, check = 0;
   let beam = 0, glints = 0, ribbon = false, lightX = 0;
   let recovered = 0, lastPearl = -1, nextHint = 0;
 
-  function cue(at: number, e: Detail | Extract<GameEvent, { kind: "spat" }>, x: number) {
+  function cue(at: number, e: Detail, x: number) {
     switch (e.kind) {
       case "bait":
         for (const note of lure) if (note && note.end > at) release(note, at, .026);
@@ -35,20 +29,53 @@ export function details({ tone, noise, plop, release }: ReturnType<typeof voices
           tone(at, x, pitch(0) / 2, .055, .16, .29, pitch(3) / 2, .14);
         }
         break;
-      case "arm":
-        if (e.state === "winds") {
-          tone(at, x, 94, .23, .53, .36, 61, .29);
-          noise(at, x, 160, 560, .18, .42, .21);
-        } else if (e.state === "reaches") {
-          noise(at, x, 440, 1460, .38, .076, .17);
-          tone(at, x, 83, .18, .071, .19, 196, .061);
-        } else if (e.state === "misses") {
-          noise(at, x, 790, 180, .24, .17, .24);
-        } else if (e.state === "bitten") {
-          plop(at, x, .78, .49);
-          tone(at + .061, x, pitch(3), .18, .089, .32, pitch(0), .057);
+      case "arm": {
+        if (coil && coil.end > at) release(coil, at, .06);
+        coil = undefined;
+        switch (e.state) {
+          case "comes": {
+            const glide = tone(at, x, 69, .162, .68, .44, 125, .51);
+            glide?.pan.pan.setValueAtTime(x, at).linearRampToValueAtTime(.54 * x, at + 1.3);
+            noise(at, x, 370, 155, .184, .61, .39);
+            break;
+          }
+          case "winds":
+            coil = tone(at, x, 72, .203, 1.04, 2.1);
+            noise(at, x, 145, 650, .21, .98, .32);
+            break;
+          case "reaches":
+            noise(at, x, 360, 1620, .44, .087, .174);
+            tone(at, x, 83, .18, .071, .19, 196, .061);
+            break;
+          case "misses": {
+            const slap = tone(at, x, 183, .266, .008, .149);
+            slap?.source.frequency.setValueCurveAtTime(Float32Array.of(183, 79, 95, 123, 87, 79, 93, 87), at, .24);
+            noise(at, x, 1090, 180, .37, .006, .082);
+            break;
+          }
+          case "bitten": {
+            // The tip's ordinary gulp supplies the wet centre. The five
+            // bites report four down to zero remaining, even after a retry.
+            const hz = pitch(7 - e.left);
+            noise(at, x, 2540, 720, .39, .003, .032);
+            noise(at + .026, -.56 * x, 620, 1880, .28, .041, .105);
+            tone(at + .039, x, hz, .144, .061, .29, hz * .89, .024);
+            break;
+          }
+          case "holds":
+            plop(at, x, .65, .34);
+            tone(at, x, 65, .222, .45, .36, 153, .26);
+            break;
+          case "ends":
+            for (const side of [-1, 1]) {
+              const start = at + (side + 1) * .16;
+              tone(start, side * .73, pitch(side + 1) / 2, .12, .14, .55, pitch(4), .16);
+              noise(start, side * .73, 770, 145, .19, .19, .31);
+            }
+            break;
         }
         break;
+      }
       case "hint":
         if (at >= nextHint) {
           tone(at, 0, pitch(6), .06, .044, .135, pitch(5), .028);
@@ -95,7 +122,18 @@ export function details({ tone, noise, plop, release }: ReturnType<typeof voices
     }
   }
 
-  function step(at: number, { you, tall, springs, creatures, view, carried = 0 }: Pick<Truth, "you" | "tall" | "springs" | "creatures" | "view"> & { carried?: number }, pan: (x: number) => number) {
+  function step(at: number, { you, tall, springs, creatures, view, carried = 0 }: Truth, pan: (x: number) => number) {
+    // Follow the visible curl through feints and longer second chances.
+    if (coil) {
+      const arm = creatures.find(c => c.kind === "arm" && c.mood === "winds");
+      if (arm) {
+        const p = arm.part;
+        coil.source.frequency.setTargetAtTime(72 + 115 * p + 11 * Math.sin(15 * p), at, .052);
+      } else if (at > coil.at) {
+        if (coil.end > at) release(coil, at, .093);
+        coil = undefined;
+      }
+    }
     if (at >= current && carried > .19) {
       const x = .63 * Math.sin(at * 1.44);
       noise(at, x, 215 + 130 * random(), 310 + 510 * carried, .18 * carried, .34, .35);
@@ -138,6 +176,7 @@ export function details({ tone, noise, plop, release }: ReturnType<typeof voices
 
   function clear() {
     spread.clear();
+    coil = undefined;
     lure = [];
     current = 0;
     sliding = false;
