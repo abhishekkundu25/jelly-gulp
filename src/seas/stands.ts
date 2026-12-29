@@ -11,7 +11,7 @@ const slower = (far: number): number => (far ? 0.62 - 0.45 * far : 1);
 export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y, tall: seen }: View, tall: number, isIn: (x: number) => boolean = () => true, time = 0): Stood[] {
   const all: Stood[] = [];
   for (const [n, of] of stands.entries()) {
-    const { each, often, high: [low, most], far = 0, hangs, dyes } = of, along = x * slower(far) - (of.drifts ?? 0) * time, reach = 0.5 * wide + (of.clears ? 4 : 1.4) * most;
+    const { each, often, high: [low, most], far = 0, hangs, dyes } = of, along = x * slower(far) - (of.drifts ?? 0) * time, reach = 0.5 * wide + Math.max((of.clears ? 4 : 1.4) * most, far && of.isEven ? 0.7 * each : 0);
     for (let c = Math.floor((along - reach) / each); c <= (along + reach) / each; c++) {
       const own = c + 0.137 * (n + 1), at = (c + (of.isEven ? 0.5 : 0.18 + 0.64 * some(own + 0.29))) * each, high = low + (most - low) * some(own + 0.53) ** 1.5;
       if (some(own + 0.13) > often || (!far && !isIn(at))) continue;

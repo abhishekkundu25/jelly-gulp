@@ -18,7 +18,7 @@ One `Stand` for each sort: `kind`, one may stand in each stretch of `each` units
 | `haze` | How much of the water lies before it |
 | `sinks` | How much of its height lies in the ground, 0.03 as usual |
 | `clears` | Nothing else stands so near to it, in its heights |
-| `isEven` | One after the other in even steps, as the rooms of a ship are |
+| `isEven` | One after the other in even steps, as the rooms of a ship are, or the pieces of a `range`: far mountains that go on from one piece into the next, in round valleys |
 | `shines` | Light that it throws into the water and on whoever is near (`Shine`), only from near ones. With `takes` the colour stays pure: without it warm light on cool water gets the colour of skin |
 | `drifts` | A far one that goes its way, so many units a second |
 | `isBed` | The great fish rests there |
