@@ -10,6 +10,10 @@ export type Swimmer = Open<Creature> & {
   /** Seconds left of its mood, until it may hunt again, and how often it has rushed. */
   left: number; long: number; calm: number; rushes: number;
   readonly hunts: boolean; readonly flees: number;
+  /** Seconds that it has been in the picture without a break. */
+  shown: number;
+  /** The first one of a life: it draws back for long and rushes slowly. */
+  readonly isSlow: boolean;
 };
 export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number };
 /** What the parts of the rules share. */
@@ -20,6 +24,8 @@ export interface World {
   random: () => number;
   /** Seconds in which nobody begins to hunt you. */
   rest: number;
+  /** How hard it is just now (level.ts): 0 at first, 1 is a lot, and it goes on past that. */
+  much: number;
   told: GameEvent[];
   make(more: Partial<Swimmer>): Swimmer;
 }

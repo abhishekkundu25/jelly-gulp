@@ -33,14 +33,18 @@ export const HUNT = {
   /** It rushes to where you are going to be, for so much of the way that it takes. */
   leads: 0.65,
   /** Then it is out of breath, and leaves you alone for a while. After so many rushes it goes. The pause is so much shorter when it is hard. */
+  /** It draws back only when it has been in the picture for so long, and can only catch you when it has been there for a while without a break (`stays`). Beyond the edge it gives up. */
+  shown: 0.4, stays: 1, slow: { winds: 2, rush: 7, shown: 2.2 },
+  /** Whoever swims towards it is met sooner: so many seconds of how fast they come together. */
+  meets: 0.75,
   tired: 1.5, calm: [8, 14], sooner: 0.45, rushes: 3,
   /** Its mouth is so far before its middle and catches your middle in so much of its width and of yours. */
   mouth: 0.6, catches: 0.36, wider: 0.42,
 } as const;
 export const BELLY = {
   long: 3.5,
-  /** Presses for one that is just larger, for each width more, and for each sea. */
-  least: 9, more: 4.5, deeper: 1.7, most: 26,
+  /** Presses for one that is just larger, for each width more, and so many more when it is hard. The very first time in a life it takes only a few, however long that lasts. */
+  least: 8, more: 4.5, harder: 7.5, most: 28, first: 4,
   /** So many more when you were in a belly a short while ago, and how long that counts. */
   again: 2.5, forgets: 25,
   /** Two presses count when there is so much between them. */
@@ -52,7 +56,7 @@ export const BELLY = {
   /** You shoot out so fast and cannot be caught for a while. */
   shoots: 13, safe: 1.8,
   /** Nobody hunts you for so long after you got out by yourself, and after you were spat out. */
-  rest: [4, 9],
+  rest: [6, 12],
 } as const;
 export const GIANT = {
   /** Seconds until the first shadow of a sea, from then on between two visits, and when it can be had. */
@@ -64,13 +68,19 @@ export const GIANT = {
   beside: 1.6,
   stretch: 2.4,
 } as const;
-/** How hard it is: 0 at first, 0.5 at the end of the first sea, and 1 from the third or fourth on. */
-export const hard = (depth: number, width: number, giant: number): number => Math.min(1, 0.22 * depth + (0.5 * Math.log(Math.max(1, width))) / Math.log(giant / FIT.sock));
+/** What your size and the sea make of the level: 0 at first, 0.5 at the end of the first sea, and so much more in each. */
+export const hard = (depth: number, width: number, giant: number): number => 0.2 * depth + (0.5 * Math.log(Math.max(1, width))) / Math.log(giant / FIT.sock);
+/** What the hand makes of it: a little more for whatever goes well, and by itself in each second, less when it does not. */
+export const LEVEL = {
+  least: -0.32, most: 0.3, creeps: 0.0005, takes: 2.5, dodged: 0.015, sock: 0.015, burst: -0.04, spat: -0.18,
+  /** Never less than so much of the most in this run, nor than so much for each sea, and never more than the last. */
+  keeps: 0.55, floor: 0.16, end: 2.4,
+} as const;
 /** Who comes. Counted on the screen and just beyond it. */
 export const CROWD = {
   food: 10, most: 17, even: 2, large: 1,
   /** Seconds from the beginning of a run until the first of them, and between two that come. */
   from: { even: 7, large: 13, hunter: 18 }, gap: { food: 0.55, even: 3.2, large: 13, hunter: 7 },
-  /** From this size on two hunt at a time. */
-  second: 1.6,
+  /** From this level on two hunt at a time, and so much sooner they come then. */
+  second: 0.2, sooner: 2.5,
 } as const;

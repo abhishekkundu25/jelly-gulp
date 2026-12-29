@@ -1,5 +1,5 @@
 import { clamp, ease, mix, wrap } from "../core.ts";
-import { hard, HUNT } from "./numbers.ts";
+import { HUNT } from "./numbers.ts";
 import { SWIM, turn } from "./swim.ts";
 import { between, fitOf, type Shoal, type Swimmer, type World } from "./world.ts";
 
@@ -33,8 +33,11 @@ export function think(world: World, one: Swimmer, dt: number): void {
   const { you, truth: { view, inside, sea } } = world, w = you.width, dx = you.x - one.x, dy = you.y - one.y, far = Math.hypot(dx, dy) || 1e-6;
   one.age += dt, one.left -= dt, one.calm -= dt;
   one.fit = fitOf(one.width / you.width, one.fit);
-  const much = hard(world.truth.depth, w, sea.giant.width), isHunter = one.hunts && (one.fit === "sock" || one.fit === "large");
+  const much = Math.min(1.25, world.much), isSeen = Math.abs(one.x - view.x) < 0.5 * view.wide + 0.2 * one.width && Math.abs(one.y - view.y) < 0.5 * view.tall + 0.2 * one.width, isHunter = one.hunts && (one.fit === "sock" || one.fit === "large");
   if (!isHunter && (one.mood === "hunts" || one.mood === "winds" || one.mood === "rushes")) one.mood = "swims", one.part = 0;
+  one.shown = isSeen ? one.shown + dt : 0;
+  // Nobody comes at you from where you cannot see them.
+  if (!isSeen && (one.mood === "winds" || one.mood === "rushes")) one.mood = "swims", one.part = 0, one.calm = 2.5;
   let mouth = 0;
   if (inside?.by === one.id) {
     // With you in its belly it glides along, level and pleased.
@@ -48,15 +51,16 @@ export function think(world: World, one: Swimmer, dt: number): void {
     one.part = clamp(1 - one.left / one.long), mouth = one.part;
     if (one.left < 0) one.mood = "rushes", one.left = HUNT.long, one.part = 0, one.rushes++;
   } else if (one.mood === "rushes") {
-    face(one, aim(one, you), mix(HUNT.bends[0], HUNT.bends[1], much), dt), go(one, Math.cos(one.heading) * HUNT.rush * w, Math.sin(one.heading) * HUNT.rush * w, 0.09, dt);
+    const fast = (one.isSlow ? HUNT.slow.rush : HUNT.rush) * w;
+    face(one, aim(one, you), mix(HUNT.bends[0], HUNT.bends[1], much), dt), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
     one.part = clamp(1 - one.left / HUNT.long), mouth = 1;
     if (one.left < 0) one.mood = "sleepy", one.left = HUNT.tired, one.part = 0;
   } else if (isHunter && !inside && world.rest <= 0 && one.calm < 0 && one.rushes < HUNT.rushes) {
     // It comes nearer, and only where one sees it does it draw back for a rush. One at a time.
     one.mood = "hunts";
-    const near = (HUNT.near * w + 0.6 * one.width) * (0.9 + 0.2 * one.seed), isSeen = Math.abs(one.x - view.x) < 0.46 * view.wide && Math.abs(one.y - view.y) < 0.46 * view.tall;
+    const meets = Math.max(0, ((one.vx - you.vx) * dx + (one.vy - you.vy) * dy) / far), near = (HUNT.near * w + 0.6 * one.width + HUNT.meets * Math.max(0, meets - 5 * w)) * (0.9 + 0.2 * one.seed), isIn = one.shown > (one.isSlow ? HUNT.slow.shown : HUNT.shown) && Math.abs(one.x - view.x) < 0.48 * view.wide && Math.abs(one.y - view.y) < 0.44 * view.tall;
     go(one, (dx / far) * HUNT.comes * w, (dy / far) * HUNT.comes * w, 0.5, dt), turn(one, dt, 0.2, 3);
-    if (far < near && isSeen && !world.creatures.some(({ mood }) => mood === "winds" || mood === "rushes")) one.mood = "winds", one.left = one.long = mix(HUNT.winds[0], HUNT.winds[1], much), world.told.push({ kind: "seen", id: one.id });
+    if (far < near && isIn && !world.creatures.some(({ mood }) => mood === "winds" || mood === "rushes")) one.mood = "winds", one.left = one.long = one.isSlow ? HUNT.slow.winds : mix(HUNT.winds[0], HUNT.winds[1], much), world.told.push({ kind: "seen", id: one.id });
   } else {
     one.mood = "swims";
     const shoal = one.shoal!, wave = 1.7 * one.age + 6.28 * one.seed, k = 1.6;

@@ -143,6 +143,9 @@ export type GameEvent =
 /** Where the hand wants to go: a direction, and how much of it, 0 to 1, and a little more for a moment after a flick. Null: it rests. */
 export interface Wish { readonly x: number; readonly y: number }
 
+/** What is left of a run when somebody goes away: enough to go on in the same sea, as large as one was. */
+export interface Kept { readonly seed: number; readonly depth: number; readonly unit: number; readonly time: number; readonly size: number; readonly width: number; readonly y: number; readonly pearls: number; readonly colour: number; readonly row: number; readonly hand: number }
+
 export interface Rules {
   readonly truth: Truth;
   /** Any time in seconds: it goes in whole steps of its own. The same seed and wishes give the same game. */
@@ -153,6 +156,8 @@ export interface Rules {
   shape(aspect: number): void;
   /** A new run at once. */
   restart(seed: number): void;
+  /** The run as it is, or null when there is none. */
+  keep(): Kept | null;
 }
 
 /** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
@@ -253,6 +258,8 @@ export interface Layer {
 
 /** Owned by src/picture. */
 export interface Picture {
+  /** Off while pictures come seldom on purpose, which says nothing about the device. */
+  setPace(isOn: boolean): void;
   resize(width: number, height: number, ratio: number): void;
   draw(scene: Scene): void;
   /** A place of the page in the sea. */

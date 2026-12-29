@@ -21,16 +21,17 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
     uHigh: { value: [1, 1, 1] }, uMiddle: { value: [1, 1, 1] }, uLow: { value: [1, 1, 1] }, uGround: { value: [1, 1, 1] }, uLight: { value: [1, 1, 1] }, uScene: { value: scene.texture },
   };
   const back = gpu.pass({ vertex: full, fragment: water, uniforms: shared }), out = gpu.pass({ vertex: full, fragment: develop, uniforms: shared }), creatures = createCreatures(gpu, shared), floats = createWaterLayer(gpu, shared);
-  let width = 1, height = 1, ratio = 1, time = 0;
+  let width = 1, height = 1, ratio = 1, time = 0, isPaced = true;
   function size(): void {
     canvas.width = Math.max(1, Math.round(width * ratio * quick.share)), canvas.height = Math.max(1, Math.round(height * ratio * quick.share));
     gpu.resize(scene, canvas.width, canvas.height);
   }
   return {
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },
+    setPace(isOn) { if (isOn !== isPaced) (isPaced = isOn), quick.rest(); },
     draw(now: Scene) {
       const { dt, truth: { view, sea, next, pull, you } } = now;
-      if (quick.took(dt, true, ratio)) size();
+      if (isPaced && quick.took(dt, true, ratio)) size();
       time = (time + dt) % 3600;
       // On the way to the next sea its water comes in little by little.
       const part = next ? clamp(-Math.log(pull) / Math.log(PULL)) : 0, dye = (of: Colour, to?: Colour): number[] => of.map((c, i) => (to ? mix(c, to[i]!, part) : c));

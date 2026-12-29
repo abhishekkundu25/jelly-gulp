@@ -1,7 +1,7 @@
 // Many runs by hands of code: node tests/arena.ts [runs] [names,...|all] [seconds]
 import type { GameEvent } from "../src/contract.ts";
 import { createRules } from "../src/rules/index.ts";
-import { HANDS, PAGE } from "./hands.ts";
+import { HANDS, learner, PAGE, player, type HandOf } from "./hands.ts";
 
 export interface Run {
   /** Seconds that it lasted, until the first of each, and until the first giant was swallowed. */
@@ -14,8 +14,8 @@ export interface Run {
   /** Turns by more than a right angle within 0.35 s, for each 10 s: what a trembling hand did not mean. */
   turns: number; width: number[]; ended: boolean;
 }
-export function play(name: string, seed: number, seconds = 300, step = 1 / 60): Run {
-  const rules = createRules({ seed, aspect: PAGE.width / PAGE.height }), by = HANDS[name]!(seed), never = Infinity, { truth } = rules;
+export function play(name: string | HandOf, seed: number, seconds = 300, runs = 9, step = 1 / 60): Run {
+  const rules = createRules({ seed, runs, aspect: PAGE.width / PAGE.height }), by = typeof name === "string" ? HANDS[name]!(seed) : name, never = Infinity, { truth } = rules;
   const run: Run = { long: 0, gulp: never, rush: never, sock: never, seen: never, giant: never, ready: never, first: never, gulps: 0, rushes: 0, socks: 0, lost: 0, caught: 0, burst: 0, spat: 0, bumps: 0, depth: 0, size: 0, unfair: 0, food: 0, even: 0, large: 0, hunters: 0, gap: 0, empty: 0, turns: 0, width: [], ended: false };
   const since = new Map<number, number>(), drew = new Map<number, number>();
   let hungry = 0, count = 0, before = 0, turned = 0, past: number[] = [];
@@ -55,7 +55,14 @@ export function play(name: string, seed: number, seconds = 300, step = 1 / 60): 
   return Object.assign(run, { long: before, depth: truth.depth, size: truth.size, turns: (10 * run.turns) / Math.max(1, before) });
 }
 
-if (import.meta.filename === process.argv[1]) {
+/** The first runs of somebody who learns. */
+export const life = (seed: number, runs: number, seconds = 600): Run[] => Array.from({ length: runs }, (_, run) => play(player(learner(run), seed + 100 * run), seed + 1000 * run, seconds, run));
+
+if (import.meta.filename === process.argv[1] && process.argv[2] === "life") {
+  // node tests/arena.ts life [lives]: run after run of people who have never seen it.
+  const lives = Array.from({ length: Number(process.argv[3] ?? 16) }, (_, i) => life(100 + i, 6)), show = (list: number[]): string => { const all = list.toSorted((a, b) => a - b), at = (part: number): string => (all[Math.floor(part * (all.length - 1))] === Infinity ? "-" : all[Math.floor(part * (all.length - 1))]!.toFixed(0)); return `${at(0.5)} (${at(0.1)}..${at(0.9)})`.padEnd(17); };
+  for (let run = 0; run < 6; run++) { const list = lives.map((one) => one[run]!); console.log(`run ${run + 1}: long ${show(list.map((r) => r.long))} first gulp ${show(list.map((r) => r.gulp))} rush ${show(list.map((r) => r.rush))} sock ${show(list.map((r) => r.sock))} caught ${show(list.map((r) => r.first))} giant ${show(list.map((r) => r.giant))} ${list.filter((r) => r.giant < Infinity).length}/${list.length}  had one by now ${lives.filter((one) => one.slice(0, run + 1).some((r) => r.giant < Infinity)).length}  bursts ${(list.reduce((a, r) => a + r.burst, 0) / list.length).toFixed(1)} width ${show(list.map((r) => r.width.at(-1)!))}`); }
+} else if (import.meta.filename === process.argv[1]) {
   const [runs = "12", names = "all", seconds = "300"] = process.argv.slice(2);
   const middle = (list: number[]): number => list.toSorted((a, b) => a - b)[list.length >> 1]!, mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length, show = (x: number, digits = 0): string => (x === Infinity ? "-" : x.toFixed(digits));
   const rows: Record<string, Record<string, string>> = {}, widths: Record<string, string> = {};
