@@ -55,10 +55,14 @@ export function createCast() {
     const far: Drawn[] = [], near: Drawn[] = [], shines: ReturnType<typeof standing>["shines"] = [], now = placeAt(truth, truth.view.x);
     if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
     const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined };
+    const isBare = truth.sea.places.some((_, i) => lookIn(truth.sea, i).floor === 0);
     for (const i of truth.sea.places.keys()) {
       const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown, around);
       if (much > 0.01) for (const one of all.far) far.push(much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
-      near.push(...all.near), shines.push(...all.shines);
+      // Where a sea has no ground in one of its places, what stands in the other comes and goes together with its ground, or it would hang in the water.
+      if (much > 0.01) for (const one of all.near) near.push(!isBare || much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
+      else if (!isBare) near.push(...all.near);
+      shines.push(...(isBare ? all.shines.map((one) => ({ ...one, much: much * one.much })) : all.shines));
     }
     // Where it bubbles there is a vent of sugar in the ground, and it shines.
     if (isHere("vent")) for (const { x, wide } of truth.springs ?? []) if (Math.abs(x - truth.view.x) < 0.5 * truth.view.wide + 2 * wide) near.push({ kind: "vent", x: x - truth.view.x, y: grown * (groundAt(x) - 0.06 * wide) - truth.view.y, width: 0.62 * wide * grown, heading: 0, roll: Math.sin(7 * x) < 0 ? -1 : 1, bend: 0, beat: 0, dye: VENTS[Math.floor(Math.abs(x)) % VENTS.length]!, seed: -1, far: 0, ...SIGNS.none });

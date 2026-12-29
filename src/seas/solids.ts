@@ -19,8 +19,8 @@ export const SOLIDS: Readonly<Record<KindId, readonly Bar[]>> = {
   hollow: [{ from: -1.02, to: 1.02, y: 0.74, half: 0.26, shelters: true }],
   // Ice on the water, a fifth of it above that. One slides along its smooth lower side.
   floe: [{ from: -2.45, to: 2.45, y: -0.30, half: 0.50 }],
-  // A wall of the trench from the ground to the surface, with two caves through it.
-  wall: [{ from: -0.25, to: 0.25, y: 0.08, half: 0.08 }, { from: -0.25, to: 0.25, y: 0.44, half: 0.12 }, { from: -0.25, to: 0.25, y: 0.86, half: 0.14 }],
+  // A wall of the trench from the ground out of the water, with two caves through it. On a tall picture the water is higher too: it goes up as high as twice of itself.
+  wall: [{ from: -0.25, to: 0.25, y: 0.08, half: 0.08 }, { from: -0.25, to: 0.25, y: 0.44, half: 0.12 }, { from: -0.25, to: 0.25, y: 1.36, half: 0.64 }],
   // A room of the wreck, twice as long as high: a middle deck with a hatch, a broken upper one, and ends with windows.
   cabin: [...ends, deck(-0.97, -0.24, 0.48), deck(0.24, 0.97, 0.48), deck(-0.97, -0.42, 0.985), deck(0.08, 0.97, 0.985)],
 };
