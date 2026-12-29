@@ -166,9 +166,10 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   ] },
   /** Storm over the last sea: slate, rain and lightning, a lighthouse no higher than you, and ships as small as toys. */
   storm: { ...DAY, water: [[0.52, 0.54, 0.65], [0.27, 0.26, 0.39], [0.12, 0.09, 0.19]], light: [0.94, 0.94, 1.0], ground: [0.36, 0.32, 0.42], hills: [[0.36, 0.30, 0.46], [0.42, 0.34, 0.44], [0.30, 0.30, 0.44], [0.44, 0.36, 0.50]], weed: [[0.40, 0.36, 0.56], [0.50, 0.36, 0.50]], sky: GLOOM, clouds: [[0.58, 0.58, 0.68], [0.20, 0.19, 0.30]], beams: 0.4, rise: 0, storm: 1, stands: [
-    { kind: "peak", each: 9, often: 0.8, high: [6, 13], dyes: [DARK], far: 0.3 },
-    { kind: "lighthouse", each: 47, often: 0.9, high: [1.25, 1.4], dyes: [CREAM], hangs: true, haze: 0.25, shines: [{ x: 0, y: 0.94, wide: 3.4, high: 0.9, light: MOON, much: 0.40 }] },
+    { kind: "columns", each: 17, often: 0.8, high: [9, 13], dyes: [DARK], far: 0.62 }, { kind: "school", each: 33, often: 0.8, high: [7, 10], dyes: [DARK], far: 0.55, drifts: 1.4 }, { kind: "peak", each: 11, often: 0.8, high: [6, 12], dyes: [DARK], far: 0.3 },
+    { kind: "lighthouse", each: 47, often: 0.9, high: [1.25, 1.4], dyes: [CREAM], hangs: true, haze: 0.5, shines: [{ x: 0, y: 0.94, wide: 3.4, high: 0.9, light: MOON, much: 0.40 }] },
     { kind: "yacht", each: 19, often: 0.7, high: [0.26, 0.34], dyes: [CREAM], hangs: true }, { kind: "yacht", each: 29, often: 0.6, high: [0.40, 0.46], dyes: [CREAM], hangs: true },
+    { kind: "fan", each: 9, often: 0.8, high: [2.0, 4.6], dyes: [[0.56, 0.44, 0.86], [0.40, 0.56, 0.84], [0.76, 0.44, 0.74]], sways: 0.09 }, { kind: "branch", each: 8, often: 0.6, high: [1.0, 2.0], dyes: [[0.40, 0.56, 0.84], [0.76, 0.44, 0.74]], sways: 0.03 },
     { kind: "columns", each: 23, often: 0.7, high: [1.0, 1.5], dyes: [CREAM] },
   ] },
   /** The eye of the storm: all at once it is still, one broad light falls down into wine dark water, and there lies what has moved it all. */
