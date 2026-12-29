@@ -93,7 +93,7 @@ class Many {
   }
 }
 
-const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], COOL: Colour = [0.30, 0.62, 1.0], MOON: Colour = [0.50, 0.70, 1.0], NOTHING = [0, 0, 0, 0] as const, NO_ARMS = [0, 0, 0] as const, NO_ROLL = [0, 0] as const, NIGHT = [3.3, 4.6, 2.1] as const;
+const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], COOL: Colour = [0.30, 0.62, 1.0], NOTHING = [0, 0, 0, 0] as const, NO_ARMS = [0, 0, 0] as const, NO_ROLL = [0, 0] as const, NIGHT = [3.3, 4.6, 2.1] as const;
 const mixed = (a: Colour, b: Colour, part: number): Colour => a.map((v, i) => v + (b[i]! - v) * part) as unknown as Colour;
 
 /** What is drawn, one after the other as it is given. */
