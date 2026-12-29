@@ -1,19 +1,20 @@
 // What is seen in the pictures of the bench. Places in widths of you, the ground at 0. The view is as large as src/rules/view.ts makes it when a sea begins.
 const AREA = 350, X = 100, some = (n) => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
-const weeds = (from, to, count, seed) => Array.from({ length: count }, (_, i) => { const a = some(i + 17 * seed), b = some(i + 31 * seed), high = 3.0 + 4.6 * a; return { kind: "weed", x: from + ((to - from) * (i + 0.7 * b)) / count, y: 0.35 + high / 2, width: high, heading: -Math.PI / 2 + 0.12 * (b - 0.5), beat: 2.2 * i + 1, bend: 1.4 * (a - 0.3), juice: b > 0.5 ? "mint" : "lime", far: 0.10 + 0.25 * b }; });
-const beans = (x, y, places, juice, size = 1) => places.map(([a, b], i) => ({ kind: "bean", x: x + a * size, y: y + b * size, width: size * (0.46 + 0.05 * (i % 3)), sign: "food", juice, beat: 1.7 * i, heading: 0.14 * Math.sin(2 * i) }));
+const weeds = (from, to, count, seed) => Array.from({ length: count }, (_, i) => { const a = some(i + 17 * seed), b = some(i + 31 * seed), high = 3.0 + 4.6 * a; return { kind: "weed", x: from + ((to - from) * (i + 0.7 * b)) / count, y: 0.35 + high / 2, width: high, heading: -Math.PI / 2 + 0.12 * (b - 0.5), beat: 2.2 * i + 1, bend: 1.4 * (a - 0.3), juice: b > 0.5 ? "mint" : "lime", seed: -1 }; });
+const beans = (x, y, places, juice, size = 1) => places.map(([a, b], i) => ({ kind: "bean", x: x + a * size, y: y + b * size, width: size * (0.46 + 0.05 * (i % 3)), sign: "food", juice, beat: 1.7 * i, seed: (0.37 * i) % 1, heading: 0.14 * Math.sin(2 * i) }));
 const SHOAL = [[0, 0], [1.15, 0.55], [1.35, -0.62], [2.45, 0.05], [-1.05, 0.72], [0.35, 1.25], [-0.95, -0.60]];
 /** You with three meals in your belly, which are drawn into the sea behind you. */
-const youAt = (x, y, more = {}) => { const you = { kind: "you", x, y, width: 1, heading: 0.10, beat: 2.1, bend: 0.8, ...more }, w = you.width, meal = (dx, dy, more) => ({ kind: "sweet", x: x + dx * w, y: y + dy * w, ...more, gold: 0.8, width: more.width * w }); return { you, meals: [meal(0.27, -0.24, { width: 0.13, juice: "orange", heading: -0.6, beat: 2 }), meal(0.03, -0.10, { width: 0.13, juice: "raspberry", heading: 1.2, beat: 1 }), meal(0.20, 0.02, { width: 0.10, juice: "lime", heading: 2.4, beat: 3 })] }; };
+const youAt = (x, y, more = {}) => { const you = { kind: "you", heart: [1.25, 0.27, 0.12], x, y, width: 1, heading: 0.10, beat: 2.1, bend: 0.8, ...more }, w = you.width, meal = (dx, dy, more) => ({ kind: "sweet", x: x + dx * w, y: y + dy * w, ...more, gold: 0.8, width: more.width * w }); return { you, meals: [meal(0.27, -0.24, { width: 0.13, juice: "orange", heading: -0.6, beat: 2 }), meal(0.03, -0.10, { width: 0.13, juice: "raspberry", heading: 1.2, beat: 1 }), meal(0.20, 0.02, { width: 0.10, juice: "lime", heading: 2.4, beat: 3 })] }; };
 
 export function still(shape) {
   const isPhone = shape === "phone", aspect = isPhone ? 390 / 844 : 1.6, tall = Math.sqrt(AREA / aspect), wide = tall * aspect, y = 0.34 * tall, at = (a, b) => ({ x: X + 0.5 * a * wide, y: y + 0.5 * b * tall });
   const { you, meals } = youAt(...Object.values(at(-0.14, isPhone ? -0.06 : -0.02)));
-  const distant = [
+  const far = [
     { kind: "whale", ...at(isPhone ? 0.10 : 0.20, isPhone ? 0.56 : 0.44), width: isPhone ? 6.4 : 8.2, heading: Math.PI - 0.05, roll: -1, far: 0.62, sign: "large", juice: "vanilla", beat: 0.4 },
+  ];
+  const plants = [
     ...weeds(X - 0.53 * wide, X - 0.36 * wide, isPhone ? 4 : 7, 5), ...weeds(X + 0.27 * wide, X + 0.50 * wide, isPhone ? 5 : 10, 3),
-    { kind: "candy", x: X - (isPhone ? 0.28 : 0.33) * wide, y: 0.45, width: 2.9, far: 0.10 }, { kind: "candy", x: X + (isPhone ? 0.45 : 0.24) * wide, y: 0.40, width: 2.0, far: 0.22 },
-    ...meals,
+    { kind: "candy", x: X - (isPhone ? 0.28 : 0.33) * wide, y: 0.45, width: 2.9, seed: -1 }, { kind: "candy", x: X + (isPhone ? 0.45 : 0.24) * wide, y: 0.40, width: 2.0, seed: -1 },
   ];
   const all = [
     { kind: "shark", ...at(isPhone ? 0.30 : 0.56, isPhone ? 0.22 : 0.10), width: 2.1, heading: Math.PI + 0.08, roll: -1, sign: "large", juice: "currant", beat: 2.6, bend: -0.6 },
@@ -23,13 +24,13 @@ export function still(shape) {
     ...beans(...Object.values(at(isPhone ? -0.45 : -0.60, isPhone ? -0.32 : -0.40)), SHOAL, "lemon"),
     you,
   ];
-  return { x: X, y, tall, time: 7, distant, all };
+  return { x: X, y, tall, time: 7, far, plants, all, meals };
 }
 
 /** Each of them from near by. */
 export function close() {
   const { you, meals } = youAt(X - 2.4, 7.0, { heading: 0, width: 1.6 }), of = (kind, x, y, width, more = {}) => ({ kind, x: X + x, y: 6 + y, width, ...more });
-  return { x: X, y: 6, tall: 5, time: 7, distant: meals, all: [
+  return { x: X, y: 6, tall: 5, time: 7, meals, all: [
     you, of("bean", 0.6, 1.5, 0.8, { sign: "food", juice: "lemon" }), of("bean", 0.55, 0.4, 0.8, { sign: "food", juice: "raspberry" }), of("shrimp", 2.6, 1.0, 1.1, { sign: "food", juice: "orange" }),
     of("gummy", -2.7, -1.3, 1.1, { sign: "food", juice: "raspberry" }), of("gummy", -0.5, -1.3, 1.1, { sign: "even", juice: "lime" }), of("shark", 2.1, -1.2, 1.3, { sign: "large", juice: "currant", heading: Math.PI, roll: -1 }),
   ] };

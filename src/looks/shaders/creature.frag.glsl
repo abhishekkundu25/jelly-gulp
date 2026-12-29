@@ -1,103 +1,176 @@
-// Clear jelly in water: light goes through it, takes its colour, and gathers on the side away from the sun; what is behind it is seen
-// bent. And the one sign of the game: what fits has a warm lamp in it, what does not is quiet, what is larger is deep with a cold rim.
-in vec3 vNormal, vDye;
-in vec4 vFinish, vLook;
-in vec2 vAt, vRest;
-in float vSize;
+// Clear jelly in water. What is behind it is seen through it, bent, and the more so the nearer to its edge. Light comes in on the side of
+// the sun, is caught on its way, and gathers bright on the other side. It is deep in colour where it is thick. Its skin is wet: the bright
+// surface lies on its back as a long line. And the one sign of the game: in what fits there is a lamp, what does not is quiet, what is
+// larger is dark with a light deep in it and a cold rim.
+in vec3 vNormal, vDye, vRest;
+in vec4 vFinish;
+in vec2 vAt;
+in float vCalm;
+flat in vec4 vLook, vHeart;
+flat in vec3 vWay;
 out vec4 outColor;
+uniform vec4 uHeart; // of its kind: where the light in its middle is, how large, and how thick it is there
 #ifndef FAR
 uniform sampler2D uBehind;
 #endif
-const vec3 GOLD = vec3(1.55, 1.02, 0.34), COLD = vec3(0.62, 1.02, 1.30);
+const vec3 GOLD = vec3(1.50, 1.02, 0.36), COLD = vec3(0.62, 1.05, 1.35);
+const float TAU = 6.2832;
 
 vec3 behindAt(vec2 at) {
 #ifdef FAR
   return waterAt(uView.y + at.y);
 #else
-  return textureLod(uBehind, clamp(at / uView.zw + 0.5, 0.002, 0.998), 0.0).rgb;
+  return textureLod(uBehind, clamp(at / uView.zw + 0.5, 0.004, 0.996), 0.0).rgb;
 #endif
 }
 void show(vec3 light, float alpha) {
-  // What is far away goes into the water.
-  light = mix(light, waterAt(uView.y + vAt.y), vLook.w);
 #ifdef FAR
-  // It stands in the sugar of the ground.
-  float high = uView.y + vAt.y;
-  if (high < 2.0) alpha *= smoothstep(-0.55, 0.0, high - duneAt(uView.x + vAt.x));
   outColor = vec4(light * alpha, alpha);
 #else
+  // Plants stand in the sugar of the ground.
+  float high = uView.y + vAt.y;
+  if (vHeart.w < 0.0 && high < 2.4) alpha *= smoothstep(-0.65, -0.05, high - duneAt(uView.x + vAt.x));
   outColor = vec4(developed(light) * alpha, alpha);
 #endif
 }
 
 void main() {
-  float what = vFinish.y, tail = vLook.z * smoothstep(0.52, 0.74, vRest.x), gold = max(max(vLook.x, 0.0), tail), cold = vLook.y * (1.0 - tail), dim = max(-vLook.x, 0.0);
-  vec3 n = normalize(vNormal), takes = absorbOf(vDye), sun = uLight * (0.35 + 0.65 * clamp((uView.y + vAt.y) / uTall + 0.35, 0.0, 1.0));
+  float what = vFinish.y, size = vWay.z, tail = vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), cold = vLook.y * (1.0 - tail), dim = max(-vLook.x, 0.0);
+  vec2 world = uView.xy + vAt;
+  vec3 n = normalize(vNormal), takes = absorbOf(vDye), sun = sunAt(world.y), water = waterAt(world.y);
+  float around = luminance(water);
 
+#ifdef FAR
+  // Somebody large far away: only as dark as the water between lets it be, with light along the back.
+  float face_ = what < 0.75 ? max(n.z, 0.0) : 1.0, edge_ = what < 0.75 ? smoothstep(0.0, 0.30, face_) : smoothstep(0.0, 0.30, what - 1.0) * smoothstep(0.0, 0.35, vFinish.w);
+  if (what > 2.5) { show(mix(water, sun, 0.55 * smoothstep(0.80, 0.95, dot(n, normalize(vec3(-0.4, 0.5, 0.76))))), 0.50 * edge_); return; }
+  if (what < 0.75 && n.z <= 0.0) discard;
+  float above = what < 0.75 ? smoothstep(0.10, 1.0, n.y) : 0.0;
+  vec3 deep_ = mix(water * vec3(0.30, 0.46, 0.58), water, vLook.w);
+  if (what < 2.5 && what > 0.75) deep_ *= 1.0 - 0.10 * smoothstep(0.1, 0.8, vFinish.w);
+  deep_ += sun * above * (0.14 + 0.16 * netAt(0.08 * vec2(world.x + 0.3 * world.y, 0.3 * world.y + 2.0 * n.z))) + uLow * 0.10 * (1.0 - face_) * smoothstep(0.2, -0.8, n.y);
+  show(deep_, edge_);
+#else
+  vec4 near = glowAt(vAt + 0.55 * size * n.xy);
   if (what > 3.5) {
-    // A facet of rock candy: clear, with light along its edges.
-    float edge = smoothstep(0.30, 0.0, vFinish.x), lit = 0.5 + 0.5 * dot(n, LIGHT);
-    vec3 light = behindAt(vAt - 0.35 * vSize * n.xy) * exp(-takes * 0.30) * (0.30 + 0.45 * lit) + sun * exp(-takes * 0.25) * (0.24 + 0.34 * lit + 0.30 * edge * lit + 0.35 * pow(max(dot(n, LIGHT), 0.0), 6.0));
-    show(light, 1.0);
+    // Rock candy: each facet shows another place behind it, and breaks the light into its colours.
+    float edge = smoothstep(0.22, 0.0, vFinish.x), lit = 0.5 + 0.5 * dot(n, LIGHT), flash = pow(max(dot(n, normalize(vec3(-0.35 + 0.25 * sin(0.4 * uTime + 9.0 * n.x), 0.62, 0.70))), 0.0), 24.0);
+    vec2 bent = -1.9 * n.xy - 0.25 * vRest.xy;
+    vec3 through = vec3(behindAt(vAt + 0.90 * bent).r, behindAt(vAt + bent).g, behindAt(vAt + 1.12 * bent).b);
+    vec3 light = through * exp(-takes * 0.26) * (0.62 + 0.30 * lit) + sun * exp(-takes * 0.20) * (0.10 + 0.20 * lit * lit + 0.22 * smoothstep(0.7, 0.0, vRest.y));
+    light += sun * (0.75 * flash + 0.55 * edge * lit + 0.35 * netAt(0.16 * world + 0.4 * n.xy) * lit) + near.rgb * 0.8;
+    light += 0.30 * sun * edge * cos(TAU * (0.6 * vRest.y + n.x + vec3(0.0, 0.33, 0.67)));
+    show(light, 0.96);
     return;
   }
   if (what > 0.75 && what < 2.5) {
-    // A fin: thin, with rays, and brighter at its rim. Light comes through it from behind.
-    float rim = what - 1.0, ray = pow(0.5 + 0.5 * cos(6.2832 * vFinish.x), 5.0), smooth_ = clamp(rim / max(fwidth(rim), 1e-4), 0.0, 1.0), edge = smoothstep(0.42, 0.0, rim), lit = 0.6 + 0.4 * abs(dot(n, LIGHT));
-    vec3 own = exp(-takes * 0.30), light = sun * own * (0.78 + 0.46 * ray + 0.40 * edge) * lit + 0.30 * behindAt(vAt - 0.10 * vSize * n.xy) * own;
-    light = mix(light, sun * mix(exp(-takes * 0.55), vec3(0.20, 0.34, 0.80), 0.50) * (0.08 + 0.10 * ray) + COLD * 0.55 * edge * edge, cold);
-    light = mix(light, GOLD * exp(-takes * 0.10) * (0.75 + 0.45 * ray + 0.6 * edge), 0.9 * gold);
-    light = mix(light, waterAt(uView.y + vAt.y) * exp(-takes * 0.10), 0.85 * dim);
-    light = mix(light, waterAt(uView.y + vAt.y) * 0.18, cold * vLook.w);
-    float alpha = clamp(0.36 + 0.26 * ray + 0.38 * edge + 0.6 * vLook.w + 0.28 * gold + 0.34 * cold, 0.0, 0.97);
-    show(mix(light, exp(-takes * 0.3) * waterAt(uView.y + vAt.y + 4.0), 0.6 * vFinish.z), smooth_ * mix(alpha, 0.95, vFinish.z));
+    // A fin: a thin clear veil. Light runs out in it along its rays, and it is brightest at its rim.
+    float rim = what - 1.0, out_ = vFinish.w, ray = pow(0.5 + 0.5 * cos(TAU * vFinish.x), 4.0), fine = 0.5 + 0.5 * cos(3.0 * TAU * vFinish.x), sharp = clamp(rim / max(fwidth(rim), 1e-4), 0.0, 1.0), edge = smoothstep(0.30, 0.02, rim), lit = 0.65 + 0.35 * abs(dot(n, LIGHT));
+    vec3 own = exp(-takes * 0.34), pale = exp(-takes * 0.12), sheen = 0.5 + 0.5 * cos(TAU * (0.55 * out_ + 0.8 * n.x + 0.3 * vFinish.x + vec3(0.0, 0.33, 0.67)));
+    vec3 light = behindAt(vAt - 0.35 * size * n.xy - 0.05 * size * vec2(ray)) * own * 0.95;
+    light += sun * lit * (own * (0.16 + 0.10 * fine) + pale * (0.34 * ray * (1.0 - 0.5 * out_) + 0.62 * edge)) + sun * 0.13 * sheen * out_ + near.rgb * own * 0.5;
+    light += vHeart.rgb * pale * (0.75 * (1.0 - out_) * (0.4 + 0.6 * ray));
+    vec3 night = behindAt(vAt - 0.35 * size * n.xy) * exp(-takes * 0.9) * 0.55 + sun * exp(-takes * 0.8) * (0.06 + 0.12 * fine * out_ + 0.16 * ray) + vHeart.rgb * (0.10 + 0.75 * (1.0 - out_) * (0.4 + ray)) + COLD * 0.50 * edge * edge * edge;
+    light = mix(light, night, cold);
+    light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
+    light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
+    show(light, sharp * smoothstep(0.0, 0.22, out_) * clamp(0.72 + 0.28 * max(edge, ray) + 0.16 * cold, 0.0, 1.0));
     return;
   }
-  // What is far away has a soft edge.
-  float face = n.z, alpha = clamp(face / max(fwidth(face), 0.45 * vLook.w * vLook.w + 1e-4), 0.0, 1.0);
+  float face = n.z;
   if (face <= 0.0) discard;
-  vec3 r = vec3(2.0 * face * n.xy, 2.0 * face * face - 1.0);
+  float alpha = clamp(face / max(fwidth(face), 1e-4), 0.0, 1.0);
   if (what > 2.5) {
-    // An eye is a small dark bead, wet, with a warm light in its depth and the sky in it.
+    // An eye is a wet dark bead with a warm light in its depth and the sky in it. Yours lie in white, so that one finds them.
     float low = max(dot(n, normalize(vec3(0.5, -0.6, 0.55))), 0.0);
-    vec3 light = vec3(0.010, 0.006, 0.010) + vec3(0.16, 0.07, 0.05) * pow(low, 3.0) + uHigh * 0.30 * pow(1.0 - face, 3.0);
-    light += (1.0 - vLook.w) * vec3(1.9) * smoothstep(0.875, 0.925, dot(n, normalize(vec3(-0.40, 0.52, 0.76)))) + vec3(0.55) * smoothstep(0.965, 0.985, dot(n, normalize(vec3(0.38, -0.30, 0.87))));
+    vec3 light = vec3(0.012, 0.007, 0.012) + vec3(0.22, 0.09, 0.06) * pow(low, 3.0) + uHigh * 0.30 * pow(1.0 - face, 3.0);
+    if (vDye.r > 0.5) {
+      float pupil = dot(n, normalize(vec3(0.30 * vWay.xy, 0.95))), wide = fwidth(pupil);
+      vec3 white = vec3(0.98, 0.97, 0.95) * (0.62 + 0.55 * max(dot(n, LIGHT), 0.0)) + 0.16 * vHeart.rgb * max(-n.y, 0.0);
+      light = mix(white, light, smoothstep(0.62 - wide, 0.62 + wide, pupil));
+    }
+    light += vec3(2.4) * smoothstep(0.885, 0.925, dot(n, normalize(vec3(-0.34, 0.46, 0.80)))) + vec3(0.55) * smoothstep(0.965, 0.985, dot(n, normalize(vec3(0.34, -0.28, 0.88))));
     show(light, alpha);
     return;
   }
-  float deep = vFinish.x, thick = 2.0 * deep * face, own_ = min(thick, 1.2);
-  // What is behind is seen through a lens.
-  vec3 behind = behindAt(vAt - vSize * (0.22 * thick - 0.45 * pow(1.0 - face, 3.0)) * n.xy), left = exp(-takes * own_), pale = exp(-takes * 0.32);
-  float lit = max(dot(n, LIGHT), 0.0), gathers = pow(max(dot(n, normalize(vec3(-LIGHT.xy, 0.42))), 0.0), 4.0), net = netAt(uView.xy + vAt + 0.8 * vSize * n.xy) * smoothstep(0.1, 0.8, n.y);
-  vec3 light = behind * left + sun * pale * ((0.10 + 0.24 * lit) * (1.0 - exp(-2.4 * thick)) + 0.55 * gathers * exp(-takes * 0.25 * thick) + 0.22 * net);
-  if (vFinish.z > 0.0) light = mix(light, exp(-takes * 0.40) * (sun * (0.16 + 0.62 * lit + 0.35 * net) + 0.42 * waterAt(uView.y + vAt.y + 3.0 * n.y)), vFinish.z);
-  // Light along its edge: at least so wide that small ones have it too.
-  float inside = deep * vSize * (1.0 - sqrt(max(1.0 - face * face, 0.0))), rim = max(smoothstep(2.6 * uPixel, 0.6 * uPixel, inside), 0.9 * pow(1.0 - face, 2.6)) * (1.0 - vLook.w);
-  // Quiet: just as light as the water is there, and a breath of its colour.
-  vec3 open_ = waterAt(uView.y + vAt.y);
-  float around = luminance(open_);
-  vec3 breath = mix(open_, open_ * pale / max(luminance(open_ * pale), 1e-3) * around, 0.55);
-  light = mix(light, mix(light, breath * (0.64 + 0.22 * lit + 0.20 * gathers), 0.86), dim);
-  // Deep: hardly any light gets through, only a glow where it gathers, and its edge is lit by the cold of the open water.
-  vec3 wine = mix(exp(-takes * 0.42), vec3(0.20, 0.34, 0.80), 0.50), night = behind * left * 0.12 + sun * wine * (0.035 + 0.05 * lit + 0.42 * gathers * gathers + 0.06 * net);
-  light = mix(light, mix(night + COLD * 0.80 * rim, waterAt(uView.y + vAt.y) * 0.18, vLook.w), cold);
-  // You are nothing but clear: deeper where one looks along the skin, then light all along the edge, and a pool of it below.
-  float you = (1.0 - cold) * (1.0 - max(gold, dim));
-  light = mix(light, light * (1.0 - 0.34 * smoothstep(0.75, 0.25, face)) + sun * (0.85 * rim + 0.34 * gathers), you);
-  // It fits: a lamp shines in it, in its own colour, brightest where light gathers, and gold along its edge.
-  vec3 own = exp(-takes * (0.30 + 0.22 * thick));
-  vec3 lamp = 0.34 * behind * left + sun * own * (0.54 + 0.26 * lit + 1.10 * gathers) + own * 0.35 * face * face * GOLD;
-  lamp += max(1.42 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.05), vec3(1.15, 0.98, 0.62), 0.46) * (0.35 + 0.65 * face * face);
-  light = mix(light, lamp + GOLD * 0.62 * rim, 0.96 * gold);
-  if (vFinish.w > 0.0) {
-    // Sugar: a pale breath, and grains that catch the light one by one.
-    vec2 grid = vRest * vec2(62.0, 34.0), cell = floor(grid);
-    float a = hash12(cell), grain = smoothstep(0.34, 0.08, length(grid - cell - 0.5 - 0.4 * vec2(fract(37.0 * a) - 0.5, fract(91.0 * a) - 0.5)));
-    light = mix(light, light + 0.16 * sun, vFinish.w * (0.4 + 0.6 * lit)) + vFinish.w * uLight * grain * (0.10 * a + 0.9 * step(0.93, a)) * (0.3 + lit) * smoothstep(1.5 * uPixel, 5.0 * uPixel, vSize * 0.05);
+
+  float deep = vFinish.x, thick = 2.0 * deep * face, turn = 1.0 - face, points = size / uPixel;
+  // What is larger is as dark as blackberries.
+  takes = mix(takes, 0.55 * takes + vec3(3.3, 4.6, 2.1), cold);
+  // It is poured, so it is not the same all the way through.
+  vec3 stir = texture(uNoise, 0.42 * vRest + vec3(0.0, 0.02 * uTime, 7.0 * vHeart.w)).rgb - 0.5;
+  vec3 dense = takes * (1.35 + 0.9 * stir.x) + 0.08;
+  // A lens: in its middle one sees what is behind a little larger, along its edge what lies far on the other side.
+  vec2 bent = -n.xy * (0.30 * size * thick + 2.6 * turn * turn + 0.5 * turn);
+  vec3 behind = behindAt(vAt + bent);
+  // Blue water would leave nothing of a red jelly: part of what comes through is the white light of the sun.
+  behind = mix(behind, vec3(1.15 * luminance(behind)), 0.60 * clamp(0.5 * max(takes.r, max(takes.g, takes.b)), 0.0, 1.0) * (1.0 - 0.8 * dim));
+  // What the way through it catches of the light that comes in from the sun.
+  vec3 caught = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
+    float into = (float(i) + 0.5) / 3.0;
+    vec3 at = vec3(n.xy, face * (1.0 - 2.0 * into)) * 0.98;
+    float along = dot(at, LIGHT), wall = sqrt(max(along * along + 1.0 - dot(at, at), 0.0)) - along;
+    caught += exp(-dense * deep * (0.25 + 1.25 * wall) - dense * thick * into * 0.8);
   }
-  // Wet: the bright water above lies in it as one soft window, and the open water along its edge.
-  float share = 0.04 + 0.80 * pow(1.0 - face, 4.0), high = smoothstep(-0.35, 0.90, r.y), window = smoothstep(0.80, 0.93, dot(r, normalize(vec3(-0.44, 0.80, 0.30)))) * (0.70 + 0.30 * smoothstep(0.2, 0.9, r.y));
-  light = mix(light, mix(uLow, uHigh * 1.5, high), share * (1.0 - 0.75 * cold) * (1.0 - 0.7 * gold) * (1.0 - 0.6 * dim));
-  light += smoothstep(0.5, 0.0, vLook.w) * uLight * (0.62 * window * (1.0 - 0.55 * dim) * (1.0 - 0.92 * cold) + 1.1 * smoothstep(0.988, 0.997, dot(r, normalize(vec3(-0.30, 0.86, 0.40)))) * (1.0 - 0.8 * dim));
+  // Clear jelly catches hardly any of it.
+  caught *= sun * (1.0 - exp(-1.5 * thick)) / 3.0 * clamp(0.35 * max(takes.r, max(takes.g, takes.b)), 0.10, 1.0);
+  float focus = max(dot(vec3(n.xy, -face), -LIGHT), 0.0), gathers = (0.55 * pow(focus, 3.0) + 1.5 * pow(focus, 16.0)) * (1.0 - exp(-6.0 * thick));
+  vec3 left = exp(-dense * (0.10 + 0.95 * thick)), pale = exp(-dense * (0.26 + 0.30 * thick)), net = netAt(0.13 * vec2(world.x + SLANT * world.y, 0.4 * world.y + 1.6 * size * n.z)) * smoothstep(0.0, 0.8, n.y);
+  vec3 light = 0.95 * behind * left + 0.42 * caught + sun * pale * (0.80 * gathers + 0.34 * net) + near.rgb * pale * (0.35 + 0.65 * turn);
+  light = mix(light, exp(-takes * 0.30) * (sun * (0.20 + 0.50 * max(dot(n, LIGHT), 0.0) + 0.4 * net) + 0.35 * water), 0.8 * vFinish.z);
+
+  // A light in its middle, seen through all of the jelly before it.
+  float beats = 1.0 + 0.10 * sin(1.9 * uTime + TAU * vHeart.w);
+  vec2 off = (vRest.xy + 0.16 * n.xy * thick - uHeart.xy) / uHeart.z;
+  float heart = exp(-1.5 * dot(off, off)) * beats, core = exp(-9.0 * dot(off, off));
+  light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));
+  light += vHeart.rgb * (1.10 * heart * (1.0 + 0.5 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);
+
+  // It fits: a lamp shines in it, in its own colour. It stays clear.
+  if (gold > 0.0) {
+    vec3 own = exp(-dense * (0.24 + 0.30 * thick)), lamp = light * 0.95 + own * vec3(1.22, 1.00, 0.60) * (0.07 + 0.16 * face * face + 0.62 * focus * focus * focus) * gold;
+    lamp += max(0.80 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.12), vec3(1.15, 0.90, 0.50), 0.22) * (0.25 + 0.75 * face * face);
+    light = mix(light, lamp, min(1.0, 1.4 * gold));
+  }
+  // It is as large as you: as light as the water is there, and only a breath of colour.
+  if (dim > 0.0) { vec3 grey = mix(light, vec3(luminance(light)), 0.42); light = mix(light, mix(grey * (0.80 * around / max(luminance(grey), 1e-3)), behind * mix(vec3(1.0), pale, 0.6) * 0.88, 0.50), 0.90 * dim); }
+
+  // Air in it: a dark ring, light on the other side, and a glint.
+  if (points > 34.0 && deep > 0.12 && vHeart.w >= 0.0) {
+    vec2 grid = vRest.xy * 5.5 + 9.0 * vHeart.w, cell = floor(grid);
+    float a = hash12(cell + 0.5), b = hash12(cell + 13.7), r = 0.07 + 0.15 * a * a;
+    vec2 o = (grid - cell - 0.5 - (0.96 - 2.0 * r) * vec2(b - 0.5, fract(41.0 * a) - 0.5)) / r;
+    float far = length(o), blur = clamp(5.5 / (points * r), 0.05, 0.7);
+    if (b < 0.42 && face > 0.35 && far < 1.0 + blur) {
+      o = vec2(vWay.x * o.x - vWay.y * o.y, vWay.y * o.x + vWay.x * o.y) * vec2(1.0, sign(vWay.x + 1e-3));
+      float ring = smoothstep(0.45, 0.95, far);
+      light = mix(light, light * (1.12 - 0.40 * ring) + sun * pale * (0.50 * ring * smoothstep(0.1, 0.9, dot(o, vec2(0.5, -0.86))) + 1.2 * smoothstep(0.42, 0.18, length(o - vec2(-0.34, 0.42)))), 1.0 - smoothstep(1.0 - blur, 1.0 + blur, far));
+    }
+  }
+  if (vFinish.w > 0.0) {
+    vec2 grid = vRest.xy * vec2(34.0, 34.0), cell = floor(grid);
+    float a = hash12(cell), grain = smoothstep(0.36, 0.08, length(grid - cell - 0.5 - 0.4 * vec2(fract(37.0 * a) - 0.5, fract(91.0 * a) - 0.5)));
+    light += vFinish.w * sun * grain * (0.10 * a + 1.1 * step(0.90, a)) * (0.3 + max(dot(n, LIGHT), 0.0)) * smoothstep(20.0, 60.0, points);
+  }
+
+  light *= 1.0 - 0.30 * cold;
+
+  // At its edge light goes astray: a fine line, darker in its own colour, and within it a bright one.
+  float edge = smoothstep(0.50, 1.0, turn), inner = smoothstep(0.42, 0.62, turn) * smoothstep(0.90, 0.66, turn);
+  light *= exp(-(0.40 * takes + 0.45 * (1.0 - cold)) * edge * (1.0 - 0.75 * gold));
+  light += inner * sun * pale * (0.10 + 0.26 * smoothstep(-0.2, 0.9, n.y) + 0.20 * smoothstep(0.2, -0.9, n.y)) * (1.0 - 0.7 * dim) * (1.0 - 0.6 * cold);
+  // Wet: the surface above lies on its back as a long line that swells and breaks, and below it a faint one of the ground.
+  vec3 m = normalize(n + vec3(0.30, 0.34, 0.20) * (texture(uNoise, vec3(0.55 * vRest.x, 0.25 * vRest.y, 0.3 + vHeart.w)).rgb - 0.5));
+  float shines = (1.0 - 0.72 * dim), line = smoothstep(0.60, 0.70, m.y) * smoothstep(0.90, 0.80, m.y) * smoothstep(0.10, 0.40, m.z), broken = 0.45 + 0.75 * smoothstep(0.40, 0.62, texture(uNoise, vec3(0.62 * vRest.x + 0.1, 0.7, 0.13 + vHeart.w)).a);
+  light += uLight * shines * mix(vec3(1.0), COLD * 0.55, cold) * (0.78 * line * broken + 0.14 * smoothstep(0.30, 0.56, m.y) * smoothstep(0.64, 0.56, m.y) * m.z);
+  light += uGround * 0.13 * shines * smoothstep(-0.55, -0.72, m.y) * smoothstep(-0.94, -0.80, m.y) * smoothstep(0.1, 0.4, m.z);
+  light += uLight * shines * 2.2 * smoothstep(0.9935, 0.998, dot(n, normalize(vec3(-0.36, 0.62, 0.70))));
+  float mirror = 0.03 + 0.65 * pow(turn, 5.0);
+  light = mix(light, mix(uGround * 0.55, uHigh * 1.35, smoothstep(-0.5, 0.5, n.y)), mirror * (1.0 - 0.6 * dim) * (1.0 - 0.7 * cold) * (1.0 - 0.6 * gold));
+  // And at the very edge the rim of the sign, at least two points wide.
+  float inside = deep * size * (1.0 - sqrt(max(1.0 - face * face, 0.0))), rim = max(smoothstep(2.6 * uPixel, 0.6 * uPixel, inside), 0.85 * pow(turn, 3.2));
+  light += rim * (COLD * 0.72 * cold + GOLD * 0.45 * gold + (sun * 0.55 + vHeart.rgb * 0.5) * step(1e-3, luminance(vHeart.rgb)) * (1.0 - cold));
   show(light, alpha);
+#endif
 }

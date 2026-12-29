@@ -5,7 +5,7 @@ export type Dye = readonly [red: number, green: number, blue: number];
 export interface Paint {
   /** As bytes. Without it the skin has the dye that each one of its kind is given. */
   readonly dye?: Dye;
-  /** How much it is pudding and not clear jelly, and how much sugar lies on it, 0 to 1. */
+  /** How much it is pudding and not clear jelly, and how much sugar lies on it, 0 to 1. A fin has there how far out it is. */
   readonly milk?: number;
   readonly sugar?: number;
 }
@@ -108,16 +108,16 @@ export class Form {
     };
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
       const s = r / rows, t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
-      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], paint, rays * s, FIN + Math.min(1 - t, 2 * s, 2 - 2 * s));
+      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: t }, rays * s, FIN + Math.min(1 - t, 2 * s, 2 - 2 * s));
       if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
     }
     return this;
   }
 
-  /** A small glossy bead. */
-  eye([x, y, z]: Point, size: number): this {
+  /** A small glossy bead, or a white one with a dark bead in it. */
+  eye([x, y, z]: Point, size: number, isWhite = false): this {
     const from = this.place.length;
-    this.ball([x, y, z], [size, size, size], { dye: [20, 10, 14] }, 12, 18);
+    this.ball([x, y, z], [size, size, size], { dye: isWhite ? [255, 255, 255] : [20, 10, 14] }, 16, 24);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE;
     return this;
   }

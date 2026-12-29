@@ -1,15 +1,18 @@
 // A creature that bends by itself: a wave runs through it from its nose to its tail, and a turn bends it like a bow.
 in vec3 position, normal;
 in vec4 paint; // the dye of the skin itself, and how much of that of the creature comes instead
-in vec4 finish; // half of how thick it is (for a fin: where its rays are), what it is, how much it is pudding, and sugar
+in vec4 finish; // half of how thick it is (for a fin: where its rays are), what it is, how much it is pudding, and sugar (for a fin: how far out)
 in vec4 eachPlace; // beside the middle of the view, how high it is, and how it rolls: 1 upright to the right, -1 upright to the left
 in vec4 eachWay; // where its head points, how it turns, and the beat of its tail
 in vec4 eachLook; // gold: 1 it fits, -1 it is only dim. How cold it is, how gold its tail, and how far away
 in vec4 eachDye; // its juice, and whether it waves up and down as an eel or weed does, not to the eye and away
-out vec3 vNormal, vDye;
-out vec4 vFinish, vLook;
-out vec2 vAt, vRest;
-out float vSize;
+in vec4 eachHeart; // the light in its middle, and a number for its own small differences
+out vec3 vNormal, vDye, vRest;
+out vec4 vFinish;
+out vec2 vAt;
+out float vCalm;
+flat out vec4 vLook, vHeart;
+flat out vec3 vWay; // where its head points, and how large it is
 uniform vec3 uBody; // of its kind: where its nose is, how long it is, and how much of its face it shows
 void main() {
   float width = eachPlace.z, side = eachPlace.w < 0.0 ? -1.0 : 1.0, roll = eachPlace.w, lean = sqrt(max(0.0, 1.0 - roll * roll)), back = max(uBody.x - position.x, 0.0);
@@ -31,7 +34,7 @@ void main() {
   at.xz = vec2(f.x * at.x - f.y * at.z, f.x * at.z + f.y * at.x), up.xz = vec2(f.x * up.x - f.y * up.z, f.x * up.z + f.y * up.x);
   mat2 way = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x);
   at.xy = way * at.xy, up.xy = way * up.xy;
-  vNormal = up, vDye = mix(paint.rgb, eachDye.rgb, paint.a), vFinish = finish, vLook = eachLook, vSize = width, vRest = vec2(calm, position.y);
+  vNormal = up, vDye = mix(paint.rgb, eachDye.rgb, paint.a), vFinish = finish, vLook = eachLook, vHeart = eachHeart, vWay = vec3(eachWay.xy, width), vCalm = calm, vRest = position;
   vAt = eachPlace.xy + width * at.xy;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
 }

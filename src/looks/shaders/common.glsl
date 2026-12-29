@@ -21,8 +21,8 @@ float luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // What a width of jelly takes from light, from how its dye is written.
 vec3 absorbOf(vec3 dye) { return -3.6 * log(max(dye, 0.03)); }
 
-// From light to what the screen shows, done wherever something is drawn.
 #ifdef SHOWN
+// From light to what the screen shows, done wherever something is drawn.
 float interleaved(vec2 pixel) { return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))); }
 float film(float x) {
   x = max(x, 0.0);
@@ -39,22 +39,29 @@ vec3 developed(vec3 light) {
 }
 #endif
 
+#ifndef TILE
+uniform sampler2D uNet; // light that the waves above have bent together, a tile that goes on without an end
+uniform sampler2D uGlow; // the light that all who swim here throw around them, and how much they take away
+vec3 netAt(vec2 at) {
+  // Two of them at once, or one would see it come again.
+  vec3 a = textureLod(uNet, at, 0.0).rgb, b = textureLod(uNet, mat2(0.62, 0.41, -0.41, 0.62) * at + 0.37, 0.0).rgb;
+  return 0.42 * (a + b) + 0.9 * a * b;
+}
+vec4 glowAt(vec2 beside) { return textureLod(uGlow, beside / uView.zw + 0.5, 0.0); }
+#endif
+
 // The water at a height: what one sees when nothing is there. It gets lighter up to the surface, and also up to the edge of what is
 // seen, so that one always knows where above is.
 vec3 waterAt(float high) {
   float t = 0.42 * clamp(high / uTall, 0.0, 1.0) + 0.58 * clamp(0.5 + (high - uView.y) / uView.w, 0.0, 1.0);
-  return mix(mix(uLow, uMiddle, smoothstep(0.0, 0.42, t)), uHigh, smoothstep(0.30, 0.95, t));
+  return mix(mix(uLow, uMiddle, smoothstep(0.0, 0.40, t)), uHigh, smoothstep(0.28, 0.80, t));
 }
+// How much of the sun gets to a height.
+vec3 sunAt(float high) { return uLight * (0.55 + 0.45 * clamp(0.5 + (high - uView.y) / uView.w, 0.0, 1.0)); }
 // Light in shafts, which lean and wander.
 float shaftsAt(vec2 at, float seed) {
-  float across = (at.x + SLANT * at.y) * 0.055 + seed, wide = texture(uNoise, vec3(across, seed, 0.012 * uTime)).r, fine = texture(uNoise, vec3(2.7 * across, seed + 0.37, 0.020 * uTime)).g;
-  return smoothstep(0.44, 0.80, wide) * (0.45 + 1.1 * smoothstep(0.35, 0.75, fine));
-}
-// The net of light that the waves above throw on everything: thin bright threads between dark cells.
-float netAt(vec2 at) {
-  vec2 warp = 1.1 * (texture(uNoise, vec3(0.050 * at, 0.020 * uTime)).rg - 0.5);
-  float a = texture(uNoise, vec3(0.072 * at + 0.35 * warp + 0.006 * uTime, 0.024 * uTime)).r, b = texture(uNoise, vec3(0.105 * at.yx - 0.30 * warp - 0.008 * uTime, 0.021 * uTime + 0.4)).g;
-  return pow(max(1.0 - 4.2 * abs(a - b), 0.0), 4.0) + 0.35 * pow(max(1.0 - 3.0 * abs(a - 0.5), 0.0), 5.0);
+  float across = (at.x + SLANT * at.y) * 0.055 + seed, wide = texture(uNoise, vec3(across, seed, 0.012 * uTime)).r, fine = texture(uNoise, vec3(2.7 * across, seed + 0.37, 0.020 * uTime)).g, thin = texture(uNoise, vec3(9.1 * across, seed + 0.71, 0.031 * uTime)).b;
+  return smoothstep(0.42, 0.78, wide) * (0.35 + 1.0 * smoothstep(0.35, 0.75, fine) + 0.55 * smoothstep(0.45, 0.8, thin));
 }
 // How high the sugar lies at a place.
 float duneAt(float x) { return 1.1 * (texture(uNoise, vec3(0.022 * x, 0.2, 0.6)).r + 0.4 * texture(uNoise, vec3(0.07 * x, 0.7, 0.1)).g); }
