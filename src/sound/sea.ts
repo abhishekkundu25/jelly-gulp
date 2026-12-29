@@ -4,6 +4,7 @@ import { clamp, dice, smooth } from "../core.ts";
 import { FIT, GIANT, SOCK } from "../rules/numbers.ts";
 import { beds, seas } from "./beds.ts";
 import { calls } from "./calls.ts";
+import { details, type Detail } from "./details.ts";
 import { meals } from "./meals.ts";
 import { voices } from "./voices.ts";
 
@@ -23,6 +24,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
 
   const eating = meals(band, pitch, hasBeats), giants = calls(band, pitch), bed = beds(band, pitch);
 
+  const small = details(band, pitch);
   const mood = (at: number) => from + (place - from) * smooth(0, 6, at - crossed);
   function cross(at: number, to: 1 | 2) {
     from = mood(at);
@@ -44,8 +46,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     answer = 0;
   }
 
-  // The colour travels from the belly out to both fin tips. Let the last
-  // two voices meet in tune exactly when the body finishes opening.
+  // The colour travels from the belly out to both fin tips.
+  // The body supplies the final beat when the fins finish opening.
   function open(at: number) {
     const wide = great(form), x = (.15 + .15 * note) * (note % 2 ? -1 : 1);
     const hz = pitch(chord[note]!), level = (wide ? .29 : .21) * (1 - .083 * note);
@@ -116,13 +118,12 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     }
   }
 
-  function hear(at: number, truth: Scene, events: readonly GameEvent[]) {
+  function hear(at: number, truth: Scene, events: readonly (GameEvent | Detail)[]) {
     band.trim(at);
     const { you, view, giant, creatures, phase } = truth;
     const growth = clamp((you.width - 1) / Math.max(1, truth.sea.giant.width / FIT.sock - 1));
     const pan = (x: number) => clamp(1.6 * (x - view.x) / view.wide, -.82, .82);
-    const depth = truth.depth ?? (truth.sea.id === "tide-pool" ? 0 : 1);
-    const level = phase === "rests" ? 12 : depth % 12;
+    const level = phase === "rests" ? 12 : truth.depth % 12;
     [root, scale] = seas[level];
     if (inside !== !!truth.inside) band.inside(at, inside = !!truth.inside);
     for (const e of events) {
@@ -130,6 +131,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "start":
         case "arrived":
           giants.clear();
+          small.clear();
           eating.clear();
           holding = false;
           answer = from = place = 0;
@@ -152,8 +154,11 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "dash":
           dash(at, pan(e.x), e.state, growth);
           break;
+        case "ice":
+        case "hint":
+        case "light":
         case "sip":
-          plop(at, pan(e.x), 1.28 + .3 * random(), .108);
+          small.cue(at, e, "x" in e ? pan(e.x) : 0);
           break;
         case "rush":
           noise(at, 0, 290, 1300, .31, .2, .4);
@@ -173,6 +178,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           break;
         }
         case "swallowed":
+          giants.clear();
           eating.clear();
           holding = false;
           plop(at, 0, .54, .67);
@@ -186,14 +192,19 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           tone(at + .112, .18, pitch(5), .25, .082, .28, pitch(3), .028);
           break;
         case "spat":
+          small.cue(at, e, 0);
           plop(at, 0, .77, .4);
           noise(at, -.3, 1100, 300, .36, .044, .133);
           break;
         case "leap":
-        case "splash":
-          noise(at, pan(e.x), 540, 1570, .27, .048, .091);
-          if (e.kind === "splash") plop(at, pan(e.x), .93, .31);
+        case "splash": {
+          const x = pan(e.x), speed = clamp(Math.abs(e.speed) / (17 * e.width));
+          if (e.kind === "leap") {
+            noise(at, x, 460, 2140, .19 + .18 * speed, .082, .13);
+            tone(at, x, pitch(5), .12, .11, .14, pitch(0) / 2, .12);
+          } else splash(at, x, .27 + .39 * speed);
           break;
+        }
         case "giant":
           if (e.state === "shadow") shadow(at, giant);
           if (e.state === "rests") giants.clear();
@@ -205,6 +216,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "sock": {
           const whale = e.id === giant.id;
           if (e.state === "begins") {
+            giants.clear();
             const long = whale ? GIANT.stretch : SOCK.long;
             stretch = tone(at, 0, pitch(7), whale ? .27 : .17, long * .89, .16, 93, long * .8);
             noise(at, -.17, 290, 1200, .23, long * .71, long * .15);
@@ -254,11 +266,13 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     eating.step(at);
     if (answer && at - crossed >= .04) answerCross(Math.max(at, crossed + .086));
     if (phase === "rests") bed.play(at, level, 0);
-    if ((holding || (you.dash ?? 0) > .1) && !inside && phase === "running") jet(at, you.dash ?? 1, you.breath ?? 1);
+    if ((holding || you.dash > .1) && !inside && phase === "running") jet(at, you.dash, you.breath);
     if (phase === "running" && !inside && !you.sockOf) {
       if (giant.state === "rests" && giant.bed !== undefined) {
         giants.guide(at, giant.of, clamp(1.9 * (giant.bed - you.x) / view.wide, -.91, .91));
       }
+      giants.step(at);
+      small.step(at, truth, pan);
       bed.play(at, level, mood(at));
     }
     if (reveal >= 0 && phase === "pulling") {
@@ -269,6 +283,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
 
   function rest(at: number) {
     band.clear(at);
+    small.clear();
     giants.clear();
     inside = false;
     eating.clear();

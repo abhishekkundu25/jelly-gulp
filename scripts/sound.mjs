@@ -1,4 +1,4 @@
-// One minute of play, --places for the three beds, or --meals for the bites and jet.
+// One minute of play, or an offline reel of meals, places, evolution, calls, beds or details.
 import { mkdirSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
@@ -12,9 +12,31 @@ const evolve = process.argv.includes("--evolve");
 const fish = "carp seahorse turtle croc narwhal manta lochie sunfish blue serpent giantsquid kraken".split(" ");
 const calls = process.argv.includes("--calls");
 const beds = process.argv.includes("--beds");
-const seconds = beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 30 : 60, rate = 48000, frames = [], dt = 1 / 60;
+const details = process.argv.includes("--details");
+const seconds = details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
-if (beds) {
+if (details) {
+  const view = { x: 0, y: 5, wide: 15, tall: 10 };
+  for (let i = 0; i < seconds * 60; i++) {
+    const t = i / 60, depth = t < 6 ? 3 : t < 12 ? 4 : t < 15 ? 2 : t < 18 ? 4 : t < 21 ? 1 : t < 27 ? 7 : 0;
+    const sea = { giant: { kind: fish[depth], width: 4 } };
+    const you = { x: 0, y: t < 4 ? 2.5 * t : 5, width: 1, speed: 6 };
+    const springs = t < 4 ? [{ x: 0, wide: 2, blows: 1, isJet: t > 2 }] : [];
+    const creatures = [];
+    if (t >= 12 && t < 18) creatures.push({ kind: t < 15 ? "cloak" : "seal", id: t < 15 ? 1 : 2, x: t < 15 ? -4 : 4, y: 5, blown: Math.min(1, (t % 3) * 2) });
+    frames.push([{ phase: "running", depth, sea, tall: 10, you, view, springs, creatures, giant: {} }, []]);
+  }
+  const tell = (t, event) => frames[Math.round(t * 60)][1].push(event);
+  for (const t of [0, 6, 12, 15, 18, 21, 27]) tell(t, { kind: "arrived" });
+  tell(4, { kind: "leap", x: -2, width: 1, speed: 13 });
+  tell(5, { kind: "splash", x: 3, width: 1, speed: 13 });
+  for (const [t, state] of [[6.4, "slide"], [8, "off"], [9, "slide"], [10.1, "crack"]]) tell(t, { kind: "ice", state, x: 3 });
+  for (const [t, of] of [[18.5, "barracuda"], [21.5, "ribbon"], [24.5, "angler"]]) tell(t, { kind: "light", of, x: t < 21 ? -5 : 4 });
+  tell(27.25, { kind: "spat", pearls: 2 });
+  for (let i = 0; i < 6; i++) tell(28.5 + i * .21, { kind: "sip", x: i - 3, lost: true });
+  tell(31, { kind: "hint" });
+  tell(33, { kind: "content", row: 8 });
+} else if (beds) {
   const view = { x: 0, wide: 15 }, you = { x: 0, width: 1 };
   for (let depth = 0; depth <= 12; depth++) {
     const sea = { giant: { kind: fish[depth], width: 4 } };
@@ -39,13 +61,13 @@ if (beds) {
   }
 } else if (evolve) {
   const view = { x: 0, wide: 15 }, you = { x: 0, width: 2 };
-  for (const to of [0, 1, 3, 4, 7, 10, 12]) {
+  for (let to = 0; to <= 12; to++) {
     for (let i = 0; i < (to === 12 ? 360 : 240); i++) {
-      const sea = { id: to <= 1 ? "tide-pool" : "kelp-forest", giant: { width: 4 } };
+      const sea = { giant: { width: 4 } };
       const events = i === 0 ? [{ kind: "start" }] : [];
       if (i === 12) events.push(...(to ? [{ kind: "pull" }, { kind: "evolve", to }] : [{ kind: "cross", to: 2 }]));
       if (to && i === 111) events.push({ kind: "evolved", form: to });
-      const phase = to && i >= 12 && i < 168 ? "pulling" : "running";
+      const phase = to && i >= 12 && i < 168 ? "pulling" : to === 12 && i >= 168 ? "rests" : "running";
       frames.push([{ phase, depth: Math.max(0, to - 1), sea, you, view, creatures: [], giant: {} }, events]);
     }
   }
@@ -55,7 +77,7 @@ if (beds) {
     const t = i / 60, elapsed = t - 20, breath = Math.max(0, 1 - elapsed / 1.7);
     const dash = elapsed >= 0 && elapsed < 2 ? Math.min(1, (elapsed + dt) / .12, .05 + breath / .35) : 0;
     const you = { x: 0, width: 1 + Math.min(1.75, t / 10), dash, breath: Math.min(1, breath) };
-    frames.push([{ phase: "running", sea, you, view, creatures: [], giant: {} }, []]);
+    frames.push([{ phase: "running", depth: 0, sea, you, view, creatures: [], giant: {} }, []]);
   }
   const tell = (at, event) => frames[Math.round(at * 60)][1].push(event);
   function bite(at, id, of, weight, row = 0) {
@@ -97,7 +119,7 @@ if (beds) {
     const creatures = [];
     if (t >= 4 && t < 5.8) creatures.push({ id: 8, kind: "puffer", x: -4, mood: t < 5 ? "winds" : "rushes", part: t - 4 });
     if (t >= 9 && t < 9.65) creatures.push({ id: 9, kind: "puffer", x: 4, mood: "winds", part: t - 9 });
-    frames.push([{ phase, place: here, sea, you, giant, creatures, view: { x: 0, wide: 15 } }, events.get(t) ?? []]);
+    frames.push([{ phase, depth: t < 58.8 ? 0 : 1, place: here, sea, you, giant, creatures, view: { x: 0, wide: 15 } }, events.get(t) ?? []]);
   }
 } else {
   const seed = 2, rules = createRules({ seed, runs: 5, width: 2, aspect: 1.6 });
@@ -148,7 +170,7 @@ try {
     }
     busy.sort((a, b) => a - b);
     return { voices: music.most, mealVoices: music.mostMeals, average: total / times.length, event95: busy[Math.floor(busy.length * .95)], peak: Math.max(...times), over };
-  }, { rate, meals: meals || evolve });
+  }, { rate, meals: meals || evolve || details });
   if (session) await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   console.log(session ? "4x slower" : "normal", stats);
   assert(stats.voices <= 14 && stats.mealVoices <= 3 && stats.average < 1 && stats.event95 <= 1.01);
@@ -170,7 +192,7 @@ try {
     data.push(Buffer.from(pcm, "base64"));
   }
   const input = Buffer.concat(data);
-  const path = `.shots/jelly-gulp${beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
+  const path = `.shots/jelly-gulp${details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
   assert.equal(input.length, 8 * seconds * rate);
   const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", `afade=t=out:st=${seconds - .6}:d=0.6,ebur128=peak=true:framelog=verbose`, "-c:a", "pcm_s16le", path], { input });
   assert.equal(file.status, 0, String(file.stderr));
@@ -204,12 +226,24 @@ try {
       assert.equal(section.status, 0, String(section.stderr));
     }
   }
+  function energy(at, duration, side) {
+    let power = 0;
+    for (let i = Math.round(at * rate); i < Math.round((at + duration) * rate); i++) power += input.readFloatLE(i * 8 + 4 * side) ** 2;
+    return power;
+  }
+  if (details) {
+    const level = t => 10 * Math.log10((energy(t, .37, 0) + energy(t, .37, 1)) / (.74 * rate));
+    assert(level(5) > level(4) + 2 && level(10.1) > level(7) + 2);
+    assert(level(7) > level(8.6) + 4);
+    for (const t of [1.3, 2.6, 12.2, 15.2, 18.5, 21.5, 24.5, 27.25, 28.5, 29.35, 31, 33]) assert(level(t) > -36, String(t));
+  }
+  if (beds) {
+    const power = t => energy(t, 5, 0) + energy(t, 5, 1);
+    const levels = Array.from({ length: 13 }, (_, i) => 10 * Math.log10(power(18 * i + 1) / (10 * rate)));
+    console.log("First shade of each sea and ending in dBFS", levels.map(n => n.toFixed(1)));
+    assert(levels.every(Number.isFinite) && levels[12] < Math.min(...levels.slice(0, 12)));
+  }
   if (calls) {
-    const energy = (at, duration, side) => {
-      let power = 0;
-      for (let i = Math.round(at * rate); i < Math.round((at + duration) * rate); i++) power += input.readFloatLE(i * 8 + 4 * side) ** 2;
-      return power;
-    };
     const whale = 9 * fish.indexOf("blue"), balance = at => 10 * Math.log10(energy(at, 1, 0) / energy(at, 1, 1));
     console.log("Whale left minus right in dB", balance(whale + 4.9), balance(whale + 6.5));
     assert(balance(whale + 4.9) > 6 && balance(whale + 6.5) < -6);
@@ -220,21 +254,20 @@ try {
       assert(difference > 1, of);
     }
   }
+  function loudness(at, seconds) {
+    const result = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", String(at), "-t", String(seconds), "-i", path, "-af", "ebur128=framelog=verbose", "-f", "null", "-"]);
+    return Number(String(result.stderr).match(/I:\s+([-\d.]+) LUFS/)?.[1]);
+  }
   if (evolve) {
-    const levels = [0, 4, 8, 12, 16, 20, 24].map(at => {
-      const result = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", String(at + .2), "-t", "2.6", "-i", path, "-af", "ebur128=framelog=verbose", "-f", "null", "-"]);
-      return Number(String(result.stderr).match(/I:\s+([-\d.]+) LUFS/)?.[1]);
-    });
-    console.log("Crossing, fins, shield, veil, moon, king and crown in LUFS", levels);
-    assert(levels[0] + 3 < Math.min(...levels.slice(1, 3)));
-    assert(Math.max(...levels.slice(1, 3)) + 1.5 < Math.min(...levels.slice(3)));
+    const levels = Array.from({ length: 13 }, (_, to) => loudness(4 * to + .2, 2.6));
+    console.log("Crossing and all twelve forms in LUFS", levels);
+    const great = [4, 7, 10, 12], small = levels.filter((_, i) => i && !great.includes(i));
+    assert(levels[0] + 3 < Math.min(...small));
+    assert(Math.max(...small) + 1.5 < Math.min(...great.map(i => levels[i])));
   }
   if (places) {
-    const levels = [14, 34, 54.4].map(at => {
-      const result = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", String(at), "-t", "2", "-i", path, "-af", "ebur128=framelog=verbose", "-f", "null", "-"]);
-      return Number(String(result.stderr).match(/I:\s+([-\d.]+) LUFS/)?.[1]);
-    });
-    console.log("Reef, blue, whale (first two seconds in LUFS)", levels);
+    const levels = [14, 34, 54.4].map(at => loudness(at, 2));
+    console.log("Reef, blue, carp (first two seconds in LUFS)", levels);
     assert(levels[0] + 2 < levels[1] && levels[1] + 3 < levels[2]);
   }
   for (const [low, high] of [[20, 100], [100, 400], [400, 1500], [1500, 4000], [4000, 16000]]) {

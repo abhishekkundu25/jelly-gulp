@@ -20,6 +20,7 @@ const songs: Record<string, number[]> = {
 export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => number) {
   const singing: StereoPannerNode[] = [];
   let next = 0, steer = 0, until = 0;
+  let echoes: ((now: number) => void) | undefined;
 
   function sing(at: number, of: string, side: number, rests: boolean) {
     if (!songs[of]) return;
@@ -28,22 +29,37 @@ export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => num
     next = at + (whale ? 5.3 : 10.6);
     singing.length = 0;
     until = at + length + 1.4;
-    function breath(delay: number, ratio: number, strength: number) {
-      const start = at + delay, hz = (n: number) => pitch(n) / octave * ratio;
+    function breath(start: number, ratio: number, strength: number) {
+      const hz = (n: number) => pitch(n) / octave * ratio;
       const voice = band.tone(start, side, hz(notes[0]), level * strength, length * .51, length * .49);
       if (!voice) return;
-      const freq = voice.source.frequency.setValueAtTime(hz(notes[0]), start);
+      const contour = new Float32Array(6 * (notes.length - 1) + 1);
+      contour[0] = hz(notes[0]);
       for (let i = 1; i < notes.length; i++) {
-        const t = start + i * step, f = hz(notes[i]);
-        freq.exponentialRampToValueAtTime(f, t - step * .17).exponentialRampToValueAtTime(f * (i % 2 ? 1.012 : .988), t);
+        const begin = 6 * (i - 1), from = contour[begin], to = hz(notes[i]);
+        for (let j = 1; j <= 5; j++) contour[begin + j] = from + (to - from) * (j / 5);
+        contour[begin + 6] = to * (i % 2 ? 1.012 : .988);
       }
+      voice.source.frequency.setValueCurveAtTime(contour, start, length);
       if (rests) singing.push(voice.pan);
       else voice.pan.pan.setValueAtTime(side, start).linearRampToValueAtTime(-side, start + length + .4);
     }
-    breath(0, 1, 1);
-    breath(whale ? .67 : .18, octave === 1 ? .5 : 2.004, whale ? .45 : .32);
-    if (whale || of === "kraken") breath(.32, whale ? .5 : 1.502, .57);
-    band.noise(at, side, 140, 390, .48 * level, length * .49, .53);
+    breath(at, 1, 1);
+    // Start the breath and the two later overtones in separate pictures.
+    let air = true, low = whale || of === "kraken", high = true;
+    echoes = now => {
+      if (air && now > at) {
+        band.noise(now, side, 140, 390, .48 * level, length * .49, .53);
+        air = false;
+      } else if (low && now >= at + .32) {
+        breath(now, whale ? .5 : 1.502, .57);
+        low = false;
+      } else if (high && now >= at + (whale ? .67 : .18)) {
+        breath(now, octave === 1 ? .5 : 2.004, whale ? .45 : .32);
+        high = false;
+      }
+      if (!low && !high) echoes = undefined;
+    };
   }
 
   function guide(at: number, of: string, x: number) {
@@ -53,5 +69,9 @@ export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => num
       steer = at + .09;
     }
   }
-  return { sing, guide, clear() { singing.length = 0; steer = next = 0; } };
+  return {
+    sing, guide,
+    step(at: number) { echoes?.(at); },
+    clear() { singing.length = 0; steer = next = 0; echoes = undefined; },
+  };
 }
