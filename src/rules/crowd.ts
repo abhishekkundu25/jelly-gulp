@@ -2,6 +2,7 @@ import { clamp } from "../core.ts";
 import { CURRENTS, driftAt, lineAt } from "./currents.ts";
 import { groundAt, homesIn } from "../seas/ground.ts";
 import { solidsIn } from "../seas/stands.ts";
+import { DARK } from "./dark.ts";
 import type { Habit, Lives } from "../contract.ts";
 import type { Lesson } from "./lesson.ts";
 import { CROWD, FIT, HALF, THICK, quick, short } from "./numbers.ts";
@@ -52,7 +53,7 @@ export function createCrowd(world: World) {
       const isAhead = random() < 0.75, goes = Math.hypot(you.vx, you.vy) > 1.5 * quick(you.width), isAcross = !goes || Math.abs(you.vx) * tall > Math.abs(you.vy) * wide * 0.7 || random() < 0.3;
       const side = goes && isAhead ? Math.sign(isAcross ? you.vx : you.vy) || 1 : random() < 0.5 ? -1 : 1;
       const atX = isAcross ? view.x + side * (wide + room) : view.x + (2 * random() - 1) * wide, atY = isAcross ? view.y + (2 * random() - 1) * 0.85 * tall : view.y + side * (tall + room);
-      if (isLow ? !isAcross : habit === "lurks" && atY > 10) continue;
+      if (isLow ? !isAcross : (habit === "lurks" && atY > 10) || (habit === "lures" && atY > DARK.lure.high * truth.tall)) continue;
       if (!isLow && atY < 0.7 * size + 0.3 * room || atY > truth.tall - 0.7 * size - 0.3 * room) continue;
       let free = 30, y_ = atY;
       // Many come with a current that leads to where food is.

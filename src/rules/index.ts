@@ -330,7 +330,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     you.swell -= h, you.width += (full - you.width) * ease(h, full > you.width ? EAT.swells : you.swell > 0 ? 0.2 : EAT.settles), you.rush = Math.max(0, you.rush - h), you.safe = Math.max(0, you.safe - h);
     if (truth.phase === "over") wish = null;
     // It swims on by itself, calmly, where nothing of the page covers it.
-    if (truth.phase === "rests") wish = { x: 0.3 * (Math.cos(you.heading) < 0 ? -1 : 1), y: clamp(0.4 * (truth.view.y - you.y), -0.3, 0.3) };
+    if (truth.phase === "rests") wish = { x: 0.3 * (Math.cos(you.heading) < 0 ? -1 : 1), y: clamp(0.4 * ((truth.sea.id === "evening" ? truth.tall - 1.6 : truth.view.y) - you.y), -0.3, 0.3) };
     boost.step(wish, h, isRunning && !truth.inside && !you.sockOf);
     if (truth.inside) inBelly(wish, h);
     else if (you.sockOf) stretch(h);
@@ -376,7 +376,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     if (isRunning) truth.size = Math.max(truth.size, truth.now);
     // One sees more of the sky while one is up there, and the view goes ahead to where a leap ends.
     const { view, tall } = truth, top = isRunning && truth.sea.isOpen && !truth.inside ? peak(you, tall) : 0;
-    rise += (Math.max(world.isOut ? 0.30 * view.tall : 0, top && top - tall + 1.1 * you.width - 0.08 * view.tall) - rise) * ease(h, 0.3), lens.follow(top ? { ...you, y: Math.max(you.y, top - 0.2 * view.tall), vy: 0 } : you, tall + rise, h);
+    rise += (Math.max(world.isOut || truth.sea.id === "evening" ? 0.30 * view.tall : 0, top && top - tall + 1.1 * you.width - 0.08 * view.tall) - rise) * ease(h, 0.3), lens.follow(top ? { ...you, y: Math.max(you.y, top - 0.2 * view.tall), vy: 0 } : you, tall + rise, h);
   }
 
   lens.shape(aspect), kept ? goOn(kept) : begin(seed);

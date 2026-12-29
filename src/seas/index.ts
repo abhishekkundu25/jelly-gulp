@@ -9,7 +9,7 @@ import { tidePool } from "./tide-pool.ts";
 /** By hand, in the order in which they come. No one comes round again before the last one is won. */
 export const SEAS: readonly ((seed: number) => Sea)[] = [tidePool, coralGarden, kelpForest, ...LEVELS];
 /** So many of them are finished. After the last one the run rests, and goes on as soon as there is more. */
-export const OPEN = 8;
+export const OPEN = 10;
 
 /** All but the first and the last come round again after that. */
 const ROUND = SEAS.slice(1, -1);
