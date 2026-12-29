@@ -1,5 +1,5 @@
 // Two versions side by side in the same run: node scripts/compare.mjs <old> <new> [--seconds 150] [--size phone] [--seed 7] [--look]
-// A version is a commit, or `now` for the files as they are, or `now` with words replaced in them: "now|path|from|to" (for a quick "what if").
+// A version is a commit, or `now` for the files as they are, or `now` with words replaced in them: "now¦path¦from¦to" (for a quick "what if").
 // Tells for each moment by how many points the pictures differ, whether the runs are still the same, and what each picture costs the graphics chip: both in turns, waited for, the quickest
 // fifth. A version against itself has to differ by nothing. `--look` keeps the three moments that differ most in .shots/compare: old, new, and where, three times as large.
 import { execFileSync } from "node:child_process";
@@ -13,7 +13,7 @@ const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${k
 const SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] }, root = resolve(".builds/compare");
 rmSync(root, { recursive: true, force: true }), mkdirSync(root, { recursive: true });
 for (const [i, name] of names.entries()) {
-  const from = join(root, `from${i}`), [what, ...changes] = name.split("|");
+  const from = join(root, `from${i}`), [what, ...changes] = name.split("¦");
   mkdirSync(from);
   if (what === "now") for (const one of ["src", "index.html", "vite.config.ts", "package.json", "tsconfig.json", "public"]) existsSync(one) && cpSync(one, join(from, one), { recursive: true });
   else execFileSync("sh", ["-c", `git archive ${JSON.stringify(what)} | tar -x -C ${JSON.stringify(from)}`]);

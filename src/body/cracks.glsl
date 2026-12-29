@@ -14,6 +14,8 @@ vec2 cracksAt(vec3 rest, float strain, float bursts) {
     if (i < 8) c = side * vec3(i & 1, (i >> 1) & 1, i >> 2);
     else {
       if (nearest * nearest >= two) break;
+      // However near those may be, here is no skin any more: most of a shard is known to be gone by now.
+      if (i == 8 && bursts > 0.0 && max(sqrt(two) - sqrt(one), sqrt(one) - nearest) < 0.80 * bursts) return vec2(0.0, -1.0);
       int k = i - 8;
       // The nineteen that lie on the other side at least once.
       vec3 e = k < 9 ? vec3(-1.0, k % 3 - 1, k / 3 - 1) : k < 15 ? vec3((k - 9) % 2, -1.0, (k - 9) / 2 - 1) : vec3((k - 15) % 2, (k - 15) / 2, -1.0), gap = mix(vec3(0.0), mix(1.0 - away, away, step(e, vec3(-0.5))), abs(e));
