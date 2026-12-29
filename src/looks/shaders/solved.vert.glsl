@@ -11,7 +11,7 @@ flat out vec4 vLook, vHeart;
 // How deep in the open mouth a place is, how much it is only a veil over somebody, and how far the mouth is open.
 out vec3 vMouth;
 out float vGlow;
-flat out vec2 vInner; // how far its heart is left behind, on the straight body
+flat out vec3 vInner; // how far its heart is left behind, on the straight body, and whether it is you
 flat out vec3 vTorn; // whether it is stretched over somebody, how near it is to bursting, and how far it has burst
 uniform int uBody;
 uniform vec3 uOwn; // the juice that is its own: what differs from that has just been swallowed
@@ -26,7 +26,7 @@ void main() {
   vNormal = up, vRest = position, vFinish = finish, vLook = eachLook, vHeart = eachHeart, vCalm = max(uKind.x - position.x, 0.0) / uKind.y;
   vDye = mix(paint.rgb, mix(eachDye.rgb, b.dye, smoothstep(0.05, 0.40, distance(b.dye, uOwn)) * (eachDye.a == 1.0 ? 0.16 : 1.0)), paint.a);
   vWay = vec3(normalize(ahead.xy + 1e-5), b.wide), vMouth = vec3(b.bag, max(b.covers, 0.0) * (1.0 - b.ring), b.open), vGlow = b.glow + 0.35 * max(-b.covers, 0.0), vTorn = vec3(b.isSock ? 1.0 : 0.0, b.strain, b.bursts);
-  vInner = vec2(dot(b.lags, ahead.xy), dot(b.lags, b.frame[1].xy / b.wide)) / b.wide;
+  vInner = vec3(vec2(dot(b.lags, ahead.xy), dot(b.lags, b.frame[1].xy / b.wide)) / b.wide, eachDye.a == 1.0 ? 1.0 : 0.0);
   vAt = at.xy;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
 }

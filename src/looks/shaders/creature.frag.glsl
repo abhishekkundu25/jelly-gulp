@@ -11,7 +11,7 @@ in vec3 vWay;
 #ifdef SOLVED
 in vec3 vMouth;
 in float vGlow;
-flat in vec2 vInner;
+flat in vec3 vInner;
 flat in vec3 vTorn;
 uniform vec3 uKind;
 #endif
@@ -135,11 +135,17 @@ void main() {
   vec3 light = 0.95 * behind * left + 0.42 * caught + sun * pale * (0.80 * gathers + 0.34 * net) + near.rgb * pale * (0.35 + 0.65 * turn);
   light = mix(light, exp(-takes * 0.30) * (sun * (0.20 + 0.50 * max(dot(n, LIGHT), 0.0) + 0.4 * net) + 0.35 * water), 0.8 * vFinish.z);
 
+#ifdef SOLVED
+  if (vInner.z > 0.5) light = juiceIn(light, vec2(uKind.x - vRest.x, vRest.y), n, thick, behind, sun, vec3(0.55 * gathers + 0.45 * net));
+#endif
+
   // A light in its middle, seen through all of the jelly before it.
   float beats = 1.0 + 0.10 * sin(1.9 * uTime + TAU * vHeart.w);
   vec2 off = (vRest.xy + 0.16 * n.xy * thick - uHeart.xy) / uHeart.z;
 #ifdef SOLVED
-  off -= vInner / uHeart.z;
+  off -= vInner.xy / uHeart.z;
+  // Yours is a small one that glows in the juice.
+  if (vInner.z > 0.5) off *= 2.3;
 #endif
   float heart = exp(-1.5 * dot(off, off)) * beats, core = exp(-9.0 * dot(off, off));
   light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));

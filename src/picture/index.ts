@@ -75,7 +75,7 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
       tell("uTall", next ? sea.tall * ((next.tall * you.width) / sea.tall) ** part : sea.tall);
       (["uHigh", "uMiddle", "uLow"] as const).forEach((name, i) => tell(name, both(look.water[i]!, to?.water[i])));
       tell("uGround", both(look.ground, to?.ground)), tell("uLight", both(look.light, to?.light)), tell("uSweets", look.hills.flatMap((hill, i) => both(hill, to?.hills[i])));
-      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies.rows, (isBefore) => (isBefore ? before : behind).draw(now), () => juice.draw(now));
+      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies, (isBefore) => (isBefore ? before : behind).draw(now), () => juice.draw(now));
     },
     toSea: (x: number, y: number, { view }: Truth) => [view.x + (x / width - 0.5) * view.wide, view.y + (0.5 - y / height) * view.tall],
   };
