@@ -14,7 +14,7 @@ export const fetchAll = async (): Promise<void> => { for (const { id, load } of 
 export interface Told { readonly comes: number; readonly met: number; readonly found: number; readonly after: number; readonly takes: number; readonly caught: number; readonly long: number }
 /** One level with one find in it, until its great fish is swallowed. `sees`: how likely somebody notices it and goes for it, 1 in the tests of what is possible. */
 export function visit(id: string, name: string, seed: number, sees = 1, seconds = 260): Told {
-  const { level } = LIST.find((one) => one.id === id)!, rules = createRules({ seed, aspect: PAGE.width / PAGE.height, ...(level && { kept: { seed, depth: level, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }) }), { truth } = rules, kept = read(null);
+  const { level } = LIST.find((one) => one.id === id)!, rules = createRules({ seed, aspect: PAGE.width / PAGE.height, ...(level && { open: 12, kept: { seed, depth: level, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }) }), { truth } = rules, kept = read(null);
   kept.visit = { of: visitOf(truth.sea.seed, level), ids: sees < 0 ? [] : [id] };
   const watch = createWatch({ kept, rules, get: (id) => finds.get(id) }), hand = sees > 0 ? finder(name, seed, () => watch.now, () => (seed * 0.618) % 1 < sees) : HANDS[name]!(seed), told = { comes: 0, met: 0, found: 0, after: 0, takes: 0, caught: 0, long: 0 };
   let was: unknown = null, seen = 0;

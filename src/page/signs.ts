@@ -109,9 +109,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "arm" && event.state === "bitten") learnt("tip"), over("tip");
         else if (event.kind === "ready") tell("great", `Now swallow the ${truth.sea.giant.name}. ${truth.sea.giant.way}.`, 6);
         // Its new name is the one line of that moment. The rest comes after it.
-        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.add("on"), (named = NAMED), (isHeld = false);
+        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.remove("find"), name.classList.add("on"), (named = NAMED), (isHeld = false);
         // A find is named the same way, with how many there are by now, also while one swims.
-        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on"), (named = FOUND), (isHeld = true); }
+        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on", "find"), (named = FOUND), (isHeld = true); }
         else if (event.kind === "pull") line = null, later.length = 0;
         // The evolution speaks for itself. The very first time one line says what has happened.
         else if (event.kind === "evolve" && !knows("sea")) learnt("sea"), tell("sea", "You grow into a new sea", 5);

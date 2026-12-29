@@ -1,18 +1,21 @@
 import type { GameEvent, Rules, Truth } from "../contract.ts";
 import { dice } from "../core.ts";
-import { FEAST, isSeen, type Does, type Find, type Play } from "./find.ts";
+import { far, FEAST, isSeen, type Does, type Find, type Play } from "./find.ts";
 import { meets, visitOf, type Finds } from "./keep.ts";
 import { LEVELS, LIST, type Entry } from "./list.ts";
 
 /** Seconds from the beginning of a level until the first one may come, the very first time in a life, and between two of them. */
 const FIRST = [11, 24] as const, TAUGHT = 25, BETWEEN = [9, 18] as const;
-/** Seconds after which one that has never been in the picture, or has long gone out of it, comes again somewhere else, and how often one comes at most. */
-const LOST = 6, TIMES = 3;
+/**
+ * Whoever swims away from one that is out of the picture, so many units farther than he has been, or leaves it for so many seconds at all, finds it again somewhere else.
+ * One that has been seen comes so often at most.
+ */
+const LOST = 4, FARTHER = 6, LONG = 34, TIMES = 3;
 /** The ground is in the picture when its lower edge is below this. */
 const LOW = 0.6;
 
 /** The one that is about just now. */
-export interface Now { readonly entry: Entry; readonly find: Find; readonly play: Play; /** Seconds since it was found, below 0 before that. */ since: number; /** Seconds in the picture, and out of it since then. */ shown: number; away: number }
+export interface Now { readonly entry: Entry; readonly find: Find; readonly play: Play; /** Seconds since it was found, below 0 before that. */ since: number; /** Seconds in the picture, and out of it since then. */ shown: number; away: number; /** The nearest that you have been since then. */ nearest: number }
 
 /** Sees to it that finds come into a level, one at a time, and tells when one is found. It knows nothing of pictures and runs in Node. */
 export function createWatch({ kept, rules, get, isFirst = false, changed = () => {} }: { readonly kept: Finds; readonly rules: Pick<Rules, "find">; /** Those that have been fetched. */ readonly get: (id: string) => Find | undefined; /** The first run of a life teaches how to play: finds come later. */ readonly isFirst?: boolean; readonly changed?: () => void }) {
@@ -28,15 +31,21 @@ export function createWatch({ kept, rules, get, isFirst = false, changed = () =>
   /** Not while somebody hunts you, nor at the bed of the great fish: that is the moment of something else. */
   const isQuiet = ({ inside, you, giant, creatures }: Truth): boolean => !inside && !you.sockOf && giant.state !== "rests" && !creatures.some(({ mood }) => mood === "winds" || mood === "rushes");
   function comes(truth: Truth): void {
-    const { view, you, place } = truth, isLow = view.y - 0.5 * view.tall < LOW, at = waiting.findIndex((one) => get(one.id) && (!one.isLow || isLow) && place >= (one.from ?? 0));
+    const { view, you, place } = truth, isLow = view.y - 0.5 * view.tall < LOW, isHigh = view.y + 0.5 * view.tall > truth.tall - 0.3, at = waiting.findIndex((one) => get(one.id) && (!one.isLow || isLow) && (!one.isHigh || isHigh) && place >= (one.from ?? 0));
     if (at < 0) return void (next = 1);
-    const [entry] = waiting.splice(at, 1) as [Entry], find = get(entry.id)!, ahead = you.vx < -1 ? -1 : 1;
+    const [entry] = waiting.splice(at, 1) as [Entry], find = get(entry.id)!, ahead = you.vx < -1 ? -1 : 1, side = random() < 0.75 ? ahead : ahead > 0 ? -1 : 1;
+    const play = find.begins({ truth, random, side }) ?? find.begins({ truth, random, side: side > 0 ? -1 : 1 });
+    // No room for it here: the other one may be sooner.
+    if (!play) return waiting.push(entry), void (next = 1.5);
     // Rather where you swim to, or nobody would ever pass by.
-    now = { entry, find, play: find.begins({ truth, random, side: random() < 0.75 ? ahead : ahead > 0 ? -1 : 1 }), since: -1, shown: 0, away: 0 }, times.set(entry.id, (times.get(entry.id) ?? 0) + 1);
+    now = { entry, find, play, since: -1, shown: 0, away: 0, nearest: Infinity };
   }
   function ends(isFound: boolean): void {
-    if (!isFound && (times.get(now!.entry.id) ?? 0) < TIMES) waiting.push(now!.entry);
-    now = null, next = between(BETWEEN);
+    const { entry, shown } = now!, often = (times.get(entry.id) ?? 0) + Number(shown > 0.4);
+    times.set(entry.id, often);
+    if (!isFound && often < TIMES) waiting.push(entry);
+    // Nobody has seen it: then it is there again at once.
+    now = null, next = shown > 0.4 ? between(BETWEEN) : 0.5;
   }
   return {
     get now() { return now; },
@@ -53,12 +62,12 @@ export function createWatch({ kept, rules, get, isFirst = false, changed = () =>
       play.step(step, truth, events, does, now.since);
       if (now.since >= 0) return now.since > FEAST && ends(true), told;
       const tell = (state: "comes" | "found"): void => void told.push({ kind: "find", state, id: entry.id, name: entry.name, many: kept.found.length, x: play.x, y: play.y });
-      if (isSeen(truth, play.x, play.y)) { const was = now.shown; now.shown += step, now.away = 0; if (was < 0.4 && now.shown >= 0.4) met.add(entry.id), tell("comes"); } else now.away += step;
+      if (isSeen(truth, play.x, play.y)) { const was = now.shown; now.shown += step, now.away = 0, now.nearest = Infinity; if (was < 0.4 && now.shown >= 0.4) met.add(entry.id), entry.id in kept.waits && ((kept.waits[entry.id] = 0), changed()), tell("comes"); } else now.away += step, now.nearest = Math.min(now.nearest, far(truth, play.x, play.y));
       if (play.part >= 1) {
         now.since = 0, rules.find({ calm: FEAST + 1, isFound: true });
         if (!kept.found.includes(entry.id)) kept.found.push(entry.id), kept.fresh.push(entry.id);
         delete kept.waits[entry.id], met.add(entry.id), changed(), tell("found");
-      } else if (play.isGone || (now.away > LOST && !isSeen(truth, play.x, play.y, 5))) ends(false);
+      } else if (play.isGone || (now.away > LOST && !isSeen(truth, play.x, play.y, 3) && (now.away > LONG || far(truth, play.x, play.y) > now.nearest + FARTHER))) ends(false);
       return told;
     },
   };

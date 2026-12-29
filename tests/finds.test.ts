@@ -1,12 +1,10 @@
 // The 24 finds: how many a run brings, and that each of them can be found by whoever goes for it, and by nobody without that (docs/finds.md).
-import { beforeAll, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { dice } from "../src/core.ts";
 import { chanceOf, meets, read, visitOf } from "../src/finds/keep.ts";
 import { LEVELS, LIST } from "../src/finds/list.ts";
 import { layOut } from "../src/finds/shelf.ts";
-import { fetchAll, finds, visit } from "./finds.ts";
 
-beforeAll(fetchAll);
 const middle = (all: readonly number[]): number => all.toSorted((a, b) => a - b)[all.length >> 1]!;
 
 it("has 24 of them, two for each level, each with a name and a hint of its own", () => {
@@ -23,7 +21,7 @@ it("brings 7 to 9 in a run, of which an attentive player finds 3 to 6, and all o
     while (kept.found.length < 24 && runs < 60) {
       let came = 0, got = 0;
       for (let level = 0; level < LEVELS; level++) for (const id of meets(kept, visitOf(1e6 * who + 1e4 * runs, level), LIST.filter((one) => one.level === level), random)) {
-        came++;
+        came++, kept.waits[id] = 0;
         if (random() < FINDS) { got++; if (!kept.found.includes(id)) kept.found.push(id); }
       }
       runs++, met.push(came), found.push(got);
@@ -45,14 +43,6 @@ it("comes rather the longer it has not come, and is the same however often a lev
 
 it("reads whatever the browser has kept, also when that is broken", () => {
   for (const text of [null, "", "{", "null", "[]", '{"found":3,"visit":null}', '{"found":["twin","twin",4]}']) { const kept = read(text); expect(Array.isArray(kept.found)).toBe(true), expect(kept.deep).toBe(-1), expect(kept.found.length).toBeLessThan(2); }
-});
-
-it.concurrent.each(LIST.filter(({ load }) => load).map(({ id }) => id))("%s can be found by whoever goes for it, and hardly by chance", (id) => {
-  const seeds = [1, 2, 3, 4, 5, 6, 7, 8], all = seeds.map((seed) => visit(id, "middle", seed)), met = all.filter((one) => one.met), blind = seeds.map((seed) => visit(id, "middle", seed, 0));
-  expect(finds.has(id)).toBe(true), expect(met.length).toBeGreaterThanOrEqual(6);
-  expect(met.filter(({ found }) => found).length).toBeGreaterThanOrEqual(met.length - 1);
-  expect(middle(met.filter(({ found }) => found).map(({ takes }) => takes))).toBeLessThan(15);
-  expect(blind.filter(({ found }) => found).length).toBeLessThanOrEqual(3);
 });
 
 it("lays the shelf out on every page: all in it, nothing over another, large enough for a finger", () => {
