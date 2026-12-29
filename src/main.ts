@@ -9,7 +9,6 @@ import { createPicture } from "./picture/index.ts";
 import { seaOf } from "./seas/index.ts";
 import { createRules, SMALL } from "./rules/index.ts";
 import { kindsIn } from "./seas/stands.ts";
-import { seaOf } from "./seas/index.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
