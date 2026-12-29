@@ -14,6 +14,7 @@ in vec3 vWay;
 in vec3 vMouth;
 in float vGlow;
 in float vNear;
+in vec2 vLips;
 in float vEnd;
 uniform int uPart; // 0 all of it, 1 only the near half of the lips, which lies before what goes in, 2 only its eyes, which lie before everything
 flat in vec2 vInner;
@@ -73,29 +74,22 @@ void main() {
   show(deep_, edge_);
 #else
   vec4 near = glowAt(vAt + 0.55 * size * n.xy);
-  if (what > 4.5) {
-    // Lips are the thickest jelly of all, and as wet. Inside it glows softly, the deeper the brighter.
-    float lies = max(n.z, 0.0), wide = clamp(lies / max(fwidth(n.z), 1e-4), 0.0, 1.0), lit = max(dot(n, LIGHT), 0.0);
-    float opens = 0.0;
+  // A mouth. Its rim is the jelly of the head and goes on below; shut it is only a line.
+  bool isLips = what > 4.5 && what < 5.5;
 #ifdef SOLVED
-    opens = vMouth.x;
-    if (uPart == 1 && what > 5.5) discard;
-#endif
-    if (what > 5.5) {
-      float deep = 1.0 - vFinish.x * vFinish.x;
-      show(vYou > 0.5 ? mix(vec3(0.95, 0.20, 0.17), vec3(1.45, 0.78, 0.42), deep * deep) * (0.75 + 0.25 * around) : mix(vec3(0.055, 0.012, 0.16), vec3(0.50, 0.13, 1.15), deep * deep), 1.0);
-      return;
-    }
-#ifdef SOLVED
-    if (uPart == 1) wide *= smoothstep(-0.05, 0.40, vNear) * smoothstep(0.10, 0.40, opens);
-#endif
-    float bend = pow(1.0 - lies, 3.0), line = smoothstep(0.60, 0.70, n.y) * smoothstep(0.95, 0.82, n.y);
-    // Shut they are a line that one sees, open clear as the rest of you.
-    vec3 lets = absorbOf(vYou > 0.5 ? mix(vDye, vec3(1.0, 0.62, 0.70), opens) : vDye), seen = behindAt(vAt - 0.09 * size * n.xy), lips = mix(seen, vec3(luminance(seen)), 0.75) * exp(-lets * 0.35) * 0.22 + sun * exp(-lets * 0.46) * (0.62 + 0.60 * lit) + sun * exp(-lets * 0.30) * 0.62 * pow(max(dot(vec3(n.xy, -lies), -LIGHT), 0.0), 2.0);
-    lips = mix(lips, lips * vec3(0.24, 0.16, 0.50), cold), lips += (0.55 * line + 1.3 * smoothstep(0.94, 0.98, dot(n, normalize(vec3(-0.34, 0.52, 0.78))))) * uLight * (1.0 - 0.4 * cold) + mix(sun * 0.5, COLD * 0.6, cold) * bend;
-    show(lips, wide);
+  if (what > 5.5) {
+    // One looks into a hollow: from the opening on to its far wall. It glows from its depth, and at its edge there is a breath of rose.
+    if (uPart == 1) discard;
+    vec3 ray = normalize(vDye), from = vec3(vIn, 0.0), middle = vec3(0.0, 0.0, -0.75);
+    float along = dot(from - middle, ray), wall = -along + sqrt(max(along * along - dot(from - middle, from - middle) + 1.5625, 0.0));
+    vec3 hit = from + wall * ray, inwards = (middle - hit) / 1.25;
+    float deep = clamp(-hit.z / 2.0, 0.0, 1.0), ends = length(hit - vec3(0.0, -0.1, -2.0)), glow = exp(-1.1 * ends * ends), lit = 0.72 + 0.34 * inwards.y + 0.20 * inwards.z, edge = smoothstep(0.72, 1.0, length(vIn));
+    vec3 light = vYou > 0.5 ? mix(vec3(1.30, 0.58, 0.50), vec3(1.75, 0.80, 0.40), smoothstep(0.1, 0.75, deep)) * lit + vec3(1.10, 0.95, 0.60) * glow : mix(vec3(0.045, 0.010, 0.13), vec3(0.36, 0.07, 0.90), smoothstep(0.15, 0.80, deep)) * lit + vec3(1.05, 0.48, 1.70) * glow;
+    show(mix(light, light * mix(vec3(0.92, 0.66, 0.70), vec3(0.45), cold), edge) * (0.80 + 0.20 * around), 1.0);
     return;
   }
+#endif
+  if (isLips) what = 0.0;
   if (what > 3.5) {
     // Rock candy: each facet shows another place behind it, and breaks the light into its colours.
     float edge = smoothstep(0.22, 0.0, vFinish.x), lit = 0.5 + 0.5 * dot(n, LIGHT), flash = pow(max(dot(n, normalize(vec3(-0.35 + 0.25 * sin(0.4 * uTime + 9.0 * n.x), 0.62, 0.70))), 0.0), 24.0);
@@ -208,7 +202,7 @@ void main() {
 
   float full = 0.0; // how far one looks into juice here
 #ifndef FAR
-  if (vYou > 0.5) {
+  if (vYou > 0.5 && !isLips) {
     // Between the juice and the water there is a clear skin.
     float nearest = sqrt(max(1.0 - face * face, 0.0)) / 0.86, soft = max(fwidth(nearest), 0.01), room = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, nearest), half_ = sqrt(max(1.0 - nearest * nearest, 0.0));
     vec2 inIt = bellyAt(vIn);
@@ -311,7 +305,7 @@ void main() {
   // The end of the skin that has rolled in is nothing one sees, or it would stand there as a thin point.
   alpha *= mix(1.0, smoothstep(0.22, 0.60, vEnd), smoothstep(0.03, 0.15, vMouth.z));
   // Before what goes in only that is drawn of them which is not simply clear.
-  if (uPart == 1) alpha *= lip * clamp(0.13 + 0.62 * wet + 0.75 * glint, 0.0, 1.0);
+  if (uPart == 1) alpha *= (isLips ? smoothstep(-0.05, 0.35, vNear) * smoothstep(0.10, 0.40, vLips.x) : lip) * clamp((isLips ? 0.55 : 0.13) + 0.62 * wet + 0.75 * glint, 0.0, 1.0);
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
   light += (1.0 - vYou) * vGlow * (0.45 * pale + 0.12);
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));
@@ -321,6 +315,18 @@ void main() {
 #ifdef SOLVED
   if (what > 0.2 && vCalm < 0.25) alpha *= 1.0 - smoothstep(0.05, 0.30, vMouth.z);
 #endif
+  if (isLips) {
+#ifdef SOLVED
+    float opens = smoothstep(0.05, 0.40, vLips.x);
+    alpha *= vLips.y;
+    // What glows in there shines on the inner side of the lip.
+    light += opens * vMouth.x * mix(vec3(0.34, 0.12, 0.08), vec3(0.34, 0.12, 0.80), cold);
+#else
+    float opens = 0.0;
+#endif
+    vec3 line_ = sun * exp(-absorbOf(vDye) * 0.46) * (0.75 + 0.60 * max(dot(n, LIGHT), 0.0)) + uLight * 0.6 * smoothstep(0.94, 0.98, dot(n, normalize(vec3(-0.34, 0.52, 0.78))));
+    light = mix(line_ * mix(vec3(1.0), vec3(0.24, 0.16, 0.50), cold), light, opens);
+  }
   if (vHeart.w > 1.5) alpha *= 0.86 - 0.75 * vLook.w * vLook.w;
   show(light, alpha);
 #endif

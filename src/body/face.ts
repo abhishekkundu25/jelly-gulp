@@ -10,7 +10,7 @@ export const calm = (): Face => ({ open: 0, gape: 0.16, beam: 0, cheeks: 0, look
 /** Seconds from which on the mouth opens for what comes, which it needs to open and to close, and until a meal that is had is in between the lips. */
 export const MOUTH = { sees: 0.26, opens: 0.17, closes: 0.25, passes: 0.17 } as const;
 /** Half as wide a ring of lips is at least and at most, in widths of its body. */
-const LEAST = 0.13, MOST = 0.25, FAR = 2.6;
+const LEAST = 0.08, MOST = 0.24, FAR = 2.6;
 
 /** Your face. All that it does is one small play around a meal, a fright or a joy. */
 export class Mine {
@@ -62,7 +62,7 @@ export class Mine {
     const isBusy = !!inside || phase === "pulling" || !!you.sockOf, isWanted = !isBusy && (coming.length > 0 || soonest < (this.way > 0.3 ? 0.42 : MOUTH.sees) || this.full < 0.05);
     this.way = clamp(this.way + (isWanted ? dt / MOUTH.opens : -dt / (isBusy ? 0.1 : MOUTH.closes)));
     const most = Math.max(half * Number(soonest < 0.42), ...coming.map((one) => one.half));
-    if (most > 0) this.needs = clamp(0.045 + 0.80 * most, LEAST, MOST);
+    if (most > 0) this.needs = clamp(0.012 + 0.78 * most, LEAST, MOST);
     follow(this.gape, this.needs * (1 + 0.10 * Math.sin(17 * time) * Number(coming.length > 1)), 3.2, dt);
     this.fear += (danger - this.fear) * (1 - Math.exp(-dt / 0.10)), this.joy = Math.max(0, this.joy - dt), this.full += dt, this.bliss += dt;
     this.glad += (Number(this.joy > 0) * (1 - danger) - this.glad) * (1 - Math.exp(-dt / 0.14));
@@ -74,7 +74,7 @@ export class Mine {
     follow(this.x, k * toX, 3.4, dt), follow(this.y, k * toY, 3.4, dt);
 
     const open = smooth(0, 1, this.way), small = this.fear * (1 - open);
-    face.open = open + 0.40 * small, face.gape = this.gape.at + (0.085 - this.gape.at) * small, face.beam = this.glad * (1 - open);
+    face.open = open + 0.40 * small, face.gape = this.gape.at + (0.07 - this.gape.at) * small, face.beam = this.glad * (1 - open);
     face.cheeks = smooth(0, 0.07, this.full) * smooth(0.55, 0.12, this.full);
     face.lookX = this.x.at, face.lookY = this.y.at;
     face.shut = Math.max(smooth(0, 0.07, this.blink) * smooth(0.20, 0.10, this.blink), smooth(0, 0.24, this.bliss) * smooth(0.85, 0.55, this.bliss) * (1 - this.fear));

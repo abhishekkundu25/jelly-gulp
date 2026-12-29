@@ -10,5 +10,5 @@ export const you = (): Form => new Form()
   .petal([-0.02, -0.22, 0], { way: -2.30, long: 0.34, spread: 0.7, foot: 0.12, curl: -0.3, paint: VEIL })
   .skin(48, 44, body, DEEP)
   .petal([0.30, -0.12, 0.40], { way: -2.55, long: 0.46, spread: 1.35, foot: 0.012, out: 0.14, hangs: 2, curl: -0.25, rays: 6, paint: VEIL, rows: 32, steps: 12 })
-  .mouth(body, { along: 0.036, wide: 0.88, up: 0.028, thin: 0.025, thick: 0.052, rises: 0.15, dye: [255, 128, 146] })
+  .mouth(body, { along: 0.036, wide: 0.88, up: 0.028, thin: 0.025, thick: 0.028, rises: 0.15, dye: [255, 128, 146] })
   .eye([0.745, 0.13, -0.235], 0.112, { isWhite: true }).eye([0.69, 0.12, 0.335], 0.126, { isWhite: true });
