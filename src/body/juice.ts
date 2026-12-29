@@ -16,7 +16,7 @@ export const FEEL = {
   /** How much of the room is the wall of jelly. */
   wall: 0.86,
   /** So many drops are in there at first, and it goes back to that; so many come with a meal for its size, and so quickly the rest is drunk, drops a second. */
-  rests: 520, meal: 900, least: 70, drinks: 26,
+  rests: 430, meal: 800, least: 60, drinks: 40,
 } as const;
 
 export class Juice {
