@@ -52,9 +52,9 @@ it("makes toys of those that are about as large as you, and dazes whoever they h
   }
   expect(bumps).toBeGreaterThan(20), expect(knocks).toBeGreaterThan(3);
 });
-it("lets time almost stand at a gulp, longer at a feast, and never for long", () => {
+it("slows time down softly at a feast, a sock and a burst, never by more than half, and never at a usual gulp", () => {
   const rules = createRules({ seed: 2, aspect: 1.6 }), by = HANDS["good"]!(2);
-  let real = 0, stood = 0, feasts = 0;
-  for (; real < 120; real += 1 / 120) { const events = rules.step(1 / 120, by(rules, 1 / 120)); stood += (1 - rules.truth.pace) / 120; if (events.some((event) => event.kind === "gulp" && event.isFeast)) feasts++; }
-  expect(feasts).toBeGreaterThan(3), expect(stood / real).toBeGreaterThan(0.02), expect(stood / real).toBeLessThan(0.12);
+  let real = 0, stood = 0, feasts = 0, was = 1, calm = 9;
+  for (; real < 120; real += 1 / 120) { const events = rules.step(1 / 120, by(rules, 1 / 120)); stood += (1 - rules.truth.pace) / 120; if (events.some((event) => event.kind === "gulp" && event.isFeast)) feasts++; if (events.some((event) => (event.kind === "gulp" && event.isFeast) || event.kind === "sock" || event.kind === "burst" || event.kind === "pull")) calm = 0; const { pace } = rules.truth; calm += 1 / 120, expect(pace).toBeGreaterThanOrEqual(0.5), expect(Math.abs(pace - was)).toBeLessThan(0.06), (was = pace); if (calm > 0.6) expect(pace).toBe(1); }
+  expect(feasts).toBeGreaterThan(3), expect(stood / real).toBeGreaterThan(0.004), expect(stood / real).toBeLessThan(0.05);
 });

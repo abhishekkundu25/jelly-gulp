@@ -17,12 +17,12 @@ let ids = 0, time = 0;
 const fresh = (more: Partial<One>): One => ({ id: ++ids, kind: "fish", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: (0.37 * ids) % 1, vx: 0, vy: 0, ...more });
 const you = Object.assign(fresh({ kind: "you", colour: 1, width: play === "many" ? 1 : 1.1 }), { pearls: 3, row: 0, rush: 0, sockOf: 0, sock: 0 }) as One & Open<You>;
 const creatures: One[] = [], view = { x: 0, y: 30, wide: 7, tall: 4 };
-const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, unit: 1, you, creatures, inside: null, giant: { id: 0, state: "far", since: 0 }, view, pull: 1, size: 0, best: 0 } as unknown as Truth;
+const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, unit: 1, you, creatures, inside: null, giant: { id: 0, state: "far", since: 0 }, view, pull: 1, pace: 1, juice: null, size: 0, best: 0 } as unknown as Truth;
 if (play === "sock") creatures.push(fresh({ x: 3.4, y: 0.1, width: 1.7, colour: 0, vx: 1.2, speed: 1.2, fit: "sock" }));
 if (play === "many") for (let i = 0; i < 7; i++) creatures.push(fresh({ x: -4 + 1.4 * i, y: 1.6 * Math.sin(2 * i), width: 0.9 + 0.12 * i, colour: i % 6, vx: 1, speed: 1, mood: "hunts" }));
 if (["gulp", "grow", "hand"].includes(play)) for (let i = 0; i < 24; i++) creatures.push(fresh({ kind: "bean", x: 2.4 * (i + 1), y: play === "hand" ? 2.6 * Math.sin(2.3 * i) : 0.22 * Math.sin(2.1 * i), width: 0.32 + 0.12 * (i % 3), colour: [0, 3, 4, 5][i % 4]! }));
 if (play === "giant") creatures.push(fresh({ kind: "whale", x: 9, y: 0.5, width: 10, colour: 4, vx: 3, speed: 3, fit: "sock" })), Object.assign(you, { x: -14, width: 6 });
-if (play === "bump") creatures.push(fresh({ x: 2.6, y: 0.1, width: 1.25, colour: 5, fit: "even", heading: Math.PI, roll: -1 }));
+if (play === "bump") creatures.push(fresh({ x: 3.2, y: 0.05, width: 1.3, colour: 5, fit: "even"  }));
 if (play === "belly") creatures.push(fresh({ x: 0, y: 0, width: 2.3, colour: 4, vx: 0.6, speed: 0.6, fit: "large" })), Object.assign(you, { heldBy: creatures[0]!.id, held: 1, width: 0.95 }), ((truth as { inside: unknown }).inside = { by: creatures[0]!.id, presses: 0, needs: 9, left: 3 });
 /** So high above the ground all of it is. */
 const DEEP = 30;
@@ -37,7 +37,8 @@ function wishes(): { x: number; y: number } | null {
   if (play === "giant") return { x: 0.62, y: 0.02 };
   if (play === "sock") return time < 1.2 ? { x: 0.75, y: 0.02 } : { x: 0.35, y: 0.1 * Math.sin(2 * time) };
   if (play === "many") return { x: 0.4 * Math.cos(time), y: 0.4 * Math.sin(time) };
-  if (play === "bump") return time < 0.5 ? { x: 0.2, y: 0 } : { x: 1, y: 0.03 };
+  if (play === "bump") return time < 0.4 ? { x: 0.2, y: 0 } : time < 1.6 ? { x: 0.85, y: 0 } : null;
+  if (play === "stop") return time % 1.8 < 0.7 ? { x: 0.8, y: 0.0 } : null;
   if (play === "belly") return { x: 0.15, y: 0.1 };
   if (play !== "hand") return { x: 0.42, y: 0.05 * Math.sin(3 * time) };
   if (!pointer) return null;
@@ -71,7 +72,7 @@ function rules(): GameEvent[] {
       if (far < 0.62 * you.width + 0.28 * one.width) creatures.splice(i, 1), (you.width *= play === "grow" ? 1.14 : 1.012), events.push({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: 0, weight: 0.5, isFeast: false });
       continue;
     }
-    const way = play === "many" ? 0.6 * time + one.seed * 9 : 0.12 * Math.sin(1.7 * time), fast = (play === "bump" ? 0 : play === "many" ? 1.6 : play === "giant" ? 0.25 : prey ? 0.8 : 1.3) * one.width;
+    const way = play === "bump" ? 1.2 : play === "many" ? 0.6 * time + one.seed * 9 : 0.12 * Math.sin(1.7 * time), fast = (play === "bump" ? 0.02 : play === "many" ? 1.6 : play === "giant" ? 0.25 : prey ? 0.8 : 1.3) * one.width;
     one.vx += (fast * Math.cos(way) - one.vx) * 0.02, one.vy += (fast * Math.sin(way) - one.vy) * 0.02, one.x += one.vx * TICK, one.y += one.vy * TICK, turn(one, TICK, 0.15);
     if (play === "bump" && far < 0.52 * (you.width + one.width) + 0.12) {
       const x = dx / far, y = dy / far, hits = (you.vx - one.vx) * x + (you.vy - one.vy) * y;
@@ -90,12 +91,13 @@ function rules(): GameEvent[] {
   you.mouth += (near - you.mouth) * 0.16;
   const at = play === "giant" ? { x: creatures[0]?.x ?? you.x, y: DEEP } : play === "sock" && creatures[0] ? { x: creatures[0].x - 1.0, y: DEEP } : you, soon = 1 - Math.exp(-TICK / 0.25);
   if (play !== "many") view.x += (at.x + 0.4 - view.x) * soon * (play === "hand" ? 0.8 : 2.5), view.y += (at.y - view.y) * soon * 2;
+  if (play === "stop" || play === "gulp") view.x = you.x + 0.25;
   return events;
 }
 
 const bodies = createBodies(), water = createWater(), picture = createPicture(canvas);
 function resize(): void {
-  const high = { many: 12, hand: 11, giant: 21, belly: 6.5, turn: 3 }[play] ?? 5.2;
+  const high = { many: 12, hand: 11, giant: 21, belly: 6.5, turn: 2.6, bump: 3.4, stop: 2.2, gulp: 2.6 }[play] ?? 5.2;
   picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)), picture.setPace(false);
   view.tall = high * Math.max(1, (0.62 * innerHeight) / innerWidth), view.wide = (view.tall * innerWidth) / innerHeight;
 }

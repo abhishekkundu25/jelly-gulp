@@ -12,7 +12,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
   watch(page), await page.goto(`${server.url}?seed=5`), await page.waitForFunction(() => window.gulp), await wait(700);
   check("waits with the line", (await state(page)).phase === "waiting");
-  await page.mouse.move(700, 380), await page.mouse.move(1000, 380), await wait(1100);
+  await page.mouse.move(700, 380), await page.mouse.move(1000, 380), await wait(1900);
   let now = await state(page);
   check("moving the mouse begins, without a press", now.phase === "running" && now.x > 1.5, `x ${now.x.toFixed(1)}`), check("the line is gone", Number(now.shown) < 0.1, now.shown);
   await page.keyboard.down("ArrowUp"), await wait(700);

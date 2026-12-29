@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --maxWorkers=4",
-    "check": "npm run typecheck && npm test && node scripts/live.mjs && node scripts/budget.mjs"
+    "check": "npm run typecheck && npm test && node scripts/live.mjs && node scripts/pace.mjs && node scripts/budget.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

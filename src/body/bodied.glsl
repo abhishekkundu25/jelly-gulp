@@ -6,7 +6,7 @@
 uniform highp sampler2D uBodies;
 // How deep in the open mouth a place is, 0 to 1.
 // `covers`: how far it lies over somebody, below 0 how far somebody lies over it. `ring`: the lip that is pulled over somebody. `glow`: light in it.
-struct Bent { float ring; float glow; float bag; float covers; float open; float strain; float bursts; bool isSock; vec3 at; vec3 normal; vec3 dye; vec3 spine; float wide; mat3 frame; };
+struct Bent { float ring; float glow; float bag; float covers; float open; float strain; float bursts; bool isSock; vec3 at; vec3 normal; vec3 dye; vec3 spine; float wide; mat3 frame; vec2 lags; };
 vec4 station(int row, int i, int body) { return texelFetch(uBodies, ivec2(clamp(i, 0, ALONG - 1), body * ROWS + row), 0); }
 // The mouth is a soft clear bag: only as much of the nose as the meal needs goes in, and the lip around it rolls out, trembles and folds.
 vec3 opened(vec3 p, float open, float gape, float time) {
@@ -81,12 +81,14 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   float far = max(length(p.yz), 1e-4), fades = smoothstep(0.0, 0.24, far), v = atan(p.z, p.y) * float(AROUND) / 6.2831853;
   int k = int(floor(v + 0.5));
   float g = v - float(k), out_ = 0.0, outX = 0.0, outV = 0.0;
+  // And how far its flesh lags, swings and is pressed in there, beside all that the spine does.
+  vec3 off = vec3(0.0), offX = vec3(0.0), offV = vec3(0.0);
   vec3 y = vec3(0.5 * (0.5 - g) * (0.5 - g), 0.75 - g * g, 0.5 * (0.5 + g) * (0.5 + g)), z = vec3(g - 0.5, -2.0 * g, g + 0.5);
   for (int n = -1; n <= 1; n++) {
     int row = 4 + ((k + n + 2 * AROUND) % AROUND);
-    vec3 three = vec3(station(row, i - 1, body).x, station(row, i, body).x, station(row, i + 1, body).x);
-    float here = dot(three, w);
-    out_ += y[n + 1] * here, outX += y[n + 1] * dot(three, d), outV += z[n + 1] * here;
+    vec4 a = station(row, i - 1, body), b = station(row, i, body), c = station(row, i + 1, body), here = a * w.x + b * w.y + c * w.z, more = a * d.x + b * d.y + c * d.z;
+    out_ += y[n + 1] * here.x, outX += y[n + 1] * more.x, outV += z[n + 1] * here.x;
+    off += y[n + 1] * here.yzw, offX += y[n + 1] * more.yzw, offV += z[n + 1] * here.yzw;
   }
   vec2 way = p.yz / far;
   // Pulled over somebody the skin lies in a few long, soft folds behind the lip, and the cheeks below the eyes are full of air.
@@ -104,14 +106,21 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   vec2 qz = vec2(0, 1) + out_ * fades * vec2(-way.x * way.y, way.x * way.x) / far + way * (out_ * fadesBy * way.y + angle * fades * way.x / far);
   vec2 qx = way * outX * fades;
   vec3 dx = goes.xyz + wide * (turns * q.x + sideTurns * q.y + back * qx.x + side * qx.y) + goes.w * (back * q.x + side * q.y), dy = wide * (back * qy.x + side * qy.y), dz = wide * (back * qz.x + side * qz.y);
+  // That grows evenly from the middle to the skin, and beyond it soon no more: fins go along.
+  float beyond = far / 0.62, grown = pow(1.0 + beyond * beyond * beyond * beyond, -0.25), reach = far * grown, reachBy = pow(grown, 5.0);
+  if (fin.x > 0.0 && fin.y < 2.5 && reach > 0.14) reach = 0.14, reachBy = 0.0;
+  offV *= float(AROUND) / 6.2831853 / far, dx += offX * reach, dy += off * reachBy * way.x - offV * reach * way.y, dz += off * reachBy * way.y + offV * reach * way.x;
   Bent o;
   o.ring = ring, o.glow = five.y;
   o.bag = isSock ? 0.0 : fin.y < 0.5 && rest.x < 0.45 ? clamp(open, 0.0, 1.0) * max(1.0 - dot(rest.yz, rest.yz) / (gape * gape * 0.86), 0.0) : 0.0;
   o.covers = station(2, i - 1, body).w * w.x + station(2, i, body).w * w.y + station(2, i + 1, body).w * w.z;
-  o.at = spine.xyz + wide * (back * q.x + side * q.y);
+  o.at = spine.xyz + wide * (back * q.x + side * q.y) + off * reach;
   o.normal = -normalize(normal.x * cross(dy, dz) + normal.y * cross(dz, dx) + normal.z * cross(dx, dy));
   o.dye = station(2, i - 1, body).rgb * w.x + station(2, i, body).rgb * w.y + station(2, i + 1, body).rgb * w.z;
   o.open = max(open, four.x), o.strain = three_.z, o.bursts = three_.w, o.isSock = isSock, o.spine = spine.xyz, o.wide = wide, o.frame = mat3(-ahead * length(goes.xyz), back * wide, side * wide);
+  // What swims in it comes later than its skin, the eyes a little.
+  o.lags = station(3, 5, body).xy;
+  if (isEye) o.at.xy += 0.30 * o.lags;
   if (isEye) o.normal = normalize(ahead * ball.x + back * ball.y + side * ball.z), o.at += eye * wide * o.normal * (1.0 - smoothstep(0.3, 0.9, -o.covers));
   return o;
 }

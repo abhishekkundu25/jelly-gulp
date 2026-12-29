@@ -249,8 +249,14 @@ export interface Bodies {
   /** Red, green, blue and alpha of a texture, 32 points wide: `BODY_ROWS` rows for each of eight. Places in it are beside the middle of the view. */
   readonly rows: Float32Array;
   readonly floating: readonly Floating[];
+  /** What sloshes in your clear belly, as a map over your straight body (src/body/juice.ts): red, green, blue, and how much is there. Air in it: how far behind the nose, how high, how large. Where up is there, and how fresh the last meal is. */
+  readonly juice: { readonly map: Uint8Array; readonly bubbles: Float32Array; readonly up: readonly [number, number]; readonly fresh: number };
+  /** All that the solver does not move are jelly too: how much taller each is just now, as it trembles, below 0 flatter. */
+  readonly trembles: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
+  /** Measures the skin and the flesh of these kinds, one in each call, before anybody plays. True when all are done. */
+  prepare(kinds: readonly KindId[]): boolean;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }
 

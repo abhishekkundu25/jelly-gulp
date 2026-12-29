@@ -11,7 +11,11 @@ type Meal = { -readonly [K in keyof Floating]: Floating[K] };
 type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; depth: number; flows: number; /** So wide it may be as long as it has its shape, and so many seconds it keeps that. */ most: number; stays: number; u: number; v: number; turning: number };
 
 /** What one has swallowed floats in one: it hangs back when one is flung about, bumps, turns, and melts. All in widths of the body, along it and up. */
+/** A meal that has got in bursts there: where that is along the body and up, how large it is, and its colour. */
+export interface Pop { readonly u: number; readonly v: number; readonly size: number; readonly colour: number }
+
 export class Belly {
+  readonly pops: Pop[] = [];
   readonly meals: Own[] = [];
   private readonly random = dice(41);
   private wasX = 0; private wasY = 0; private isNew = true; private pushX = 0; private pushY = 0;
@@ -38,9 +42,8 @@ export class Belly {
       const one = meals[i]!, t = (one.age += dt);
       if (t >= MELTS) { meals.splice(i, 1); continue; }
       if (one.stays && t >= one.stays && one.flows < 0) one.flows = 0, this.takes = 1.1;
+      if (!one.stays && t >= POPS * (one.size > 0.6 ? 2 : 1)) { this.pops.push({ u: one.u, v: one.v, size: one.size, colour: one.colour }), (body.glow = Math.min(1, body.glow + 0.25)), meals.splice(i, 1); continue; }
       one.melted = one.stays ? 0 : smooth(1.2, MELTS, t), one.round = one.stays ? 0 : smooth(0.04, 0.45, t);
-      // It is in the juice for a moment, and pops.
-      if (!one.stays && t > POPS && one.flows < 0) one.flows = 0, this.takes = 0.2;
       // It lights up, runs to the middle and is only colour.
       if (one.flows >= 0) { one.flows += dt / this.takes; if (one.flows >= 1) { body.glow = Math.min(1, body.glow + 0.34), meals.splice(i, 1); continue; } one.glow = smooth(0, 0.4, one.flows); }
       const is = one.width / w, place = one;
@@ -52,7 +55,7 @@ export class Belly {
       // The wall of the belly.
       const roomU = Math.max(0.06, 0.50 - 0.4 * is), roomV = Math.max(0.05, 0.36 - 0.45 * is), out = Math.hypot(place.u / roomU, place.v / roomV);
       if (out > 1) { place.u /= out, place.v /= out; const n = [place.u / roomU ** 2, place.v / roomV ** 2] as const, long = Math.hypot(...n) || 1, hits = (one.vx * n[0] + one.vy * n[1]) / long; if (hits > 0) one.vx -= (1.3 * hits * n[0]) / long, one.vy -= (1.3 * hits * n[1]) / long; }
-      const part = smooth(0, SINKS, t), inX = mx + w * (place.u * ax + place.v * ox), inY = my + w * (place.u * ay + place.v * oy);
+      const part = smooth(0, SINKS, t), inX = mx + w * (place.u * ax + place.v * ox + 1.6 * body.lags[0].at), inY = my + w * (place.u * ay + place.v * oy + 1.6 * body.lags[1].at);
       one.x = mix(by.x + one.fromX, inX, part), one.y = mix(by.y + one.fromY, inY, part), one.z = w * one.depth * 0.3 * part;
       const most = mix(one.most, 0.46, one.round);
       one.width = w * Math.min(one.size, most) * (1 - 0.62 * one.melted) * mix(Math.max(1, one.size / most), 1, part) * (1 - smooth(0.35, 1, one.flows));

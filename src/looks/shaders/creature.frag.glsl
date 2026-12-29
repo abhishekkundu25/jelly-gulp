@@ -12,8 +12,8 @@ in vec3 vWay;
 #ifdef SOLVED
 in vec3 vMouth;
 in float vGlow;
+flat in vec2 vInner;
 flat in vec3 vTorn;
-uniform vec3 uKind;
 #endif
 out vec4 outColor;
 uniform float uStill; // how far time stands still: then all that is wet flashes
@@ -141,8 +141,9 @@ void main() {
   if (vYou > 0.5) {
     // Between the juice and the water there is a clear skin.
     float nearest = sqrt(max(1.0 - face * face, 0.0)) / 0.86, soft = max(fwidth(nearest), 0.01), room = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, nearest), half_ = sqrt(max(1.0 - nearest * nearest, 0.0));
-    float above = aboveJuice(vAt), point = max(fwidth(above), 1e-4), back = 0.22 * half_ * deep * 2.0;
-    vec4 dyed = juiceDye(vRest.xy + 0.10 * n.xy);
+    vec2 inIt = bellyAt(vRest.xy);
+    float back = 0.22 * half_ * deep * 2.0, above = aboveJuice(inIt), behindIt = aboveJuice(inIt - back * uUp), point = max(fwidth(above), 1e-4);
+    vec4 dyed = juiceDye(above < 0.03 ? inIt : inIt - back * uUp);
     vec3 takesIn = absorbOf(dyed.rgb / max(max(dyed.r, max(dyed.g, dyed.b)), 0.01) * 0.98), denseIn = takesIn * (1.75 + 1.0 * stir.x) + 0.05;
     float way = 2.0 * deep * 0.86 * half_;
     // Light on its way through it, in four steps, and what each of them catches.
@@ -158,16 +159,17 @@ void main() {
     // It has a light of its own, most where something fresh has just come in.
     inside += clearIn * clearIn * (0.14 + 0.90 * dyed.a) * (0.35 + 0.65 * half_);
     // Its surface: a bright line where it meets the skin before one, behind that the surface itself, and the line at the far side.
-    float under = smoothstep(point, -point, above), top = smoothstep(-point, point, above) * smoothstep(back + point, back - point, above);
-    inside *= 1.0 - 0.22 * smoothstep(-0.075, -0.012, above);
-    inside += (sun * clearIn * 1.1 + 0.25 * uLight) * smoothstep(0.026 + point, 0.008, abs(above + 0.012));
-    vec3 surface = sun * clearIn * (0.80 + 0.75 * netAt(0.5 * vRest.xy + 0.05 * at).g) + 0.30 * uHigh + uLight * 0.55 * smoothstep(0.020 + point, 0.006, abs(above - back));
+    float level = looksUp(inIt), under = smoothstep(point, -point, above), top = (1.0 - under) * smoothstep(point, -point, behindIt);
+    inside *= 1.0 - 0.22 * level * smoothstep(-0.075, -0.012, above);
+    inside += (sun * clearIn * 1.1 + 0.25 * uLight) * level * smoothstep(0.026 + point, 0.008, abs(above + 0.012));
+    vec3 surface = sun * clearIn * (0.80 + 0.75 * netAt(0.5 * vRest.xy + 0.05 * at).g) + 0.30 * uHigh + uLight * 0.55 * smoothstep(0.020 + point, 0.006, abs(behindIt));
     // Fizz along the line.
-    vec2 cells = vec2(dot((vAt - uLevel.xy) / uLevel.z, vec2(uSlosh.y, -uSlosh.x)), above + 0.02) * 17.0, cell = floor(cells);
+    vec2 cells = vec2(dot(inIt, vec2(uUp.y, -uUp.x)), above + 0.02) * 17.0, cell = floor(cells);
     float fizz = hash12(cell + floor(1.3 * uTime + 7.0 * hash12(cell))), bead = length(cells - cell - 0.5) / (0.18 + 0.28 * fizz);
     full = room * under;
     light = mix(light, inside, full), light = mix(light, surface, room * top * 0.86);
-    if (points > 40.0) light += room * uLight * 0.40 * step(0.62, fizz) * step(abs(cells.y), 1.1) * smoothstep(1.15, 0.85, bead) * smoothstep(0.35, 0.95, bead);
+    if (points > 40.0) light += room * level * uLight * 0.40 * step(0.62, fizz) * step(abs(cells.y), 1.1) * smoothstep(1.15, 0.85, bead) * smoothstep(0.35, 0.95, bead);
+    light = airIn(light, inIt, sun, room);
     // The skin in which it lies: a fine dark line, and a bright one.
     light *= 1.0 - 0.26 * smoothstep(0.90, 0.985, nearest) * smoothstep(1.06, 1.0, nearest) * full;
   }
@@ -176,6 +178,9 @@ void main() {
   // A light in its middle, seen through all of the jelly before it.
   float beats = 1.0 + 0.10 * sin(1.9 * uTime + TAU * vHeart.w);
   vec2 off = (vRest.xy + 0.16 * n.xy * thick - uHeart.xy) / uHeart.z;
+#ifdef SOLVED
+  off -= vInner / uHeart.z;
+#endif
   float heart = exp(-1.5 * dot(off, off)) * beats, core = exp(-9.0 * dot(off, off));
   light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));
   light += vHeart.rgb * (1.30 * heart * (1.0 + 0.3 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);
