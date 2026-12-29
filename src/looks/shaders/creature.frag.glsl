@@ -133,6 +133,16 @@ void main() {
     vec3 dye = vDye * vDye;
     // In a row of them the light runs from the head to the tail.
     if (vFinish.w > 0.0) dye *= 0.45 + 2.4 * pow(0.5 + 0.5 * cos(TAU * (1.5 * vFinish.w - 0.42 * uTime)), 5.0);
+    // Or it fills from the tail to the head as it winds up, so that one can read when it will rush.
+    if (vFinish.w < 0.0) {
+      float lit = 0.0, first = 0.0, seen = alpha * smoothstep(0.0, 0.55, face);
+#ifdef SOLVED
+      float goes = 1.15 * vMouth.z + vFinish.w;
+      lit = smoothstep(-0.10, 0.03, goes), first = lit * exp(-40.0 * goes * goes), seen *= 1.0 - 0.6 * vMouth.y;
+#endif
+      show(mix(dye * 0.30, vec3(1.05, 0.98, 0.86) + 0.8 * first, lit) * (0.55 + 0.6 * face * face), seen * (0.55 + 0.45 * lit));
+      return;
+    }
     show(dye * (0.42 + 1.1 * face * face) * (0.55 + 5.0 * luminance(vHeart.rgb)) + vec3(0.8) * pow(face, 9.0) * (0.4 + 4.0 * luminance(vHeart.rgb)), alpha * smoothstep(0.0, 0.55, face)
 #ifdef SOLVED
       * (1.0 - 0.6 * vMouth.y)

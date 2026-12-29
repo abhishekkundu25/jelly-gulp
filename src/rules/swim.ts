@@ -31,10 +31,9 @@ export const HEAVY = { /** As wide as this one is light, and so light at least. 
 /** `half`: how far it reaches from its middle to its tail, in its widths. */
 export const heavyOf = (width: number, half = HALF): number => Math.max(HEAVY.least, ((width / HEAVY.light) * Math.sqrt(half / HALF)) ** HEAVY.grows);
 
-type Swims = { -readonly [K in "x" | "y" | "heading" | "pitch" | "roll" | "speed" | "bend" | "width"]: Creature[K] } & { vx: number; vy: number; /** To which side it looks or is turning, 1 or -1, and seconds since that began. */ side: number; turning: number; /** How heavy it is, see HEAVY, and how fast its nose goes up just now. */ heavy: number; tipping: number; /** How far up its nose always is, 0 when it lies in the water like a fish. */ readonly stands?: number };
+type Swims = { -readonly [K in "x" | "y" | "heading" | "pitch" | "roll" | "speed" | "bend" | "width"]: Creature[K] } & { vx: number; vy: number; /** To which side it looks or is turning, 1 or -1, and seconds since that began. */ side: number; turning: number; /** How heavy it is, see HEAVY, and how fast its nose goes up just now. */ heavy: number; tipping: number };
 
-const LEANS = 0.14;
-/** How it lies: its nose goes towards `x`, `y`, and to the other side it turns in one soft movement. Without a way it hangs level. Whoever `stands` only leans a little. */
+/** How it lies: its nose goes towards `x`, `y`, and to the other side it turns in one soft movement. Without a way it hangs level. */
 export function lies(one: Swims, x: number, y: number, dt: number): void {
   const far = Math.hypot(x, y), before = one.pitch, { heavy } = one;
   one.turning += dt;
@@ -42,7 +41,7 @@ export function lies(one: Swims, x: number, y: number, dt: number): void {
     const side = Math.abs(x) > SWIM.sides * far ? Math.sign(x) : one.side;
     if (side !== one.side && one.turning > SWIM.again * heavy) (one.side = side), (one.turning = 0);
   }
-  const { stands = 0 } = one, way = far > 1e-6 ? Math.asin(clamp(y / far, -0.98, 0.98)) : 0, to = stands ? stands + LEANS * way : way;
+  const to = far > 1e-6 ? Math.asin(clamp(y / far, -0.98, 0.98)) : 0;
   const wanted = clamp(((to - one.pitch) * ease(dt, far > 1e-6 ? SWIM.tips * heavy : SWIM.levels)) / dt, -SWIM.tipsMost / heavy, SWIM.tipsMost / heavy);
   one.tipping += (wanted - one.tipping) * ease(dt, HEAVY.softly * (heavy - 1) + 1e-6), one.pitch += one.tipping * dt;
   one.roll = -one.side * Math.cos(Math.PI * smooth(0, SWIM.through * heavy, one.turning));
@@ -68,6 +67,12 @@ export function turn(one: Swims, dt: number): void {
 export function face(one: Swims, angle: number, dt: number, most = SWIM.most / one.heavy): void {
   one.heading = wrap(one.heading + clamp(wrap(angle - one.heading) * ease(dt, SWIM.round * one.heavy), -most * dt, most * dt)), one.speed = Math.hypot(one.vx, one.vy);
   lies(one, Math.cos(one.heading), Math.sin(one.heading), dt);
+}
+
+/** Somebody who stands: it glides to any side with its nose up as far as `stands`, and only turns round. For whoever comes from below it points up. */
+export function upright(one: Swims, stands: number, dt: number): void {
+  const was = one.pitch, side = Math.abs(one.vx) > 0.3 ? Math.sign(one.vx) : one.side;
+  one.turning -= dt, lies(one, side, 0, dt), one.pitch = was + (stands - was) * ease(dt, 0.4), one.tipping = one.bend = 0, one.heading = one.side > 0 ? one.pitch : Math.PI - one.pitch;
 }
 
 /** Moves you as somebody wishes. */

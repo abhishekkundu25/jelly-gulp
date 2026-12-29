@@ -17,6 +17,21 @@ void main() {
     colour = vec4(pow(vDye.rgb, vec3(1.5)) * (0.85 + 0.45 * vAt.y * there + 0.25 * curls), 1.0) * much;
     return;
   }
+  if (vKind > 4.5) {
+    // A pearl of a dash: a clear ball with a drop of juice in it. Once one can have it, it has a rim of gold and a soft light around it.
+    vec2 p = 2.0 * vAt, q = (p - vec2(0.03, -0.07)) / 0.70;
+    float r = length(p), wide = fwidth(r), ball = smoothstep(1.0 + wide, 1.0 - wide, r), high = sqrt(max(0.0, 1.0 - r * r)), gold = smoothstep(0.05, 0.12, vLook.y), s = length(q), drop = smoothstep(1.0 + 1.6 * wide, 1.0 - 1.6 * wide, s), deep = sqrt(max(0.0, 1.0 - s * s));
+    vec3 m = vec3(p, high), k = vec3(q, deep), light = normalize(vec3(-0.40, 0.62, 0.68));
+    vec3 juice = vDye.rgb * (0.78 + 0.50 * max(0.0, -k.y) + 0.25 * deep) + 0.35 * vDye.rgb * vDye.rgb, rim = mix(vec3(0.93, 1.0, 0.98), vec3(1.0, 0.80, 0.28), gold), shell = mix(vec3(0.90, 1.0, 0.98), vDye.rgb, 0.30);
+    float edge = smoothstep(0.74, 0.95, r), clear_ = 0.30 + 0.30 * r * r;
+    vec4 pearl = vec4(shell * clear_, clear_);
+    pearl = mix(pearl, vec4(juice, 1.0), 0.95 * drop), pearl = mix(pearl, vec4(rim, 1.0), 0.85 * edge);
+    pearl.rgb += vec3(1.0) * smoothstep(0.925, 0.965, dot(m, light)) + 0.25 * smoothstep(0.94, 0.98, dot(m, normalize(vec3(0.45, -0.60, 0.66))));
+    float halo = pow(max(0.0, 2.0 - max(r, 1.0)), 2.5) * (0.10 + 0.32 * gold);
+    vec3 around = mix(vec3(0.85, 1.0, 0.97), vec3(1.0, 0.84, 0.44), gold);
+    colour = mix(vec4(around * halo, 0.6 * halo), pearl, ball) * vDye.a;
+    return;
+  }
   vec3 n = vec3(vAt, sqrt(1.0 - far));
   float edge = 1.0 - n.z, rim = smoothstep(1.0, 0.90, far), shine = smoothstep(0.94, 0.985, dot(n, normalize(vec3(-0.40, 0.62, 0.68))));
   if (vKind < 1.5) {

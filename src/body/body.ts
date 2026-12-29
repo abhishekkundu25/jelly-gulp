@@ -30,6 +30,8 @@ export const FEEL = {
   long: { much: 0.010, damp: 0.15, most: 0.12 },
   /** Pressed flat by a bump and a great gulp, the same way. A turn does not press it: it goes round as it is, and its tail trails. */
   flat: { damp: 0.18 },
+  /** So much longer a jet makes it, and so much thinner where it is pressed: that runs from one place to another in so many seconds, and is so long. */
+  press: { long: 0.06, much: 0.17, from: 0.10, to: 0.36, goes: 0.28, wide: 0.20 },
   /** Half as wide a meal is in widths of the body from which on it is a great one, and from which on wholly: only that presses all of it. */
   great: [0.27, 0.38],
   /** A meal goes from the mouth to the belly within so many seconds. */
@@ -148,6 +150,9 @@ export class Body {
   private slides = 0.34;
   /** How far its fins are laid against it, since there is no room, and how much light its meals have given it. */
   tucks = 0;
+  /** How strongly a jet drives it, 0 to 1, and seconds since that began: its belly is pressed out like a tube, from its front to its back, and its eyes get narrow. */
+  dash = 0;
+  private dashes = 0;
   /** How far it is blown up to a ball, and how far it wants to be, 0 to 1. */
   readonly puff: Swing = { at: 0, speed: 0 };
   puffs = 0;
@@ -249,11 +254,10 @@ export class Body {
     follow(runs[0], lead.x, heavy, dt), follow(runs[1], lead.y, heavy, dt);
     this.pushX = (k * k * (lead.x - runs[0].at) - 2 * k * runs[0].speed) / w, this.pushY = (k * k * (lead.y - runs[1].at) - 2 * k * runs[1].speed) / w;
     const cos = noseX(lead), sin = noseY(lead), forward = this.pushX * cos + this.pushY * sin, { long, flat, inside, mouth } = FEEL;
-    const { ball } = this.skin;
-    if (ball) swing(this.puff, this.puffs, FEEL.puff.often * clock, FEEL.puff.damp, dt);
-    swing(this.stretch, clamp(long.much * forward, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, 0, clock, flat.damp, dt);
+    if (this.skin.opens) swing(this.puff, this.puffs, FEEL.puff.often * clock, FEEL.puff.damp, dt);
+    swing(this.stretch, clamp(long.much * forward + FEEL.press.long * this.dash, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, 0, clock, flat.damp, dt);
     swing(this.lags[0], clamp(-inside.much * this.pushX * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt), swing(this.lags[1], clamp(-inside.much * this.pushY * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt);
-    this.keeps = Math.max(0, this.keeps - dt);
+    this.keeps = Math.max(0, this.keeps - dt), this.dashes = this.dash > 0.02 ? this.dashes + dt : 0;
     swing(this.mouth, over ? 1 - smooth(0.93, 1, over.part) : this.skin.lips ? 0 : Math.max(lead.mouth, this.keeps > 0 ? 1 : 0), mouth.often, mouth.damp, dt), this.mouth.at = clamp(this.mouth.at, -0.30, 1.25);
     this.face += ((over ? 1 : 0) - this.face) * (1 - Math.exp(-dt / (over ? 0.05 : 0.13)));
     if (over) this.slides = mix(0.36, 0.60, smooth(0, 1, over.part));
@@ -456,6 +460,12 @@ export class Body {
     return sum;
   }
 
+  /** How much thinner it is pressed there as it squirts, 0 to 1. */
+  pressed(s: number): number {
+    const { much, from, to, goes, wide } = FEEL.press;
+    return this.dash ? much * this.dash * Math.exp(-(((s - mix(from, to, smooth(0, goes, this.dashes))) / wide) ** 2)) : 0;
+  }
+
   /** How far out its skin is at a place of the grid, in its own widths. */
   private thick(i: number, k: number): number { const j = AROUND * i + k; return (this.skin.radius[j]! + this.out[j]!) * (1 - this.folds[i]! * Math.abs(COS[k]!)); }
 
@@ -507,8 +517,8 @@ export class Body {
     for (const [n, back] of [0, 0.28].entries()) { const i = Math.min(ALONG - 1, Math.round(((this.slides + back) / this.skin.long) * (ALONG - 1))); to[a + 18 + n] = this.skin.radius[AROUND * i + 2]!; }
     to[a + 16] = this.tucks, to[a + 17] = this.glow, to[a + 20] = this.lags[0].at * w, to[a + 21] = this.lags[1].at * w, [to[a + 22], to[a + 23]] = this.lips();
     const { open, gape, pout, beam, cheeks, lookX, lookY, wide: stares, shut, happy, bulges } = this.looks;
-    to[a + 24] = open, to[a + 25] = gape, to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 31] = Math.cos(this.rounds[0]!), to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout;
-    to.set(bulges, a + 40);
+    to[a + 24] = open, to[a + 25] = gape, to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 31] = Math.cos(this.rounds[0]!), to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout, to[a + 35] = this.dash;
+    to.set(bulges, a + 40), to[a + 44] = this.puff.at;
     // Its lips are where its flesh has the skin there.
     const { lips, nose, long, radius, ball } = this.skin;
     if (!lips) return;

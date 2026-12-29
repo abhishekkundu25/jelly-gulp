@@ -1,9 +1,9 @@
-import type { Creature, Fit, GameEvent, Truth, You } from "../contract.ts";
+import type { Creature, Fit, GameEvent, Habit, KindId, Truth, You } from "../contract.ts";
 import { FIT } from "./numbers.ts";
 
 export type Open<T> = { -readonly [K in keyof T]: T[K] };
 /** Some that swim together: they keep to places around a middle that wanders. */
-export interface Shoal { x: number; y: number; heading: number; toHeading: number; speed: number; next: number }
+export interface Shoal { x: number; y: number; heading: number; toHeading: number; speed: number; next: number; /** It has no way below and above that, and keeps apart for so many seconds after somebody has startled it. */ low: number; high: number; scare: number }
 export type Swimmer = Open<Creature> & {
   vx: number; vy: number; age: number; side: number; turning: number; heavy: number; tipping: number;
   /** A push that it has not taken up yet: a heavy one does that slowly. */
@@ -13,11 +13,21 @@ export type Swimmer = Open<Creature> & {
   shoal: Shoal | null; offX: number; offY: number;
   /** Seconds left of its mood, until it may hunt again, and how often it has rushed. */
   left: number; long: number; calm: number; rushes: number;
-  readonly hunts: boolean; readonly flees: number;
+  hunts: boolean; flees: number;
+  readonly habit: Habit | undefined; eats: readonly KindId[];
+  /** As wide as it is at rest, and how much more when it blows itself up. */
+  rests: number; readonly blows: number;
+  /** Whom it goes for, whether it is going to get that, and seconds until it wants the next one. */
+  prey: number; isLucky: boolean; meal: number;
+  /** You have outgrown it, and how long it still makes off from the shock. */
+  isPast: boolean; shock: number;
+  /** Seconds until its next leap or look, where it hides, whether it has looked round at you and for how long it still does. */
+  hop: number; cover: number | null; hasLooked: boolean; looks: number;
+  /** Its nose is up so far, always. */
+  readonly stands: number;
+  isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
   /** From its middle to the tip of its tail, in its widths. */
   readonly half: number;
-  /** How far up its nose is when it swims upright, 0 for all others. */
-  readonly stands: number;
   /** You draw it round to your mouth just now. */
   isDrawn: boolean;
   /** Seconds that it has been in the picture without a break. */
@@ -25,7 +35,7 @@ export type Swimmer = Open<Creature> & {
   /** The first one of a life: it draws back for long and rushes slowly. */
   readonly isSlow: boolean;
 };
-export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number };
+export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number; /** As wide as others take you for, see boost.ts. */ like: number; /** Seconds left of the one swell with which you go on to the next place. */ swell: number };
 /** What the parts of the rules share. */
 export interface World {
   readonly truth: Open<Truth>;
@@ -34,6 +44,8 @@ export interface World {
   random: () => number;
   /** Seconds in which nobody begins to hunt you. */
   rest: number;
+  /** You are below a roof, where no hunter gets. */
+  isHidden: boolean;
   /** How hard it is just now (level.ts): 0 at first, 1 is a lot, and it goes on past that. */
   much: number;
   told: GameEvent[];
@@ -44,7 +56,7 @@ export interface World {
 
 /** What one that is `ratio` times as wide as you is to you. */
 export function fitOf(ratio: number, was: Fit): Fit {
-  const sticks = (fit: Fit, border: number): number => border * (1 + (was === fit ? FIT.sticks : -FIT.sticks));
+  const sticks = (fit: Fit, border: number): number => border * (1 + (was === fit ? FIT.keeps : -FIT.sticks));
   return ratio <= sticks("food", FIT.food) ? "food" : ratio <= sticks("even", FIT.even) ? "even" : ratio <= sticks("sock", FIT.sock) ? "sock" : "large";
 }
 export const between = (random: () => number, [low, high]: readonly [number, number] | readonly number[]): number => low! + random() * (high! - low!);

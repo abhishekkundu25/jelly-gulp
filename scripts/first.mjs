@@ -16,7 +16,7 @@ const told = await page.evaluate(async () => {
   // With both, and without them, on the same water: where the two differ there is something.
   const { you, view } = truth, bean = truth.creatures[0], places = [[you, 1.75, 1.25], [bean, 1.0, 0.72]].map(([one, wide, tall]) => ({ x: width / 2 + (one.x - view.x) * unit, y: height / 2 + (one.y - view.y) * unit, wide: wide * unit * one.width / (one === you ? 1 : 0.55), tall: tall * unit * one.width / (one === you ? 1 : 0.55) }));
   // On two different waters, with both and without them: from that one knows how much of the water comes through at each point, and what is left is their own.
-  const { SEAS } = await import("/src/seas/index.ts"), looks = SEAS.slice(0, 2).map((sea) => sea(1).look), onto = (look) => ((truth.sea = { ...truth.sea, look }), take()), full = looks.map(onto);
+  const { SEAS } = await import("/src/seas/index.ts"), { lookIn } = await import("/src/seas/ground.ts"), wears = (look) => (truth.sea = { ...truth.sea, places: truth.sea.places.map((place) => ({ ...place, look })) }), looks = SEAS.slice(0, 2).map((sea) => lookIn(sea(1), 0)), onto = (look) => (wears(look), take()), full = looks.map(onto);
   for (const one of [you, bean]) bodies.solved.delete(one.id), (one.x += 1e4);
   const empty = looks.map(onto), cuts = places.map(({ x, y, wide, tall }) => {
     const w = Math.round(2 * wide), h = Math.round(2 * tall), left = Math.round(x - wide), low = Math.round(y - tall), sheet = Object.assign(document.createElement("canvas"), { width: w, height: h }), pen = sheet.getContext("2d"), image = pen.createImageData(w, h);
@@ -40,7 +40,7 @@ const told = await page.evaluate(async () => {
   /** The water at some heights: of a whole row what lies in the middle, so that weed and light do not count. */
   const water = () => { const all = take(); return Array.from({ length: 7 }, (_, k) => { const row = Math.min(height - 1, Math.round((1 - k / 6) * (height - 1))), points = Array.from({ length: width }, (_, i) => [...all.subarray(4 * (row * width + i), 4 * (row * width + i) + 3)]).sort((a, b) => a[2] - a[1] - (b[2] - b[1])), some = points.slice(0.75 * width, 0.95 * width); return `#${[0, 1, 2].map((c) => Math.round(some.reduce((sum, v) => sum + v[c], 0) / some.length).toString(16).padStart(2, "0")).join("")}`; }); };
   // Each sea has its own water. One that was left there waits in it.
-  const waters = SEAS.map((sea) => ((truth.sea = { ...truth.sea, look: sea(1).look }), water()));
+  const waters = SEAS.map((sea) => (wears(lookIn(sea(1), 0)), water()));
   return { cuts, waters, bean: [bean.x - you.x, bean.y - you.y] };
 });
 if (isCheck) {

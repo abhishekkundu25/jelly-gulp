@@ -16,13 +16,15 @@
 - **Red is never a smoke.** Juice in the water has a skin and three colours or more, or a burst looks like blood.
 
 ## The kinds of the first eight levels
-Puffer and carp belong to the first level and are in the first load. The others are in `LATER` in `shapes.ts` like the giants below: a file of its own that exports `kind`, fetched by `gulp.expect([...])` while the level before is played.
+Puffer, silver and carp belong to the first level and are in the first load. The others are in `LATER` in `shapes.ts` like the giants below: a file of its own that exports `kind`, fetched while the level before is played: `main.ts` asks for everybody in `lives` and for the great fish of the next sea by itself.
 
 | Kind | Level | From its middle to its tail, in widths (`half`) | What is its own |
 |---|---|---|---|
 | `puffer` | 1, the first hunter | 0.4 | `puffs`: winding up it is a ball 1.42 times as high, and rushing it lets go of that |
 | `carp` | 1 | 1.4 | scales of light, two barbels |
 | `seahorse` | 2 | 0.92 | `stands: 1.36` has to be in the data of the sea too: the rules keep it upright, and it is swallowed from below |
+| `lionfish` | 2, the first hunter | 0.85 | `fans`: its fins lie folded and open as it winds up. It is modelled with open ones |
+| `barracuda` | 2, the great hunter | 1.6 | a row of lights that fills from its tail to its head as it winds up (`lamp` with a `turn` below 0) |
 | `turtle` | 3 | 0.95 | a dome with shields of light, paddles that row |
 | `silver` | shoals of the open water | 1.9 | 1,600 corners, for many at once |
 | `narwhal` | 5 | 1.6 | a horn of twisted sugar, round at its end |

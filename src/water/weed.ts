@@ -1,43 +1,46 @@
 import type { Truth, Weed } from "../contract.ts";
-import { clamp, dice } from "../core.ts";
+import { clamp } from "../core.ts";
+import { groundAt, placeAt, STRETCH, tuftOf } from "../seas/ground.ts";
 
-/** A tuft may stand in each stretch of the ground so wide, with so many blades at most, and never more than so many are worked out. */
-const STRETCH = 5.5, BLADES = 7, MOST = 150;
+/** Never more blades than so many are worked out. */
+const MOST = 160;
 /** How hard a blade is to bend, below and at its tip, in swings a second, how soon it rests, and how it takes on the water around it. */
 const STIFF = [0.85, 0.55] as const, RESTS = 0.42, TAKES = [2.6, 3.6] as const;
 /** How far it makes way for whoever swims through, in seconds of their way. */
 const PARTS = 13;
-
-/** The ground is not even. */
-export const groundAt = (x: number): number => 0.9 + 0.35 * Math.sin(0.31 * x) + 0.2 * Math.sin(0.83 * x + 1);
 
 export interface Pusher { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly width: number }
 type Blade = { -readonly [K in keyof Weed]: Weed[K] } & { goesMiddle: number; goesTip: number; seen: number };
 
 /** Weed grows out of its place and the seed of the sea, so it is there again when one comes back. Each blade is two joints that the water bends. */
 export function createWeeds(flow: (x: number, y: number, out: [number, number]) => void) {
-  const stands = new Map<number, Blade[]>(), shown: Blade[] = [], water: [number, number] = [0, 0];
+  const stands = new Map<number, { readonly place: number; readonly blades: Blade[] }>(), shown: Blade[] = [], water: [number, number] = [0, 0];
   let seed = -1, round = 0;
-  function grow(stretch: number, tall: number): Blade[] {
-    const random = dice(seed * 31 + stretch * 7), many = random() < 0.42 ? 0 : 2 + Math.floor(random() * (BLADES - 1)), middle = (stretch + 0.2 + 0.6 * random()) * STRETCH, large = 0.55 + 0.75 * random();
+  function grow(sea: Truth["sea"], place: number, stretch: number, isBed: boolean): Blade[] {
+    const tuft = tuftOf(sea, place, stretch), { random, x: middle } = tuft, many = isBed ? 9 : tuft.many, large = isBed ? 1.15 : tuft.large, ground = isBed ? { high: 0.9, near: 0.12 } : sea.places[place]!.ground, close = many > 7 ? 0.36 : 0.55;
     return Array.from({ length: many }, (_, i) => {
-      const x = middle + 0.55 * (i - 0.5 * (many - 1)) + 0.4 * (random() - 0.5), high = Math.min(0.2 * tall, 9.5) * large * (0.55 + 0.6 * random());
+      const x = middle + close * (i - 0.5 * (many - 1)) + 0.4 * (random() - 0.5), high = 9.5 * ground.high * large * (0.55 + 0.6 * random());
       // Hardly any stands before the creatures, and only a low thin blade: one has to see oneself and one's food.
-      if (random() < 0.10) return { x, y: groundAt(x) - 0.2, high: 0.34 * high, wide: 0.02 * high + 0.05, middle: 0, tip: 0, goesMiddle: 0, goesTip: 0, near: true, seed: random(), seen: 0 };
-      return { x, y: groundAt(x) - 0.2, high, wide: 0.055 * high * (0.8 + 0.5 * random()) + 0.10, middle: 0, tip: 0, goesMiddle: 0, goesTip: 0, near: false, seed: random(), seen: 0 };
+      if (random() < ground.near) return { x, y: groundAt(x) - 0.2, high: 0.34 * high, wide: 0.02 * high + 0.05, middle: 0, tip: 0, goesMiddle: 0, goesTip: 0, near: true, seed: random(), place, seen: 0 };
+      return { x, y: groundAt(x) - 0.2, high, wide: 0.055 * high * (0.8 + 0.5 * random()) + 0.10, middle: 0, tip: 0, goesMiddle: 0, goesTip: 0, near: false, seed: random(), place, seen: 0 };
     });
   }
   return {
     shown: shown as readonly Weed[],
-    step(dt: number, { sea, view }: Truth, pushers: readonly Pusher[]): void {
+    step(dt: number, { sea, view, place: now, borders, giant: { bed } }: Truth, pushers: readonly Pusher[]): void {
       if (sea.seed !== seed) seed = sea.seed, stands.clear();
       shown.length = 0, round++;
       // So small that nobody would see them, or none of the ground is in the picture.
       if (view.tall > 130 || view.y - 0.5 * view.tall > 12) return;
       const from = Math.floor((view.x - 0.5 * view.wide - 4) / STRETCH), to = Math.ceil((view.x + 0.5 * view.wide + 4) / STRETCH);
       for (let n = from; n <= to; n++) {
-        let blades = stands.get(n);
-        if (!blades) stands.set(n, (blades = grow(n, sea.tall)));
+        // Out of the picture another place may have come.
+        const place = placeAt({ place: now, borders }, (n + 0.5) * STRETCH);
+        // Around the bed of the great fish it is tall, whatever stands elsewhere.
+        const off = bed === undefined ? 99 : Math.abs((n + 0.5) * STRETCH - bed), isBed = off > 0.6 * STRETCH && off < 2.4 * STRETCH, key = isBed ? -1 - place : place;
+        let tuft = stands.get(n);
+        if (tuft?.place !== key) stands.set(n, (tuft = { place: key, blades: grow(sea, place, n, isBed) }));
+        const { blades } = tuft;
         for (const one of blades) {
           if (shown.length >= MOST) return;
           one.seen = round, shown.push(one);
@@ -56,7 +59,7 @@ export function createWeeds(flow: (x: number, y: number, out: [number, number]) 
           }
         }
       }
-      if (stands.size > 90) for (const [n, blades] of stands) if (n < from - 20 || n > to + 20) blades.length = 0, stands.delete(n);
+      if (stands.size > 90) for (const n of stands.keys()) if (n < from - 20 || n > to + 20) stands.delete(n);
     },
   };
 }

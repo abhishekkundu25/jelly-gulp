@@ -1,52 +1,54 @@
-import { PULL } from "../contract.ts";
-import type { GameEvent, Kept, Rules, Sea, Truth, Wish, You } from "../contract.ts";
-import { clamp, dice, ease, noseX, noseY, smooth, TICK, wrap } from "../core.ts";
+import { FORMS } from "../contract.ts";
+import type { GameEvent, Kept, Rules, Truth, Wish, You } from "../contract.ts";
+import { clamp, dice, ease, mix, noseX, noseY, smooth, TICK, wrap } from "../core.ts";
 import { seaOf } from "../seas/index.ts";
+import { createBoost } from "./boost.ts";
 import { createCrowd } from "./crowd.ts";
 import { createGiant } from "./giant.ts";
 import { createLesson } from "./lesson.ts";
+import { createPlaces, hereOf, leastOf } from "./places.ts";
 import { createLevel } from "./level.ts";
 import { think } from "./mind.ts";
-import { BELLY, BUMP, EAT, FIT, GIANT, HALF, HUNT, giantOf, LEVEL, quick, SOCK } from "./numbers.ts";
+import { BELLY, BUMP, EAT, FIT, GIANT, HALF, HUNT, PLACES, LEVEL, quick, SOCK, within } from "./numbers.ts";
 import { lies, swim, SWIM, turn } from "./swim.ts";
+import { createTables } from "./tables.ts";
 import { createView, VIEW } from "./view.ts";
 import type { Me, Open, Swimmer, World } from "./world.ts";
 
-/** Metres of one unit when a run begins. */
-const SMALL = 0.003;
+/** Metres of one unit when a run begins: so long you are then. */
+export const SMALL = 0.03;
 
 /** The game, without any picture. */
 export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept }: { readonly seed: number; readonly aspect: number; readonly best?: number; /** To begin larger, for a look at what comes late. */ readonly width?: number; /** How many runs somebody has begun before: the very first one teaches. */ readonly runs?: number; /** A run that goes on. */ readonly kept?: Kept | null }): Rules {
   /** Seconds of one step: about TICK, and always so that whole steps fill exactly the time of a picture. With a rest left over some pictures would get a step more or less than others, and everything would stutter. */
   let h = TICK as number;
-  let ids = 0, before = 1, after = 1, last = 0, quickly = 0, lastMeal = -9, bumped = -9, fromX = 0, fromY = 0, now = seed, isPressed = false, pressed = -9, tired = 0;
+  let ids = 0, before = 1, after = 1, size = 0, last = 0, quickly = 0, lastMeal = -9, bumped = -9, fromX = 0, fromY = 0, now = seed, isPressed = false, pressed = -9, tired = 0;
   const lens = createView(), flow: [number, number] = [0, 0];
   const world = { creatures: [], random: dice(seed), told: [] as GameEvent[] } as unknown as World;
   const make = (more: Partial<Swimmer>): Swimmer => ({
     pitch: 0, side: Math.cos(more.heading ?? 0) < 0 ? -1 : 1, turning: 9, heavy: 1, tipping: 0, pushX: 0, pushY: 0, aims: 0, isSet: false,
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
-    vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, stands: 0, shown: 0, isSlow: false, isDrawn: false, ...more,
+    rests: more.width ?? 1, blows: 1, habit: undefined, eats: [], prey: 0, isLucky: false, meal: 2 + 4 * world.random(), isPast: false, shock: 0, hop: 0, cover: null, hasLooked: false, looks: 0, isBehind: false, blown: 0, stands: 0, home: null,
+    vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, shown: 0, isSlow: false, isDrawn: false, ...more,
   });
-  const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1 }, best, view: lens.view, creatures } as unknown as Open<Truth>;
+  const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1, of: "" }, best, view: lens.view, creatures } as unknown as Open<Truth>;
   Object.assign(world, { truth, make, flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
-  const crowd = createCrowd(world), giant = createGiant(world), level = createLevel(world), lesson = createLesson(world, crowd), tell = (event: GameEvent): void => { world.told.push(event), lesson.hears(event); };
-  /** A sea whose giant is as large as the scale wants it. */
-  const seaAt = (depth: number, from: number): Sea => { const sea = seaOf(depth, from); return { ...sea, giant: { ...sea.giant, width: giantOf() } }; };
+  const crowd = createCrowd(world), giant = createGiant(world), level = createLevel(world), places = createPlaces(world, crowd, lens.high), lesson = createLesson(world, crowd), tables = createTables(world), boost = createBoost(world), tell = (event: GameEvent): void => { world.told.push(event), lesson.hears(event); };
   let you: Me, bellies = 0, isLeft = false, fills = 0, holds = 0, holdsLong = 1, slowly = 1, sips = 0;
 
   function begin(from: number): void {
     (now = from), (world.random = dice(from)), (creatures.length = 0), (last = quickly = 0), (lastMeal = bumped = pressed = -9), (isPressed = false), (tired = world.rest = 0);
-    Object.assign(truth, { sea: seaAt(0, from), phase: "waiting", time: 0, since: 0, depth: 0, next: null, unit: SMALL, pull: 1, pace: 1, juice: null, inside: null }), holds = sips = 0;
-    you = world.you = Object.assign(make({ kind: "you", colour: 2, y: 9, width, fit: "even" }), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, full: width } satisfies Partial<You> & { full: number });
-    truth.you = you, truth.size = you.width * SMALL;
-    isLeft = false, bellies = runs, crowd.clear(), giant.begin(), level.begin(), lesson.begin(runs === 0 && width === 1), crowd.first(lesson.now ? 3 : 1), lens.put(you.x, you.y, truth.sea.tall);
+    Object.assign(truth, { sea: seaOf(0, from), phase: "waiting", time: 0, since: 0, depth: 0, form: 0, next: null, unit: SMALL, pull: 1, pace: 1, juice: null, inside: null }), within(truth.sea), holds = sips = 0;
+    you = world.you = Object.assign(make({ kind: "you", colour: 2, y: 9, width, fit: "even" }), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, dash: 0, breath: 0, full: width, like: width, swell: 0 } satisfies Partial<You> & { full: number; like: number; swell: number });
+    boost.begin(), truth.trail = boost.trail, truth.you = you, truth.size = you.width * SMALL;
+    isLeft = false, bellies = runs, places.begin(width), crowd.clear(), giant.begin(), level.begin(), lesson.begin(runs === 0 && width === 1), crowd.first(lesson.now ? 3 : 1), lens.put(you.x, you.y, truth.tall);
   }
   /** Goes on where somebody has left. Who was near then is not, and for a moment nobody comes. */
   function goOn(from: Kept): void {
     begin(from.seed), lesson.begin(false), world.random = dice(from.seed + 31 * from.depth + Math.round(from.time)), creatures.length = 0;
-    Object.assign(truth, { sea: seaAt(from.depth, from.seed), depth: from.depth, unit: from.unit, time: from.time, size: from.size });
-    you.width = you.full = from.width, you.y = clamp(from.y, 1.5 * from.width, truth.sea.tall - 2 * from.width), you.pearls = from.pearls, you.colour = last = from.colour, you.row = from.row, you.safe = 3, world.rest = 6;
-    crowd.clear(), giant.begin(), level.begin(from.hand), (isLeft = true), lens.put(you.x, you.y, truth.sea.tall);
+    Object.assign(truth, { sea: seaOf(from.depth, from.seed), depth: from.depth, form: Math.min(FORMS, from.depth), unit: from.unit, time: from.time, size: from.size }), within(truth.sea), places.begin(from.width);
+    you.width = you.full = you.like = Math.min(from.width, (EAT.full * truth.sea.giant.width) / FIT.sock), you.y = clamp(from.y, 1.5 * from.width, truth.tall - 2 * from.width), you.pearls = from.pearls, you.colour = last = from.colour, you.row = from.row, you.safe = 3, world.rest = 6;
+    crowd.clear(), giant.begin(), level.begin(from.hand), (isLeft = true), lens.put(you.x, you.y, truth.tall);
   }
 
   /** Time runs slower for so many seconds. */
@@ -65,7 +67,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     const counts = clamp(one.width / you.width / 0.5, 0.15, 1);
     fills = quickly ? fills + counts : counts;
     const isFeast = fills >= EAT.feast, weight = clamp((one.width / you.width - 0.3) / 0.5);
-    grow(Math.sqrt(you.full ** 2 + EAT.grows * (isFeast ? EAT.counts : 1) * one.width ** 2));
+    grow(Math.sqrt(you.full ** 2 + hereOf(world).feeds * EAT.grows * (isFeast ? EAT.counts : 1) * one.width ** 2));
     tell({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: quickly, weight, isFeast });
     if (isFeast) fills = 0, hold(EAT.feastHolds);
     if (you.rush > 0) return;
@@ -91,6 +93,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   }
   /** What is near to your mouth: food goes in, others are bumped, and a tail that glows can be had. */
   function meet(one: Swimmer, dt: number): number {
+    if (one.isBehind && one.fit !== "food") return 0;
     const w = you.width, wide = you.rush > 0 ? EAT.wider : 1, [dx, dy] = nearest(one), far = Math.hypot(dx, dy) || 1e-6, cos = noseX(you), sin = noseY(you);
     const mouthX = dx - EAT.mouth * w * cos, mouthY = dy - EAT.mouth * w * sin, off = Math.hypot(mouthX, mouthY) || 1e-6, ahead = (dx * cos + dy * sin) / far, half = 0.5 * one.width;
     if (one.fit === "food") {
@@ -100,7 +103,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
       if (gap < (along > 0.2 * w ? EAT.before : EAT.around) * w * wide) {
         // It comes along with you, round the outside and into the mouth.
         const isBeside = along < 0.4 * w, toX = isBeside ? along + w : EAT.mouth * w, toY = isBeside ? (Math.sign(aside) || 1) * (EAT.thick * w + 0.6 * half) : 0, away = Math.hypot(toX - along, toY - aside) || 1e-6, by = Math.min(1, (EAT.sucks * w * dt) / away), x = (toX - along) * by, y = (toY - aside) * by;
-        one.x += you.vx * dt + x * cos - y * sin, one.y += you.vy * dt + x * sin + y * cos, one.vx = you.vx, one.vy = you.vy, one.isDrawn = true;
+        one.x += you.vx * dt + x * cos - y * sin, one.y += you.vy * dt + x * sin + y * cos, one.vx = you.vx, one.vy = you.vy, one.isDrawn = true, one.isBehind = false;
         return 1;
       }
       const draws = EAT.draws * w * wide;
@@ -111,8 +114,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     }
     let open = 0;
     if (one.fit === "sock" && !you.sockOf) {
-      // Its tail, seen from your mouth. Whoever stands upright is swallowed from below as well as from behind.
-      const tailX = mouthX - one.half * one.width * noseX(one), tailY = mouthY - one.half * one.width * noseY(one), near = Math.hypot(tailX, tailY), isBehind = Math.min(Math.abs(wrap(you.heading - one.heading)), one.stands ? Math.abs(wrap(you.heading - Math.atan2(noseY(one), noseX(one)))) : 9) < SOCK.aside, isStill = you.side === one.side && you.turning > SWIM.through * you.heavy;
+      // Its tail, seen from your mouth.
+      const tailX = mouthX - one.half * one.width * noseX(one), tailY = mouthY - one.half * one.width * noseY(one), near = Math.hypot(tailX, tailY), isBehind = Math.abs(wrap(you.heading - one.heading)) < SOCK.aside, isStill = you.side === one.side && you.turning > SWIM.through * you.heavy;
       if (isBehind) open = clamp(1 - (near / w - SOCK.near) / 1.4);
       // Not while you still turn round: in the middle of that your two sides would change places under the skin.
       if (isBehind && isStill && near < SOCK.near * w * wide + 0.12 * one.width) {
@@ -148,11 +151,10 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     if (you.sock < 1) return;
     (you.sockOf = 0), (you.sock = 0), (one.heldBy = you.id), (one.held = 1);
     // You are where it was and as wide as your skin is over it. From there you settle.
-    const was = you.width;
     you.x = one.x, you.y = one.y, you.heading = one.heading, you.pitch = one.pitch, you.width = SOCK.over * one.width;
     level.learns(LEVEL.sock), !isGiant && hold(EAT.greatHolds), tell({ kind: "sock", id: one.id, state: "done" });
-    if (isGiant) return pull(was);
-    grow(Math.sqrt(you.full ** 2 + SOCK.gives * one.width ** 2)), you.colour = one.colour;
+    if (isGiant) return pull();
+    grow(Math.sqrt(you.full ** 2 + Math.sqrt(hereOf(world).feeds) * SOCK.gives * one.width ** 2)), you.colour = one.colour;
   }
 
   // ---- In a belly
@@ -168,7 +170,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   }
   function leave(one: Swimmer, wish: Wish | null, isForward: boolean): void {
     const far = wish ? Math.hypot(wish.x, wish.y) : 0, x = !isForward && far > 0.1 ? wish!.x / far : noseX(one), y = !isForward && far > 0.1 ? wish!.y / far : noseY(one);
-    truth.inside = null, (you.heldBy = 0), (you.held = 0), (you.safe = BELLY.safe), (world.rest = BELLY.rest[isForward ? 1 : 0]), (you.vx = BELLY.shoots * quick(you.width) * x), (you.vy = BELLY.shoots * quick(you.width) * y);
+    truth.inside = null, (you.heldBy = 0), (you.held = 0), (you.safe = BELLY.safe), (world.rest = Math.max(BELLY.rest[isForward ? 1 : 0], hereOf(world).rests, (hereOf(world).once ?? 0) - (truth.depth ? 1e9 : truth.time))), (you.vx = BELLY.shoots * quick(you.width) * x), (you.vy = BELLY.shoots * quick(you.width) * y);
     // Whoever is near drifts off for a moment, so that one can breathe.
     for (const other of creatures) if (!other.heldBy && other.hunts && other.id !== giant.body?.id) other.mood = "sleepy", other.left = 1.4, other.calm = 3;
   }
@@ -186,7 +188,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
       truth.juice = { x: one.x, y: one.y, radius: BELLY.juice.wide * one.width, colour: one.colour, left: 1 }, hold(EAT.greatHolds);
       level.learns(LEVEL.burst), tell({ kind: "burst", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width });
     } else if (truth.inside.left <= 0) {
-      you.pearls--, you.full = Math.max(BELLY.small, you.full * BELLY.spat);
+      you.pearls--, you.full = Math.max(leastOf(world), you.full * BELLY.spat);
       leave(one, wish, true), (you.x = one.x + one.width * noseX(one)), (you.y = one.y + one.width * noseY(one)), (one.mood = "sleepy"), (one.left = 3), (one.calm = 6);
       level.learns(LEVEL.spat), tell({ kind: "spat", id: one.id, pearls: you.pearls });
       if (you.pearls > 0) return;
@@ -197,9 +199,9 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   }
 
   // ---- The giant is in: you swell, and the picture goes back
-  function pull(was: number): void {
-    truth.phase = "pulling", truth.since = 0, truth.next = seaAt(truth.depth + 1, now), before = you.width, after = PULL * was, you.rush = 0;
-    tell({ kind: "pull", sea: truth.next });
+  function pull(): void {
+    truth.phase = "pulling", truth.since = 0, truth.next = seaOf(truth.depth + 1, now), before = you.width, size = truth.size, after = truth.sea.scale.grows, you.rush = 0;
+    truth.form = Math.min(FORMS, truth.depth + 1), tell({ kind: "pull", sea: truth.next }), tell({ kind: "evolve", to: truth.form });
   }
   function pulling(): void {
     const { since } = truth, way = since / VIEW.pulls;
@@ -207,14 +209,16 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     // So large it needs water below it.
     you.y += Math.max(0, 0.85 * you.width - you.y) * ease(h, 0.2);
     slowly += (0.3 - slowly) * ease(h, 0.12), swim(you, null, h), others(h, slowly);
-    truth.size = Math.max(truth.size, you.width * truth.unit);
-    truth.pull = lens.pull(way, you, after, truth.sea.tall);
+    truth.size = Math.max(truth.size, mix(size, after * truth.unit, smooth(0, VIEW.swells, way)));
+    truth.pull = lens.pull(way, you, after, truth.tall, truth.next!);
     if (since < VIEW.pulls) return;
     // One is there: all numbers become small again, and the picture stays.
     const by = you.width;
-    creatures.length = 0, you.x /= by, you.y /= by, you.vx /= by, you.vy /= by, you.speed /= by, you.width = you.full = 1, you.safe = 1.5;
-    truth.juice = null, lens.shrink(by), crowd.empty(), (last = -1), (you.row = 0);
-    pressed = -9, truth.unit *= by, truth.sea = truth.next!, truth.next = null, truth.depth++, truth.pull = 1, truth.phase = "running", truth.since = 0;
+    // Everybody has one true size, so whoever is near stays, as large as it was. Only what was at home in the ground of the last sea is gone.
+    for (let i = creatures.length - 1; i >= 0; i--) { const one = creatures[i]!; if (one.heldBy || one.home || one === giant.body) { creatures.splice(i, 1); continue; } for (const key of ["x", "y", "vx", "vy", "speed", "width", "offX", "offY", "pushX", "pushY"] as const) one[key] /= by; one.rests /= by, one.hunts = false, one.isPast = true, one.prey = 0, one.mood = "swims", one.part = 0; }
+    you.x /= by, you.y /= by, you.vx /= by, you.vy /= by, you.speed /= by, you.width = you.full = you.like = 1, you.safe = 1.5, boost.begin();
+    truth.juice = null, lens.shrink(by), crowd.shrink(by), (last = -1), (you.row = 0);
+    pressed = -9, truth.unit *= by, truth.sea = truth.next!, within(truth.sea), truth.next = null, truth.depth++, places.begin(1), truth.pull = 1, truth.phase = "running", truth.since = 0;
     giant.begin(), tell({ kind: "arrived" });
   }
 
@@ -222,7 +226,14 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   function others(dt: number, slow: number): void {
     for (let i = creatures.length - 1; i >= 0; i--) {
       const one = creatures[i]!;
-      if (one.heldBy) {
+      if (one.heldBy && one.heldBy !== you.id) {
+        // In somebody else: there it melts.
+        const by = creatures.find(({ id }) => id === one.heldBy);
+        one.held += dt / (one.held < 1 ? 0.14 : 0.4);
+        if (!by || one.held >= 2) { creatures.splice(i, 1); continue; }
+        const part = ease(dt, 0.06);
+        one.x += (by.x + 0.1 * by.width * noseX(by) - one.x) * part + by.vx * dt, one.y += (by.y - one.y) * part + by.vy * dt, one.width = one.rests * Math.min(1, 2 - one.held);
+      } else if (one.heldBy) {
         one.held += dt / (one.held < 1 ? EAT.in : EAT.melts);
         if (one.held >= 2) creatures.splice(i, 1);
       } else if (one !== giant.body && one.id !== you.sockOf) think(world, one, dt * slow);
@@ -260,9 +271,11 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
 
   /** Whoever is about as large as you or larger keeps off from the others like that. */
   function apart(dt: number): void {
-    const large = creatures.filter((one) => !one.heldBy && one.id !== you.sockOf && one.width > 0.8 * you.width);
+    const large = creatures.filter((one) => !one.heldBy && one.id !== you.sockOf && one.width > 0.8 * you.width && !one.isBehind);
     for (let i = 0; i < large.length; i++) for (let j = i + 1; j < large.length; j++) {
-      const a = large[i]!, b = large[j]!, dx = b.x - a.x, dy = (b.y - a.y) * 1.7, far = Math.hypot(dx, dy) || 1e-6, deep = 1.05 * (a.width + b.width) - far;
+      const a = large[i]!, b = large[j]!;
+      if (a.prey === b.id || b.prey === a.id) continue;
+      const dx = b.x - a.x, dy = (b.y - a.y) * 1.7, far = Math.hypot(dx, dy) || 1e-6, deep = 1.05 * (a.width + b.width) - far;
       if (deep <= 0) continue;
       const share = b.width ** 2 / (a.width ** 2 + b.width ** 2), by = Math.min(deep * ease(dt, 0.3), 2.4 * quick(1) * dt), x = (dx / far) * by, y = (dy / far) * by;
       a.x -= x * share, a.y -= y * share, b.x += x * (1 - share), b.y += y * (1 - share);
@@ -274,22 +287,27 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     if (truth.phase === "pulling") return pulling();
     const isRunning = truth.phase === "running", isGiant = !!you.sockOf && you.sockOf === giant.body?.id;
     if (isRunning) truth.time += h, world.rest -= h, tired = Math.max(0, tired - h / BELLY.forgets);
-    you.width += (you.full - you.width) * ease(h, you.full > you.width ? EAT.swells : EAT.settles), you.rush = Math.max(0, you.rush - h), you.safe = Math.max(0, you.safe - h);
+    // Going on to the next place it swells once and settles.
+    const full = you.full * (1 + (you.swell > 0 ? PLACES.bulge * Math.sin((Math.PI * you.swell) / PLACES.swells) ** 2 : 0));
+    you.swell -= h, you.width += (full - you.width) * ease(h, full > you.width ? EAT.swells : you.swell > 0 ? 0.2 : EAT.settles), you.rush = Math.max(0, you.rush - h), you.safe = Math.max(0, you.safe - h);
     if (truth.phase === "over") wish = null;
+    boost.step(wish, h, isRunning && !truth.inside && !you.sockOf);
     if (truth.inside) inBelly(wish, h);
     else if (you.sockOf) stretch(h);
     else {
-      swim(you, wish, h, you.rush > 0 ? SWIM.rush : 1), giant.push(you.x, you.y, flow);
+      const usual = you.rush > 0 ? SWIM.rush : 1;
+      if (!boost.swims(wish, h, usual)) swim(you, wish, h, usual);
+      giant.push(you.x, you.y, flow);
       you.x += flow[0] * h, you.y += flow[1] * h;
     }
     if ((truth.phase as string) === "pulling") return;
-    const low = 0.5 * you.width, high = truth.sea.tall - 0.6 * you.width;
+    const low = 0.5 * you.width, high = truth.tall - 0.6 * you.width;
     if (!truth.inside && (you.y < low || you.y > high)) you.y = clamp(you.y, low, high), you.vy *= 0.8;
     const rushed = creatures.find(({ mood }) => mood === "rushes");
-    if (isRunning) level.step(h), lesson.step(h);
+    if (isRunning) { level.step(h), lesson.step(h); const was = truth.place; places.step(h, !truth.inside && !you.sockOf); if (truth.place > was && truth.place === truth.sea.places.length - 1) giant.comes(); }
     slowly += ((isGiant ? 0.15 : you.sockOf ? SOCK.others : 1) - slowly) * ease(h, 0.12), others(h, slowly), isRunning && giant.step(h), crowd.step(h, !isRunning || !!truth.inside || isGiant, lesson.now);
     if (rushed?.mood === "sleepy" && !you.sockOf) level.learns(LEVEL.dodged);
-    apart(h), knocks(), isRunning && drinks(h);
+    apart(h), tables.step(h), knocks(), isRunning && drinks(h);
     let open = 0;
     // To swim is to play: nobody has to press for a new run. Only one that was left waits for that, or for `New`.
     if (truth.phase === "waiting" && !isLeft) {
@@ -306,14 +324,16 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
       }
       if (!you.sockOf && !truth.inside) you.mouth += (open - you.mouth) * ease(h, 0.045);
     }
-    if (isRunning) truth.size = Math.max(truth.size, you.width * truth.unit);
-    lens.follow(you, truth.sea.tall, h);
+    // Not what you are for a moment while you stretch or swell.
+    if (isRunning) truth.size = Math.max(truth.size, Math.min(you.width, you.full) * truth.unit);
+    lens.follow(you, truth.tall, h);
   }
 
   lens.shape(aspect), kept ? goOn(kept) : begin(seed);
   return {
     truth,
     step(dt, wish) {
+      within(truth.sea);
       // While time runs slower the steps are shorter.
       truth.pace = holds > 0 ? 1 - (1 - EAT.slowest) * Math.sin((Math.PI * holds) / holdsLong) ** 2 : 1, holds = Math.max(0, holds - dt);
       const time = Math.min(0.25, dt) * truth.pace, steps = Math.max(1, Math.round(time / TICK));
@@ -328,7 +348,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
       if (truth.phase === "over") { if (truth.since < 0.35) return; runs++, begin((now + 1) | 0); }
       if (truth.phase === "waiting") start();
     },
-    shape: (to) => lens.shape(to),
+    shape: (to) => (within(truth.sea), lens.shape(to)),
     restart: (from) => (runs++, begin(from)),
     keep: () => (truth.phase !== "running" && truth.phase !== "pulling" ? null : { seed: now, time: truth.time, size: truth.size, ...(truth.phase === "pulling" ? { depth: truth.depth + 1, unit: truth.unit * after, width: 1, y: 3 } : { depth: truth.depth, unit: truth.unit, width: you.full, y: you.y }), pearls: you.pearls, colour: you.colour, row: you.row, hand: level.hand }),
   };

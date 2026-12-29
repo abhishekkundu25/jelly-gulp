@@ -26,6 +26,7 @@ void main() {
   bool isMouth = finish.y > 4.5;
   vec3 rest = position, out_ = normal;
   reaches(rest, eachWay.w);
+  folds(rest, finish, station(3, 11, uBody).x);
   float near = 0.0, fades = 1.0;
   Mouth mouth = mouthOf(uBody);
   if (isMouth) smiles(rest, out_, finish, place.x, mouth.beam, station(3, 7, uBody).w * uLips.w);
@@ -53,6 +54,8 @@ void main() {
   // Eyes are told where they look and how far they are shut, and lips how they lie before what goes in.
   vec4 looks = station(3, 7, uBody);
   if (finish.y > 2.5 && finish.y < 3.2) vRest = vec3(looks.xy, 0.0), vMouth = vec3(station(3, 8, uBody).xy, looks.z);
+  // Lights that fill as it winds up go by its mouth, which opens just as slowly.
+  if (finish.y > 3.2 && finish.y < 4.5 && finish.w < 0.0) vMouth.z = station(3, 6, uBody).x;
   vLips = vec2(0.0), vShade = vec4(0.0);
   if (isMouth) {
     // Open they are the jelly of the head itself. Inside one is told how one looks into it, for the depth.

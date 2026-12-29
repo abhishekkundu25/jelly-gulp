@@ -22,7 +22,7 @@ export interface Petal {
   readonly foot?: number; readonly out?: number; readonly notch?: number; readonly curl?: number; readonly wave?: number;
   /** So many soft tongues its rim runs out in, and how much higher or lower it is at its end than where it begins. */
   readonly tongues?: number; /** Its sides come out of its foot as softly as its middle. */ readonly isLeaf?: boolean; readonly lean?: number;
-  readonly rays?: number; /** The more, the squarer. */ readonly full?: number; readonly paint?: Paint; readonly rows?: number; readonly steps?: number;
+  readonly rays?: number; /** The more, the squarer. */ readonly full?: number; readonly paint?: Paint | ((along: number, out: number) => Paint); readonly rows?: number; readonly steps?: number;
   /** As what it hangs loose: 0 the tail, 1 a fin above or below, 2 one at its side. */ readonly hangs?: 0 | 1 | 2;
 }
 export interface Leaf {
@@ -146,7 +146,7 @@ export class Form {
     const first = this.position.length / 3, e = 1e-3;
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
       const s = 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
-      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: isLeaf ? t * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5 : t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
+      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...(typeof paint === "function" ? paint(s, t) : paint), sugar: isLeaf ? t * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5 : t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
       if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
     }
     return this;
@@ -180,7 +180,7 @@ export class Form {
     return this;
   }
 
-  /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. */
+  /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. Below 0 to -1 the row fills with light as it winds up, from the smallest to the largest. */
   lamp(at: Point, size: number, dye: Dye, turn = 0): this {
     const from = this.place.length;
     this.bead(at, size, dye, 8, 12);

@@ -18,6 +18,8 @@ export interface Skin {
   /** Where the mouth is that can open, if it has one: before its middle and up. */
   readonly lips: readonly [x: number, y: number] | null;
   /** One that can blow itself up to a ball: how much longer it gets by that, as a part of its length, how far its skin goes out at each station, where its middle is along it, and how large it is from there, at rest and blown up. */
+  /** Whether its own skin makes it larger as it winds up: a ball, or fins that open. */
+  readonly opens: boolean;
   readonly ball: { readonly longer: number; readonly out: Float32Array; readonly middle: number; readonly small: number; readonly large: number } | null;
 }
 /** Half as wide the mouth is that a body pulls over another one, before it stretches, in widths. */
@@ -71,6 +73,6 @@ export function skinOf(shape: Shape): Skin {
     for (let i = 0; i < ALONG; i++) out[i] = ((0.5 * shape.puffs) / most - 1) * (radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND);
     ball = { longer, out, middle: out.indexOf(Math.max(...out)) / (ALONG - 1), small: most, large: 0.5 * shape.puffs };
   }
-  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball }));
+  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans }));
   return skin;
 }

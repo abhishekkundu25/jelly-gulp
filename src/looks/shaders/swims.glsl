@@ -16,12 +16,20 @@ void reaches(inout vec3 at, float beat) {
   at.yz *= 1.0 + uArms.y * smoothstep(0.0, 0.5, along) * cos(turn + 0.7 * sin(turn));
   at.y += waves;
 }
+uniform float uFans; // how much of its fins lies folded, of a kind that can open them
+// Folded they lie back along its body, the more the farther out. Their roots stay. `open` 0 to 1, and a little more as they spring open.
+void folds(inout vec3 at, vec4 finish, float open) {
+  if (uFans == 0.0 || finish.y < 1.0 || finish.y > 2.0) return;
+  float much = uFans * (1.0 - open) * finish.w;
+  at.yz *= 1.0 - much, at.x -= 0.34 * uKind.x * much * smoothstep(0.0, 0.5, abs(at.y) + abs(at.z));
+}
 // `at` beside its middle, in its widths, and which way is out there.
 struct Swum { vec3 at; vec3 up; float calm; };
 Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
   float width = eachPlace.z, side = eachPlace.w < 0.0 ? -1.0 : 1.0, roll = eachPlace.w, back = max(uKind.x - position.x, 0.0);
   vec3 at = position, up = normal;
   if (!isMeal) reaches(at, eachWay.w);
+  folds(at, finish, 0.0);
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.
   if (!isMeal && finish.y > 2.5 && finish.y < 3.2) at += 0.12 * (eachDye.a > 1.5 ? eachDye.a - 2.0 : eachDye.a < 0.5 ? eachDye.a : 0.0) * normal;
   if (isMeal) {
