@@ -495,7 +495,7 @@ export class Body {
     for (const [n, back] of [0, 0.28].entries()) { const i = Math.min(ALONG - 1, Math.round(((this.slides + back) / this.skin.long) * (ALONG - 1))); to[a + 18 + n] = this.skin.radius[AROUND * i + 2]!; }
     to[a + 16] = this.tucks, to[a + 17] = this.glow, to[a + 20] = this.lags[0].at * w, to[a + 21] = this.lags[1].at * w, [to[a + 22], to[a + 23]] = this.lips();
     const { open, gape, pout, beam, cheeks, lookX, lookY, wide: stares, shut, happy, bulges } = this.looks;
-    to[a + 24] = open, to[a + 25] = gape, to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout;
+    to[a + 24] = open, to[a + 25] = gape, to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 31] = Math.cos(this.rounds[0]!), to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout;
     to.set(bulges, a + 40);
     // Its lips are where its flesh has the skin there.
     const { lips, nose, long, radius } = this.skin;

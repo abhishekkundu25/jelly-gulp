@@ -54,6 +54,8 @@ export class Form {
   body: readonly [from: number, to: number] = [0, 0];
   /** Where the middle of its mouth is, and how thick its lips are when that is open. */
   lips: readonly [x: number, y: number, thick: number] | null = null;
+  /** Where in `index` each eye begins. */
+  readonly eyes: number[] = [];
 
   private point([x, y, z]: Point, [a, b, c]: Point, { dye, share = 0, milk = 0, sugar = 0 }: Paint, deep: number, what: number, out = 0, which = 0): void {
     this.position.push(x, y, z), this.normal.push(a, b, c);
@@ -144,26 +146,29 @@ export class Form {
   }
 
   /**
-   * A mouth on a skin that can open (src/body/mouth.glsl). Shut it is a line, `thin`, whose ends go `up`; open its lips are a ring, `thick`. `along` is where on
-   * that skin it lies, `wide` how far its corners are round it, and `rises` how much nearer to the middle of the head it opens, 0 to 1.
+   * A mouth on the round front of a skin that can open (src/body/mouth.glsl). Shut it is a line, `thin`, `low` below the nose and as `wide` to each side, all as
+   * angles seen from the middle of that front, and its ends go `up`. The front goes until `cap` along the skin. Open its lips are a ring, `thick`, whose middle
+   * lies `along` that skin, and `rises` so much nearer to the nose, 0 to 1.
    */
-  mouth(at: Surface, { along, wide, up, thin, thick, rises, dye }: { readonly along: number; readonly rises: number; readonly wide: number; readonly up: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
-    const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI);
+  mouth(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye }: { readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
+    const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI), [middle, below] = at(cap, Math.PI), [, , aside] = at(cap, Math.PI / 2), size = [1 - middle, -below, aside] as const;
     this.lips = [x, (1 - rises) * y, thick];
+    /** On the front, which is an ellipsoid as well as one can see: a place, what stands upright on it, and the way up along it. */
     const line = (k: number): readonly [at: Point, out: Point, up: Point] => {
-      const u = along + up * k * k, a = Math.PI + wide * k, p = at(u, a), n = across(p, at(u + 1e-3, a), at(u, a + 1e-3)), size = (Math.hypot(...n) || 1) * (n[0] < 0 ? -1 : 1), out: Point = [n[0] / size, n[1] / size, n[2] / size], b = Math.hypot(1 - out[1] ** 2) || 1;
-      return [p, out, [(-out[0] * out[1]) / b, (1 - out[1] ** 2) / b, (-out[2] * out[1]) / b]];
+      const turn = wide * k, high = up * k * k - low, way = [Math.cos(high) * Math.cos(turn), Math.sin(high), -Math.cos(high) * Math.sin(turn)] as const, far = 1 / Math.hypot(...way.map((v, i) => v / size[i]!)), p = way.map((v) => v * far), n = p.map((v, i) => v / size[i]! ** 2), long = Math.hypot(...n), [a, b, c] = n.map((v) => v / long) as [number, number, number], flat = Math.hypot(a, c);
+      return [[middle + p[0]!, p[1]!, p[2]!], [a, b, c], [(-a * b) / flat, flat, (-c * b) / flat]];
     };
     const grid = (rows: number, what: number, place: (turn: number, r: number) => readonly [Point, Point]): void => {
       const first = this.position.length / 3;
-      for (let i = 0; i <= ROUND; i++) for (let r = 0; r <= rows; r++) { const [p, n] = place((2 * Math.PI * i) / ROUND, r / rows); this.point(p, n, { dye }, r / rows, what, i / ROUND, 4); }
+      for (let i = 0; i <= ROUND; i++) for (let r = 0; r <= rows; r++) { const [p, n] = place((2 * Math.PI * i) / ROUND, r / rows); this.point(p, n, { dye, milk: middle }, r / rows, what, i / ROUND, 4); }
       for (let i = 0; i < ROUND; i++) for (let r = 0; r < rows; r++) { const k = first + i * (rows + 1) + r, next = k + rows + 1; this.index.push(k, next, k + 1, k + 1, next, next + 1); }
     };
     grid(DEEP, INSIDE, (turn, r) => { const [p, n] = line(r * Math.cos(turn)); return [p, n]; });
     grid(TUBE, LIPS, (turn, r) => {
-      const k = Math.cos(turn), [p, n, b] = line(k), side = Math.sin(turn) < -1e-6 ? -1 : 1, size = thin * Math.sqrt(Math.max(0, 1 - k ** 6)), c = side * size * Math.cos(2 * Math.PI * r), s = size * Math.sin(2 * Math.PI * r);
+      const k = Math.cos(turn), [p, n, b] = line(k), side = Math.sin(turn) < -1e-6 ? -1 : 1, size = thin * Math.sqrt(Math.max(0, 1 - Math.abs(k) ** 3)), c = side * size * Math.cos(2 * Math.PI * r), s = size * Math.sin(2 * Math.PI * r);
+      // It hardly stands out of the skin, or it would stick out where that turns away.
       const way: Point = [b[0] * side * Math.cos(2 * Math.PI * r) + n[0] * Math.sin(2 * Math.PI * r), b[1] * side * Math.cos(2 * Math.PI * r) + n[1] * Math.sin(2 * Math.PI * r), b[2] * side * Math.cos(2 * Math.PI * r) + n[2] * Math.sin(2 * Math.PI * r)];
-      return [[p[0] + c * b[0] + s * n[0], p[1] + c * b[1] + s * n[1], p[2] + c * b[2] + s * n[2]], way];
+      return [[p[0] + c * b[0] + 0.3 * s * n[0], p[1] + c * b[1] + 0.3 * s * n[1], p[2] + c * b[2] + 0.3 * s * n[2]], way];
     });
     return this;
   }
@@ -179,6 +184,7 @@ export class Form {
   /** A small glossy bead, or a white one with a dark bead in it. A heavy `lid` that lies slanting over it, 0 to 1, makes it mean. */
   eye([x, y, z]: Point, size: number, { isWhite = false, lid = 0 } = {}): this {
     const from = this.place.length;
+    this.eyes.push(this.index.length);
     this.ball([x, y, z], [size, size, size], { dye: isWhite ? [255, 255, 255] : [20, 10, 14] }, 16, 24);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE, this.place[i + 1] = lid;
     for (let i = from / 2; i < this.loose.length; i += 2) this.loose[i] = size, this.loose[i + 1] = 3;
