@@ -3,8 +3,10 @@ import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
 const kind = process.argv[2] ?? "chromium", server = await serve(), browser = await browsers[kind].launch(), wait = (ms) => new Promise((done) => setTimeout(done, ms));
 let bad = 0;
+const told = new Set();
 const check = (what, is, told = "") => { console.log(`${is ? "ok   " : "BAD  "}${what} ${told}`), (bad += is ? 0 : 1); };
-const watch = (page) => (page.on("pageerror", (error) => check("no error", false, String(error))), page.on("console", (one) => ["error", "warning"].includes(one.type()) && check("nothing told", false, one.text().slice(0, 300))));
+const once = (what, text) => told.has(text) || (told.add(text), check(what, false, text));
+const watch = (page) => (page.on("pageerror", (error) => once("no error", String(error))), page.on("console", (one) => ["error", "warning"].includes(one.type()) && once("nothing told", one.text().slice(0, 300))));
 const state = (page) => page.evaluate(() => { const { truth } = window.gulp.rules; return { phase: truth.phase, x: truth.you.x, y: truth.you.y, width: truth.you.width, pearls: truth.you.pearls, wide: truth.view.wide, tall: truth.view.tall, best: truth.best, shown: getComputedStyle(document.querySelector(".first")).opacity }; });
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
@@ -19,6 +21,15 @@ try {
   await page.setViewportSize({ width: 500, height: 900 }), await wait(500);
   now = await state(page), check("another shape of the page", Math.abs(now.wide / now.tall - 500 / 900) < 0.02);
   await page.setViewportSize({ width: 1200, height: 760 });
+  // Away and back: it stands, and nothing has happened meanwhile.
+  const leave = (isHidden) => page.evaluate((isHidden) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => isHidden }); document.dispatchEvent(new Event("visibilitychange")); }, isHidden);
+  await leave(true), await leave(false), now = await state(page), await wait(400);
+  check("stands when one has been away", (await page.evaluate(() => window.gulp.isPaused)) && (await state(page)).x === now.x);
+  await page.mouse.down(), await page.mouse.up(), await wait(200), check("and goes on with a press", (await state(page)).x !== now.x);
+  const before = await state(page);
+  await page.goto(server.url), await page.waitForFunction(() => window.gulp), now = await state(page);
+  check("a run that was left goes on", now.phase === "waiting" && Math.abs(now.width - before.width) < 0.1 * before.width + 0.1 && (await page.textContent(".first p")) === "Press to go on", `${before.width.toFixed(2)} and ${now.width.toFixed(2)}`);
+  await page.click(".first button"), await wait(300), now = await state(page), check("or a new one begins", now.phase === "running" && now.width < 1.2);
   // Somebody who only sits there loses in the end; until then time runs quickly.
   const lost = await page.evaluate(() => { const { rules, step } = window.gulp; let time = 0; for (; time < 900 && rules.truth.phase !== "over"; time += 1 / 60) step(1 / 60, null); return [rules.truth.phase, time]; });
   check("a run ends", lost[0] === "over", `after ${lost[1].toFixed(0)} s`), await wait(450);

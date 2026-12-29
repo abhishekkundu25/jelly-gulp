@@ -20,7 +20,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), end = make("end", "<b></b><p></p><span>Press to go again</span>"), bar = press.querySelector("i")!;
   make("first", kept.run ? `<h1>${long(kept.run.size)}</h1><p>Press to go on</p><button>New</button>` : "<h1>Jelly Gulp</h1><p>Eat what fits. Swallow the whale.</p>");
   make("pause", "<b>Press to go on</b>");
-  let text = "", left = 0, saying = 0, shown = "";
+  let text = "", left = 0, saying = 0, quiet = 0, shown = "";
   const tell = (what: string, seconds: number): void => { say.textContent = what, say.classList.add("on"), (saying = seconds); };
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
   return {
@@ -44,8 +44,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
           (kept.run = null), save(kept);
         }
       }
-      // Only until somebody has done it once.
-      if (phase === "running" && !inside && saying <= 0 && !knows("sock") && truth.time > 12 && creatures.some((one) => one.fit === "sock" && Math.hypot(one.x - you.x, one.y - you.y) < 6 * you.width)) tell("A golden tail? Swallow it from behind.", 4.5);
+      // Not in the first run, which shows it, and only until somebody has done it once.
+      quiet -= dt;
+      if (quiet <= 0 && kept.runs > 1 && phase === "running" && !inside && saying <= 0 && !knows("sock") && truth.time > 12 && creatures.some((one) => one.fit === "sock" && Math.hypot(one.x - you.x, one.y - you.y) < 6 * you.width)) tell("A golden tail? Swallow it from behind.", 4.5), (quiet = 25);
     },
   };
 }

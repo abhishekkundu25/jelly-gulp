@@ -24,8 +24,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
     vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, shown: 0, isSlow: false, ...more,
   });
-  const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0 }, best, view: lens.view, creatures } as unknown as Open<Truth>;
-  Object.assign(world, { truth, make });
+  const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1 }, best, view: lens.view, creatures } as unknown as Open<Truth>;
+  Object.assign(world, { truth, make, flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
   const crowd = createCrowd(world), giant = createGiant(world), level = createLevel(world), lesson = createLesson(world, crowd), tell = (event: GameEvent): void => { world.told.push(event), lesson.hears(event); };
   let you: Me, bellies = 0;
 
@@ -209,7 +209,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     if (!truth.inside && (you.y < low || you.y > high)) you.y = clamp(you.y, low, high), you.vy *= 0.8;
     const rushed = creatures.find(({ mood }) => mood === "rushes");
     if (isRunning) level.step(TICK), lesson.step(TICK);
-    others(TICK, isGiant ? 0.15 : 1), isRunning && giant.step(TICK), crowd.step(TICK, !isRunning || !!truth.inside || isGiant, lesson.now);
+    others(TICK, isGiant ? 0.15 : you.sockOf ? SOCK.others : 1), isRunning && giant.step(TICK), crowd.step(TICK, !isRunning || !!truth.inside || isGiant, lesson.now);
     if (rushed?.mood === "sleepy" && !you.sockOf) level.learns(LEVEL.dodged);
     apart(TICK);
     let open = 0;
@@ -225,7 +225,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     if (isRunning) truth.size = Math.max(truth.size, you.width * truth.unit);
     // In a belly and over the giant one looks closer.
     const holds = truth.inside ? creatures.find(({ id }) => id === truth.inside!.by) : null;
-    lens.follow(you, truth.sea.tall, TICK, holds ? 2.1 * holds.width : isGiant ? 1.9 * giant.body!.width : 0);
+    lens.follow(you, truth.sea.tall, TICK, holds ? 2.1 * holds.width : isGiant ? 1.9 * giant.body!.width : 0, you.sockOf ? SOCK.close : 1);
   }
 
   lens.shape(aspect), kept ? goOn(kept) : begin(seed);

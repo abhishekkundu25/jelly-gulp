@@ -28,6 +28,7 @@ function aim(one: Swimmer, you: World["you"]): number {
   return Math.atan2(dy + you.vy * long, dx + you.vx * long);
 }
 
+const flow: [number, number] = [0, 0];
 /** What everybody but you and the giant does. */
 export function think(world: World, one: Swimmer, dt: number): void {
   const { you, truth: { view, inside, sea } } = world, w = you.width, dx = you.x - one.x, dy = you.y - one.y, far = Math.hypot(dx, dy) || 1e-6;
@@ -77,5 +78,8 @@ export function think(world: World, one: Swimmer, dt: number): void {
   }
   if (one.mood === "swims") one.part = 0;
   one.mouth += (mouth - one.mouth) * ease(dt, 0.07);
-  one.x += one.vx * dt, one.y = clamp(one.y + one.vy * dt, 0.5 * one.width, sea.tall - 0.4 * one.width);
+  // The small ones are carried along by the giant, the larger the less.
+  world.flow(one.x, one.y, flow);
+  const light = 1 / (1 + one.width / w);
+  one.x += (one.vx + flow[0] * light) * dt, one.y = clamp(one.y + (one.vy + flow[1] * light) * dt, 0.5 * one.width, sea.tall - 0.4 * one.width);
 }

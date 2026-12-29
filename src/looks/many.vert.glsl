@@ -8,8 +8,14 @@ out vec4 vPaint, vLook, vDye;
 void main() {
   float width = eachPlace.z, roll = eachPlace.w, back = clamp(0.5 - position.x, 0.0, 2.0);
   vec3 at = position, up = normal;
+  // A meal has no face any more, and gets round: `eachLook.z` is 1 and more, `y` how round, `x` below 0 how much it glows.
+  bool isMeal = eachLook.z >= 1.0;
+  if (isMeal) {
+    vec3 ball = normalize(position + 1e-4);
+    at = paint.a < 0.5 ? vec3(0.0) : mix(position, 0.42 * ball, eachLook.y), up = normalize(mix(normal, ball, eachLook.y));
+  }
   // The mouth opens towards the nose.
-  at.y += eachLook.y * 0.22 * sign(at.y) * smoothstep(0.55, 0.95, at.x);
+  if (!isMeal) at.y += eachLook.y * 0.22 * sign(at.y) * smoothstep(0.55, 0.95, at.x);
   // The tail beats towards the eye and away, which one sees as it gets shorter and longer.
   float beat = 0.42 * back * sin(eachWay.w - 1.7 * back);
   at.x += 0.30 * beat * at.z - 0.10 * back * sin(eachWay.w - 1.7 * back) * sin(eachWay.w - 1.7 * back), at.z += beat * 0.8;

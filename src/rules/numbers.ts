@@ -24,8 +24,8 @@ export const EAT = {
 export const SOCK = {
   /** From so near to its tail, at most so far aside from the way it looks (radians). */
   near: 0.62, aside: 1.35,
-  /** How long you are at it, how wide you are over it, and so much of its width is yours in the end. */
-  long: 0.5, over: 0.96, gives: 0.86, slow: 1.4,
+  /** How long you are at it, how slowly the others swim meanwhile, so much less of the sea one sees then, how wide you are over it, and so much of its width is yours in the end. */
+  long: 0.8, others: 0.62, close: 0.74, over: 0.96, gives: 0.86, slow: 1.4,
 } as const;
 export const HUNT = {
   /** It comes nearer until it is so far off, draws back for a while, which gets shorter (`hard`), and rushes. */

@@ -67,10 +67,10 @@ function skinOf(outline: Outline, rows = 84, round = 56): Shape {
   const at = [...points], out = [...normal], all = [...corners], size = 0.125;
   for (const side of [1, -1]) {
     const first = at.length / 3;
-    for (let r = 0; r <= 12; r++) for (let i = 0; i <= 18; i++) {
-      const a = (Math.PI * r) / 12, b = (2 * Math.PI * i) / 18, n = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
+    for (let r = 0; r <= 18; r++) for (let i = 0; i <= 28; i++) {
+      const a = (Math.PI * r) / 18, b = (2 * Math.PI * i) / 28, n = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
       at.push(outline.nose - 0.165 * long + size * n[0]!, 0.07 + size * n[1]!, 0.375 * side + size * n[2]!), out.push(...n), fin.push(size, 3), paint.push(30, 16, 24, 0);
-      if (r < 12 && i < 18) { const k = first + 19 * r + i; all.push(k, k + 1, k + 19, k + 19, k + 1, k + 20); }
+      if (r < 18 && i < 28) { const k = first + 29 * r + i; all.push(k, k + 1, k + 29, k + 29, k + 1, k + 30); }
     }
   }
   return { position: Float32Array.from(at), normal: Float32Array.from(out), paint: Uint8Array.from(paint), index: Uint32Array.from(all), loose: Float32Array.from(fin) };

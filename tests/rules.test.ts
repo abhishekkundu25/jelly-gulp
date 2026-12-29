@@ -29,3 +29,14 @@ it("goes back by ten after a giant, in small steps, and nobody sees the numbers 
   expect(isThere).toBe(true), expect(last[0]! / first[0]!).toBeGreaterThan(9.5), expect(last[0]! / first[0]!).toBeLessThan(80);
   expect(rules.truth.you.width).toBeCloseTo(1, 5), expect(rules.truth.depth).toBe(1);
 });
+it("goes on with a run that was left", () => {
+  const rules = createRules({ seed: 4, aspect: 1.6 }), by = HANDS["good"]!(4);
+  for (let time = 0; time < 40; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
+  const kept = rules.keep()!, again = createRules({ seed: 9, aspect: 1.6, kept: JSON.parse(JSON.stringify(kept)) });
+  expect(again.truth.phase).toBe("waiting"), expect(again.truth.you.width).toBeCloseTo(kept.width, 5), expect(again.truth.size).toBe(rules.truth.size), expect(again.truth.you.pearls).toBe(rules.truth.you.pearls);
+  again.press(), again.step(1, null);
+  expect(again.truth.phase).toBe("running");
+  // While the picture goes back one is already in the next sea.
+  for (let time = 0; time < 400 && rules.truth.phase !== "pulling"; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
+  if (rules.truth.phase === "pulling") expect(rules.keep()).toMatchObject({ depth: rules.truth.depth + 1, width: 1 });
+});

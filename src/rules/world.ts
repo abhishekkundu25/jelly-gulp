@@ -27,6 +27,8 @@ export interface World {
   /** How hard it is just now (level.ts): 0 at first, 1 is a lot, and it goes on past that. */
   much: number;
   told: GameEvent[];
+  /** How the giant moves the water at a place, in units a second. */
+  flow(x: number, y: number, out: [number, number]): void;
   make(more: Partial<Swimmer>): Swimmer;
 }
 
