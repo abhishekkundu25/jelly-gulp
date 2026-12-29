@@ -7,9 +7,9 @@ const skin: Surface = (u, a) => {
 };
 /** The giant of the Tide Pool: a whale of blancmange, fluted along its belly by the mould it was turned out of. */
 export const whale = (): Form => new Form()
-  .petal([-0.66, 0.24, -0.03], { way: 1.75, long: 0.36, spread: 1.0, foot: 0, out: -0.24, curl: 0.5, wave: 0, rays: 0, full: 2 })
-  .petal([0.40, -0.16, -0.24], { way: -2.2, long: 0.38, spread: 0.7, foot: 0, out: -0.2, curl: -0.4, wave: 0, rays: 0, full: 2 })
+  .petal([-0.66, 0.24, -0.03], { way: 1.75, long: 0.36, spread: 1.0, foot: 0, out: -0.24, hangs: 0, curl: 0.5, wave: 0, rays: 0, full: 2 })
+  .petal([0.40, -0.16, -0.24], { way: -2.2, long: 0.38, spread: 0.7, foot: 0, out: -0.2, hangs: 2, curl: -0.4, wave: 0, rays: 0, full: 2 })
   .skin(80, 60, skin, DEEP, (_, a) => ({ milk: 0.72 + 0.12 * Math.cos(a) }))
-  .petal([-0.66, 0.24, 0.03], { way: 3.0, long: 0.40, spread: 1.0, foot: 0, out: 0.24, curl: -0.5, wave: 0, rays: 0, full: 2 })
-  .petal([0.42, -0.15, 0.27], { way: -2.3, long: 0.44, spread: 0.75, foot: 0, out: 0.2, curl: -0.4, wave: 0, rays: 0, full: 2 })
+  .petal([-0.66, 0.24, 0.03], { way: 3.0, long: 0.40, spread: 1.0, foot: 0, out: 0.24, hangs: 0, curl: -0.5, wave: 0, rays: 0, full: 2 })
+  .petal([0.42, -0.15, 0.27], { way: -2.3, long: 0.44, spread: 0.75, foot: 0, out: 0.2, hangs: 2, curl: -0.4, wave: 0, rays: 0, full: 2 })
   .eye([0.655, 0.0, 0.315], 0.020);

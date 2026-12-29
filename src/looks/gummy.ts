@@ -10,6 +10,6 @@ const skin: Surface = (u, a) => {
 /** A gummy fish as it comes out of its mould: one piece with its tail, plump, with soft lines pressed into it. */
 export const gummy = (): Form => new Form()
   .skin(60, 44, skin, DEEP, () => ({ milk: 0.10 }))
-  .petal([0.22, -0.10, 0.36], { way: -2.5, long: 0.32, spread: 1.3, foot: 0.012, out: 0.08, rays: 3, paint: { milk: 0.5 }, rows: 12, steps: 5 })
-  .string(smile(skin, 0.05, 0.8, 0.01), 0.014)
+  .petal([0.22, -0.10, 0.36], { way: -2.5, long: 0.32, spread: 1.3, foot: 0.012, out: 0.08, hangs: 2, rays: 3, paint: { milk: 0.5 }, rows: 12, steps: 5 })
+  .string(smile(skin, 0.05, 0.8, 0.01), 0.014, { dye: [255, 240, 240] })
   .eye([0.72, 0.12, -0.20], 0.082).eye([0.68, 0.11, 0.28], 0.094);

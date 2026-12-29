@@ -17,6 +17,7 @@ export interface Petal {
   /** Half as wide as its foot, how far its tip leans to the eye, how deep it is cut in the middle, and how it bends. */
   readonly foot?: number; readonly out?: number; readonly notch?: number; readonly curl?: number; readonly wave?: number;
   readonly rays?: number; /** The more, the squarer. */ readonly full?: number; readonly paint?: Paint; readonly rows?: number; readonly steps?: number;
+  /** As what it hangs loose: 0 the tail, 1 a fin above or below, 2 one at its side. */ readonly hangs?: 0 | 1 | 2;
 }
 
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -38,11 +39,13 @@ export class Form {
   readonly normal: number[] = [];
   readonly colour: number[] = [];
   readonly place: number[] = [];
+  /** How far out it is on something that hangs loose, and what that is, as `Shape.loose` says. */
+  readonly loose: number[] = [];
   readonly index: number[] = [];
 
-  private point([x, y, z]: Point, [a, b, c]: Point, { dye, milk = 0, sugar = 0 }: Paint, deep: number, what: number): void {
+  private point([x, y, z]: Point, [a, b, c]: Point, { dye, milk = 0, sugar = 0 }: Paint, deep: number, what: number, out = 0, which = 0): void {
     this.position.push(x, y, z), this.normal.push(a, b, c);
-    this.colour.push(...(dye ?? [255, 255, 255]), dye ? 0 : 255), this.place.push(deep, what, milk, sugar);
+    this.colour.push(...(dye ?? [255, 255, 255]), dye ? 0 : 255), this.place.push(deep, what, milk, sugar), this.loose.push(out, which);
   }
 
   /**
@@ -100,7 +103,7 @@ export class Form {
   }
 
   /** A thin fin like a petal: from its foot it spreads around `way`, an angle, and its rim is round. Rays of light run outwards in it. */
-  petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8 }: Petal): this {
+  petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1 }: Petal): this {
     const first = this.position.length / 3, e = 1e-3;
     const at = (s: number, t: number): Point => {
       const k = 2 * s - 1, reach = long * Math.max(1e-3, 1 - Math.abs(k) ** full) ** 0.5 * (1 - notch * Math.exp(-((k / 0.42) ** 2))), turned = way + 0.5 * spread * k + curl * t;
@@ -108,7 +111,7 @@ export class Form {
     };
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
       const s = r / rows, t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
-      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: t }, rays * s, FIN + Math.min(1 - t, 2 * s, 2 - 2 * s));
+      this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: t }, rays * s, FIN + Math.min(1 - t, 2 * s, 2 - 2 * s), Math.max(t, 0.01), hangs);
       if (r < rows && i < steps) { const k = first + r * (steps + 1) + i, below = k + steps + 1; this.index.push(k, below, k + 1, k + 1, below, below + 1); }
     }
     return this;
@@ -119,6 +122,7 @@ export class Form {
     const from = this.place.length;
     this.ball([x, y, z], [size, size, size], { dye: isWhite ? [255, 255, 255] : [20, 10, 14] }, 16, 24);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE;
+    for (let i = from / 2; i < this.loose.length; i += 2) this.loose[i] = size, this.loose[i + 1] = 3;
     return this;
   }
 
