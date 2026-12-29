@@ -2,11 +2,14 @@ import type { GameEvent, Truth } from "../contract.ts";
 import { smooth } from "../core.ts";
 import { nameOf } from "../looks/index.ts";
 import { grovesIn } from "../seas/ground.ts";
+import { solidsIn } from "../seas/stands.ts";
 import { long, save, type Kept } from "./keep.ts";
 
 /** What you have become stands so many seconds at most, and goes when you swim on. It fades for so long, so many of your widths above your middle, and is never higher on the page than this. */
 const NAMED = 1.5, FADES = 0.3, ABOVE = 0.78, TOP = 112;
 
+/** Whether a room of the wreck is so many of your widths away, or you are in it. */
+const cabinAt = (truth: Truth, far: number): boolean => { const { you } = truth; return solidsIn(truth, you.x - 20, you.x + 20).some(({ kind, x, long, under }) => kind === "cabin" && long > 1 && you.y < under && Math.abs(x - you.x) < long + far * you.width); };
 /** The few words over the sea: the line at the start, how large you are, your pearls, what to do in a belly, and the end. */
 export function createSigns(page: HTMLElement, kept: Kept) {
   const make = (name: string, inside = ""): HTMLElement => { const one = document.createElement("div"); one.className = name, one.innerHTML = inside, page.append(one); return one; };
@@ -38,6 +41,8 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   const ONLY: readonly { readonly id: string; readonly text: string; isNear(truth: Truth): boolean; isDone(truth: Truth, events: readonly GameEvent[]): boolean }[] = [
     { id: "hide", text: "Hide between the stems", isNear: (truth) => grovesIn(truth, truth.you.x - 7 * truth.you.width, truth.you.x + 7 * truth.you.width).length > 0, isDone: ({ shade, sea, place }) => shade > 0.7 && !!sea.places[place]!.ground.groves },
     { id: "lift", text: "Ride the bubbles up", isNear: ({ springs = [], you }) => springs.some(({ x }) => Math.abs(x - you.x) < 7 * you.width), isDone: (_, events) => events.some(({ kind }) => kind === "leap") },
+    { id: "ice", text: "Rush up: the ice breaks", isNear: ({ creatures, you, view, cracks }) => !!cracks && creatures.some(({ kind, x, y }) => kind === "snowfin" && y > you.y + 0.6 * you.width && y > view.y + 0.3 * view.tall && Math.abs(x - you.x) < 5 * you.width), isDone: ({ cracks }) => !!cracks && [...cracks.values()].some((much) => much >= 1) },
+    { id: "room", text: "Slip in through a window", isNear: (truth) => cabinAt(truth, 6) && !cabinAt(truth, 0), isDone: (truth) => cabinAt(truth, 0) },
   ];
   let calm = 0, isTested = false, bounced = 0;
   /** What somebody has not done yet is said once when it is calm and the thing itself is there. */

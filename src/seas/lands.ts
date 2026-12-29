@@ -71,15 +71,16 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   ] },
   /** Beside a wreck of gingerbread: a warm dim afternoon, and great ships far away in it. */
   wreck: { ...DAY, water: [[0.66, 0.43, 0.21], [0.42, 0.26, 0.16], [0.16, 0.09, 0.09]], light: [1.0, 0.80, 0.52], ground: [0.86, 0.66, 0.46], hills: [[0.66, 0.40, 0.22], [0.76, 0.50, 0.28], [0.56, 0.34, 0.24], [0.80, 0.56, 0.34]], weed: [[0.62, 0.42, 0.20], [0.50, 0.34, 0.24]], beams: 1.9, rise: 0.3, stands: [
+    { kind: "cabin", each: 31, often: 0.75, high: [9.6, 9.6], dyes: [PEACH], isEven: true },
     { kind: "hull", each: 19, often: 0.9, high: [5, 7], dyes: [DARK], far: 0.5 },
-    { kind: "wreck", each: 23, often: 0.9, high: [5.6, 7.2], dyes: [[0.8, 0.4, 0.15]] },
+    { kind: "wreck", each: 19, often: 0.9, high: [5.6, 8], dyes: [DARK], far: 0.2 },
     { kind: "anchor", each: 41, often: 0.8, high: [2.4, 2.8], dyes: [LILAC] }, { kind: "barrel", each: 17, often: 0.6, high: [1.3, 1.5], dyes: [PEACH] },
   ] },
   /** Inside it: room after room, dark as chocolate, with thin beams between the boards and red lamps. */
   hold: { ...DAY, water: [[0.42, 0.24, 0.15], [0.26, 0.14, 0.12], [0.16, 0.085, 0.10]], light: [1.0, 0.76, 0.50], ground: [0.60, 0.40, 0.30], hills: [[0.50, 0.28, 0.18], [0.56, 0.34, 0.22], [0.42, 0.24, 0.20], [0.60, 0.38, 0.26]], weed: [[0.50, 0.32, 0.18], [0.40, 0.26, 0.20]], beams: 2.8, rise: 0, stands: [
     { kind: "wreck", each: 12, often: 1, high: [11, 13], dyes: [DARK], far: 0.48 },
-    { kind: "sailbed", each: 63, often: 1, high: [4.0, 4.0], dyes: [PEACH], clears: 3.75, isBed: true },
-    { kind: "cabin", each: 22, often: 1, high: [9.6, 9.6], dyes: [PEACH], isEven: true },
+    { kind: "sailbed", each: 88, often: 1, high: [4.0, 4.0], dyes: [PEACH], clears: 3.75, isBed: true },
+    { kind: "cabin", each: 20.5, often: 1, high: [9.6, 9.6], dyes: [PEACH], isEven: true },
     { kind: "barrel", each: 9, often: 0.6, high: [1.3, 1.5], dyes: [PEACH] },
   ] },
   /** Nothing but water and light, blue in all directions. */
