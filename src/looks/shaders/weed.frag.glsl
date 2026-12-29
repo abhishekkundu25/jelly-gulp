@@ -4,11 +4,12 @@ in vec3 vOut;
 in vec2 vSeed;
 out vec4 outColor;
 uniform sampler2D uBehind;
-uniform vec3 uWeed[2]; // as dyes
+in float vBefore;
+uniform vec3 uWeedBefore[2], uWeed[2]; // as dyes
 void main() {
   float v = vAt.x, face = sqrt(max(0.0, 1.0 - v * v)), turn = 1.0 - face;
   vec2 beside = gl_FragCoord.xy * uPixel - 0.5 * uView.zw, at = patternAt(beside);
-  vec3 n = normalize(vec3(vOut.xy * v, face + 0.05)), dye = mix(uWeed[0], uWeed[1], fract(7.0 * vSeed.x)), takes = absorbOf(dye), sun = sunAt(uView.y + beside.y);
+  vec3 n = normalize(vec3(vOut.xy * v, face + 0.05)), dye = mix(mix(uWeed[0], uWeed[1], fract(7.0 * vSeed.x)), mix(uWeedBefore[0], uWeedBefore[1], fract(7.0 * vSeed.x)), vBefore), takes = absorbOf(dye), sun = sunAt(uView.y + beside.y);
   vec3 behind = textureLod(uBehind, clamp((beside - uDrift.y * n.xy * (0.30 + 1.6 * turn)) / uView.zw + 0.5, 0.004, 0.996), 0.0).rgb;
   behind = mix(behind, vec3(1.1 * luminance(behind)), 0.35);
   float thick = face * mix(0.75, 0.35, vAt.y), lit = max(dot(n, LIGHT), 0.0), gathers = pow(max(dot(vec3(n.xy, -face), -LIGHT), 0.0), 3.0);

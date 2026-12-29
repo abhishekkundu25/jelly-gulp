@@ -3,7 +3,8 @@
 // - its flesh beside its spine and its skin as it is drawn, both as swings a second: slow ones are jelly, quick ones are trembling, in pixels at 1440 x 900
 // - how far a place of a drawn body jumps within one picture, also as the solver takes it or leaves it, and how often that happens on the screen
 import { skinOf } from "../src/body/skin.ts";
-import { kindOf, LOOKS, shapeOf } from "../src/looks/shapes.ts";
+import { kindOf, lookOf, LOOKS, shapeOf } from "../src/looks/shapes.ts";
+import { SEAS } from "../src/seas/index.ts";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), server = url ? null : await serve(), browser = await chromium.launch();
@@ -11,6 +12,8 @@ const args = process.argv.slice(2), url = args.find((one) => one.startsWith("htt
 const LIMITS = { larger: { mean: 1.0, most: 2.5 }, you: { mean: 0.75 }, smaller: { mean: 0.65 }, jump: 0.3 };
 /** What the shaders are told of each kind. */
 const KINDS = Object.fromEntries(LOOKS.map((kind) => { const { tall, shows, isWavy = false } = kindOf(kind), { radius, long } = skinOf(shapeOf(kind)); return [kind, { nose: 1 / tall, all: 2 / tall, shows, isWavy, radius: [...radius], long }]; }));
+// Until somebody has a look of its own, another one stands in.
+for (const sea of SEAS) for (const { lives } of sea(1).places) for (const { kind } of lives) KINDS[kind] ??= KINDS[lookOf(kind)];
 let isBad = false;
 try {
   const all = [], jumps = [];

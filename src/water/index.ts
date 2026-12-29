@@ -1,7 +1,8 @@
 import type { Colour, Creature, GameEvent, Spring, Truth, Water } from "../contract.ts";
 import { clamp, dice, ease, noseX, noseY } from "../core.ts";
 import { BURST, Juice } from "./juice.ts";
-import { createWeeds, groundAt } from "./weed.ts";
+import { groundAt } from "../seas/ground.ts";
+import { createWeeds } from "./weed.ts";
 
 const FOAM: Colour = [0.86, 0.97, 1.0], SAND: Colour = [1.0, 0.90, 0.72], SPECK: Colour = [0.95, 1.0, 0.92];
 /** So many clouds of juice, drops of it and bubbles there may be at once. */
@@ -203,7 +204,7 @@ export function createWater(): Clouds {
         pushes.length = 0, juice.shrinks(by);
       }
       time += dt, unit = you.width;
-      springs = truth.springs ?? [], tall = truth.sea.tall, tint = truth.sea.look.water[0].map((v) => 0.45 * v + 0.55) as unknown as Colour;
+      springs = truth.springs ?? [], tall = truth.tall, tint = truth.sea.look.water[0].map((v) => 0.45 * v + 0.55) as unknown as Colour;
       for (const event of events) happens(event, truth);
       const { giant, view, creatures } = truth, body = creatures.find(({ id }) => id === giant.id && giant.id > 0);
       draw.side = giant.side, draw.much += ((giant.state === "current" ? 1 : 0) - draw.much) * ease(dt, giant.state === "current" ? 0.7 : 1.1);

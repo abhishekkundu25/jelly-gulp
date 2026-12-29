@@ -1,9 +1,9 @@
-import type { Creature, Fit, GameEvent, Truth, You } from "../contract.ts";
+import type { Creature, Fit, GameEvent, Habit, KindId, Truth, You } from "../contract.ts";
 import { FIT } from "./numbers.ts";
 
 export type Open<T> = { -readonly [K in keyof T]: T[K] };
 /** Some that swim together: they keep to places around a middle that wanders. */
-export interface Shoal { x: number; y: number; heading: number; toHeading: number; speed: number; next: number }
+export interface Shoal { x: number; y: number; heading: number; toHeading: number; speed: number; next: number; /** It has no way below and above that, and keeps apart for so many seconds after somebody has startled it. */ low: number; high: number; scare: number }
 export type Swimmer = Open<Creature> & {
   vx: number; vy: number; age: number; side: number; turning: number; heavy: number; tipping: number;
   /** A push that it has not taken up yet: a heavy one does that slowly. */
@@ -13,7 +13,17 @@ export type Swimmer = Open<Creature> & {
   shoal: Shoal | null; offX: number; offY: number;
   /** Seconds left of its mood, until it may hunt again, and how often it has rushed. */
   left: number; long: number; calm: number; rushes: number;
-  readonly hunts: boolean; readonly flees: number;
+  hunts: boolean; readonly flees: number;
+  readonly habit: Habit | undefined; readonly eats: readonly KindId[];
+  /** As wide as it is at rest, and how much of that it is when it blows itself up and when it is afraid of you. */
+  readonly rests: number; readonly blows: number; readonly shrinks: number;
+  /** Whom it goes for, whether it is going to get that, and seconds until it wants the next one. */
+  prey: number; isLucky: boolean; meal: number;
+  /** You have outgrown it, whether it knows that already (`isOutgrown`), and how long it still makes off from the shock. */
+  isPast: boolean; isOutgrown: boolean; shock: number;
+  /** Seconds until its next leap or look, where it hides, whether it has looked round at you and for how long it still does. */
+  hop: number; cover: number | null; hasLooked: boolean; looks: number;
+  isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
   /** From its middle to the tip of its tail, in its widths. */
   readonly half: number;
   /** You draw it round to your mouth just now. */
@@ -23,7 +33,7 @@ export type Swimmer = Open<Creature> & {
   /** The first one of a life: it draws back for long and rushes slowly. */
   readonly isSlow: boolean;
 };
-export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number };
+export type Me = Swimmer & Open<You> & { /** As wide as you are going to be when you have swollen. */ full: number; /** Seconds left of the one swell with which you go on to the next place. */ swell: number };
 /** What the parts of the rules share. */
 export interface World {
   readonly truth: Open<Truth>;

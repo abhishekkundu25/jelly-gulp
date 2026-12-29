@@ -92,7 +92,7 @@ export function player(skill: Skill, seed: number): HandOf {
         }
         if (worth > best) (best = worth), (seaX = atX), (seaY = atY), (goal = one.id);
       }
-      if (awayX || awayY) { const far = Math.hypot(awayX, awayY); (seaX = you.x + (awayX / far) * 6 * w), (seaY = you.y + (awayY / far) * 6 * w); if (seaY < w || seaY > truth.sea.tall - w) seaX += 4 * w * (Math.sign(awayX) || 1); }
+      if (awayX || awayY) { const far = Math.hypot(awayX, awayY); (seaX = you.x + (awayX / far) * 6 * w), (seaY = you.y + (awayY / far) * 6 * w); if (seaY < w || seaY > truth.tall - w) seaX += 4 * w * (Math.sign(awayX) || 1); }
       // Where that is on the page. Nobody points beyond it.
       const pageX = clamp(((seaX - view.x) / view.wide + 0.5) * PAGE.width, 20, PAGE.width - 20), pageY = clamp((0.5 - (seaY - view.y) / view.tall) * PAGE.height, 20, PAGE.height - 20), way = Math.hypot(pageX - x, pageY - y);
       (fromX = x), (fromY = y), (since = 0), (toX = pageX + (pageX - x) * skill.over * gauss() + 0.03 * way * gauss()), (toY = pageY + (pageY - y) * skill.over * gauss() + 0.03 * way * gauss());

@@ -28,8 +28,10 @@ const KINDS = {
   candy: { make: candy, tall: 1.6, shows: 0 },
 } satisfies Record<string, Kind>;
 export type LookId = keyof typeof KINDS;
+/** Who stands in for whom, until that one is made. */
+const STANDS: Readonly<Record<string, LookId>> = { puffer: "shark", silver: "gummy", coral: "candy" };
 /** Whoever has no looks of its own is a gummy fish. */
-export const lookOf = (kind: string): LookId => (kind in KINDS ? (kind as LookId) : "gummy");
+export const lookOf = (kind: string): LookId => (kind in KINDS ? (kind as LookId) : STANDS[kind] ?? "gummy");
 export const LOOKS = Object.keys(KINDS) as readonly LookId[];
 export const kindOf = (id: LookId): Kind => KINDS[id];
 

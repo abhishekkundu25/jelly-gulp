@@ -39,7 +39,7 @@ try {
       // It comes to rest in the middle of the water, alone.
       const { you } = truth;
       const alone = (keep = []) => { for (const one of truth.creatures) if (!keep.includes(one) && !one.heldBy) one.x = you.x + 1e4; };
-      for (let i = 0; i < 70; i++) you.y += (30 - you.y) * 0.2, you.vy = 0, you.pearls = 3, alone(), point(you.x + (i < 40 ? 1.5 : 0) * you.width, you.y), step(dt);
+      for (let i = 0; i < 70; i++) you.y += (0.5 * truth.tall - you.y) * 0.2, you.vy = 0, you.pearls = 3, alone(), point(you.x + (i < 40 ? 1.5 : 0) * you.width, you.y), step(dt);
       // What there is to eat is taken from those that come.
       const meals = [];
       for (let n = 0; meals.length < food.length && n < 900; n++) { step(dt), point(you.x, you.y); for (const one of truth.creatures) if (meals.length < food.length && !one.heldBy && !meals.includes(one) && one.fit === "food" && !one.hunts) meals.push(one); alone(meals); for (const one of meals) one.x = you.x + 40 * you.width; }
@@ -65,7 +65,8 @@ try {
       return told;
     };
     window.past = ({ kind, width, hunts = false, half = 1.05, seconds, bumped = false, stays = false, giant = false, far = false }, seed) => {
-      rules.restart(seed), rules.press();
+      // At the last place of the sea, where there is room, and the giant comes.
+      rules.restart(seed), rules.press(), Object.assign(truth, { place: truth.sea.places.length - 1, borders: truth.sea.places.slice(1).map(() => [1, -1]), tall: truth.sea.places.at(-1).tall });
       const { you } = rules.truth, moods = {};
       let one = null, was = null;
       const alone = () => { for (const other of truth.creatures) if (other !== one && !other.heldBy && other.id !== truth.giant.id) other.x = truth.you.x + 1e4; };
@@ -73,7 +74,7 @@ try {
       for (let n = 0; n < 1500 && !(giant ? truth.giant.state === "body" : (one = truth.creatures.find((other) => !other.heldBy && other.shoal) ?? null)); n++) point(truth.you.x + 0.1, truth.you.y), (truth.you.safe = 9), step(dt), giant && alone();
       if (giant) one = truth.creatures.find(({ id }) => id === truth.giant.id);
       const me = truth.you, w = me.width;
-      if (!giant) Object.assign(one, { kind, half, hunts, flees: 0, width: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99 }, offX: 0, offY: 0 });
+      if (!giant) Object.assign(one, { kind, half, hunts, flees: 0, habit: undefined, home: null, eats: [], isPast: false, isOutgrown: false, blows: 1, width: width * w, rests: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99 }, offX: 0, offY: 0 });
       for (let i = 0; i < 40; i++) alone(), point(me.x, me.y), (me.safe = 9), step(dt);
       for (let i = 0; i < seconds * 60; i++) {
         alone(), (me.safe = 9), (me.pearls = 3);
