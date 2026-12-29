@@ -24,8 +24,8 @@ const theWreck = sea("the-wreck", "The Wreck", pair(
 
 /** No ground anywhere: blue on all sides, and shoals so great that one can hide in them. */
 const openBlue = sea("open-blue", "The Open Blue", pair(
-  { id: "sunlit", tall: 60, fears: "sailfish", lives: [food("flyer", 0.45, [12, 16]), first("sailfish", ["flyer"], { half: 1.2 })] },
-  { id: "wide", tall: 80, fears: "hammerhead", lives: [food("flyer", 0.62, [14, 18]), second("hammerhead", ["sailfish", "flyer"], { half: 1.7, thick: 0.30 })] }, "lochie"),
+  { id: "sunlit", tall: 60, fears: "sailfish", lives: [food("flyer", 0.45, [5, 7]), food("flyer", 0.45, [30, 30], { habit: "swarms" }), first("sailfish", ["flyer"], { half: 1.2 })] },
+  { id: "wide", tall: 80, fears: "hammerhead", lives: [food("flyer", 0.62, [5, 7]), food("flyer", 0.55, [30, 30], { habit: "swarms" }), second("hammerhead", ["sailfish", "flyer"], { half: 1.7, thick: 0.30 })] }, "lochie"),
   { kind: "lochie", name: "lake monster", half: 1.9 }, LANDS.blue);
 
 /** Night. Only what glows is seen. */

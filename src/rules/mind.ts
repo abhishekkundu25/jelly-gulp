@@ -69,7 +69,8 @@ export function think(world: World, one: Swimmer, dt: number): void {
     face(one, aim(one, you), dt, (mix(HUNT.bends[0], HUNT.bends[1], much) * HUNT.usual) / one.heavy), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
     one.part = clamp(1 - one.left / HUNT.long), mouth = 1;
     if (one.left < 0) one.mood = "sleepy", one.left = HUNT.tired, one.part = 0;
-  } else if (one.habit === "floats") return floats(world, one, dt);
+  } else if (one.habit === "swarms") return;
+  else if (one.habit === "floats") return floats(world, one, dt);
   else if (one.habit === "hangs") return hangs(one, dt);
   else if (one.home) peeks(world, one, dt);
   else if (one.eats.length && !one.isPast && (one.prey || one.habit === "lurks" || !(isHunter && !inside && world.rest <= 0 && one.calm < 0 && far < CHAIN.you)) && (bites = chases(world, one, dt)) >= 0) mouth = bites;
