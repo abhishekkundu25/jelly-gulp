@@ -16,6 +16,8 @@ export type Swimmer = Open<Creature> & {
   readonly hunts: boolean; readonly flees: number;
   /** From its middle to the tip of its tail, in its widths. */
   readonly half: number;
+  /** How far up its nose is when it swims upright, 0 for all others. */
+  readonly stands: number;
   /** You draw it round to your mouth just now. */
   isDrawn: boolean;
   /** Seconds that it has been in the picture without a break. */

@@ -1,5 +1,5 @@
 import { clamp, ease } from "../core.ts";
-import { FIT, GIANT, quick } from "./numbers.ts";
+import { FIT, GIANT, HALF, quick } from "./numbers.ts";
 import { heavyOf, turn } from "./swim.ts";
 import { between, type Swimmer, type World } from "./world.ts";
 
@@ -29,14 +29,14 @@ export function createGiant(world: World) {
         if (giant.since < GIANT.current) return;
         const off = (0.5 * large + GIANT.beside + 0.5 * you.width) * (isReady ? 0.55 : 1), above = you.y + off, below = you.y - off;
         lane = above < sea.tall - 0.5 * large ? above : below > 0.55 * large ? below : clamp(above, 0.55 * large, sea.tall - 0.45 * large);
-        body = world.make({ kind: sea.giant.kind, x: view.x - side * (0.5 * view.wide + 1.35 * large), y: lane, width: large, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 });
+        body = world.make({ kind: sea.giant.kind, half: sea.giant.half ?? HALF, stands: sea.giant.stands ?? 0, pitch: sea.giant.stands ?? 0, x: view.x - side * (0.5 * view.wide + 1.35 * large), y: lane, width: large, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 });
         creatures.push(body), say("body");
       } else if (body && you.sockOf !== body.id) {
         // Beyond the edge behind you it hurries until one sees it again, whatever way you swim meanwhile. What one sees of it is always calm.
         const behind = clamp((-side * (body.x - view.x) - 0.5 * view.wide - 1.1 * large) / 3), off = body.y - view.y, beyond = Math.max(0, Math.abs(off) - 0.5 * view.tall);
         const speed = (view.wide + 2.6 * large) / (isReady ? GIANT.slowly : GIANT.crosses) + behind * (Math.max(0, side * you.vx) + 5);
         body.age += dt, body.vx += (side * speed - body.vx) * ease(dt, 0.6), body.vy += (0.3 * Math.sin(0.9 * body.age) - Math.sign(off) * 3 * clamp(beyond / 2) - body.vy) * ease(dt, 0.6);
-        body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, sea.tall - 0.45 * large), (body.heavy = heavyOf(large)), turn(body, dt);
+        body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, (body.stands ? body.half : 0.52) * large, sea.tall - (body.stands ? body.half : 0.45) * large), (body.heavy = heavyOf(large)), turn(body, dt);
         // It has passed, or somebody has swum so far ahead that it would never come: then it comes again soon.
         const ahead = side * (body.x - view.x), isLeft = ahead < -(1.1 * view.wide + 1.6 * large) || Math.abs(body.y - view.y) > 1.2 * view.tall + 1.5 * large;
         if (isLeft || ahead > 0.5 * view.wide + 1.5 * large) {

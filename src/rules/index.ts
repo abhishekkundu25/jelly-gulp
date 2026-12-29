@@ -25,7 +25,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   const make = (more: Partial<Swimmer>): Swimmer => ({
     pitch: 0, side: Math.cos(more.heading ?? 0) < 0 ? -1 : 1, turning: 9, heavy: 1, tipping: 0, pushX: 0, pushY: 0, aims: 0, isSet: false,
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
-    vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, shown: 0, isSlow: false, isDrawn: false, ...more,
+    vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, stands: 0, shown: 0, isSlow: false, isDrawn: false, ...more,
   });
   const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1 }, best, view: lens.view, creatures } as unknown as Open<Truth>;
   Object.assign(world, { truth, make, flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
@@ -111,8 +111,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     }
     let open = 0;
     if (one.fit === "sock" && !you.sockOf) {
-      // Its tail, seen from your mouth.
-      const tailX = mouthX - one.half * one.width * noseX(one), tailY = mouthY - one.half * one.width * noseY(one), near = Math.hypot(tailX, tailY), isBehind = Math.abs(wrap(you.heading - one.heading)) < SOCK.aside, isStill = you.side === one.side && you.turning > SWIM.through * you.heavy;
+      // Its tail, seen from your mouth. Whoever stands upright is swallowed from below as well as from behind.
+      const tailX = mouthX - one.half * one.width * noseX(one), tailY = mouthY - one.half * one.width * noseY(one), near = Math.hypot(tailX, tailY), isBehind = Math.min(Math.abs(wrap(you.heading - one.heading)), one.stands ? Math.abs(wrap(you.heading - Math.atan2(noseY(one), noseX(one)))) : 9) < SOCK.aside, isStill = you.side === one.side && you.turning > SWIM.through * you.heavy;
       if (isBehind) open = clamp(1 - (near / w - SOCK.near) / 1.4);
       // Not while you still turn round: in the middle of that your two sides would change places under the skin.
       if (isBehind && isStill && near < SOCK.near * w * wide + 0.12 * one.width) {
