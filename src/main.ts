@@ -24,7 +24,7 @@ if (query.has("end")) SCALE.end = Number(query.get("end"));
 const deep = Number(query.get("depth") ?? 0), first = Number(query.get("width") ?? 1), unit = SMALL * PULL ** deep;
 if (deep) kept.run = { seed: Number(query.get("seed") ?? random()), depth: deep, unit, time: 0, size: first * unit, width: first, y: 9, pearls: 3, colour: 2, row: 0, hand: 0 };
 const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: first }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
-const sound = createSound();
+const sound = createSound("beats" in bodies);
 page.querySelector(".first")!.innerHTML = firstWords(kept.run);
 
 function resize(): void { rules.shape(innerWidth / innerHeight), picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); }

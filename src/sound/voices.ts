@@ -24,7 +24,10 @@ for (const [at, f] of [[.019, 656], [.065, 388], [.113, 568]] as const) {
   }
 }
 
-export interface Voice {
+type Part = "pull" | "snap" | "belly";
+
+interface Voice {
+  part?: Part;
   source: AudioScheduledSourceNode;
   amp: GainNode;
   at: number;
@@ -42,7 +45,7 @@ export function voices(ctx: BaseAudioContext) {
   sea.connect(ceiling).connect(ctx.destination);
   const round = ctx.createPeriodicWave(new Float32Array(5), Float32Array.of(0, 1, .31, .12, .04));
   const active: Voice[] = [];
-  let most = 0;
+  let most = 0, mostMeals = 0;
 
   function release(voice: Voice, time: number, fade = .009) {
     const at = Math.max(time, voice.at);
@@ -51,16 +54,26 @@ export function voices(ctx: BaseAudioContext) {
     voice.source.stop(voice.end);
   }
 
-  function place<S extends AudioScheduledSourceNode>(source: S, node: AudioNode, at: number, x: number, level: number, attack: number, decay: number) {
+  function place<S extends AudioScheduledSourceNode>(source: S, node: AudioNode, at: number, x: number, level: number, attack: number, decay: number, part?: Part) {
     const peak = at + attack, end = peak + 5 * decay;
+    // Each phase of a meal has one seat. Fade its previous occupant in the
+    // scheduling lead, so even a wall of fish leaves the newest snap clear.
+    if (part) {
+      const i = active.findIndex(v => v.part === part);
+      if (i >= 0) {
+        release(active[i]!, at - .003, .002);
+        active.splice(i, 1);
+      }
+    }
     if (active.length === LIMIT) {
       let least = Infinity, index = 0;
       for (let i = 0; i < active.length; i++) {
         const v = active[i]!, left = v.level * Math.exp(Math.min(0, (v.peak - at) / v.decay));
+        if (v.part) continue;
         if (left < least) least = left, index = i;
       }
-      if (least > level) return;
-      release(active[index]!, at);
+      if (least > level && part !== "snap") return;
+      release(active[index]!, at - .003, .002);
       active.splice(index, 1);
     }
     const amp = ctx.createGain();
@@ -71,9 +84,14 @@ export function voices(ctx: BaseAudioContext) {
     node.connect(amp).connect(pan).connect(sea);
     source.start(at);
     source.stop(end + .006);
-    const voice = { source, amp, at, peak, level, decay, end: end + .006 };
+    const voice = { source, amp, at, peak, level, decay, part, end: end + .006 };
     active.push(voice);
     most = Math.max(most, active.length);
+    if (part) {
+      let count = 0;
+      for (const v of active) if (v.part) count++;
+      mostMeals = Math.max(mostMeals, count);
+    }
     return voice;
   }
 
@@ -83,7 +101,7 @@ export function voices(ctx: BaseAudioContext) {
     return place(osc, osc, at, x, level, attack, decay);
   }
 
-  function noise(at: number, x: number, from: number, to: number, level: number, attack: number, decay: number) {
+  function noise(at: number, x: number, from: number, to: number, level: number, attack: number, decay: number, part?: Part) {
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
     source.buffer = air;
     source.loop = true;
@@ -92,15 +110,19 @@ export function voices(ctx: BaseAudioContext) {
     filter.frequency.setValueAtTime(from, at).exponentialRampToValueAtTime(to, at + attack + decay);
     filter.Q.value = 1.1;
     source.connect(filter);
-    return place(source, filter, at, x, level, attack, decay);
+    return place(source, filter, at, x, level, attack, decay, part);
+  }
+
+  function hit(at: number, x: number, rate: number, level: number, buffer: AudioBuffer, attack: number, decay: number, part?: Part) {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    const voice = place(source, source, at, x, level, attack, decay / rate, part);
+    if (voice) voice.end = Math.min(voice.end, at + buffer.duration / rate);
   }
 
   function plop(at: number, x: number, rate: number, level: number) {
-    const source = ctx.createBufferSource();
-    source.buffer = drop;
-    source.playbackRate.value = rate;
-    const voice = place(source, source, at, x, level, .012, .116 / rate);
-    if (voice) voice.end = at + drop.duration / rate;
+    hit(at, x, rate, level, drop, .012, .116);
   }
 
   function clear(at: number) {
@@ -112,7 +134,8 @@ export function voices(ctx: BaseAudioContext) {
     sea.frequency.cancelScheduledValues(at).setValueAtTime(3650, at);
   }
   return {
-    tone, noise, plop, release, clear,
+    tone, noise, hit, plop, release, clear,
+    get mostMeals() { return mostMeals; },
     get most() { return most; },
     trim(at: number) {
       for (let i = active.length - 1; i >= 0; i--) if (active[i]!.end <= at) active.splice(i, 1);
