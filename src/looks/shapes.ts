@@ -39,7 +39,7 @@ export async function bring(kinds: readonly string[]): Promise<readonly LookId[]
 }
 /** One that somebody else has fetched, such as the finds. */
 export const take = (id: string, kind: Kind): void => void (here.has(id) || here.set(id, kind));
-export const isMade = (kind: string): boolean => made.has(kind);
+export const isMade = (kind: string): boolean => made.has(STANDS[kind] ?? kind);
 /** Whoever has no looks of its own is a bean. */
 export const lookOf = (kind: string): LookId => { const id = STANDS[kind] ?? kind; return here.has(id) ? (id as LookId) : YOU.test(kind) ? "you" : "bean"; };
 /** All that are here. */

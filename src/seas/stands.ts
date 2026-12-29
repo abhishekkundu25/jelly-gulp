@@ -1,4 +1,5 @@
 import type { KindId, Sea, SeaLook, Stand, Truth, View } from "../contract.ts";
+import { FIT } from "../rules/numbers.ts";
 import { groundAt, lookIn, placeAt } from "./ground.ts";
 import { SOLIDS } from "./solids.ts";
 
@@ -55,6 +56,8 @@ const each = (kinds: readonly KindId[]): KindId[] => [...new Set(kinds)];
 export const FIGHTERS: readonly KindId[] = ["arm", "tip"];
 /** Who may come at one place of a sea, its great fish only at the last. */
 export const livesAt = (sea: Sea, place: number): KindId[] => each([...sea.places[place]!.lives.map(({ kind }) => kind), ...(place === sea.places.length - 1 ? [sea.giant.kind, ...(sea.isFight ? FIGHTERS : [])] : [])]);
+/** Who goes about there and is food for you from the first moment on. */
+export const feeds = (sea: Sea, place: number): KindId[] => { const { lives, from } = sea.places[place]!, wide = Math.max(1, from); return each(lives.filter(({ hunts, sizes: [low, high], habit }) => !hunts && 0.5 * (low + high) < FIT.food * wide && !["hops", "peeks", "hangs", "swarms"].includes(habit ?? "")).map(({ kind }) => kind)); };
 /** Everybody from there on, in the order in which one meets them, and then those of the places before. */
 export const livesFrom = (sea: Sea, place: number): KindId[] => each([...sea.places.slice(place).flatMap((one, i) => [...livesAt(sea, place + i), one.shadow]), sea.giant.kind, ...sea.places.flatMap((_, i) => livesAt(sea, i))]);
 /** What only stands there. */

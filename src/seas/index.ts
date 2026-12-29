@@ -19,7 +19,7 @@ const all = new Map<string, Sea>();
 export function seaOf(depth: number, seed: number): Sea {
   const name = `${depth} ${seed}`;
   let sea = all.get(name);
-  if (!sea) all.set(name, (sea = handsOn(depth < ALL || !rest ? SEAS[depth % SEAS.length]!(seed + 7919 * depth) : /* All but the first and the last come round again after that. */ rest.roundOf(SEAS.slice(1, -1), depth - ALL, seed), depth && depth !== ALL ? seaOf(depth - 1, seed) : null)));
+  if (!sea) all.set(name, (sea = handsOn(depth < ALL ? SEAS[depth]!(seed + 7919 * depth) : /* All but the first and the last come round again after that. */ rest!.roundOf(SEAS.slice(1, -1), depth - ALL, seed), depth && depth !== ALL ? seaOf(depth - 1, seed) : null)));
   if (all.size > 40) all.clear();
   return sea;
 }

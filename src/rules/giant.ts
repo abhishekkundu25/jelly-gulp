@@ -59,7 +59,10 @@ export function createGiant(world: World) {
     step(dt: number): void {
       const { you, creatures, random } = world, { giant, sea, view } = truth, large = sea.giant.width;
       truth.giant = { ...giant, since: giant.since + dt };
-      if (!isReady && you.full * FIT.sock >= large) isReady = true, world.told.push({ kind: "ready" });
+      if (!isReady && you.full * FIT.sock >= large) {
+        if (truth.place < sea.places.length - 1 || world.leads("sea")) isReady = true, truth.waits = 0, world.told.push({ kind: "ready" });
+        else truth.waits += dt;
+      }
       if (sinks && giant.state === "rests" && body && Math.hypot(body.x - bed, body.y - lies(bed)) < GIANT.sunk * large) sinks = false;
       if (body) body.fit = isReady && !sinks ? "sock" : "large", isReady && (body.width += (large - body.width) * ease(dt, 0.8));
       if (isReady && giant.state !== "rests" && truth.place === sea.places.length - 1 && world.knows(sea.giant.kind)) return rest();

@@ -64,6 +64,8 @@ export interface World {
   make(more: Partial<Swimmer>): Swimmer;
   /** Whether one of that kind may come already: its body is made ready while one plays. */
   knows(kind: KindId): boolean;
+  /** Whether the next place or the next sea is ready for you. */
+  leads(to: "place" | "sea"): boolean;
 }
 
 /** What one that is `ratio` times as wide as you is to you. */

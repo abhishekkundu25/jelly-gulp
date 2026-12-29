@@ -21,7 +21,7 @@ import type { Me, Open, Swimmer, World } from "./world.ts";
 export const SMALL = 0.03;
 
 /** The game, without any picture. */
-export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept, open = ALL, knows = () => true }: { readonly seed: number; readonly aspect: number; readonly best?: number; /** To begin larger, for a look at what comes late. */ readonly width?: number; /** How many runs somebody has begun before: the very first one teaches. */ readonly runs?: number; /** A run that goes on. */ readonly kept?: Kept | null; /** So many seas are finished: after the last one the run rests. */ readonly open?: number; /** Which kinds may come already. */ readonly knows?: (kind: KindId) => boolean }): Rules {
+export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept, open = ALL, knows = () => true, leads = () => true }: { readonly seed: number; readonly aspect: number; readonly best?: number; /** To begin larger, for a look at what comes late. */ readonly width?: number; /** How many runs somebody has begun before: the very first one teaches. */ readonly runs?: number; /** A run that goes on. */ readonly kept?: Kept | null; /** So many seas are finished: after the last one the run rests. */ readonly open?: number; /** Which kinds may come already. */ readonly knows?: (kind: KindId) => boolean; /** Whether the next place or the next sea is ready. */ readonly leads?: (to: "place" | "sea", truth: Truth) => boolean }): Rules {
   /** Seconds of one step: about TICK, and always so that whole steps fill exactly the time of a picture. With a rest left over some pictures would get a step more or less than others, and everything would stutter. */
   let h = TICK as number;
   let ids = 0, before = 1, after = 1, size = 0, last = 0, quickly = 0, lastMeal = -9, bumped = -9, fromX = 0, fromY = 0, now = seed, isPressed = false, pressed = -9, fails = 0;
@@ -34,7 +34,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, thick: THICK, shown: 0, isSlow: false, isDrawn: false, ...more,
   });
   const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1, of: "" }, best, view: lens.view, creatures } as unknown as Open<Truth>;
-  Object.assign(world, { truth, make, knows, flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
+  Object.assign(world, { truth, make, knows, leads: (to: "place" | "sea") => leads(to, truth), flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
   const crowd = createCrowd(world), giant = createGiant(world), level = createLevel(world), places = createPlaces(world, crowd, lens.high), lesson = createLesson(world, crowd), tables = createTables(world), boost = createBoost(world), tell = (event: GameEvent): void => { world.told.push(event), lesson.hears(event); };
   type Later = NonNullable<typeof parts.later>;
   let swarm: ReturnType<Later["createSwarm"]> | null = null, ice: ReturnType<Later["createIce"]> | null = null, kraken: ReturnType<Later["createKraken"]> | null = null;
@@ -48,7 +48,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
 
   function begin(from: number): void {
     (now = from), (world.random = dice(from)), (creatures.length = 0), (last = quickly = 0), (lastMeal = bumped = pressed = -9), (isPressed = false), (world.rest = 0), (fails = 0);
-    Object.assign(truth, { sea: seaOf(0, from), phase: "waiting", time: 0, since: 0, depth: 0, form: 0, next: null, unit: SMALL, pull: 1, pace: 1, juice: null, shade: 0, inside: null }), within(truth.sea), holds = sips = 0;
+    Object.assign(truth, { sea: seaOf(0, from), phase: "waiting", time: 0, since: 0, depth: 0, waits: 0, form: 0, next: null, unit: SMALL, pull: 1, pace: 1, juice: null, shade: 0, inside: null }), within(truth.sea), holds = sips = 0;
     you = world.you = Object.assign(make({ kind: "you", colour: 2, y: 9, width, fit: "even" }), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, dash: 0, breath: 0, full: width, like: width, swell: 0 } satisfies Partial<You> & { full: number; like: number; swell: number });
     boost.begin(), truth.trail = boost.trail, truth.you = you, truth.size = truth.now = you.width * SMALL;
     isLeft = false, bellies = runs, places.begin(width), crowd.clear(), giant.begin(), joins(), kraken?.begin(), ice?.begin(), swarm?.begin(), level.begin(), lesson.begin(runs === 0 && width === 1), crowd.first(lesson.now ? 3 : 1), lens.put(you.x, you.y, truth.tall);

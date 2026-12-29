@@ -38,6 +38,8 @@ export function createPlaces(world: World, crowd: ReturnType<typeof createCrowd>
       if (truth.borders.some(isWider)) truth.borders = truth.borders.map((one) => (isWider(one) ? [Math.max(one[0], view.x - reach), Math.min(one[1], view.x + reach)] : one));
       const next = places[truth.place + 1];
       if (!next || !isFree || you.full < next.from) return;
+      if (!world.leads("place")) return void (truth.waits += dt);
+      truth.waits = 0;
       const of = hereOf(world).fears ?? "";
       truth.borders = [...truth.borders, [view.x - reach, view.x + reach]], truth.place++;
       you.full *= PLACES.grows, you.swell = PLACES.swells, world.rest = Math.max(world.rest, PLACES.rests), crowd.meets();

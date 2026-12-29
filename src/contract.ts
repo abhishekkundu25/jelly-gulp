@@ -124,6 +124,8 @@ export interface Truth {
   readonly sea: Sea;
   /** The sea after this one, from the moment the giant is swallowed until one has arrived there. */
   readonly next: Sea | null;
+  /** Seconds that you are large enough already for what comes next, and it has not been fetched yet. */
+  readonly waits: number;
   /** Which sea of the run it is, from 0 on. */
   readonly depth: number;
   /** How far something that stands or hangs in the sea is cracked, by its number (`Solid.id`): above 0 one sees the cracks, at 1 it is gone. */
