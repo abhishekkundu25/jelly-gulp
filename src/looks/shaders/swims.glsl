@@ -3,7 +3,7 @@
 in vec4 eachPlace; // beside the middle of the view, how high it is, and where it looks: 1 to the right, -1 to the left
 in vec4 eachWay; // how far its head points up or down as cosine and sine, how it turns, and the beat of its tail
 in vec4 eachLook; // gold: 1 it fits, -1 it is only dim. How cold it is, how gold its tail, and how far away: of one that is near, how much taller it is just now
-in vec4 eachDye; // its juice, and 2 when it waves up and down as an eel does, not to the eye and away
+in vec4 eachDye; // its juice, and 1 for you, 2 when it waves up and down as an eel does, not to the eye and away. Up to 0.4 more: how large its eyes are with fright
 in vec4 eachHeart; // the light in its middle, and a number for its own small differences
 uniform vec3 uKind; // of its kind: where its nose is, how long it is, and how much of its face it shows
 // `at` beside its middle, in its widths, and which way is out there.
@@ -12,6 +12,7 @@ Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
   float width = eachPlace.z, side = eachPlace.w < 0.0 ? -1.0 : 1.0, roll = eachPlace.w, back = max(uKind.x - position.x, 0.0);
   vec3 at = position, up = normal;
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.
+  if (!isMeal && finish.y > 2.5 && finish.y < 3.2) at += 0.12 * (eachDye.a > 1.5 ? eachDye.a - 2.0 : eachDye.a < 0.5 ? eachDye.a : 0.0) * normal;
   if (isMeal) {
     vec3 ball = normalize(position + 1e-4);
     at = finish.y > 2.5 ? (eachWay.z < 0.06 ? position : vec3(0.0)) : mix(position, finish.y > 0.5 ? vec3(0.0) : 0.42 * ball, eachWay.z), up = normalize(mix(normal, ball, eachWay.z));

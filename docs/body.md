@@ -8,6 +8,7 @@
 5. **It is tuned like a bell** (`measure` in `flesh.ts`). Each kind is struck once before anybody plays, and made harder or softer until it swings by the clock. It is so thick that this goes to and fro two or three times; since thickness takes more of what is quicker, all that is quicker is gone at once.
 6. **Two that touch** push each other with a soft force that comes out of all slices that are near. No point is ever moved by hand, or one sees it.
 7. **In and out.** Whom the solver takes or leaves goes over within 0.3 s from the way in which it bends by itself (`swims.glsl`) to what the solver makes of it (`Solved.shows`). Somebody else who suddenly holds a spine, or a spine that is let go, fades too (`beside`).
+8. **The mouth and the eyes** (`face.ts`, `mouth.glsl`). `Mine` decides what your face does: it opens the mouth so many seconds before the rules give you a meal, and the meal is drawn before the lips, in between them and then down. Open, the ring of lips stands in the world by itself (`Body.mouthAt`), so that no wobble of the flesh ever turns it over. A kind has such a mouth when its form has `mouth()`; all others roll up their nose as before.
 
 | Check | What it says |
 |---|---|

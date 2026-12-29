@@ -232,6 +232,8 @@ export interface Shape {
   readonly index: Uint32Array;
   /** Two numbers for each point: how far out it is on something that hangs loose, 0 to 1, and what that is: 0 the tail, 1 the back fin, 2 the fins at its sides. An eye is 3 and tells its radius: with its normals that gives its middle, and it stays round. */
   readonly loose?: Float32Array;
+  /** The middle of a mouth that can open, and how thick its lips are then. Without it all of the nose rolls up to a ring. */
+  readonly lips?: readonly [x: number, y: number, thick: number] | null;
 }
 
 /**
@@ -269,6 +271,8 @@ export interface Bodies {
   readonly juice: { readonly map: Uint8Array; readonly bubbles: Float32Array; readonly up: readonly [number, number]; readonly fresh: number; /** Where its front is behind the nose, and whether it has drawn back from an open mouth. */ readonly front: readonly [number, number] };
   /** All that the solver does not move are jelly too: how much taller each is just now, as it trembles, below 0 flatter. */
   readonly trembles: ReadonlyMap<number, number>;
+  /** How near those are to going into your mouth who are just about to, 0 to 1. */
+  readonly startled: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
   /** Measures the skin and the flesh of these kinds, one in each call, before anybody plays. True when all are done. */

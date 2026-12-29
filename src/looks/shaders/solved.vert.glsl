@@ -20,12 +20,21 @@ uniform int uBody;
 uniform vec3 uOwn; // the juice that is its own: what differs from that has just been swallowed
 uniform float uShows; // how far it is the solver that has it: whom that takes or leaves goes over from the way in which it bends by itself
 void main() {
-  Bent b = bent(position, normal, place, uBody);
+  // A mouth goes with the skin that it lies on.
+  bool isMouth = finish.y > 4.5;
+  vec3 rest = position, out_ = normal;
+  float near = 0.0;
+  Mouth mouth = mouthOf(uBody);
+  if (isMouth) smiles(rest, finish, place.x, mouth.beam);
+  else if (finish.y < 0.2) cheeks(rest, out_, mouth.cheeks);
+  Bent b = bent(rest, out_, isMouth ? vec2(0.0, 0.6) : place, uBody);
   vec3 ahead = -b.frame[0] / max(length(b.frame[0]), 1e-5), at = b.at, up = b.normal;
   // It shows a little of its face, less while it rolls over.
   float shows = uKind.z * (1.0 - abs(b.frame[1].z) / max(length(b.frame[1]), 1e-5)), s = sin(shows), c = cos(shows), along = dot(up, ahead);
   at.xy -= ahead.xy * (at.z - b.spine.z) * s;
   up += ahead * ((c - 1.0) * along - s * up.z), up.z += (c - 1.0) * up.z + s * along;
+  if (isMouth) opens(at, up, finish, place.x, mouth, near);
+  else if (finish.y < 0.2) faces(at, up, mouth);
   if (uShows < 1.0) {
     Swum is = swims(position, normal, finish, false);
     at.xy = mix(eachPlace.xy + eachPlace.z * is.at.xy, at.xy, uShows), up = normalize(mix(is.up, up, uShows) + 1e-5);
@@ -38,8 +47,13 @@ void main() {
   float half_ = b.isSock ? LIP : station(3, 5, uBody).z;
   vEnd = b.ring > 0.0 && half_ > 0.004 ? length(position.yz) / half_ : 1.0;
   vNear = (b.at.z - b.spine.z) / b.wide;
+  // Eyes are told where they look and how far they are shut, and lips how they lie before what goes in.
+  vec4 looks = station(3, 7, uBody), face = station(3, 6, uBody);
+  if (finish.y > 2.5 && finish.y < 3.2) vRest = vec3(looks.xy, 0.0), vMouth = vec3(station(3, 8, uBody).xy, looks.z);
+  if (isMouth) vNear = near, vMouth.x = face.x, vMouth.z = face.z;
   vAt = at.xy, vYou = eachDye.a > 0.5 && eachDye.a < 1.5 ? 1.0 : 0.0;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
   // Its face is gone when it bursts: no eye and no mouth ever flies about.
-  if (b.bursts > 0.0 && (finish.y > 2.5 || (finish.y > 0.2 && finish.y < 0.5))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (b.bursts > 0.0 && (finish.y > 2.5 || (finish.y > 0.2 && finish.y < 0.5) || isMouth)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (isMouth && b.isSock) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }

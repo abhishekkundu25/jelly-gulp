@@ -33,7 +33,7 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   // An eye stays round: only its middle goes with the body.
   bool isEye = fin.y > 2.5;
   vec3 ball = normal;
-  float eye = fin.x, forehead = 0.0;
+  float eye = fin.x * (1.0 + 0.22 * station(3, 7, body).z), forehead = 0.0;
   if (isEye) {
     rest -= fin.x * normal;
     // With effort both come together on the side of whoever looks, one behind the other, and get wide.
@@ -106,7 +106,8 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   o.ring = ring, o.glow = five.y;
   o.inside = inside;
   o.covers = station(2, i - 1, body).w * w.x + station(2, i, body).w * w.y + station(2, i + 1, body).w * w.z;
-  o.at = spine.xyz + wide * (back * q.x + side * q.y) + off * reach;
+  // Lips reach out before its nose.
+  o.at = spine.xyz + goes.xyz * min(p.x, 0.0) + wide * (back * q.x + side * q.y) + off * reach;
   o.normal = -normalize(normal.x * cross(dy, dz) + normal.y * cross(dz, dx) + normal.z * cross(dx, dy));
   o.dye = station(2, i - 1, body).rgb * w.x + station(2, i, body).rgb * w.y + station(2, i + 1, body).rgb * w.z;
   o.open = max(open, four.x), o.strain = three_.z, o.bursts = three_.w, o.isSock = isSock, o.spine = spine.xyz, o.wide = wide, o.frame = mat3(-ahead * length(goes.xyz), back * wide, side * wide);

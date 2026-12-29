@@ -47,9 +47,10 @@ export function shapeOf(kind: string): Skin {
   const id = lookOf(kind);
   let skin = made.get(id);
   if (!skin) {
-    const { make, tall } = KINDS[id], { position, normal, colour, place, loose, index, body: [from, to] } = make();
+    const { make, tall } = KINDS[id], { position, normal, colour, place, loose, index, lips, body: [from, to] } = make();
     made.set(id, (skin = {
       position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index), turned: Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to)),
+      lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
       finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5 ? v / tall : v)), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
     }));
   }

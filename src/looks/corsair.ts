@@ -1,4 +1,4 @@
-import { capped, Form, smile, smooth, through, type Dye, type Surface } from "./form.ts";
+import { capped, Form, smooth, through, type Dye, type Surface } from "./form.ts";
 
 const HIGH = through(0.215, 0.240, 0.258, 0.278, 0.290, 0.285, 0.260, 0.220, 0.175, 0.130, 0.095, 0.072, 0.060), DEEP = through(0.225, 0.240, 0.250, 0.258, 0.260, 0.250, 0.225, 0.185, 0.140, 0.100, 0.070, 0.050, 0.040);
 const skin: Surface = (u, a) => {
@@ -20,6 +20,6 @@ export function corsair(): Form {
     .skin(64, 40, skin, DEEP);
   for (let i = 0; i < 6; i++) { const u = 0.30 + 0.095 * i, [x, y, z] = skin(u, 1.42 + 0.035 * i); form.lamp([x, y, z * 0.985], 0.024 - 0.0026 * i, LAMPS); }
   return form.petal([0.44, -0.13, 0.215], { way: -2.45, long: 0.52, spread: 0.60, foot: 0.02, isLeaf: true, out: 0.10, curl: -0.3, wave: 0, rays: 4, hangs: 2 })
-    .string(smile(skin, 0.040, 1.15, -0.022), 0.008, { dye: [255, 240, 255] })
+    .mouth(skin, { along: 0.040, wide: 1.15, up: -0.022, thin: 0.009, thick: 0.040, rises: 0.62, dye: [196, 176, 255] })
     .eye([0.765, 0.070, -0.170], 0.044, { lid: 0.42 }).eye([0.735, 0.068, 0.212], 0.050, { lid: 0.42 });
 }
