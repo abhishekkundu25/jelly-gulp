@@ -15,15 +15,22 @@ const JOINTS = 13, PULLS = 1.2;
 /** Everything that can be tuned, in widths and seconds. */
 export const FEEL = {
   /** The tail points where the head did so many seconds ago, up and down and round to the other side. A larger one by its clock. */
-  late: { tips: 0.23, turns: 0.20, /** And its head goes round itself, but for yours, which does as the rules say: so often a second, over how long it is. */ round: 2.3 },
+  late: { tips: 0.20, turns: 0.17, /** And its head goes round itself, but for yours, which does as the rules say: so often a second, over how long it is. */ round: 2.3 },
+  /**
+   * A body bends where it is thin: so many times as easily where it is half as thick. Its skin on the inner side never gets shorter than this part of what it is,
+   * and all of it together bends by no more than so many radians. A trunk is therefore nearly stiff, and the tail trails behind it.
+   */
+  bends: { thin: 2.4, inner: 0.5, most: 1.5 },
   /** It beats its tail: beats a second at rest and for each width a second, and never quicker than its clock. How far that swings its tail up and down (radians), slowly and fast, how much of a wave is in its length, and how much of that is towards whoever looks. */
-  beat: { rest: 0.75, more: 0.42, least: 0.20, most: 0.46, wave: 0.62, deep: 0.55, nods: 0.05, soon: 0.3 },
+  beat: { rest: 0.75, more: 0.42, least: 0.16, most: 0.50, wave: 0.45, deep: 0.55, nods: 0.04, soon: 0.3 },
   /** It leans into a turn, by so much for each radian a second, and so quickly. */
   lean: { much: 0.075, often: 1.2 },
   /** Along its length: longer as it shoots off. How much for each width a second, squared, how much of a swing is lost, and how far at most. */
-  long: { much: 0.030, damp: 0.15, most: 0.24 },
-  /** Pressed flat by a hard turn, a bump and a gulp, the same way. */
-  flat: { much: 0.012, damp: 0.14, most: 0.18 },
+  long: { much: 0.010, damp: 0.15, most: 0.12 },
+  /** Pressed flat by a bump and a great gulp, the same way. A turn does not press it: it goes round as it is, and its tail trails. */
+  flat: { damp: 0.18 },
+  /** Half as wide a meal is in widths of the body from which on it is a great one, and from which on wholly: only that presses all of it. */
+  great: [0.27, 0.38],
   /** A meal goes from the mouth to the belly within so many seconds. */
   meal: { goes: 0.34, from: 0.06, to: 0.42, /** So long the mouth stays open for it. */ passes: 0.11 },
   mouth: { often: 5.0, damp: 0.75, snaps: 26 },
@@ -56,6 +63,26 @@ interface Meal { age: number; readonly radius: number; /** Whether it has got to
 /** Somebody pushes from inside: at a place along it, and which way as a place around it. */
 interface Poke { readonly s: number; readonly k: number; readonly much: number; age: number }
 
+/** One blow makes it swing, and many quickly one after the other do not add up. */
+const strike = (one: Swing, speed: number): void => { if (Math.abs(speed) > Math.abs(one.speed) || speed * one.speed < 0) one.speed = speed; };
+
+const bendings = new WeakMap<Skin, { readonly gives: Float64Array; readonly most: number }>();
+/** Where a skin gives as it bends: how much of all of it has been bent up to each joint, 0 at the head to 1 at the tail, and how much that may be in all. */
+function bendingOf(skin: Skin): { readonly gives: Float64Array; readonly most: number } {
+  let bending = bendings.get(skin);
+  if (bending) return bending;
+  const { thin, inner, most } = FEEL.bends, link = skin.long / (JOINTS - 1), thick = Array.from({ length: JOINTS }, (_, i) => { const at = Math.round((i / (JOINTS - 1)) * (ALONG - 1)); let sum = 0; for (let k = 0; k < AROUND; k++) sum += skin.radius[AROUND * at + k]! / AROUND; return Math.max(0.10, sum); });
+  // The head never bends, however thin its nose is, nor a place before the thickest one.
+  const thickest = thick.indexOf(Math.max(...thick.slice(0, Math.ceil(0.75 * JOINTS)))), eases = Array.from({ length: JOINTS - 1 }, (_, i) => Math.max(thick[Math.max(i, thickest)]!, thick[Math.max(i + 1, thickest)]!) ** -thin * smooth(0, 0.32, i / (JOINTS - 1)));
+  // Softly from link to link, so that it is a bow and no corner.
+  for (let n = 0; n < 2; n++) { const was = [...eases]; for (let i = 0; i < eases.length; i++) eases[i] = 0.25 * was[Math.max(0, i - 1)]! + 0.5 * was[i]! + 0.25 * was[Math.min(eases.length - 1, i + 1)]!; }
+  const all = eases.reduce((a, b) => a + b), gives = new Float64Array(JOINTS);
+  let least: number = most;
+  eases.forEach((ease, i) => { (gives[i + 1] = gives[i]! + ease / all), (least = Math.min(least, (inner * link) / Math.max(thick[i]!, thick[i + 1]!) / (ease / all))); });
+  bendings.set(skin, (bending = { gives, most: least }));
+  return bending;
+}
+
 export class Body {
   readonly skin: Skin;
   /** Where the joints are, x and y in turn. */
@@ -75,6 +102,10 @@ export class Body {
   private readonly roll = new Float64Array(JOINTS);
   private readonly leaning: Swing = { at: 0, speed: 0 };
   private readonly turning: Swing;
+  /** Where the tail points, which is where the head did a little earlier: up and down, and round. */
+  private readonly trails: Swing;
+  private readonly trailing: Swing;
+  private readonly bending: { readonly gives: Float64Array; readonly most: number };
   private readonly backs = new Float64Array(3 * JOINTS);
   private readonly ways = new Float64Array(3 * JOINTS);
   /** Which way is up at each joint, before it is set square to where that goes: it comes out of the same angles, so that it never turns over. */
@@ -114,6 +145,8 @@ export class Body {
   tucks = 0;
   /** How soft it is, as many times as it should be. */
   jelly = 1;
+  /** Whether it is yours: one looks at that all the time, so its outline is calmer than that of the others, and more of its jelly is in its belly. */
+  isYours = false;
   glow = 0;
   /** How near it is to bursting, 0 to 1, and how much of its bursting is over: less than 0 as long as it is whole. */
   strain = 0;
@@ -131,7 +164,7 @@ export class Body {
   private readonly widest: number;
   constructor(skin: Skin, lead: Lead, dye: readonly [number, number, number]) {
     this.own = dye, this.skin = skin, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.size = { at: lead.width, speed: 0 };
-    this.runs = [{ at: lead.x, speed: lead.vx }, { at: lead.y, speed: lead.vy }], this.times(), this.pitches.fill(lead.pitch), this.rounds.fill(Math.acos(clamp(lead.roll, -1, 1))), this.turning = { at: this.rounds[0]!, speed: 0 };
+    this.runs = [{ at: lead.x, speed: lead.vx }, { at: lead.y, speed: lead.vy }], this.times(), this.pitches.fill(lead.pitch), this.rounds.fill(Math.acos(clamp(lead.roll, -1, 1))), this.turning = { at: this.rounds[0]!, speed: 0 }, this.trails = { at: lead.pitch, speed: 0 }, this.trailing = { at: this.rounds[0]!, speed: 0 }, this.bending = bendingOf(skin);
     this.swims(lead, 0), this.frames();
     for (let i = 0; i < ALONG; i++) this.dye.set(dye, 3 * i);
   }
@@ -150,8 +183,11 @@ export class Body {
     else this.mouth.speed -= FEEL.mouth.snaps * 0.5;
     // Its colour begins at the mouth and runs through it.
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) this.dye[3 * i + k]! += (dye[k]! - this.dye[3 * i + k]!) * clamp(3 * much * (1 - i / 9));
-    { const hard = 6.2832 * this.clock * Math.min(0.5, radius / this.width); this.stretch.speed -= 0.12 * hard, this.flat.speed += 0.34 * hard; }
+    { const hard = 6.2832 * this.clock * this.isGreat(radius / this.width); strike(this.stretch, -0.05 * hard), strike(this.flat, 0.14 * hard); }
   }
+
+  /** How far a meal, half as wide, is a great one, 0 to 1. */
+  isGreat(half: number): number { return smooth(FEEL.great[0], FEEL.great[1], half); }
 
   /** A push from inside. `turn`: 0 to its back, 1.57 to whoever looks. */
   poke(s: number, turn: number, much: number): void {
@@ -161,8 +197,8 @@ export class Body {
   /** Something has run into it from a place in the sea: it gets shorter or flatter, and swings after. Where it is pressed in its flesh does the rest. */
   bump(x: number, y: number, much: number): void {
     const [mx, my] = this.place(0.35), { ox, oy, ax, ay } = this.frame(0.35), dx = x - mx, dy = y - my, up = dx * ox + dy * oy, ahead = dx * ax + dy * ay, hard = 6.2832 * this.clock * much;
-    if (Math.abs(up) > Math.abs(ahead) * 0.7) this.flat.speed -= 0.20 * hard;
-    else this.stretch.speed -= 0.14 * hard, this.flat.speed += 0.10 * hard;
+    if (Math.abs(up) > Math.abs(ahead) * 0.7) strike(this.flat, -0.20 * hard);
+    else strike(this.stretch, -0.12 * hard), strike(this.flat, 0.10 * hard);
   }
   /** Its skin tears all over and flies apart. */
   burst(): void {
@@ -193,14 +229,15 @@ export class Body {
   private isHeld = false;
 
   step(lead: Lead, dt: number): void {
+    this.isYours = lead.isLed;
     this.time += dt, this.glow *= Math.exp(-dt / 1.1);
     follow(this.size, lead.width, FEEL.grows, dt), this.times();
     // How it is flung about comes from its middle as something heavy, which the rules lead: so it is smooth, whatever they do, and no difference of two pictures is in it.
     const { over, clock, runs } = this, w = this.width, heavy = 2.4 * clock, k = 6.2832 * heavy;
     follow(runs[0], lead.x, heavy, dt), follow(runs[1], lead.y, heavy, dt);
     this.pushX = (k * k * (lead.x - runs[0].at) - 2 * k * runs[0].speed) / w, this.pushY = (k * k * (lead.y - runs[1].at) - 2 * k * runs[1].speed) / w;
-    const cos = noseX(lead), sin = noseY(lead), forward = this.pushX * cos + this.pushY * sin, aside = this.pushY * cos - this.pushX * sin, { long, flat, inside, mouth } = FEEL;
-    swing(this.stretch, clamp(long.much * forward, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, clamp(-flat.much * Math.abs(aside) - 0.4 * flat.much * Math.min(0, forward), -flat.most, flat.most), clock, flat.damp, dt);
+    const cos = noseX(lead), sin = noseY(lead), forward = this.pushX * cos + this.pushY * sin, { long, flat, inside, mouth } = FEEL;
+    swing(this.stretch, clamp(long.much * forward, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, 0, clock, flat.damp, dt);
     swing(this.lags[0], clamp(-inside.much * this.pushX * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt), swing(this.lags[1], clamp(-inside.much * this.pushY * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt);
     this.keeps = Math.max(0, this.keeps - dt);
     swing(this.mouth, over ? 1 - smooth(0.93, 1, over.part) : Math.max(lead.mouth, this.keeps > 0 ? 1 : 0), mouth.often, mouth.damp, dt), this.mouth.at = clamp(this.mouth.at, -0.30, 1.25);
@@ -217,31 +254,36 @@ export class Body {
 
   /** Where each joint points: the head as the rules say, and the others as the one before them, a little later. */
   private points(lead: Lead, dt: number): void {
-    const { pitches, rounds, roll, runs, slow, fins } = this, { late, beat, lean } = FEEL, side = lead.roll < 0 ? -1 : 1, tips = 1 - Math.exp((-dt * slow * (JOINTS - 1)) / late.tips), turns = 1 - Math.exp((-dt * Math.sqrt(slow) * (JOINTS - 1)) / late.turns);
+    const { pitches, rounds, roll, runs, slow, fins } = this, { late, beat, lean } = FEEL, side = lead.roll < 0 ? -1 : 1;
     // Whoever is knocked turns over and over: a whole turn more is none. And a long one needs longer to turn round, or its ends would fly.
     pitches[0]! += wrap(lead.pitch - pitches[0]!);
     if (lead.isLed) rounds[0] = Math.acos(clamp(lead.roll, -1, 1)), this.turning.at = rounds[0]!, this.turning.speed = 0;
     else follow(this.turning, Math.acos(clamp(lead.roll, -1, 1)), late.round / this.skin.long, dt), rounds[0] = this.turning.at;
-    for (let i = JOINTS - 1; i > 0; i--) pitches[i]! += (pitches[i - 1]! - pitches[i]!) * tips, rounds[i]! += (rounds[i - 1]! - rounds[i]!) * turns;
+    follow(this.trails, pitches[0]!, (0.35 * slow) / late.tips, dt), follow(this.trailing, rounds[0]!, (0.35 * Math.sqrt(slow)) / late.turns, dt);
     follow(this.leaning, this.over ? 0 : clamp(lean.much * lead.bend * side, -0.5, 0.5), lean.often * this.clock, dt);
-    for (let i = JOINTS - 1; i > 0; i--) roll[i]! += (roll[i - 1]! - roll[i]!) * tips;
-    roll[0] = this.leaning.at;
+    roll.fill(this.leaning.at);
     const fast = Math.hypot(runs[0].speed, runs[1].speed) / this.width;
     this.works += (clamp(fast / 5) - this.works) * (1 - Math.exp((-dt * slow) / beat.soon)), this.beat += 6.2832 * Math.min(1.15 * this.clock, (beat.rest + beat.more * fast) * slow) * dt;
     const ways = [Math.sin(this.beat - 5.4) * 0.9, 0.4 * Math.sin(0.55 * this.beat) - 0.03 * (this.pushX * noseX(lead) + this.pushY * noseY(lead)), Math.sin(0.5 * this.beat + 1)] as const;
     fins.forEach((fin, i) => swing(fin, clamp(ways[i]!, -1.2, 1.2), this.clock, 0.5, dt));
+    // What it bends in all, on each joint as much as it gives there: the tail is where the head was, and beats. However hard the turn, it comes to its limit softly.
+    const { gives, most } = this.bending, much = mix(beat.least, beat.most, this.works), tail = this.trails.at - pitches[0]!, aside = this.trailing.at - rounds[0]!;
+    for (let i = 1; i < JOINTS; i++) {
+      const s = i / (JOINTS - 1), beats = 1.7 * much * Math.sin(this.beat - 6.2832 * beat.wave * s);
+      pitches[i] = pitches[0]! + most * Math.tanh((tail + beats) / most) * gives[i]!, rounds[i] = rounds[0]! + most * Math.tanh(aside / most) * gives[i]!;
+    }
   }
 
   /** The spine: from its middle, where the rules have it, link by link along where the joints point, with the wave of its tail in that. */
   private swims(lead: Lead, dt: number): void {
-    const { pitches, rounds, lay, tops } = this, { beat } = FEEL, link = this.long / (JOINTS - 1), much = mix(beat.least, beat.most, this.works), middle = this.ahead / link;
+    const { pitches, rounds, lay, tops } = this, nods = FEEL.beat.nods * mix(FEEL.beat.least, FEEL.beat.most, this.works) * Math.sin(this.beat + 0.6), link = this.long / (JOINTS - 1), middle = this.ahead / link;
     let x = 0, y = 0, z = 0, midX = 0, midY = 0, midZ = 0;
     const last = [0, 0, 0] as [number, number, number];
     for (let i = 0; i < JOINTS; i++) {
       const up = Math.sin(pitches[i]!);
       tops[3 * i] = -up * Math.cos(rounds[i]!), tops[3 * i + 1] = Math.cos(pitches[i]!), tops[3 * i + 2] = -up * Math.sin(rounds[i]!);
       if (i) {
-        const s = (i - 0.5) / (JOINTS - 1), pitch = 0.5 * (pitches[i - 1]! + pitches[i]!) + 2.4 * much * s * s * Math.sin(this.beat - 6.2832 * beat.wave * s) - beat.nods * much * (1 - s) * Math.sin(this.beat + 0.6), round = 0.5 * (rounds[i - 1]! + rounds[i]!), flat = Math.cos(pitch) * link;
+        const pitch = 0.5 * (pitches[i - 1]! + pitches[i]!) - nods, round = 0.5 * (rounds[i - 1]! + rounds[i]!), flat = Math.cos(pitch) * link;
         last[0] = flat * Math.cos(round), last[1] = Math.sin(pitch) * link, last[2] = flat * Math.sin(round);
         if (middle > i - 1 && middle <= i) { const part = middle - i + 1; midX = x - last[0] * part, midY = y - last[1] * part, midZ = z - last[2] * part; }
         x -= last[0], y -= last[1], z -= last[2];
@@ -388,8 +430,8 @@ export class Body {
   /** How much there is of its meals on their way in at a place from nose to tail, about 0 to 1. Its flesh makes room for that. */
   lump(s: number): number {
     let sum = 0;
-    for (const { age, radius } of this.meals) { const { goes, from, to } = FEEL.meal, t = age / goes, away = ((s - mix(from, to, 1 - (1 - clamp(t)) ** 1.7)) * this.skin.long) / (0.10 + 0.7 * radius); sum += radius * 2 * Math.exp(-away * away) * (1 - smooth(0.9, 1.8, t)); }
-    return Math.min(1, sum);
+    for (const { age, radius } of this.meals) { const { goes, from, to } = FEEL.meal, t = age / goes, away = ((s - mix(from, to, 1 - (1 - clamp(t)) ** 1.7)) * this.skin.long) / (0.10 + 0.7 * radius); sum = Math.max(sum, radius * 2 * Math.exp(-away * away) * (1 - smooth(0.9, 1.8, t))); }
+    return sum;
   }
 
   /** How far out its skin is at a place of the grid, in its own widths. */
