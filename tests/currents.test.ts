@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Kept } from "../src/contract.ts";
+import type { Kept, Song } from "../src/contract.ts";
 import { carry, CURRENTS, currentsOf, driftAt, homeOf, lineAt, runsAt, SONG, songsAt } from "../src/rules/currents.ts";
 import { createRules } from "../src/rules/index.ts";
 import { quick } from "../src/rules/numbers.ts";
@@ -58,11 +58,15 @@ it("lead to the whale from both sides", () => {
 it("sings now and then, as a ring from where the whale is, and tells it once", () => {
   for (const seed of [1, 2, 3]) {
     const rules = createRules({ seed, aspect: 1.6, kept: keptAt(ROAD, seed), runs: 9 }), { truth } = rules, times: number[] = [];
+    let before: readonly Song[] = [];
     rules.press();
     const by = HANDS["good"]!(seed);
     let carried = 0, rides = 0;
     for (let i = 0; i < 60 * 80; i++) {
       for (const event of rules.step(DT, by(rules, DT))) { if (event.kind === "song") times.push(truth.time), expect(truth.songs!.some(({ x, since }) => x === event.x && since < 0.1)).toBe(true); if (event.kind === "ride") rides++; }
+      // A ring that is on its way never jumps, also when the whale itself comes.
+      for (const { x, y, since } of truth.songs ?? []) { const old = before.find((one) => since >= one.since && since - one.since < 0.2); if (old) expect([x, y]).toEqual([old.x, old.y]); }
+      before = truth.songs ?? [];
       carried = Math.max(carried, truth.carried ?? 0);
       if (truth.phase !== "running") break;
     }

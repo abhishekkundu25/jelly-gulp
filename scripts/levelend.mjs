@@ -7,7 +7,7 @@ page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 1500
 await page.goto(`${process.env.URL ?? "http://localhost:5293/"}?still&seed=${seed}&runs=9&depth=${depth}`), await page.waitForFunction(() => window.gulp);
 const told = await page.evaluate(async (seed) => {
   const { rules, step, draw, ready, prepare } = window.gulp, { truth } = rules, { HANDS } = await import("/tests/hands.ts"), { bedOf } = await import("/src/seas/stands.ts"), { lookIn } = await import("/src/seas/ground.ts"), by = HANDS.good(seed), dt = 1 / 60, canvas = document.querySelector("canvas");
-  await ready.ahead(truth); while (prepare() < 1) await new Promise((next) => setTimeout(next)); rules.press();
+  await ready.ahead(truth, 7); while (prepare() < 1) await new Promise((next) => setTimeout(next)); rules.press();
   const W = 640, H = 400, columns = 3, most = 12, sheet = Object.assign(document.createElement("canvas"), { width: W * columns, height: (H * most) / columns }), to = sheet.getContext("2d"), notes = [], from = truth.depth;
   let shot = 0, rests = -1, last = -99;
   const take = (n) => { to.drawImage(canvas, (shot % columns) * W, Math.floor(shot / columns) * H, W, H), shot++, (last = n); };

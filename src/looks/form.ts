@@ -62,7 +62,8 @@ export class Form {
 
   /** What was put in and is not worked out yet: some thousands of points take longer than a picture may wait. */
   private readonly work: Generator<void>[] = [];
-  private later(work: Generator<void>): this { this.work.push(work); return this; }
+  /** Some work of its own, which comes after all that was put in before. */
+  later(work: Generator<void>): this { this.work.push(work); return this; }
   /** Works out a little more of it, a ring of a skin or so. True when all is there. */
   goes(): boolean {
     while (this.work[0]?.next().done) this.work.shift();

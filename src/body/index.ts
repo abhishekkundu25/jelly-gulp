@@ -136,6 +136,11 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       for (const event of events) {
         if (event.kind === "sip") juice.sip(juices[event.colour]!);
         else if (event.kind === "bump") { const much = clamp(event.speed / (7 * you.width), 0.25, 1); me.body.bump(event.x, event.y, much), kept.get(event.id)?.body.bump(event.x, event.y, 0.8 * much), hit(me, event.x, event.y, much), hit(kept.get(event.id), event.x, event.y, 1.2 * much); }
+        else if (event.kind === "arm" && (event.state === "bitten" || event.state === "ends")) {
+          // It flinches: a blow runs through all of it.
+          const its = kept.get(giant.id);
+          if (its) hit(its, its.lead.x, its.lead.y + 0.2 * its.body.width, 1.3);
+        }
         else if (event.kind === "start") me.body.gulp(0, juices[you.colour]!);
       }
       for (const gulp of mine.begins) me.belly!.take({ ...gulp.event, kind: gulp.event.of }, you, skinOf(shape(gulp.event.of)).long, 0, gulp);
@@ -145,8 +150,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       // Whoever can blows itself up as it winds up, and a little with fright, and lets go of it all as it rushes.
       for (const { solved: { id }, body } of kept.values()) if (body.skin.opens) {
         const one = truth.creatures.find((other) => other.id === id);
-        // An arm rolls up its tip as it winds up, reaches out straight, and lies there stretched out when it has missed.
-        if (body.skin.rolls) { body.puffs = one?.mood === "winds" ? 0.3 + 0.7 * smooth(0, 0.7, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 0 : 0.3; continue; }
+        // An arm rolls up its tip as it winds up, reaches out, and lies there with only its tip curled when it has missed.
+        if (body.skin.rolls) { body.looks.open = one?.mood === "winds" ? smooth(0, 0.9, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 1 : 0.12, body.puffs = one?.mood === "winds" ? 0.3 + 0.7 * smooth(0, 0.7, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 0.16 : 0.3; continue; }
         body.puffs = one?.blown || (one?.blown === undefined && one?.mood === "winds" ? 1 : 0) || 0.45 * (mine.startled.get(id) ?? 0); }
       tremble.step(dt, truth, events, flesh.soft, (id, x, y, much) => hit(kept.get(id), x, y, 0.8 * much));
       // In somebody's belly: one fills it, and every press is a push against its skin, now here, now there.

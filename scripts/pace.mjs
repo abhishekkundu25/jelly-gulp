@@ -18,9 +18,8 @@ try {
   const told = await page.evaluate(() => window.told), you = [], view = [], zoom = [], jerk = [];
   for (let i = 1; i < told.length; i++) {
     const a = told[i - 1], b = told[i], dt = (b[0] - a[0]) / 1000;
-    // A rush of five of one colour is meant to be quicker, and whether there is one is chance.
-    // And whoever is swallowed is drawn in at once: that is no swimming.
-    if (dt <= 0 || dt > 0.05 || (b[7] && !dashes) || b[6] === 2) continue;
+    // A rush of five of one colour is meant to be quicker, and whether there is one is chance. So is whether one bites a tail in these seconds, or is swallowed.
+    if (dt <= 0 || dt > 0.05 || (b[7] && !dashes) || a[6] || b[6]) continue;
     you.push(Math.hypot(b[1] - a[1], b[2] - a[2]) / b[5] / dt), view.push(Math.hypot(b[3] - a[3], b[4] - a[4]) / b[5] / dt), !b[6] && zoom.push(Math.abs(b[5] - a[5]) / b[5] / dt);
     if (you.length > 1) jerk.push(Math.abs(you.at(-1) - you.at(-2)) * 60);
   }

@@ -9,19 +9,18 @@ export const startsWith = ({ sea, place, depth }: Pick<Truth, "sea" | "place" | 
 /** Makes everybody ready who is not needed at once, in small pieces and in the order in which one meets them. Nobody comes into the water before that (`knows`). */
 export function createReady(bodies: Bodies, picture: Picture) {
   type Piece = () => void;
-  const known = new Set<string>(), asked = new Set<string>(), sights: Piece[] = [], coming: Piece[] = [];
+  const known = new Set<string>(), asked = new Set<string>(), seen = new Set<string>(), sights: Piece[] = [], coming: Piece[] = [];
   /** How its body swings, a little at a time. */
   const measures = (kind: string): Piece => function goes(): void { if (!bodies.prepare([kind])) coming.unshift(goes); };
-  const isNew = (kind: string): boolean => !asked.has(kind);
-  /** What only stands there has no body that swings. It is to be seen already while one waits. */
+  /** What stands there has no body that swings. It is to be seen already while one waits. Some of that swims about too, and then it is measured for that. */
   async function sees(kinds: readonly KindId[]): Promise<void> {
     await bring(kinds);
-    for (const kind of kinds.filter(isNew)) { const goes = (): void => { if (!makes(kind)) sights.unshift(goes); }; asked.add(kind), sights.push(goes, () => picture.meets(kind)); }
+    for (const kind of kinds.filter((kind) => !seen.has(kind))) { const goes = (): void => { if (!makes(kind)) sights.unshift(goes); }; seen.add(kind), sights.push(goes, () => picture.meets(kind)); }
   }
   /** Without a net they come as what they look like until they can be fetched, and the next sea asks for them again. */
   async function meets(kinds: readonly KindId[]): Promise<void> {
     const areHere = await bring(kinds).then(() => true, () => false);
-    for (const kind of kinds.filter(isNew)) { if (areHere) asked.add(kind); coming.push(measures(kind), () => picture.meets(kind), () => void known.add(kind)); }
+    for (const kind of kinds.filter((kind) => !asked.has(kind))) { if (areHere) asked.add(kind); coming.push(measures(kind), () => picture.meets(kind), () => void known.add(kind)); }
   }
   return {
     known: known as ReadonlySet<string>,
@@ -30,14 +29,15 @@ export function createReady(bodies: Bodies, picture: Picture) {
     sees, meets,
     /** Something else that is made ready in pieces, before all others: true when it is done. */
     also(piece: () => boolean): void { const goes = (): void => { if (!piece()) coming.unshift(goes); }; coming.unshift(goes); },
-    /** The rest of this sea, what you become, and then the next sea. */
-    async ahead({ sea, place, depth }: Truth): Promise<void> {
-      const next = seaOf(depth + 1, sea.seed), none = (): void => { /* Without a net the next sea asks again. */ };
+    /** The rest of this sea, what you become, and then the next sea of the run that began with this seed. */
+    async ahead({ sea, place, depth }: Truth, seed: number): Promise<void> {
+      // After the end the levels come round again.
+      const next = seaOf(sea.id === "evening" ? depth : depth + 1, seed), none = (): void => { /* Without a net the next sea asks again. */ };
       await Promise.all([sees(thingsIn(sea)).catch(none), meets(livesFrom(sea, place)), loadForms().catch(none)]);
       coming.push(measures(youOf(depth)), measures(youOf(depth + 1)));
       await Promise.all([sees(thingsIn(next)).catch(none), meets(livesFrom(next, 0))]);
       // Whoever begins anew comes back to where all begins.
-      if (depth) await meets(livesAt(seaOf(0, sea.seed), 0));
+      if (depth) await meets(livesAt(seaOf(0, seed), 0));
     },
     /** Goes on for so many milliseconds. Until the first meal only with what stands there. Tells whether there is more. */
     goes(much: number, isFed = true): boolean {

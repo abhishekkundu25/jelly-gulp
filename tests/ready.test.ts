@@ -2,8 +2,9 @@
 import { expect, it } from "vitest";
 import { createRules } from "../src/rules/index.ts";
 import { SEAS, seaOf } from "../src/seas/index.ts";
-import { livesFrom, thingsIn } from "../src/seas/stands.ts";
-import { startsWith } from "../src/ready.ts";
+import type { Bodies, Picture, Truth } from "../src/contract.ts";
+import { livesFrom } from "../src/seas/stands.ts";
+import { createReady, startsWith } from "../src/ready.ts";
 
 it("measures only yourself and who lives where one begins before the start", () => {
   expect(startsWith({ sea: seaOf(0, 7), place: 0, depth: 0 })).toEqual(["you", "bean", "shrimp", "puffer"]);
@@ -17,7 +18,6 @@ it("measures only yourself and who lives where one begins before the start", () 
       const later = livesFrom(sea, place);
       expect(later.slice(0, start.length - 1)).toEqual(start.slice(1));
       expect(new Set(later)).toEqual(new Set([sea.giant.kind, ...sea.places.flatMap(({ lives, shadow }) => [shadow, ...lives.map(({ kind }) => kind)])]));
-      for (const thing of thingsIn(sea)) expect(later).not.toContain(thing);
     }
   }
 });
@@ -31,4 +31,15 @@ it("lets nobody into the water who is not ready, and sends somebody else", () =>
     expect(came).not.toContain(waits), expect(came.size).toBeGreaterThan(0);
     isReady = true, swims(50), expect(came, `${waits} at ${width}`).toContain(waits);
   }
+}, 60000);
+
+it("makes everybody of each sea ready, also who stands there as well, and never measures what only stands", async () => {
+  const measured = new Set<string>(), ready = createReady({ prepare: ([kind]: readonly string[]) => (measured.add(kind!), true) } as unknown as Bodies, { meets: () => {} } as unknown as Picture);
+  for (let depth = 0; depth < SEAS.length; depth++) {
+    const sea = seaOf(depth, 7);
+    await ready.ahead({ sea, place: 0, depth } as Truth, 7);
+    while (ready.goes(50));
+    for (const kind of livesFrom(sea, 0)) expect(ready.known, `${kind} in ${sea.name}`).toContain(kind);
+  }
+  for (const thing of ["fan", "table", "tubes", "kelp", "anemone"]) expect(measured).not.toContain(thing);
 }, 60000);

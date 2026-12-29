@@ -25,7 +25,7 @@ void main() {
   // A mouth goes with the skin that it lies on.
   bool isMouth = finish.y > 4.5;
   vec3 rest = position, out_ = normal;
-  rolls(rest, out_, station(3, 11, uBody).x);
+  rolls(rest, out_, station(3, 11, uBody).x, eachWay.w);
   reaches(rest, eachWay.w, station(3, 11, uBody).x);
   folds(rest, finish, station(3, 11, uBody).x);
   // A beak lifts, so that the mouth below it has room: `finish.w` is -2 there.

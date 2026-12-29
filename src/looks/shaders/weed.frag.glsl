@@ -28,5 +28,5 @@ void main() {
   alpha *= mix(1.0, 0.62 + 0.30 * smoothstep(0.55, 0.95, abs(v)), vSeed.y);
   vec4 there = glowAt(beside);
   alpha *= 1.0 - 0.75 * vSeed.y * clamp(1.6 * there.a + 1.8 * luminance(there.rgb), 0.0, 1.0);
-  outColor = vec4(developed(light) * alpha, alpha);
+  outColor = vec4(developed(inDark(light, beside, 0.0)) * alpha, alpha);
 }

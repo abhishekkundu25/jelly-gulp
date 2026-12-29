@@ -20,7 +20,7 @@ export const CURRENTS = {
   /** How much of it the others feel: those as small as food all, and who is larger than you hardly any. That is why one can get away in it. */
   others: 0.9, large: 0.2,
 } as const;
-export const SONG = { /** About so often, up to so much later, and how long a ring is to be seen and how fast it spreads. */ each: 17, late: 6, lasts: 5, spreads: 13 } as const;
+export const SONG = { /** About so often, up to so much later, and how long a ring is to be seen and how fast it spreads. */ each: 19, late: 6, lasts: 13, spreads: 15 } as const;
 
 const some = (n: number): number => { const v = Math.sin(127.1 * n + 11.7) * 43758.5; return v - Math.floor(v); }, of = ([low, high]: readonly [number, number], part: number): number => low + (high - low) * part;
 
@@ -91,10 +91,10 @@ export function songsAt(sea: Sea, time: number, [x, y]: readonly [number, number
 }
 /** Whether one has begun between two times. */
 export const beginsBetween = (sea: Sea, was: number, now: number): boolean => { for (let n = Math.max(0, Math.floor(was / SONG.each) - 1); n <= now / SONG.each; n++) { const at = beginsAt(sea.seed, n); if (at > was && at <= now) return true; } return false; };
-/** All of it for one step of the truth. */
-export function watersOf(truth: Pick<Truth, "sea" | "view" | "tall" | "time" | "giant" | "creatures">): Pick<Truth, "currents" | "songs"> {
+/** All of it for one step of the truth. A song that is on its way keeps the place where it began. */
+export function watersOf(truth: Pick<Truth, "sea" | "view" | "tall" | "time" | "giant" | "creatures" | "songs">): Pick<Truth, "currents" | "songs"> {
   const { sea, view, tall, time, giant, creatures } = truth;
   if (!sea.currents) return { currents: undefined, songs: undefined };
   const body = giant.state === "rests" ? creatures.find(({ id }) => id === giant.id) : undefined, home = body ? [body.x, body.y] as const : homeOf(sea, view.x);
-  return { currents: currentsOf(sea, view.x - 1.2 * view.wide, view.x + 1.2 * view.wide, tall, home), songs: songsAt(sea, time, home) };
+  return { currents: currentsOf(sea, view.x - 1.2 * view.wide, view.x + 1.2 * view.wide, tall, home), songs: songsAt(sea, time, home).map((one) => { const old = truth.songs?.find(({ since }) => one.since >= since && one.since - since < 0.5); return old ? { ...one, x: old.x, y: old.y } : one; }) };
 }

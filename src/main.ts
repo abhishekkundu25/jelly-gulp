@@ -81,7 +81,7 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   // What the bodies told the last time goes to the water.
   water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
   isFed ||= events.some(({ kind }) => kind === "gulp");
-  if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ready.ahead(truth);
+  if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ready.ahead(truth, seedOf());
   if (isWhole) ready.goes(PLAYS);
   const all: GameEvent[] = [...events, ...bodies.beats, ...(finds?.step(dt, truth, events) ?? []), ...(signs.hasHint ? [{ kind: "hint" } as const] : [])];
   sound.hear(truth, all), signs.show(dt, truth, all);
@@ -92,6 +92,7 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events, finds: finds?.shown });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
+const seedOf = (): number => rules.keep()?.seed ?? 1;
 let finds: Finds | null = null;
 /** The rare surprises, and the shelf that shows them (src/finds). */
 const fetchFinds = (): Promise<void> => import("./finds/index.ts").then(({ createFinds }) => void (finds = createFinds({ page, rules, isFirst: !kept.runs, meets: picture.meets })), () => { /* Then without them. */ });
@@ -115,7 +116,7 @@ function open(): void {
   const part = prepare();
   window.loading?.at(part);
   if (part < 1) return;
-  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), (opened = touched), void ready.ahead(rules.truth), void fetchWater(), void fetchFinds();
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), (opened = touched), void ready.ahead(rules.truth, seedOf()), void fetchWater(), void fetchFinds();
   sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
@@ -140,7 +141,7 @@ function frame(now: number): void {
 }
 // A run that goes on in a later sea begins as what one is there, with those who live there.
 if (rules.truth.depth) await Promise.all([loadForms(), bring(start)]).catch(() => { /* Without a net. */ });
-if (query.has("still")) { if (isWhole) await Promise.all([loadForms(), fetchWater(), fetchFinds(), sound.load(page), ready.ahead(rules.truth)]); (isOpen = true), window.loading?.done(); }
+if (query.has("still")) { if (isWhole) await Promise.all([loadForms(), fetchWater(), fetchFinds(), sound.load(page), ready.ahead(rules.truth, seedOf())]); (isOpen = true), window.loading?.done(); }
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
 window.gulp = { get isPaused() { return isPaused; }, get finds() { return finds; }, rules, hand, picture, bodies, water, ready, prepare, step, draw };
