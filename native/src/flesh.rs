@@ -78,6 +78,8 @@ static mut GOES: [V; SLICES * BODIES] = [V::ZERO; SLICES * BODIES];
 static mut FLUNG: [V; SLICES * BODIES] = [V::ZERO; SLICES * BODIES];
 static mut KICK: Kick = unsafe { core::mem::zeroed() };
 /// For the picture: how far each place of the skin is from where the spine has it, and before them the middle of each station.
+/// How the picture had it last.
+static mut LAST: [[[V; AROUND + 1]; SLICES]; BODIES] = [[[V::ZERO; AROUND + 1]; SLICES]; BODIES];
 static mut SOFT: [[[V; AROUND + 4]; SLICES]; BODIES] = [[[V::ZERO; AROUND + 4]; SLICES]; BODIES];
 static mut OUT: [[V; ALONG * (AROUND + 1)]; BODIES] = [[V::ZERO; ALONG * (AROUND + 1)]; BODIES];
 /// How hard two have pressed on each other in the last run.
@@ -143,6 +145,8 @@ const HOLD: [f32; PER] = {
 /// In so many seconds a jolt gets through to the flesh, and the picture follows that: jelly swings, it does not snap.
 const JOLT: f32 = 0.045;
 const FOLLOWS: f32 = 0.030;
+/// Widths a second.
+const FASTEST: [f32; 2] = [1.9, 1.45];
 
 /// How much of a jolt a node feels beside what its spine does: what lies far out more, and the belly most.
 const HEAVY: [f32; PER] = {
@@ -195,6 +199,7 @@ pub extern "C" fn flesh_lay(b: usize, finds: u32) {
         GOES[SLICES * b..SLICES * (b + 1)].fill(V::ZERO);
         FLUNG[SLICES * b..SLICES * (b + 1)].fill(V::ZERO);
         SOFT[b] = [[V::ZERO; AROUND + 4]; SLICES];
+        LAST[b] = [[V::ZERO; AROUND + 1]; SLICES];
         CREEP[SLICES * b..SLICES * (b + 1)].fill([V::ZERO; 32]);
         weigh(b);
         if BODY[b].is_on != 0 {
@@ -291,7 +296,7 @@ pub extern "C" fn flesh_scale(by: f32, x: f32, y: f32) {
         for v in GOES.iter_mut().chain(FLUNG.iter_mut()) {
             *v = *v * by;
         }
-        for v in SOFT.iter_mut().flatten().flatten() {
+        for v in SOFT.iter_mut().flatten().flatten().chain(LAST.iter_mut().flatten().flatten()) {
             *v = *v * by;
         }
         for p in FROM.iter_mut().chain(TO.iter_mut()) {
@@ -516,6 +521,10 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
     }
 }
 
+/// So much of it shifts as a whole, and so much one end swells and the belly swings out instead.
+const WHOLE: f32 = 0.25;
+const SWELLS: f32 = 1.25;
+const BELLY: f32 = 1.3;
 /// So much one sees of how back and belly slide along each other.
 const SLIDES: f32 = 0.22;
 
@@ -629,11 +638,38 @@ pub extern "C" fn flesh_show(dt: f32) {
                 }
             }
             smooth(&mut slice, 6);
+            // All of it is thrown one way: a fish that is only somewhere else would show nothing of that. So it becomes shape. The end that it is
+            // thrown to swells and the other one gets slim, and the belly swings out while the back stays.
+            let thrown = (0..SLICES).fold(V::ZERO, |sum, s| sum + whole[s][0]) * (1.0 / SLICES as f32);
             for s in 0..SLICES {
                 let [middle, side, back] = whole[s];
+                let p = &TO[SLICES * b + s];
+                let along = s as f32 / (SLICES - 1) as f32;
+                let (to, up) = (ahead(p), p.back * (1.0 / long(p.back).max(1e-9)));
+                let (forth, high) = (thrown.dot(to), thrown.dot(up));
+                let middle = middle - thrown * (1.0 - WHOLE);
+                let swells = SWELLS * forth / own.width * (1.0 - 2.1 * along);
+                let round = 1.0 - (2.0 * along - 0.75) * (2.0 * along - 0.75);
                 slice[s][0] = middle;
                 for m in 0..AROUND {
-                    slice[s][m + 1] = slice[s][m + 1] * 0.6 + middle + back * (2.0 * TURN[m].0) + side * (2.0 * TURN[m].1);
+                    let (c, a) = TURN[m];
+                    let belly = 0.5 * (1.0 - c);
+                    let shape = (p.back * c + p.side * a) * (2.0 * swells) + (up * (BELLY * high) + to * (0.45 * BELLY * forth)) * (belly * belly * round.max(0.0));
+                    slice[s][m + 1] = slice[s][m + 1] * 0.6 + middle + back * (2.0 * c) + side * (2.0 * a) + shape;
+                }
+            }
+            // No place on it ever goes faster than this: jelly has no snap.
+            for s in 0..SLICES {
+                let middle = slice[s][0];
+                for m in 0..=AROUND {
+                    // Its skin beside its middle, and that by itself.
+                    let (most, to) = if m == 0 { (FASTEST[0], middle) } else { (FASTEST[1], slice[s][m] - middle) };
+                    let most = most * own.width * dt;
+                    let last = &mut LAST[b][s][m];
+                    let go = to - *last;
+                    let far = long(go);
+                    *last = if far > most { *last + go * (most / far) } else { to };
+                    slice[s][m] = if m == 0 { *last } else { *last + slice[s][0] };
                 }
             }
             for i in 0..ALONG {

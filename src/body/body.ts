@@ -435,13 +435,15 @@ export class Body {
     for (let j = 0; j < out.length; j++) {
       let u = out[j]! + speed[j]! * dt;
       const least = held[j]!;
-      if (u < least) { const soon = u + (least - u) * (this.over || this.within ? 0.45 : 0.24); speed[j] = (soon - out[j]!) / dt * 0.5, (u = soon); }
+      if (u < least) { const soon = this.over || this.within ? u + (least - u) * 0.45 : u + (least - u) * 0.24; speed[j] = (soon - out[j]!) / dt * 0.5, (u = soon); }
       // The head is firmer: however far it was stretched, it does not swing back to a point.
       const low = this.over ? -0.18 : j < 6 * AROUND ? -0.05 : -0.24;
       if (u < low) u = low, speed[j] = 0;
       // Where nothing is behind it, it only swells softly, or a hard turn would draw it to a point.
       const high = Math.max(0.10 + 0.25 * this.strain, least);
       if (u > high && !this.over && this.bursts < 0) u = high + (u - high) * 0.72, speed[j]! *= 0.8;
+      // And never faster than soft jelly goes, but for one that is pulled over somebody or bursts.
+      if (!this.over && !this.within && this.bursts < 0) u = clamp(u, out[j]! - 0.95 * dt, out[j]! + 0.95 * dt);
       out[j] = Math.min(u, 3);
     }
   }

@@ -16,7 +16,7 @@ export const FEEL = {
   /** How much of the room is the wall of jelly. */
   wall: 0.86,
   /** So full it is at first, as a part of the belly, and it goes back to that; it is never fuller than `most`, whatever was eaten. */
-  rests: 0.34, fullest: 0.46,
+  rests: 0.27, fullest: 0.36,
   /** So many drops come with a meal for its size, and so quickly the rest is drunk, drops a second. */
   meal: 700, least: 50, drinks: 40,
 } as const;
