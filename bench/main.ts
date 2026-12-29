@@ -11,14 +11,14 @@ import { createWater } from "../src/water/index.ts";
 
 // Bodies by themselves, moved by made-up rules. ?play=swim|turn|tremble|gulp|grow|sock|many|hand, and ?still lets a script move the time (window.bench).
 type Open<T> = { -readonly [K in keyof T]: T[K] };
-type One = Open<Creature> & { vx: number; vy: number; side: number; turning: number };
+type One = Open<Creature> & { vx: number; vy: number; side: number; turning: number; heavy: number; tipping: number };
 const query = new URLSearchParams(location.search), canvas = document.querySelector("canvas")!, note = document.querySelector("p")!, play = query.get("play") ?? "hand", TICK = 1 / 120;
 /** Soda Springs: `leap` by itself, and `soda` by hand. */
 const isSoda = play === "leap" || play === "soda", sea = isSoda ? sodaSprings(7) : tidePool(7);
 
 // ---- Rules that somebody has made up
 let ids = 0, time = 0;
-const fresh = (more: Partial<One>): One => ({ id: ++ids, kind: "fish", x: 0, y: 0, heading: 0, pitch: 0, side: 1, turning: 9, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: (0.37 * ids) % 1, vx: 0, vy: 0, ...more });
+const fresh = (more: Partial<One>): One => ({ id: ++ids, kind: "fish", x: 0, y: 0, heading: 0, pitch: 0, side: 1, turning: 9, heavy: 1, tipping: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: (0.37 * ids) % 1, vx: 0, vy: 0, ...more });
 const you = Object.assign(fresh({ kind: "you", colour: 1, width: play === "many" ? 1 : 1.1 }), { pearls: 3, row: 0, rush: 0, sockOf: 0, sock: 0 }) as One & Open<You>;
 const creatures: One[] = [], view = { x: 0, y: 30, wide: 7, tall: 4 };
 const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, unit: 1, you, creatures, inside: null, giant: { id: 0, state: "far", since: 0 }, view, pull: 1, pace: 1, juice: null, size: 0, best: 0 } as unknown as Truth;
@@ -67,7 +67,7 @@ function leaps(): { x: number; y: number } | null {
 let nextPress = 0.55;
 function inBelly(): GameEvent[] {
   const host = creatures[0]!, inside = truth.inside!, set = (to: unknown): void => { (truth as { inside: unknown }).inside = to; };
-  host.vx += (0.5 - host.vx) * 0.02, host.vy = 0.12 * Math.sin(2 * time), host.x += host.vx * TICK, host.y += host.vy * TICK, turn(host, TICK, 0.2);
+  host.vx += (0.5 - host.vx) * 0.02, host.vy = 0.12 * Math.sin(2 * time), host.x += host.vx * TICK, host.y += host.vy * TICK, turn(host, TICK);
   Object.assign(you, { x: host.x, y: host.y, speed: 0 }), view.x += (host.x - view.x) * 0.05, view.y += (host.y - view.y) * 0.05;
   if (time < nextPress) return [];
   nextPress += 0.16;
@@ -96,7 +96,7 @@ function rules(): GameEvent[] {
       continue;
     }
     const way = play === "bump" ? 1.2 : play === "many" ? 0.6 * time + one.seed * 9 : 0.12 * Math.sin(1.7 * time), fast = (play === "bump" ? 0.02 : play === "many" ? 1.6 : play === "giant" ? 0.25 : prey ? 0.8 : 1.3) * one.width;
-    one.vx += (fast * Math.cos(way) - one.vx) * 0.02, one.vy += (fast * Math.sin(way) - one.vy) * 0.02, one.x += one.vx * TICK, one.y += one.vy * TICK, turn(one, TICK, 0.15);
+    one.vx += (fast * Math.cos(way) - one.vx) * 0.02, one.vy += (fast * Math.sin(way) - one.vy) * 0.02, one.x += one.vx * TICK, one.y += one.vy * TICK, turn(one, TICK);
     if (play === "bump" && far < 0.52 * (you.width + one.width) + 0.12) {
       const x = dx / far, y = dy / far, hits = (you.vx - one.vx) * x + (you.vy - one.vy) * y;
       if (hits > 0) (you.vx -= 1.5 * hits * x), (you.vy -= 1.5 * hits * y), (one.vx += 1.1 * hits * x), (one.vy += 1.1 * hits * y), hits > 1.5 && events.push({ kind: "bump", id: one.id, x: you.x + 0.5 * you.width * x, y: you.y + 0.5 * you.width * y, speed: hits });

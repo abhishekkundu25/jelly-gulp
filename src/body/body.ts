@@ -259,7 +259,7 @@ export class Body {
         ex *= e, ey *= e, ez *= e, dx = f * bx + ex, dy = f * by + ey, dz = f * bz + ez;
       } else dx /= far, dy /= far, dz /= far;
       // It swings, and never snaps over.
-      const old = 3 * i, wx = links[old]!, wy = links[old + 1]!, wz = links[old + 2]!, same = clamp(dx * wx + dy * wy + dz * wz, -1, 1), whip = FEEL.whips * h;
+      const old = 3 * i, wx = links[old]!, wy = links[old + 1]!, wz = links[old + 2]!, same = clamp(dx * wx + dy * wy + dz * wz, -1, 1), whip = FEEL.whips * slow * h;
       if (wx * wx + wy * wy + wz * wz > 0.5 && same < Math.cos(whip)) {
         let ex = dx - same * wx, ey = dy - same * wy, ez = dz - same * wz;
         const off = Math.hypot(ex, ey, ez) || 1, e = Math.sin(whip) / off, f = Math.cos(whip);

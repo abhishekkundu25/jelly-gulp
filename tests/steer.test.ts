@@ -8,7 +8,7 @@ import { swim } from "../src/rules/swim.ts";
 /** Somebody points at a place, shoots past it, corrects that, and stays there with a hand that trembles. */
 function points(seed: number, over: number, tremble: number) {
   const random = dice(seed), gauss = (): number => (random() + random() + random() + random() - 2) * 1.73, hand = createHand(), view = { x: 0, y: 0, wide: 14.9, tall: 9.3 };
-  const you = { x: 0, y: 0, vx: 0, vy: 0, heading: 0, pitch: 0, roll: 1, side: 1, turning: 9, speed: 0, bend: 0, width: 1 }, truth = { you, view } as unknown as Truth, toSea = (x: number, y: number): readonly [number, number] => [(x / 1440 - 0.5) * view.wide, (0.5 - y / 900) * view.tall];
+  const you = { x: 0, y: 0, vx: 0, vy: 0, heading: 0, pitch: 0, roll: 1, side: 1, turning: 9, heavy: 1, tipping: 0, speed: 0, bend: 0, width: 1 }, truth = { you, view } as unknown as Truth, toSea = (x: number, y: number): readonly [number, number] => [(x / 1440 - 0.5) * view.wide, (0.5 - y / 900) * view.tall];
   const a = 6.2832 * random(), goalX = 720 + 300 * Math.cos(a), goalY = 450 + 300 * Math.sin(a), missX = goalX + 210 * over * gauss(), missY = goalY + 210 * over * gauss(), [seaX, seaY] = toSea(goalX, goalY);
   let shakeX = 0, shakeY = 0, there = Infinity, turns = 0, side = 1, moves = 0;
   for (let time = 0; time < 3; time += TICK) {
@@ -31,7 +31,7 @@ it("gets where a clumsy hand points, and rests there however much that trembles"
 });
 it("turns round on the spot, slow or fast, and never flies a circle", () => {
   for (const speed of [0, 2, 7.2]) for (const up of [0, 0.15]) {
-    const you = { x: 0, y: 0, vx: speed, vy: 0, heading: 0, pitch: 0, roll: 1, side: 1, turning: 9, speed: 0, bend: 0, width: 1 };
+    const you = { x: 0, y: 0, vx: speed, vy: 0, heading: 0, pitch: 0, roll: 1, side: 1, turning: 9, heavy: 1, tipping: 0, speed: 0, bend: 0, width: 1 };
     let time = 0, far = 0, high = 0;
     for (; time < 2 && Math.cos(you.heading) > -0.95; time += TICK) swim(you, { x: -1, y: up }, TICK), (far = Math.max(far, you.x)), (high = Math.max(high, Math.abs(you.y)));
     expect(time, `from ${speed}`).toBeLessThan(0.5), expect(far, `from ${speed}`).toBeLessThan(0.9), expect(high, `from ${speed}`).toBeLessThan(0.5);

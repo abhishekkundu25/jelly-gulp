@@ -25,17 +25,17 @@ export interface Skill {
   /** Whether they look for five of one colour. */
   readonly sorts: boolean;
 }
-const person: Skill = { sees: 0.24, thinks: 0.3, moves: 0.3, over: 0.12, tremble: 6, taps: 5.5, wonders: 0.45, fears: 6.5, shuns: 0, dares: 5, guesses: 0, sorts: false };
+const person: Skill = { sees: 0.24, thinks: 0.3, moves: 0.3, over: 0.12, tremble: 6, taps: 5.5, wonders: 0.45, fears: 5, shuns: 0, dares: 5, guesses: 0, sorts: false };
 export const SKILLS = {
   /** Does not know the rules: swims to whatever looks a little smaller, wonders in the belly, does not see a hunter as one until it rushes. */
   fresh: { ...person, sees: 0.36, thinks: 0.55, moves: 0.42, over: 0.24, tremble: 11, taps: 4, wonders: 1.3, fears: 3, dares: 0, guesses: 0.3 },
-  beginner: { ...person, sees: 0.32, thinks: 0.45, moves: 0.4, over: 0.22, tremble: 10, taps: 4.5, wonders: 0.8, fears: 4.5, dares: 1.6 },
+  beginner: { ...person, sees: 0.32, thinks: 0.45, moves: 0.4, over: 0.22, tremble: 10, taps: 4.5, wonders: 0.8, fears: 4, dares: 1.6 },
   middle: person,
-  good: { ...person, sees: 0.18, thinks: 0.18, moves: 0.2, over: 0.06, tremble: 3, taps: 7, wonders: 0.25, fears: 8, dares: 9, sorts: true },
+  good: { ...person, sees: 0.18, thinks: 0.18, moves: 0.2, over: 0.06, tremble: 3, taps: 7, wonders: 0.25, fears: 5.5, dares: 9, sorts: true },
   /** Goes for everything that glows and looks at nothing else. */
   greedy: { ...person, fears: 0, dares: 12 },
   /** Keeps off from everybody larger. */
-  coward: { ...person, fears: 9, shuns: 4.5, dares: 0 },
+  coward: { ...person, fears: 7, shuns: 3.5, dares: 0 },
   /** The middle one with a hand that shoots past and trembles a lot. */
   clumsy: { ...person, over: 0.4, tremble: 22, moves: 0.36 },
 } satisfies Record<string, Skill>;

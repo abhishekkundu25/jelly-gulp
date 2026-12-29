@@ -1,6 +1,6 @@
 import { clamp, ease, mix, wrap } from "../core.ts";
 import { BUMP, HUNT, PACE } from "./numbers.ts";
-import { lies, SWIM, turn } from "./swim.ts";
+import { face, heavyOf, lies, SWIM, turn } from "./swim.ts";
 import { between, fitOf, type Shoal, type Swimmer, type World } from "./world.ts";
 
 /** Where the middles of the shoals go. */
@@ -14,11 +14,6 @@ export function wander(shoal: Shoal, tall: number, room: number, random: () => n
   shoal.x += Math.cos(shoal.heading) * shoal.speed * dt, shoal.y = clamp(shoal.y + Math.sin(shoal.heading) * shoal.speed * dt, room, tall - room);
 }
 
-/** Turns the head to a place, at most so quickly, and lets the body bend with it. */
-function face(one: Swimmer, angle: number, most: number, dt: number): void {
-  one.heading = wrap(one.heading + clamp(wrap(angle - one.heading) * ease(dt, 0.07), -most * dt, most * dt)), one.speed = Math.hypot(one.vx, one.vy);
-  lies(one, Math.cos(one.heading), Math.sin(one.heading), dt);
-}
 const go = (one: Swimmer, x: number, y: number, takes: number, dt: number): void => { const part = ease(dt, takes); one.vx += (x - one.vx) * part, one.vy += (y - one.vy) * part; };
 
 /** The way to where you are going to be when it gets there. */
@@ -33,7 +28,10 @@ export function think(world: World, one: Swimmer, dt: number): void {
   const { you, truth: { view, inside, sea } } = world, w = you.width, dx = you.x - one.x, dy = you.y - one.y, far = Math.hypot(dx, dy) || 1e-6;
   one.age += dt, one.left -= dt, one.calm -= dt;
   if (one.isDrawn) return void (one.isDrawn = false);
-  one.fit = fitOf(one.width / you.width, one.fit);
+  one.fit = fitOf(one.width / you.width, one.fit), one.heavy = heavyOf(one.width, w);
+  // What has pushed it, it takes up softly.
+  const soon = ease(dt, 0.1 * one.heavy), shoveX = one.pushX * soon, shoveY = one.pushY * soon;
+  one.vx += shoveX, one.vy += shoveY, one.pushX -= shoveX, one.pushY -= shoveY;
   const much = Math.min(1.25, world.much), isSeen = Math.abs(one.x - view.x) < 0.5 * view.wide + 0.2 * one.width && Math.abs(one.y - view.y) < 0.5 * view.tall + 0.2 * one.width, isHunter = one.hunts && (one.fit === "sock" || one.fit === "large");
   if (!isHunter && (one.mood === "hunts" || one.mood === "winds" || one.mood === "rushes")) one.mood = "swims", one.part = 0;
   one.shown = isSeen ? one.shown + dt : 0;
@@ -43,29 +41,32 @@ export function think(world: World, one: Swimmer, dt: number): void {
   if (inside?.by === one.id) {
     // With you in its belly it glides along, level and pleased.
     const side = Math.cos(one.heading) >= 0 ? 1 : -1;
-    go(one, side * 1.6 * PACE * w, one.y < 1.5 * one.width ? 0.6 * PACE * w : one.y > sea.tall - 2.4 * one.width ? -1.6 * PACE * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, 2.2, dt);
+    go(one, side * 1.6 * PACE * w, one.y < 1.5 * one.width ? 0.6 * PACE * w : one.y > sea.tall - 2.4 * one.width ? -1.6 * PACE * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, dt);
   } else if (one.mood === "flies") {
     // It turns over and over and slows down in the water.
-    one.vx *= 1 - ease(dt, 0.55), one.vy *= 1 - ease(dt, 0.55), one.pitch += 9 * one.left * (one.seed < 0.5 ? -1 : 1) * dt, one.speed = Math.hypot(one.vx, one.vy), one.part = clamp(1 - one.left / BUMP.long);
+    one.vx *= 1 - ease(dt, 0.55), one.vy *= 1 - ease(dt, 0.55), one.pitch += (9 / one.heavy) * one.left * (one.seed < 0.5 ? -1 : 1) * dt, one.speed = Math.hypot(one.vx, one.vy), one.part = clamp(1 - one.left / BUMP.long);
     if (one.left < 0) one.pitch = wrap(one.pitch), one.mood = "swims", one.shoal!.x = one.x - one.offX, one.shoal!.y = one.y - one.offY;
   } else if (one.mood === "sleepy") {
     go(one, 0, 0, 0.45, dt), one.speed = Math.hypot(one.vx, one.vy), lies(one, 0, 0, dt);
     if (one.left < 0) one.mood = "swims", one.calm = Math.max(one.calm, between(world.random, HUNT.calm) * (1 - HUNT.sooner * much));
   } else if (one.mood === "winds") {
-    face(one, aim(one, you), 6, dt), go(one, -Math.cos(one.heading) * HUNT.back * w, -Math.sin(one.heading) * HUNT.back * w, 0.12, dt);
+    // It looks for you softly, and in the last part it sets its way and keeps to it: from then on one can get out of that.
+    if (one.part < HUNT.sets) one.aims = wrap(one.aims + wrap(aim(one, you) - one.aims) * ease(dt, HUNT.looks));
+    else if (!one.isSet) (one.isSet = true), (one.aims = aim(one, you));
+    face(one, one.aims, dt), go(one, -Math.cos(one.heading) * HUNT.back * w, -Math.sin(one.heading) * HUNT.back * w, 0.12, dt);
     one.part = clamp(1 - one.left / one.long), mouth = one.part;
     if (one.left < 0) one.mood = "rushes", one.left = HUNT.long, one.part = 0, one.rushes++;
   } else if (one.mood === "rushes") {
     const fast = (one.isSlow ? HUNT.slow.rush : HUNT.rush) * w;
-    face(one, aim(one, you), mix(HUNT.bends[0], HUNT.bends[1], much), dt), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
+    face(one, aim(one, you), dt, (mix(HUNT.bends[0], HUNT.bends[1], much) * HUNT.usual) / one.heavy), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
     one.part = clamp(1 - one.left / HUNT.long), mouth = 1;
     if (one.left < 0) one.mood = "sleepy", one.left = HUNT.tired, one.part = 0;
   } else if (isHunter && !inside && world.rest <= 0 && one.calm < 0 && one.rushes < HUNT.rushes) {
     // It comes nearer, and only where one sees it does it draw back for a rush. One at a time.
     one.mood = "hunts";
     const meets = Math.max(0, ((one.vx - you.vx) * dx + (one.vy - you.vy) * dy) / far), near = (HUNT.near * w + 0.6 * one.width + HUNT.meets * Math.max(0, meets - 5 * PACE * w)) * (0.9 + 0.2 * one.seed), isIn = one.shown > (one.isSlow ? HUNT.slow.shown : HUNT.shown) && Math.abs(one.x - view.x) < 0.48 * view.wide && Math.abs(one.y - view.y) < 0.44 * view.tall;
-    go(one, (dx / far) * HUNT.comes * w, (dy / far) * HUNT.comes * w, 0.5, dt), turn(one, dt, 0.2, 3);
-    if (far < near && isIn && !world.creatures.some(({ mood }) => mood === "winds" || mood === "rushes")) one.mood = "winds", one.left = one.long = one.isSlow ? HUNT.slow.winds : mix(HUNT.winds[0], HUNT.winds[1], much), world.told.push({ kind: "seen", id: one.id });
+    go(one, (dx / far) * HUNT.comes * w, (dy / far) * HUNT.comes * w, 0.5, dt), turn(one, dt);
+    if (far < near && isIn && !world.creatures.some(({ mood }) => mood === "winds" || mood === "rushes")) one.mood = "winds", one.aims = one.heading, one.isSet = false, one.left = one.long = one.isSlow ? HUNT.slow.winds : mix(HUNT.winds[0], HUNT.winds[1], much), world.told.push({ kind: "seen", id: one.id });
   } else {
     one.mood = "swims";
     const shoal = one.shoal!, wave = 1.7 * one.age + 6.28 * one.seed, k = 1.6;
@@ -78,7 +79,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
     // Whoever is about as large as you steps aside a little.
     const close = one.fit === "even" ? clamp(1 - (far - 1.1 * w) / (1.1 * w)) : 0;
     if (close) x -= (dx / far) * 0.9 * PACE * close * w, y -= (dy / far) * 0.9 * PACE * close * w, takes = 0.25;
-    go(one, x, y, takes, dt), turn(one, dt, 0.16, 7);
+    go(one, x, y, takes, dt), turn(one, dt);
   }
   if (one.mood === "swims") one.part = 0;
   one.mouth += (mouth - one.mouth) * ease(dt, 0.07);
