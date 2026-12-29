@@ -195,7 +195,7 @@ export class Body {
     else this.mouth.speed -= FEEL.mouth.snaps * 0.5;
     // Its colour begins at the mouth and runs through it.
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) this.dye[3 * i + k]! += (dye[k]! - this.dye[3 * i + k]!) * clamp(3 * much * (1 - i / 9));
-    { const hard = 6.2832 * this.clock * this.isGreat(radius / this.width); strike(this.stretch, -0.05 * hard), strike(this.flat, 0.14 * hard); }
+    { const hard = 6.2832 * this.clock * this.isGreat(radius / this.width); strike(this.stretch, -0.02 * hard), strike(this.flat, 0.035 * hard); }
   }
 
   /** How far a meal, half as wide, is a great one, 0 to 1. */
@@ -385,6 +385,8 @@ export class Body {
     for (let m = meals.length - 1; m >= 0; m--) {
       const meal = meals[m]!, { goes, from, to } = FEEL.meal, t = meal.age / goes;
       if (t > 2.6) { meals.splice(m, 1); continue; }
+      // Yours has a round bulge of its own (mouth.glsl): held out by a ball from within its front would be flat, with a corner above and below.
+      if (skin.lips) continue;
       const s = mix(from, to, 1 - (1 - clamp(t)) ** 1.7), still = 1 - smooth(1, 2.6, t), radius = meal.radius * mix(1.12, 1.0, clamp(t)) * still;
       for (let i = 0; i < ALONG; i++) {
         const away = ((i / (ALONG - 1) - s) * skin.long) / 1.25, there = radius * radius - away * away;
@@ -505,15 +507,21 @@ export class Body {
     for (const [n, back] of [0, 0.28].entries()) { const i = Math.min(ALONG - 1, Math.round(((this.slides + back) / this.skin.long) * (ALONG - 1))); to[a + 18 + n] = this.skin.radius[AROUND * i + 2]!; }
     to[a + 16] = this.tucks, to[a + 17] = this.glow, to[a + 20] = this.lags[0].at * w, to[a + 21] = this.lags[1].at * w, [to[a + 22], to[a + 23]] = this.lips();
     const { open, gape, pout, beam, cheeks, lookX, lookY, wide: stares, shut, happy, bulges } = this.looks;
-    to[a + 24] = open, to[a + 25] = gape, to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout;
+    to[a + 24] = open, to[a + 25] = gape, to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 31] = Math.cos(this.rounds[0]!), to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout;
     to.set(bulges, a + 40);
     // Its lips are where its flesh has the skin there.
-    const { lips, nose, long, radius } = this.skin;
+    const { lips, nose, long, radius, ball } = this.skin;
     if (!lips) return;
     const s = (nose - lips[0]) / long, [x, y, z] = this.place(s), { ox, oy, oz } = this.frame(s), i = Math.round(s * (ALONG - 1)), below = 4 * (ALONG * ((AROUND + 1) * row + 1 + AROUND / 2) + i), here = 4 * (ALONG * (AROUND + 1) * row + i), part = clamp(-lips[1] / Math.max(0.11, radius[AROUND * i + AROUND / 2]!));
     const [dx, dy, dz] = [0, 1, 2].map((k) => mix(off[here + k]!, off[below + k]!, part)) as [number, number, number];
     this.lipX = x + w * lips[1] * ox + dx, this.lipY = y + w * lips[1] * oy + dy;
     to[a + 36] = this.lipX - fromX, to[a + 37] = this.lipY - fromY, to[a + 38] = z + w * lips[1] * oz + dz, to[a + 39] = w;
+    // A ball bulges out before its own lips where they look (mouth.glsl), and there they have to be.
+    if (ball) {
+      const [mx, my, mz] = this.place(ball.middle), [hx, hy] = this.place(0), [bx, by] = this.place(3 / (ALONG - 1)), up = this.frame(1 / (ALONG - 1)), ahead = Math.hypot(hx - bx, hy - by) || 1, far = w * mix(ball.small, ball.large, this.puff.at);
+      const tx = (0.90 * (hx - bx)) / ahead - 0.16 * up.ox, ty = (0.90 * (hy - by)) / ahead - 0.16 * up.oy, tz = 0.44 - 0.16 * up.oz, size = far / Math.hypot(tx, ty, tz);
+      this.lipX = mx + tx * size, this.lipY = my + ty * size, to[a + 36] = this.lipX - fromX, to[a + 37] = this.lipY - fromY, to[a + 38] = mz + tz * size;
+    }
   }
 }
 const COS = Float32Array.from({ length: AROUND }, (_, k) => Math.cos((2 * Math.PI * k) / AROUND));

@@ -10,7 +10,7 @@ Mouth mouthOf(int body) {
   m.wide = b.w, m.open = a.x * uLips.w;
   // It looks a little down, as the head does there, and comes forward as it opens.
   vec3 back = normalize(station(1, 1, body).xyz);
-  m.to = normalize(vec3(0.90 * ahead, 0.44) - 0.16 * back), m.at = b.xyz + (0.045 + 0.075 * station(3, 8, body).z) * m.wide * m.open * m.to, m.gape = a.y, m.beam = a.z * uLips.w;
+  m.to = normalize(vec3(0.90 * ahead, 0.44) - 0.16 * back), m.at = b.xyz + (0.045 + 0.05 * station(3, 8, body).z) * m.wide * m.open * m.to, m.gape = a.y, m.beam = a.z * uLips.w;
   // Up is where its back is, so that the smile becomes the ring and not one turned over.
   m.up = normalize(back - m.to * dot(back, m.to)), m.side = cross(m.to, m.up);
   return m;
@@ -22,13 +22,13 @@ void bulges(inout vec3 p, inout vec3 normal, int body) {
   for (int i = 0; i < 2; i++) {
     vec2 one = i == 0 ? two.xy : two.zw;
     if (one.y < 0.002) continue;
-    float d = (uKind.x - p.x - one.x) / 0.17, high = one.y * exp(-d * d);
-    p += normal * high, normal = normalize(normal - 2.0 * d * high / 0.17 * (vec3(1.0, 0.0, 0.0) - normal * normal.x));
+    float d = (uKind.x - p.x - one.x) / 0.25, high = one.y * exp(-d * d);
+    p += normal * high, normal = normalize(normal - 2.0 * d * high / 0.25 * (vec3(1.0, 0.0, 0.0) - normal * normal.x));
   }
   if (much < 0.01) return;
   for (float s = -1.0; s < 2.0; s += 2.0) {
     vec3 d = (p - vec3(uLips.x - 0.17, uLips.y - 0.03, 0.34 * s)) / 0.17;
-    float high = 0.085 * much * exp(-dot(d, d));
+    float high = 0.055 * much * exp(-dot(d, d));
     p += normal * high, normal = normalize(normal + 11.8 * high * (d - normal * dot(d, normal)));
   }
 }
@@ -42,21 +42,24 @@ vec2 rimAt(float r, Mouth m) {
 void faces(inout vec3 at, inout vec3 up, Mouth m) {
   if (m.open < 0.01) return;
   vec3 off = (at - m.at) / m.wide;
-  float high = dot(off, m.to), from = m.gape + uLips.z + 0.05, r = length(off - m.to * high), x = clamp((r - from) / 0.34, 0.0, 1.0), front = smoothstep(-0.95, -0.45, high) * m.open;
+  float high = dot(off, m.to), wide = min(0.34, 0.12 + 1.2 * m.gape), from = m.gape + uLips.z + 0.05, r = length(off - m.to * high), x = clamp((r - from) / wide, 0.0, 1.0), front = smoothstep(-0.95, -0.45, high) * m.open;
   if (x >= 1.0 || front <= 0.0) return;
   vec3 out_ = (off - m.to * high) / max(r, 1e-3);
   vec2 rim = r < m.gape + uLips.z ? vec2(-0.05, 0.0) : rimAt(r, m);
   // Where the head already stands before that it stays as it is, or there would be a dent above the lips.
   front *= 1.0 - smoothstep(-0.02, 0.05, high - rim.x) * smoothstep(-0.02, 0.05, r - m.gape - uLips.z);
-  float k = (1.0 - x * x * (3.0 - 2.0 * x)) * front, less = -6.0 * x * (1.0 - x) / 0.34 * front, faces_ = dot(up, m.to);
+  float k = (1.0 - x * x * (3.0 - 2.0 * x)) * front, less = -6.0 * x * (1.0 - x) / wide * front, faces_ = dot(up, m.to);
   vec3 was = -(up - m.to * faces_) / max(faces_, 0.22);
   at += m.wide * m.to * (rim.x - high) * k;
   up = normalize(mix(up, normalize(m.to - out_ * (k * rim.y + less * (rim.x - high)) - (1.0 - k) * was), smoothstep(0.2, 0.95, k)));
 }
 // Glad, the lower lip goes down and one sees in, and the corners go up.
-void smiles(inout vec3 p, vec4 finish, float round_, float beam) {
-  float a = 6.2831853 * round_, k = finish.y > 5.5 ? finish.x : 1.0, c = cos(a) * k;
-  p.y += beam * (0.035 * c * c - 0.070 * (1.0 - c * c) * max(-sin(a), 0.0) * k), p.x += 0.02 * beam;
+// Shut it is turned a little round the head to whoever looks, or one would see no more than its end. `finish.z` is where the middle of that round front is.
+void smiles(inout vec3 p, inout vec3 normal, vec4 finish, float round_, float beam, float turned) {
+  float a = 6.2831853 * round_, k = finish.y > 5.5 ? finish.x : 1.0, c = cos(a) * k, to = 0.50 * turned;
+  p.y += beam * (0.035 * c * c - 0.070 * (1.0 - c * c) * max(-sin(a), 0.0) * k), p.x += 0.02 * beam - finish.z;
+  mat2 aside = mat2(cos(to), sin(to), -sin(to), cos(to));
+  p.xz = aside * p.xz, normal.xz = aside * normal.xz, p.x += finish.z;
 }
 // `near` is how far that place of the lips is before whatever goes in, -1 to 1, and `fades` how much of it there is: at its outer edge it goes over into the head.
 void opens(inout vec3 at, inout vec3 up, vec4 finish, float round_, Mouth m, out float near, out float fades) {

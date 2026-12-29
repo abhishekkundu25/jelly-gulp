@@ -25,5 +25,5 @@ export const turtle = (): Form => new Form()
   .skin(90, 40, skin, HIGH, (_, a) => ({ milk: 0.22 * smooth(-0.1, -0.8, Math.cos(a)) }))
   .skin(96, 96, dome, (u) => 0.40 * Math.sin(Math.PI * u) + 0.03, (u, a) => { const x = Math.cos(Math.PI * u), up = Math.cos(a), at = seam(x, Math.sin(Math.PI * u) * Math.sin(a)), lit = up > 0.10 ? smooth(0.30, 0.85, at) * smooth(0.10, 0.30, up) : 0; return { dye: LIGHT, share: 1 - 0.70 * lit, milk: 0.34 * lit + 0.30 * hill(up - 0.02, 0.10) }; })
   .leaf([-0.44, -0.17, 0.27], { ...ROW, way: -2.50, long: 0.36, wide: 0.090, out: 0.10, curl: -0.4 }).leaf([0.36, -0.18, 0.33], { ...ROW, way: -2.20, long: 0.66, wide: 0.120, out: 0.18, curl: -0.70 })
-  .mouth(skin, { along: 0.026, wide: 0.95, up: 0.016, thin: 0.010, thick: 0.022, rises: 0.60, dye: [214, 255, 214] })
+  .mouth(skin, { cap: 0.17, wide: 0.80, low: 0.40, up: 0.20, along: 0.026, thin: 0.014, thick: 0.022, rises: 0.60, dye: [214, 255, 214] })
   .eye([0.880, 0.055, -0.095], 0.040, { lid: 0.24 }).eye([0.860, 0.050, 0.120], 0.046, { lid: 0.24 });

@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { acts } from "./acts.mjs";
 import { chromium } from "./silent.mjs";
 const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), [kind, width = "1.3", what = "hunts"] = args, columns = Number(text("columns", 8)), every = Number(text("every", 100)) / 1000, from = Number(text("from", 0)), seconds = Number(text("seconds", 4)), half = Number(text("half", 1)), close = Number(text("close", 3.2));
-const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: Number(text("sharp", 1)) });
 page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 600))), page.on("console", (m) => m.type() === "error" && console.log(m.text().slice(0, 600))), await page.routeWebSocket(/.*/, () => {});
 await page.goto(`${process.env.GAME ?? "http://localhost:5297/"}?still&seed=${text("seed", 7)}&runs=9&width=${text("you", 1)}`), await page.waitForFunction(() => window.gulp), await page.evaluate(acts);
 const shots = [], told = [];

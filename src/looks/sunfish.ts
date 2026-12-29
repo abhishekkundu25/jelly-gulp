@@ -14,5 +14,5 @@ export const sunfish = (): Form => new Form()
   .petal([-0.06, -0.48, 0], { way: -1.86, long: 0.80, spread: 0.16, foot: 0.17, curl: -0.42, wave: 0.02, rays: 6, full: 2.2, rows: 30, steps: 14 })
   .skin(84, 72, skin, DEEP, (u, a) => ({ dye: PALE, share: 0.45 + 0.55 * smooth(0.15, 0.9, u), milk: 0.36 * smooth(0.8, 0.1, u) + 0.10 * Math.max(0, -Math.cos(a)) }))
   .petal([0.20, -0.03, 0.245], { way: 2.75, long: 0.22, spread: 1.7, foot: 0.02, out: 0.08, hangs: 2, rays: 5, isLeaf: true, rows: 26, steps: 8 })
-  .mouth(skin, { along: 0.030, wide: 0.52, up: 0.004, thin: 0.016, thick: 0.030, rises: 0.80, dye: [255, 200, 214] })
+  .mouth(skin, { cap: 0.17, wide: 0.50, low: 0.30, up: 0.12, along: 0.030, thin: 0.018, thick: 0.030, rises: 0.80, dye: [255, 200, 214] })
   .eye([0.710, 0.120, -0.180], 0.052).eye([0.670, 0.115, 0.235], 0.060);

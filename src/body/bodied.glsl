@@ -70,7 +70,7 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   if (ring > 0.0) p.y /= taller, p.z /= wider;
   p.y *= 1.0 - (P.w * w.x + Q.w * w.y + R.w * w.z);
   // How far the skin stands out there, softly between nine places, and how that changes.
-  float far = max(length(p.yz), 1e-4), fades = smoothstep(0.0, 0.24, far), v = atan(p.z, p.y) * float(AROUND) / 6.2831853;
+  float far = max(length(p.yz), 1e-4), fades = smoothstep(0.0, 0.24, far), v = (length(p.yz) > 0.0 ? atan(p.z, p.y) : 0.0) * float(AROUND) / 6.2831853;
   int k = int(floor(v + 0.5));
   float g = v - float(k), out_ = 0.0, outX = 0.0, outV = 0.0;
   // And how far its flesh lags, swings and is pressed in there, beside all that the spine does.
@@ -101,7 +101,7 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   // That grows evenly from the middle to the skin, and beyond it soon no more: fins go along.
   float beyond = far / 0.62, grown = pow(1.0 + beyond * beyond * beyond * beyond, -0.25), reach = far * grown, reachBy = pow(grown, 5.0);
   if (fin.x > 0.0 && fin.y < 2.5 && reach > 0.14) reach = 0.14, reachBy = 0.0;
-  offV *= float(AROUND) / 6.2831853 / far, dx += offX * reach, dy += off * reachBy * way.x - offV * reach * way.y, dz += off * reachBy * way.y + offV * reach * way.x;
+  offV *= float(AROUND) / 6.2831853 / max(far, 0.05), dx += offX * reach, dy += off * reachBy * way.x - offV * reach * way.y, dz += off * reachBy * way.y + offV * reach * way.x;
   Bent o;
   o.ring = ring, o.glow = five.y;
   o.inside = inside;

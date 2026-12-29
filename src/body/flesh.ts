@@ -112,7 +112,7 @@ export class Flesh {
       pose[a] = x - this.fromX + up * ox, pose[a + 1] = y - this.fromY + up * oy, pose[a + 2] = z + up * oz, pose[a + 4] = bx, pose[a + 5] = by, pose[a + 6] = bz, pose[a + 8] = back * ox, pose[a + 9] = back * oy, pose[a + 10] = back * oz;
       if (i === SLICES - 1) continue;
       const here = (i + 0.5) / (SLICES - 1);
-      let more = 1 + of.lump(ends * here) * FLESH.meal;
+      let more = 1 + of.lump(ends * here) * FLESH.meal * (of.skin.lips ? 0.15 : 1);
       let swell = 0;
       for (const { age, much } of this.swells[slot]!) swell = Math.max(swell, much * Math.exp(-(((here + 0.05 - 1.15 * age) / FLESH.swell.long) ** 2)));
       more += swell;
