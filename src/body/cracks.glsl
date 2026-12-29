@@ -5,9 +5,22 @@ vec2 cracksAt(vec3 rest, float strain, float bursts) {
   if (strain < 0.02 && bursts <= 0.0) return vec2(0.0, 1.0);
   vec3 p = rest * vec3(2.9, 3.3, 3.3) + 7.0, cell = floor(p), at = p - cell;
   float one = 9.0, two = 9.0;
-  vec3 mine = vec3(0.0);
+  vec3 mine = vec3(0.0), side = mix(vec3(-1.0), vec3(1.0), step(0.5, at)), away = 0.5 + abs(at - 0.5);
+  // Nobody sees on a shard that flies whether its edge is quite right.
+  float nearest = min(away.x, min(away.y, away.z)) * (bursts > 0.0 ? 1.35 : 1.0);
+  // First the eight cells around the corner that is nearest. Then those on the other side, but only if they may be nearer than two that are known.
   for (int i = 0; i < 27; i++) {
-    vec3 c = vec3(i % 3, (i / 3) % 3, i / 9) - 1.0, o = c + cellOf(cell + c) - at;
+    vec3 c;
+    if (i < 8) c = side * vec3(i & 1, (i >> 1) & 1, i >> 2);
+    else {
+      if (nearest * nearest >= two) break;
+      int k = i - 8;
+      // The nineteen that lie on the other side at least once.
+      vec3 e = k < 9 ? vec3(-1.0, k % 3 - 1, k / 3 - 1) : k < 15 ? vec3((k - 9) % 2, -1.0, (k - 9) / 2 - 1) : vec3((k - 15) % 2, (k - 15) / 2, -1.0), gap = mix(vec3(0.0), mix(1.0 - away, away, step(e, vec3(-0.5))), abs(e));
+      if (dot(gap, gap) >= two) continue;
+      c = side * e;
+    }
+    vec3 o = c + cellOf(cell + c) - at;
     float d = dot(o, o);
     if (d < one) two = one, one = d, mine = cell + c;
     else two = min(two, d);

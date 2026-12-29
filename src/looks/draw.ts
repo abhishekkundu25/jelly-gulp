@@ -64,6 +64,8 @@ class Many {
 const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], NOTHING = [0, 0, 0, 0] as const;
 const mixed = (a: Colour, b: Colour, part: number): Colour => a.map((v, i) => v + (b[i]! - v) * part) as unknown as Colour;
 
+/** A light, and how much of it there is, 0 to 1. */
+export interface Glow { readonly x: number; readonly y: number; readonly size: number; readonly much: number }
 /** What is drawn, one after the other as it is given. */
 export interface Shown {
   /** Far away between the hills. */
@@ -72,14 +74,14 @@ export interface Shown {
   readonly stones: readonly Drawn[];
   readonly all: readonly Drawn[];
   /** Your heart, which shines through whatever floats before it. */
-  readonly heart?: { readonly x: number; readonly y: number; readonly size: number };
+  readonly heart?: Glow;
 }
 
 /** What goes before a fragment shader that draws light, which is made ready for the screen where it is drawn. */
 const SHOWN = `#define SHOWN\n${common}\n`;
 /** The weed that src/water bends, in our jelly, and one of its shaders that gives light, for the same screen. */
 export const weedShown = SHOWN + weedFragment;
-export const madeShown = (fragment: string): string => `${SHOWN}${fragment.replace(/precision \w+ float;/, "").replace("void main()", "void given()")}\nvoid main() { given(); colour *= 0.55 + 0.45 * colour.a; vec3 most = 1.2 * colour.aaa, over = max(colour.rgb - most, 0.0); colour.rgb = developed(min(colour.rgb, most) / max(colour.a, 1e-3)) * colour.a + over; }`;
+export const madeShown = (fragment: string): string => `${SHOWN}${fragment.replace(/precision \w+ float;/, "").replace("void main()", "void given()")}\nvoid main() { given(); colour *= 0.30 + 0.70 * colour.a; vec3 most = 1.2 * colour.aaa, over = max(colour.rgb - most, 0.0); colour.rgb = developed(min(colour.rgb, most) / max(colour.a, 1e-3)) * colour.a + over; }`;
 
 /**
  * All of the sea that is not juice: `behind` is the water with the hills and what is far, at half the size. The page shows it, and each jelly bends it.
@@ -139,14 +141,14 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     for (const { x, y, wide, high, way, much, light, takes = 0 } of all) patches.add({ place: [x, y, wide, high], way: [Math.cos(way), Math.sin(way), much, takes], look: NOTHING, dye: [...light, 0], heart: NOTHING });
     gpu.copies(glowPass, patches.send(), patches.count);
   }
-  function drawHeart({ x, y, size }: { readonly x: number; readonly y: number; readonly size: number }): void {
-    patches.count = 0, patches.add({ place: [x, y, size, size], way: [1, 0, 0.62 + 0.10 * Math.sin(1.9 * (shared["uTime"]!.value as number)), 0.52], look: NOTHING, dye: [1.0, 0.44, 0.27, 0], heart: NOTHING });
+  function drawHeart({ x, y, size, much }: Glow): void {
+    patches.count = 0, patches.add({ place: [x, y, size, size], way: [1, 0, much * (0.92 + 0.08 * Math.sin(1.9 * (shared["uTime"]!.value as number))), 0.86 * much], look: NOTHING, dye: [1.0, 0.42, 0.26, 0], heart: NOTHING });
     gpu.copies(heartPass, patches.send(), 1);
   }
   return {
     /** What a pass has to be told that draws among all this. */
     shared,
-    resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, 4], [glow, 8]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
+    resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
     /** `now` are the rows of the solver. `weed` draws what stands behind all creatures or before them, and `juice` what floats before them. */
     draw({ far, stones, all, heart }: Shown, pixel: number, now?: Float32Array, weed?: (isBefore: boolean) => void, juice?: () => void): void {
       if (now) rows.set(now), gpu.refill(bodies);

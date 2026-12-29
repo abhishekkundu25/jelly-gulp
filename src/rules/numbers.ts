@@ -23,6 +23,8 @@ export const EAT = {
   /** So many of one colour make a rush, so long, with a mouth so much wider. */
   colour: 5, rush: 4, wider: 1.45,
 } as const;
+/** How far a body reaches from its middle to its tail, in its widths, if its kind does not say so. */
+export const HALF = 1.05;
 export const SOCK = {
   /** From so near to its tail, at most so far aside from the way it looks (radians). */
   near: 0.62, aside: 1.35,

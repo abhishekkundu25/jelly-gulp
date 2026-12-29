@@ -43,11 +43,14 @@ void main() {
   float what = vFinish.y, size = vWay.z, tail = vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), cold = vLook.y * (1.0 - tail), dim = max(-vLook.x, 0.0);
   float world = uView.y + vAt.y, scale = uDrift.y;
   vec2 at = patternAt(vAt);
-  vec3 n = normalize(vNormal), takes = absorbOf(vDye), sun = sunAt(world), water = waterAt(world);
+  vec3 n = normalize(vNormal);
+  if (what < 0.75 && n.z <= 0.0) discard;
+  vec3 takes = absorbOf(vDye), sun = sunAt(world), water = waterAt(world);
   float around = luminance(water);
 
 #ifdef SOLVED
-  vec2 torn = cracksAt(vRest, vTorn.y, vTorn.z);
+  // Only where one is going to see them.
+  vec2 torn = (what < 0.75 ? n.z > 0.0 : vTorn.z > 0.0) ? cracksAt(vRest, vTorn.y, vTorn.z) : vec2(0.0, 1.0);
   if (torn.y < 0.0) discard;
 #endif
 #ifdef FAR
@@ -89,7 +92,7 @@ void main() {
     return;
   }
   float face = n.z;
-  if (face <= 0.0 || (what > 2.5 && vHeart.w > 1.5)) discard;
+  if (face <= 0.0) discard;
   float alpha = clamp(face / max(fwidth(face), 1e-4), 0.0, 1.0);
   if (what > 2.5) {
     // An eye is a wet dark bead with a warm light in its depth and the sky in it. Yours lie in white, so that one finds them.
@@ -172,8 +175,9 @@ void main() {
   light *= exp(-(0.40 * takes + 0.45 * (1.0 - cold)) * edge * (1.0 - 0.75 * gold));
   light += inner * sun * pale * (0.10 + 0.26 * smoothstep(-0.2, 0.9, n.y) + 0.20 * smoothstep(0.2, -0.9, n.y)) * (1.0 - 0.7 * dim) * (1.0 - 0.6 * cold);
   // Wet: the surface above lies on its back as a long line that swells and breaks, and below it a faint one of the ground.
-  vec3 m = normalize(n + vec3(0.30, 0.34, 0.20) * (texture(uNoise, vec3(0.55 * vRest.x, 0.25 * vRest.y, 0.3 + vHeart.w)).rgb - 0.5));
-  float shines = (1.0 - 0.93 * dim), line = smoothstep(0.60, 0.70, m.y) * smoothstep(0.90, 0.80, m.y) * smoothstep(0.10, 0.40, m.z), broken = 0.45 + 0.75 * smoothstep(0.40, 0.62, texture(uNoise, vec3(0.62 * vRest.x + 0.1, 0.7, 0.13 + vHeart.w)).a);
+  vec4 uneven = texture(uNoise, vec3(0.55 * vRest.x, 0.25 * vRest.y, 0.3 + vHeart.w));
+  vec3 m = normalize(n + vec3(0.30, 0.34, 0.20) * (uneven.rgb - 0.5));
+  float shines = (1.0 - 0.93 * dim), line = smoothstep(0.60, 0.70, m.y) * smoothstep(0.90, 0.80, m.y) * smoothstep(0.10, 0.40, m.z), broken = 0.45 + 0.75 * smoothstep(0.40, 0.62, uneven.a);
   light += uLight * shines * mix(vec3(1.0), COLD * 0.55, cold) * (0.78 * line * broken + 0.14 * smoothstep(0.30, 0.56, m.y) * smoothstep(0.64, 0.56, m.y) * m.z);
   light += uGround * 0.13 * shines * smoothstep(-0.55, -0.72, m.y) * smoothstep(-0.94, -0.80, m.y) * smoothstep(0.1, 0.4, m.z);
   light += uLight * shines * 2.2 * smoothstep(0.9935, 0.998, dot(n, normalize(vec3(-0.36, 0.62, 0.70))));
@@ -191,7 +195,7 @@ void main() {
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));
   light += clamp(torn.x, 0.0, 1.0) * vec3(1.9, 1.5, 0.85);
 #endif
-  if (vHeart.w > 1.5) alpha *= 1.0 - 0.85 * vLook.w * vLook.w;
+  if (vHeart.w > 1.5) alpha *= 0.86 - 0.75 * vLook.w * vLook.w;
   show(light, alpha);
 #endif
 }

@@ -6,7 +6,7 @@ import type { Body } from "./body.ts";
 const MOST = 8, MELTS = 9, SINKS = 0.38;
 type Meal = { -readonly [K in keyof Floating]: Floating[K] };
 /** `u` along the body and `v` up are where it is in the belly. */
-type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; depth: number; flows: number; u: number; v: number; turning: number };
+type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; depth: number; flows: number; /** So wide it may be as long as it has its shape, and so many seconds it keeps that. */ most: number; stays: number; u: number; v: number; turning: number };
 
 /** What one has swallowed floats in one: it hangs back when one is flung about, bumps, turns, and melts. All in widths of the body, along it and up. */
 export class Belly {
@@ -14,15 +14,16 @@ export class Belly {
   private readonly random = dice(41);
   private wasX = 0; private wasY = 0; private isNew = true; private pushX = 0; private pushY = 0;
 
-  take({ kind, colour, x, y, width }: Pick<Creature, "kind" | "colour" | "x" | "y" | "width">, by: Creature): void {
+  /** `long` is how long its shape is, in its widths. The giant `stays` as it is for so many seconds, and then becomes light. */
+  take({ kind, colour, x, y, width }: Pick<Creature, "kind" | "colour" | "x" | "y" | "width">, by: Creature, long = 1.6, stays = 0): void {
     const { random, meals } = this;
-    meals.push({ by: by.id, kind, colour, x, y, z: 0, width, turn: 0, melted: 0, round: 0, glow: 0, flows: -1, seed: random(), vx: 1.2, vy: random() - 0.5, age: 0, size: width / by.width, fromX: x - by.x, fromY: y - by.y, depth: 0.5 * (random() - 0.5), u: 0.45, v: 0, turning: 2 * (random() - 0.5) });
+    meals.push({ by: by.id, kind, colour, x, y, z: 0, width, turn: 0, melted: 0, round: 0, glow: 0, flows: -1, most: Math.min(0.46, 0.70 / long), stays, seed: random(), vx: 1.2, vy: random() - 0.5, age: 0, size: width / by.width, fromX: x - by.x, fromY: y - by.y, depth: 0.5 * (random() - 0.5), u: 0.45, v: 0, turning: 2 * (random() - 0.5) });
     // The oldest one melts quickly when there are too many.
     if (meals.length > MOST) for (const old of meals.slice(0, meals.length - MOST)) old.age = Math.max(old.age, MELTS - 0.4);
   }
   /** All that is in there becomes light and colour, within so many seconds. */
   private takes = 0.4;
-  flow(takes: number): void { this.takes = takes; for (const one of this.meals) if (one.flows < 0) one.flows = 0; }
+  flow(takes: number): void { this.takes = takes; for (const one of this.meals) if (one.flows < 0 && one.age >= one.stays) one.flows = 0; }
   shrinks(by: number): void { for (const one of this.meals) one.fromX /= by, one.fromY /= by, one.x /= by, one.y /= by, one.width /= by; this.isNew = true; }
 
   step(body: Body, by: Creature, dt: number): void {
@@ -34,12 +35,13 @@ export class Belly {
     for (let i = meals.length - 1; i >= 0; i--) {
       const one = meals[i]!, t = (one.age += dt);
       if (t >= MELTS) { meals.splice(i, 1); continue; }
-      one.melted = smooth(1.2, MELTS, t), one.round = smooth(0.04, 0.45, t);
+      if (one.stays && t >= one.stays && one.flows < 0) one.flows = 0, this.takes = 1.1;
+      one.melted = one.stays ? 0 : smooth(1.2, MELTS, t), one.round = one.stays ? 0 : smooth(0.04, 0.45, t);
       // It lights up, runs to the middle and is only colour.
       if (one.flows >= 0) { one.flows += dt / this.takes; if (one.flows >= 1) { body.glow = Math.min(1, body.glow + 0.34), meals.splice(i, 1); continue; } one.glow = smooth(0, 0.4, one.flows); }
       const is = one.width / w, place = one;
       // Each drifts about, sinks back to the middle, and none lies on another.
-      one.vx += (0.55 * back - 3.0 * place.u + 0.8 * Math.sin(1.1 * t + 6 * one.seed)) * dt, one.vy += (0.55 * down - 4.5 * place.v + 0.7 * Math.cos(0.9 * t + 9 * one.seed)) * dt;
+      one.vx += (0.55 * back - 3.0 * (place.u - (one.stays ? 0.09 : 0)) + 0.8 * Math.sin(1.1 * t + 6 * one.seed)) * dt, one.vy += (0.55 * down - 4.5 * (place.v + (one.stays ? 0.09 : 0)) + 0.7 * Math.cos(0.9 * t + 9 * one.seed)) * dt;
       for (const other of meals) if (other !== one) { const dx = place.u - other.u, dy = place.v - other.v, near = Math.hypot(dx, dy) || 0.01, least = 0.46 * (is + other.width / w); if (near < least) one.vx += (dx / near) * (least - near) * 60 * dt, one.vy += (dy / near) * (least - near) * 60 * dt; }
       const quiet = Math.exp(-2.6 * dt);
       one.vx *= quiet, one.vy *= quiet, place.u += one.vx * dt, place.v += one.vy * dt;
@@ -48,7 +50,11 @@ export class Belly {
       if (out > 1) { place.u /= out, place.v /= out; const n = [place.u / roomU ** 2, place.v / roomV ** 2] as const, long = Math.hypot(...n) || 1, hits = (one.vx * n[0] + one.vy * n[1]) / long; if (hits > 0) one.vx -= (1.3 * hits * n[0]) / long, one.vy -= (1.3 * hits * n[1]) / long; }
       const part = smooth(0, SINKS, t), inX = mx + w * (place.u * ax + place.v * ox), inY = my + w * (place.u * ay + place.v * oy);
       one.x = mix(by.x + one.fromX, inX, part), one.y = mix(by.y + one.fromY, inY, part), one.z = w * one.depth * 0.3 * part;
-      one.width = w * Math.min(one.size, 0.46) * (1 - 0.62 * one.melted) * mix(Math.max(1, one.size / 0.46), 1, part) * (1 - smooth(0.35, 1, one.flows)), one.turn += (place.turning + 1.4 * one.vx) * dt * up;
+      const most = mix(one.most, 0.46, one.round);
+      one.width = w * Math.min(one.size, most) * (1 - 0.62 * one.melted) * mix(Math.max(1, one.size / most), 1, part) * (1 - smooth(0.35, 1, one.flows));
+      // The giant lies in there and rocks, all others turn over.
+      if (one.stays) one.turn = Math.atan2(sin, cos) + 0.16 * Math.sin(1.7 * t);
+      else one.turn += (place.turning + 1.4 * one.vx) * dt * up;
     }
   }
 }
