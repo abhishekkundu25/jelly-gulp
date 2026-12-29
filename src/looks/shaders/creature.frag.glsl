@@ -26,6 +26,7 @@ uniform vec2 uChange; // how far a light has run through you, and how strong tha
 uniform float uOwnFins; // how far your fins shine in their own colour: clear ones have that of the water, which would make rose grey and gold green
 uniform vec4 uShimmer, uTraits; // of yours: what shimmers in its back, and how much there is of shields, spots, a glow from within, and lamps along its side
 uniform vec4 uKeeps; // of a great fish: the light in which its fins and its milk shine by themselves, and how much of its colour it keeps although it is larger than you
+uniform vec3 uNight; // what the dark jelly of a hunter swallows of the light: that is the colour of its night
 uniform float uMyRim; // how far your own rim is dark
 uniform float uStill; // how far time stands still: then all that is wet flashes
 uniform vec4 uHeart; // of its kind: where the light in its middle is, how large, and how thick it is there
@@ -152,7 +153,7 @@ void main() {
   if (what > 0.75 && what < 2.5) {
     // A fin: a thin clear veil. Light runs out in it along its rays, and it is brightest at its rim.
     float rim = what - 1.0, out_ = vFinish.w, ray = pow(0.5 + 0.5 * cos(TAU * vFinish.x), 4.0), fine = 0.5 + 0.5 * cos(3.0 * TAU * vFinish.x), sharp = clamp(rim / max(fwidth(rim), 1e-4), 0.0, 1.0), edge = smoothstep(0.30, 0.02, rim), lit = 0.65 + 0.35 * abs(dot(n, LIGHT));
-    takes = mix(takes, 0.30 * vec3(takes.rg, min(takes.b, 1.0)) + vec3(1.9, 2.8, 0.8), cold);
+    takes = mix(takes, 0.30 * vec3(takes.rg, min(takes.b, 1.0)) + max(0.62 * uNight - vec3(0.1, 0.05, 0.5), 0.2), cold);
     vec3 own = exp(-takes * 0.34), pale = exp(-takes * 0.12), sheen = 0.5 + 0.5 * cos(TAU * (0.55 * out_ + 0.8 * n.x + 0.3 * vFinish.x + vec3(0.0, 0.33, 0.67)));
     vec3 light = behindAt(vAt - 0.35 * size * n.xy - 0.05 * size * vec2(ray)) * own * 0.95;
     light += sun * lit * (own * (0.16 + 0.10 * fine) + pale * (0.34 * ray * (1.0 - 0.5 * out_) + 0.62 * edge)) + sun * 0.13 * sheen * out_ + near.rgb * own * 0.5;
@@ -243,7 +244,7 @@ void main() {
 
   float deep = vFinish.x, thick = 2.0 * deep * face, turn = 1.0 - face, points = size / uPixel;
   // What is larger is as dark as blackberries.
-  takes = mix(takes, 0.45 * vec3(takes.rg, min(takes.b, 1.0)) + vec3(3.3, 4.6, 2.1), cold);
+  takes = mix(takes, 0.45 * vec3(takes.rg, min(takes.b, 1.0)) + uNight, cold);
   // It is poured, so it is not the same all the way through.
   vec3 stir = texture(uNoise, 0.42 * vRest + vec3(0.0, 0.02 * uTime, 7.0 * vHeart.w)).rgb - 0.5;
   vec3 dense = takes * (1.35 - 0.45 * max(gold, dim) + 0.9 * stir.x) + 0.08;

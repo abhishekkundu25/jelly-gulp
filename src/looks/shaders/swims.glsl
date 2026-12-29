@@ -23,7 +23,9 @@ void folds(inout vec3 at, vec4 finish, float open) {
   float out_ = finish.y < 0.2 ? max(-finish.w, 0.0) : finish.y >= 1.0 && finish.y <= 2.0 ? finish.w : 0.0;
   if (uFans == 0.0 || out_ == 0.0) return;
   float much = uFans * (1.0 - open) * out_;
-  at.yz *= 1.0 - much, at.x -= 0.34 * uKind.x * much * smoothstep(0.0, 0.5, abs(at.y) + abs(at.z));
+  at.yz *= 1.0 - much;
+  if (finish.y < 0.2) at.x = mix(at.x, 0.62 * uKind.x, much);
+  else at.x -= 0.34 * uKind.x * much * smoothstep(0.0, 0.5, abs(at.y) + abs(at.z));
 }
 // `at` beside its middle, in its widths, and which way is out there.
 struct Swum { vec3 at; vec3 up; float calm; };
