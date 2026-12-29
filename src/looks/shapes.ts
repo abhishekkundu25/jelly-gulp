@@ -39,6 +39,7 @@ const KINDS = {
 const LATER = {
   lionfish: () => import("./deep/lionfish.ts"), barracuda: () => import("./deep/barracuda.ts"), seahorse: () => import("./deep/seahorse.ts"), turtle: () => import("./deep/turtle.ts"),
   narwhal: () => import("./deep/narwhal.ts"), manta: () => import("./deep/manta.ts"), sunfish: () => import("./deep/sunfish.ts"), cloak: () => import("./deep/cloak.ts"), leopard: () => import("./deep/leopard.ts"),
+  newt: () => import("./deep/newt.ts"), pike: () => import("./deep/pike.ts"),
   flyer: () => import("./flyer.ts"), blue: () => import("./deep/blue.ts"), calf: () => import("./deep/calf.ts"), ship: () => import("./deep/ship.ts"), submarine: () => import("./deep/submarine.ts"),
   serpent: () => import("./deep/serpent.ts"), squid: () => import("./deep/squid.ts"), kraken: () => import("./deep/kraken.ts"),
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
