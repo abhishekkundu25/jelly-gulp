@@ -2,11 +2,11 @@
 import { createRules } from "../src/rules/index.ts";
 import { HANDS, learner, PAGE, player } from "./hands.ts";
 
-export interface Stay { readonly id: string; seconds: number; caught: number; early: number; gap: number; snaps: number; chases: number; food: number; kinds: Map<string, number>; past: number; reached: number }
+export interface Stay { readonly id: string; seconds: number; caught: number; early: number; gap: number; snaps: number; rushes: number; chases: number; food: number; kinds: Map<string, number>; past: number; reached: number }
 /** One run through the first sea: how long somebody was at each place and what was there. */
 export function stays(name: string, seed: number, seconds = 400): { readonly places: Stay[]; readonly giant: number; readonly ended: boolean } {
   const rules = createRules({ seed, runs: name === "first" ? 0 : 9, aspect: PAGE.width / PAGE.height }), by = name === "first" ? player(learner(0), seed) : HANDS[name]!(seed), { truth } = rules, step = 1 / 60;
-  const places = truth.sea.places.map(({ id }): Stay => ({ id, seconds: 0, caught: 0, early: 0, gap: 0, snaps: 0, chases: 0, food: 0, kinds: new Map(), past: 0, reached: Infinity }));
+  const places = truth.sea.places.map(({ id }): Stay => ({ id, seconds: 0, caught: 0, early: 0, gap: 0, snaps: 0, rushes: 0, chases: 0, food: 0, kinds: new Map(), past: 0, reached: Infinity }));
   let hungry = 0, giant = Infinity, isOver = false;
   places[0]!.reached = 0;
   const chased = new Set<string>();
@@ -25,6 +25,7 @@ export function stays(name: string, seed: number, seconds = 400): { readonly pla
       if (event.kind === "cross") places[event.to]!.reached = truth.time;
       else if (event.kind === "swallowed") at.caught++, truth.time < 120 && truth.place === 0 && at.early++;
       else if (event.kind === "takes") at.snaps++;
+      else if (event.kind === "seen") at.rushes++;
       else if (event.kind === "pull") giant = truth.time;
       else if (event.kind === "over") isOver = true;
     }
@@ -39,7 +40,7 @@ if (import.meta.filename === process.argv[1]) {
     for (const [n, { id }] of all[0]!.places.entries()) {
       const list = all.map(({ places }) => places[n]!).filter(({ seconds }) => seconds > 0), sum = (pick: (one: Stay) => number): number => list.reduce((s, one) => s + pick(one), 0), seconds = sum((one) => one.seconds), kinds = new Map<string, number>();
       for (const one of list) for (const [kind, much] of one.kinds) kinds.set(kind, (kinds.get(kind) ?? 0) + much);
-      console.log(`  ${id.padEnd(7)} from ${middle(list.map(({ reached }) => reached)).toFixed(0).padStart(3)} s, ${middle(list.map((one) => one.seconds)).toFixed(0).padStart(3)} s long; caught ${((60 * sum((one) => one.caught)) / seconds).toFixed(2)}/min${n ? "" : ` (most in the first two minutes ${Math.max(...list.map(({ early }) => early))})`}; food ${(sum((one) => one.food) / seconds).toFixed(1)}, never longer without than ${Math.max(...list.map(({ gap }) => gap)).toFixed(1)} s; others hunt ${((60 * sum((one) => one.chases)) / seconds).toFixed(1)}/min, get one ${((60 * sum((one) => one.snaps)) / seconds).toFixed(1)}/min; on the screen: ${[...kinds].sort((a, b) => b[1] - a[1]).map(([kind, much]) => `${kind} ${((100 * much) / seconds).toFixed(0)}%`).join(", ")}; of an earlier place ${((100 * sum((one) => one.past)) / seconds).toFixed(0)}%`);
+      console.log(`  ${id.padEnd(7)} from ${middle(list.map(({ reached }) => reached)).toFixed(0).padStart(3)} s, ${middle(list.map((one) => one.seconds)).toFixed(0).padStart(3)} s long; caught ${((60 * sum((one) => one.caught)) / seconds).toFixed(2)}/min${n ? "" : ` (most in the first two minutes ${Math.max(...list.map(({ early }) => early))})`}; food ${(sum((one) => one.food) / seconds).toFixed(1)}, never longer without than ${Math.max(...list.map(({ gap }) => gap)).toFixed(1)} s; others hunt ${((60 * sum((one) => one.chases)) / seconds).toFixed(1)}/min, rushes at you ${((60 * sum((one) => one.rushes)) / seconds).toFixed(1)}/min, get one ${((60 * sum((one) => one.snaps)) / seconds).toFixed(1)}/min; on the screen: ${[...kinds].sort((a, b) => b[1] - a[1]).map(([kind, much]) => `${kind} ${((100 * much) / seconds).toFixed(0)}%`).join(", ")}; of an earlier place ${((100 * sum((one) => one.past)) / seconds).toFixed(0)}%`);
     }
   }
 }

@@ -16,8 +16,8 @@ type Blade = { -readonly [K in keyof Weed]: Weed[K] } & { goesMiddle: number; go
 export function createWeeds(flow: (x: number, y: number, out: [number, number]) => void) {
   const stands = new Map<number, { readonly place: number; readonly blades: Blade[] }>(), shown: Blade[] = [], water: [number, number] = [0, 0];
   let seed = -1, round = 0;
-  function grow(sea: Truth["sea"], place: number, stretch: number): Blade[] {
-    const { random, many, x: middle, large } = tuftOf(sea, place, stretch), { ground } = sea.places[place]!, close = many > 7 ? 0.36 : 0.55;
+  function grow(sea: Truth["sea"], place: number, stretch: number, isBed: boolean): Blade[] {
+    const tuft = tuftOf(sea, place, stretch), { random, x: middle } = tuft, many = isBed ? 9 : tuft.many, large = isBed ? 1.15 : tuft.large, ground = isBed ? { high: 0.9, near: 0.12 } : sea.places[place]!.ground, close = many > 7 ? 0.36 : 0.55;
     return Array.from({ length: many }, (_, i) => {
       const x = middle + close * (i - 0.5 * (many - 1)) + 0.4 * (random() - 0.5), high = 9.5 * ground.high * large * (0.55 + 0.6 * random());
       // Hardly any stands before the creatures, and only a low thin blade: one has to see oneself and one's food.
@@ -27,7 +27,7 @@ export function createWeeds(flow: (x: number, y: number, out: [number, number]) 
   }
   return {
     shown: shown as readonly Weed[],
-    step(dt: number, { sea, view, place: now, borders }: Truth, pushers: readonly Pusher[]): void {
+    step(dt: number, { sea, view, place: now, borders, giant: { bed } }: Truth, pushers: readonly Pusher[]): void {
       if (sea.seed !== seed) seed = sea.seed, stands.clear();
       shown.length = 0, round++;
       // So small that nobody would see them, or none of the ground is in the picture.
@@ -36,8 +36,10 @@ export function createWeeds(flow: (x: number, y: number, out: [number, number]) 
       for (let n = from; n <= to; n++) {
         // Out of the picture another place may have come.
         const place = placeAt({ place: now, borders }, (n + 0.5) * STRETCH);
+        // Around the bed of the great fish it is tall, whatever stands elsewhere.
+        const off = bed === undefined ? 99 : Math.abs((n + 0.5) * STRETCH - bed), isBed = off > 0.6 * STRETCH && off < 2.4 * STRETCH, key = isBed ? -1 - place : place;
         let tuft = stands.get(n);
-        if (tuft?.place !== place) stands.set(n, (tuft = { place, blades: grow(sea, place, n) }));
+        if (tuft?.place !== key) stands.set(n, (tuft = { place: key, blades: grow(sea, place, n, isBed) }));
         const { blades } = tuft;
         for (const one of blades) {
           if (shown.length >= MOST) return;
