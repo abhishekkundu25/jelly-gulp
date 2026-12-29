@@ -6,7 +6,7 @@ export const VIEW = {
   /** So far ahead of you it looks, in seconds of your way, and how softly it comes along. */
   ahead: 0.42, soft: 0.34, zooms: 1.1, closes: 0.3,
   /** How long it is on its way to the next sea, and how much of that you swell before it goes. */
-  pulls: 3.4, swells: 0.8,
+  pulls: 4.4, swells: 0.8,
   /** Never more than this part of the picture is ground. */
   ground: 0.16,
 } as const;

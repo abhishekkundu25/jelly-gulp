@@ -11,7 +11,7 @@ export const EAT = {
   /** From so far off it draws in what is before it, and how quickly. */
   draws: 1.5, pull: 5.5,
   /** So much of a meal you become, by area, and how quickly you swell. */
-  grows: 0.10, swells: 0.16,
+  grows: 0.10, swells: 0.16, settles: 0.7,
   /** A sea is too small for more than so many times the width at which its giant fits: from there on you grow no more. */
   full: 1.22,
   /** Seconds to the belly, and there until it is molten. */
@@ -24,8 +24,8 @@ export const EAT = {
 export const SOCK = {
   /** From so near to its tail, at most so far aside from the way it looks (radians). */
   near: 0.62, aside: 1.35,
-  /** How long you are at it, and so much of its width is yours then. */
-  long: 0.5, gives: 0.86, slow: 1.4,
+  /** How long you are at it, how wide you are over it, and so much of its width is yours in the end. */
+  long: 0.5, over: 0.96, gives: 0.86, slow: 1.4,
 } as const;
 export const HUNT = {
   /** It comes nearer until it is so far off, draws back for a while, which gets shorter (`hard`), and rushes. */

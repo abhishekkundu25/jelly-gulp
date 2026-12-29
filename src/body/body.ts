@@ -167,7 +167,8 @@ export class Body {
     void lead;
     for (let i = 0; i < JOINTS; i++) {
       const a = 2 * i, there = (rim + i * link) / prey.long;
-      if (there <= 1) {
+      // The rim itself is always on it, whatever the last digit says.
+      if (there <= 1 || !i) {
         const [px, py] = prey.place(there), soon = 1 - Math.exp(-dt / 0.02);
         const nx = at[a]! + (px - at[a]!) * soon, ny = at[a + 1]! + (py - at[a + 1]!) * soon;
         go[a] = (nx - at[a]!) / dt, go[a + 1] = (ny - at[a + 1]!) / dt, at[a] = nx, at[a + 1] = ny;

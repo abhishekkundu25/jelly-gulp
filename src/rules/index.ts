@@ -15,7 +15,7 @@ const SMALL = 0.003;
 
 /** The game, without any picture. */
 export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly seed: number; readonly aspect: number; readonly best?: number; /** To begin larger, for a look at what comes late. */ readonly width?: number }): Rules {
-  let ids = 0, left = 0, before = 1, last = 0, quickly = 0, lastMeal = -9, bumped = -9, fromX = 0, fromY = 0, now = seed, isPressed = false, pressed = -9, tired = 0;
+  let ids = 0, left = 0, before = 1, after = 1, last = 0, quickly = 0, lastMeal = -9, bumped = -9, fromX = 0, fromY = 0, now = seed, isPressed = false, pressed = -9, tired = 0;
   const lens = createView(), flow: [number, number] = [0, 0];
   const world = { creatures: [], random: dice(seed), told: [] as GameEvent[] } as unknown as World;
   const make = (more: Partial<Swimmer>): Swimmer => ({
@@ -93,8 +93,11 @@ export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly se
     you.x = one.x + fromX * (1 - part), you.y = one.y + fromY * (1 - part), you.vx = one.vx, you.vy = one.vy, you.speed = slow, you.mouth = 1;
     if (you.sock < 1) return;
     (you.sockOf = 0), (you.sock = 0), (one.heldBy = you.id), (one.held = 1);
+    // You are where it was and as wide as your skin is over it. From there you settle.
+    const was = you.width;
+    you.x = one.x, you.y = one.y, you.heading = one.heading, you.width = SOCK.over * one.width;
     tell({ kind: "sock", id: one.id, state: "done" });
-    if (isGiant) return pull();
+    if (isGiant) return pull(was);
     grow(Math.max(SOCK.gives * one.width, Math.sqrt(you.full ** 2 + EAT.grows * one.width ** 2))), you.colour = one.colour;
   }
 
@@ -138,16 +141,16 @@ export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly se
   }
 
   // ---- The giant is in: you swell, and the picture goes back
-  function pull(): void {
-    truth.phase = "pulling", truth.since = 0, truth.next = seaOf(truth.depth + 1, truth.sea.seed), before = you.width, you.rush = 0;
+  function pull(was: number): void {
+    truth.phase = "pulling", truth.since = 0, truth.next = seaOf(truth.depth + 1, truth.sea.seed), before = you.width, after = PULL * was, you.rush = 0;
     tell({ kind: "pull", sea: truth.next });
   }
   function pulling(): void {
     const { since } = truth;
-    you.width = you.full = before * PULL ** smooth(0, VIEW.swells, since), you.mouth *= 0.97;
+    you.width = you.full = before * (after / before) ** smooth(0, VIEW.swells, since), you.mouth *= 0.97;
     swim(you, null, TICK), others(TICK, 0.3);
     truth.size = Math.max(truth.size, you.width * truth.unit);
-    truth.pull = lens.pull(smooth(0.6 * VIEW.swells, VIEW.pulls, since), you, before * PULL, truth.sea.tall);
+    truth.pull = lens.pull(smooth(0.6 * VIEW.swells, VIEW.pulls, since), you, after, truth.sea.tall);
     if (since < VIEW.pulls) return;
     // One is there: all numbers become small again, and the picture stays.
     const by = you.width;
@@ -173,7 +176,7 @@ export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly se
     if (truth.phase === "pulling") return pulling();
     const isRunning = truth.phase === "running", isGiant = !!you.sockOf && you.sockOf === giant.body?.id;
     if (isRunning) truth.time += TICK, tired = Math.max(0, tired - TICK / BELLY.forgets);
-    you.width += (you.full - you.width) * ease(TICK, EAT.swells), you.rush = Math.max(0, you.rush - TICK), you.safe = Math.max(0, you.safe - TICK);
+    you.width += (you.full - you.width) * ease(TICK, you.full > you.width ? EAT.swells : EAT.settles), you.rush = Math.max(0, you.rush - TICK), you.safe = Math.max(0, you.safe - TICK);
     if (truth.phase === "over") wish = null;
     if (truth.inside) inBelly(wish, TICK);
     else if (you.sockOf) stretch(TICK);
