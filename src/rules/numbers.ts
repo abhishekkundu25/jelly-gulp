@@ -125,7 +125,7 @@ export const HOPS = { far: 1.5, high: 2.7, falls: 5.5, sinks: 1.9, rests: [0.7, 
 export const PEEKS = { out: 1.9, near: 3.6, waits: 1.6 } as const;
 /** Who comes. Counted on the screen and just beyond it. */
 export const CROWD = {
-  food: 5.5, most: 8.5, even: 2, large: 1,
+  food: 5.5, most: 8.5, even: 2, large: 1, /** So many of the last great fish at a time in a later sea, one soon after the other. */ past: 3,
   /** Nobody hunts you who is more than so many times as wide as you, so the greatest come only when you have grown. */
   dares: 2.65,
   /** So long there may be nothing to eat in sight. */
@@ -133,7 +133,7 @@ export const CROWD = {
   /** Who hops comes only when the picture reaches down so far, and never more of all together than so many come only for hunger. */
   low: 0.6, full: 34,
   /** Seconds from the beginning of a run until the first of them, and between two that come. */
-  from: { even: 7, large: 13, hunter: 18 }, /** Where a sea has places, its hunter goes its own ways from so soon on. */ meets: 9, gap: { food: 0.4, even: 3.2, large: 13, hunter: 9.5 },
+  from: { even: 7, large: 13, hunter: 18 }, /** Where a sea has places, its hunter goes its own ways from so soon on. */ meets: 9, gap: { food: 0.4, even: 3.2, large: 13, past: 3, hunter: 9.5 },
   /** From this level on two hunt at a time, and so much sooner they come then. */
   second: 0.2, sooner: 2.5,
 } as const;

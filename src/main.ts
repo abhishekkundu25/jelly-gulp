@@ -7,11 +7,12 @@ import type {} from "./page/loading/index.ts";
 import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { SCALE } from "./rules/numbers.ts";
-import { createRules } from "./rules/index.ts";
+import { PULL } from "./contract.ts";
+import { createRules, SMALL } from "./rules/index.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
-// ?seed=7 is the same run each time, ?width=3.9 begins larger. ?new is the first run of a life. ?still lets a script move the time (window.gulp).
+// ?seed=7 is the same run each time, ?width=2.5 begins larger, ?depth=1 in the second sea. ?new is the first run of a life. ?still lets a script move the time (window.gulp).
 const query = new URLSearchParams(location.search), canvas = document.getElementById("scene") as HTMLCanvasElement;
 /** The longest time that one picture may stand for, in seconds. */
 const LONGEST = 0.05;
@@ -20,7 +21,9 @@ if (query.has("new")) (kept.runs = 0), (kept.run = null), (kept.knows = []);
 if (query.has("still") || query.has("seed") || query.has("width")) kept.run = null;
 if (query.has("start")) SCALE.start = Number(query.get("start"));
 if (query.has("end")) SCALE.end = Number(query.get("end"));
-const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
+const deep = Number(query.get("depth") ?? 0), first = Number(query.get("width") ?? 1), unit = SMALL * PULL ** deep;
+if (deep) kept.run = { seed: Number(query.get("seed") ?? random()), depth: deep, unit, time: 0, size: first * unit, width: first, y: 9, pearls: 3, colour: 2, row: 0, hand: 0 };
+const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: first }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
 const sound = createSound();
 page.querySelector(".first")!.innerHTML = firstWords(kept.run);
 

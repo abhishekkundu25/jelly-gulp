@@ -106,7 +106,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
     step(dt: number, truth: Truth, events: readonly GameEvent[]) {
       const { you, view, giant, inside, sea: { look: { juices } } } = truth;
       if (events.some(({ kind }) => kind === "arrived")) flesh.shrinks(kept.get(you.id)!.body.width / you.width);
-      if (events.some(({ kind }) => kind === "arrived")) for (const { body, belly, lead } of kept.values()) { const by = body.width / you.width; body.shrinks(by), belly?.shrinks(by), Object.assign(lead, { x: lead.x / by, y: lead.y / by, vx: lead.vx / by, vy: lead.vy / by, width: lead.width / by }); }
+      if (events.some(({ kind }) => kind === "arrived")) { const by = kept.get(you.id)!.body.width / you.width; for (const { body, belly, lead } of kept.values()) body.shrinks(by), belly?.shrinks(by), Object.assign(lead, { x: lead.x / by, y: lead.y / by, vx: lead.vx / by, vy: lead.vy / by, width: lead.width / by }); }
       choose(truth), (self = you.id), looks(truth, kept.get(you.id)?.lead ?? null);
       for (const event of events) if (event.kind === "burst") {
         // Whoever has burst flies apart where it was.

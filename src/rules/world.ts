@@ -16,7 +16,7 @@ export type Swimmer = Open<Creature> & {
   hunts: boolean; flees: number;
   readonly habit: Habit | undefined; eats: readonly KindId[];
   /** As wide as it is at rest, and how much more when it blows itself up. */
-  readonly rests: number; readonly blows: number;
+  rests: number; readonly blows: number;
   /** Whom it goes for, whether it is going to get that, and seconds until it wants the next one. */
   prey: number; isLucky: boolean; meal: number;
   /** You have outgrown it, and how long it still makes off from the shock. */

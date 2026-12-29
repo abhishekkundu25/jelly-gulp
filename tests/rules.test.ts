@@ -1,3 +1,4 @@
+import { PULL } from "../src/contract.ts";
 import { expect, it } from "vitest";
 import type { Rules } from "../src/contract.ts";
 import { TICK } from "../src/core.ts";
@@ -13,7 +14,7 @@ const play = (seed: number, seconds: number, step = 1 / 60) => {
 };
 it("is the same for the same seed and the same hand", () => expect(play(5, 20)).toEqual(play(5, 20)));
 it("gives something to swallow within the first three seconds", () => { for (let seed = 1; seed <= 12; seed++) expect(play(seed, 8).gulps[0], `seed ${seed}`).toBeLessThan(3); });
-it("goes back by ten after a giant, in small steps, and nobody sees the numbers change", () => {
+it("goes back threefold after a giant, in small steps, and nobody sees the numbers change", () => {
   const rules = createRules({ seed: 3, aspect: 1.6, width: 6 }), by = HANDS["good"]!(3);
   for (let time = 0; time < 300 && rules.truth.phase !== "pulling"; time += 1 / 60) rules.step(1 / 60, by(rules, 1 / 60));
   expect(rules.truth.phase).toBe("pulling");
@@ -26,7 +27,7 @@ it("goes back by ten after a giant, in small steps, and nobody sees the numbers 
     last = now;
     if (isThere) break;
   }
-  expect(isThere).toBe(true), expect(last[0]! / first[0]!).toBeGreaterThan(9.5), expect(last[0]! / first[0]!).toBeLessThan(80);
+  expect(isThere).toBe(true), expect(last[0]! / first[0]!).toBeCloseTo(PULL, 1);
   expect(rules.truth.you.width).toBeCloseTo(1, 5), expect(rules.truth.depth).toBe(1);
 });
 it("goes on with a run that was left", () => {

@@ -87,7 +87,7 @@ export function createCrowd(world: World) {
     has: (role: Role): boolean => kindsOf(role, true).length > 0,
     clear(): void { shoals = [], since.food = since.even = since.large = since.hunter = 9, looks = 0; },
     /** All is so many times smaller from now on. */
-    empty(): void { shoals = [], since.food = since.even = 9, since.large = since.hunter = 0; },
+    shrink(by: number): void { for (const shoal of shoals) shoal.x /= by, shoal.y /= by, shoal.speed /= by ** 0.2, shoal.low /= by, shoal.high /= by; since.food = since.even = since.large = 99, since.hunter = 0; },
     come,
     /** One single meal before you, to begin with, or some one after the other. */
     first(many = 1): void {
@@ -127,7 +127,7 @@ export function createCrowd(world: World) {
       if (since.food > gap.food && time > (isFirst ? 1.2 : 0) && (count.food < CROWD.food || (seen < 4 && count.food < CROWD.most))) come("food");
       if (only) return;
       if (since.even > gap.even && late("even") && count.even < (sea.places.length > 1 ? 1 : CROWD.even)) come("even");
-      if (since.large > gap.large && late("large") && count.large < CROWD.large) come("large");
+      if (since.large > (depth ? gap.past : gap.large) && late("large") && count.large < (depth ? CROWD.past : CROWD.large)) come("large");
       if (since.hunter > gap.hunter - CROWD.sooner * Math.min(1.5, world.much) && late("hunter") && count.hunter < (world.much > CROWD.second && sea.places.length === 1 ? 2 : 1)) come("hunter");
     },
   };

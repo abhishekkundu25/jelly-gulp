@@ -1,5 +1,6 @@
 // The places of a sea, one after the other.
 import { expect, it } from "vitest";
+import { PULL } from "../src/contract.ts";
 import { createRules } from "../src/rules/index.ts";
 import { seaOf } from "../src/seas/index.ts";
 import { HANDS } from "./hands.ts";
@@ -15,13 +16,14 @@ it("leads through its places one after the other, each with those who live there
     for (const { places: [meadow, reef, blue] } of runs) expect(blue!.kinds.get("bean") ?? 0, name).toBeLessThan(6), expect(meadow!.kinds.has("whale") || reef!.kinds.has("whale"), name).toBe(false);
   }
 });
-it("hands whoever hunted you on as food: as large as it was in the next place, tiny in the next sea, and the giant with it", () => {
+it("hands whoever hunted you on as food, as large as it was: in the next place, and in the next sea, where only you are larger", () => {
   const sea = seaOf(0, 7), next = seaOf(1, 7).places[0]!.lives;
   for (const [i, place] of sea.places.entries()) {
     const hunter = place.lives.find(({ kind }) => kind === place.fears)!, later = sea.places[i + 1]?.lives.filter(({ kind }) => kind === hunter.kind);
     if (later) expect(later).toHaveLength(1), expect(later[0]!.sizes).toEqual(hunter.sizes), expect(later[0]!.hunts).toBeFalsy();
   }
-  for (const kind of ["corsair", "whale"]) expect(next.find((one) => one.kind === kind)!.sizes[1], kind).toBeLessThan(0.75);
+  for (const kind of ["shark", "corsair"]) expect(next.find((one) => one.kind === kind)!.sizes[1] * PULL, kind).toBeCloseTo(sea.places.at(-1)!.lives.find((one) => one.kind === kind)!.sizes[1], 5);
+  expect(next.find(({ kind }) => kind === "whale")!.sizes[1]).toBeLessThan(1.6);
 });
 it("tells each crossing once, brings a treat within five seconds, and nobody whom you have outgrown hunts you again", () => {
   for (const seed of SEEDS) {

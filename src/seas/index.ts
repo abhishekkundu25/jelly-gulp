@@ -6,6 +6,13 @@ import { tidePool } from "./tide-pool.ts";
 /** By hand, in the order in which they come. */
 export const SEAS: readonly ((seed: number) => Sea)[] = [tidePool, coralGarden];
 
-const own = (depth: number, seed: number): Sea => SEAS[depth % SEAS.length]!(seed + 7919 * depth);
+/** Each sea begins with whoever lived at the end of the one before. */
+const all = new Map<string, Sea>();
 /** The sea that comes as the so many-th of a run. */
-export const seaOf = (depth: number, seed: number): Sea => handsOn(own(depth, seed), depth ? own(depth - 1, seed) : null);
+export function seaOf(depth: number, seed: number): Sea {
+  const name = `${depth} ${seed}`;
+  let sea = all.get(name);
+  if (!sea) all.set(name, (sea = handsOn(SEAS[depth % SEAS.length]!(seed + 7919 * depth), depth ? seaOf(depth - 1, seed) : null)));
+  if (all.size > 40) all.clear();
+  return sea;
+}

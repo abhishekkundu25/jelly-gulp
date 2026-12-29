@@ -107,6 +107,8 @@ export interface Truth {
   readonly next: Sea | null;
   /** Which sea of the run it is, from 0 on. */
   readonly depth: number;
+  /** Which form you have: 0 at first, and one more with each giant, up to `FORMS`. */
+  readonly form: number;
   /** Which of the places of the sea is the one of your size. It only goes on. What stands and lives in the picture may still be of an earlier one: see `borders`. */
   readonly place: number;
   /** For each place that you have outgrown the stretch, from left to right, in which it still stands: what was in the picture then. All around it is the next one. */
@@ -135,15 +137,19 @@ export interface Truth {
 }
 
 /**
- * So many times as large a giant makes you, and so far the picture goes back then. The numbers stay those of the old sea
- * until `arrived`. In that step all is divided by your width, so you are 1 wide again and the picture stays as it was.
+ * The whole game has one true scale: everybody is as large in one sea as in the next. In a sea you grow about threefold, a giant makes you exactly
+ * so many times as wide as you were when the sea began, and just so far the picture goes back then. The numbers stay those of the old sea until
+ * `arrived`. In that step all is divided by this, so you are 1 wide again and the picture stays as it was.
  */
-export const PULL = 10;
+export const PULL = 3.3;
+export const FORMS = 6;
 
 /** Told once, in the step in which it happens. */
 export type GameEvent =
   /** You have outgrown a place and the kind `of` that you feared in it: `to` is the next one. */
   | { readonly kind: "cross"; readonly to: number; readonly of: KindId; readonly x: number; readonly y: number }
+  /** The giant has reached your belly: on the way back you become the form `to`. Nobody can hurt you meanwhile. */
+  | { readonly kind: "evolve"; readonly to: number }
   /** Somebody else than you has swallowed somebody. */
   | { readonly kind: "snap"; readonly by: number; readonly id: number; readonly x: number; readonly y: number }
   | { readonly kind: "start" }
@@ -197,7 +203,7 @@ export interface Rules {
 }
 
 /** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
-export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean; /** What it does all day. */ readonly habit?: Habit; /** Whom it goes for besides you. */ readonly eats?: readonly KindId[]; /** It blows itself up when it rushes: so many times as wide. */ readonly blows?: number; /** It hunted you in an earlier place or sea. */ readonly wasFeared?: boolean; /** What is otherwise about it when it is food in the next place. */ readonly later?: Partial<Lives> }
+export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean; /** What it does all day. */ readonly habit?: Habit; /** Whom it goes for besides you. */ readonly eats?: readonly KindId[]; /** It blows itself up when it rushes: so many times as wide. */ readonly blows?: number; /** It hunted you in an earlier place or sea. */ readonly wasFeared?: boolean; /** It comes from so many seas ago: from sea to sea more rarely (`FADES`), never cut off. */ readonly since?: number; /** What is otherwise about it when it is food in the next place. */ readonly later?: Partial<Lives> }
 /**
  * drifts: hangs in a cloud and lets the water carry it. hops: along the ground, and into the weed when it startles. schools: close together, all one way, and
  * apart when somebody comes. peeks: looks out from between two stones and draws back. lurks: alone and slow. patrols: along its way and back again.
