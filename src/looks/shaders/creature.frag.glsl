@@ -14,7 +14,8 @@ in vec3 vWay;
 in vec3 vMouth;
 in float vGlow;
 in float vNear;
-uniform bool uLips; // only the near half of the lips: they lie before what goes in
+in float vEnd;
+uniform int uPart; // 0 all of it, 1 only the near half of the lips, which lies before what goes in, 2 only its eyes, which lie before everything
 flat in vec2 vInner;
 flat in vec3 vTorn;
 #endif
@@ -57,7 +58,7 @@ void main() {
 #ifdef SOLVED
   // Only where one is going to see them.
   vec2 torn = (what < 0.75 ? n.z > 0.0 : vTorn.z > 0.0) ? cracksAt(vRest, vTorn.y, vTorn.z) : vec2(0.0, 1.0);
-  if (torn.y < 0.0 || (uLips && (vMouth.x < 0.02 || vNear < -0.02 || what > 0.2))) discard;
+  if (torn.y < 0.0 || (uPart == 1 && (vMouth.x < 0.02 || vNear < -0.06 || what > 0.2)) || (uPart == 2 && what < 2.5)) discard;
 #endif
 #ifdef FAR
   // Somebody large far away: only as dark as the water between lets it be, with light along the back.
@@ -245,13 +246,14 @@ void main() {
   light += rim * (COLD * 0.72 * cold + GOLD * 0.45 * gold + (sun * 0.55 + vHeart.rgb * 0.5) * step(1e-3, luminance(vHeart.rgb)) * (1.0 - cold));
   if (vYou > 0.5) light = mix(light, vec3(0.055, 0.035, 0.16), 0.80 * uMyRim * smoothstep(0.62, 0.90, turn));
 #ifdef SOLVED
-  // The lips of an open mouth are one thick round ring of jelly, lit through, with a wet line along all of it.
-  float lip = vMouth.x * smoothstep(0.03, 0.25, vMouth.z) * smoothstep(-0.10, 0.04, vNear);
-  // Clear, in the lilac of your fins: anything warmer would look like skin.
-  vec3 lips = vYou > 0.5 ? vec3(0.74, 0.70, 1.0) : pale;
-  light = mix(light, vec3(0.45 * luminance(behind)) * lips + sun * lips * (0.62 + 0.14 * face + 0.40 * gathers + 0.35 * inner) + uLight * 0.40 * smoothstep(0.93, 0.98, dot(n, normalize(vec3(-0.30, 0.60, 0.74)))), 0.80 * lip * (1.0 - 0.6 * cold));
-  alpha *= 1.0 - 0.45 * clamp(vMouth.z, 0.0, 1.0) * smoothstep(0.50, 0.15, uKind.x - vRest.x) * (1.0 - edge) * (1.0 - lip);
-  if (uLips) alpha *= 0.66 * smoothstep(0.02, 0.30, lip) * smoothstep(-0.02, 0.05, vNear);
+  // The lips of an open mouth are the same clear skin, only thicker: light gathers along the inner side of the ring, and its edges are wet.
+  float lip = vMouth.x * smoothstep(0.03, 0.25, vMouth.z) * smoothstep(-0.10, 0.16, vNear), wet = smoothstep(0.50, 0.80, turn) * smoothstep(1.0, 0.90, turn), glint = smoothstep(0.90, 0.97, dot(n, normalize(vec3(-0.30, 0.60, 0.74))));
+  light += lip * (1.0 - 0.7 * cold) * (sun * pale * (0.10 + 0.30 * gathers + 0.42 * wet) + uLight * 0.60 * glint);
+  alpha *= 1.0 - 0.45 * clamp(vMouth.z, 0.0, 1.0) * smoothstep(0.50, 0.15, uKind.x - vRest.x) * (1.0 - edge) * (1.0 - 0.5 * lip);
+  // The end of the skin that has rolled in is nothing one sees, or it would stand there as a thin point.
+  alpha *= mix(1.0, smoothstep(0.22, 0.60, vEnd), smoothstep(0.03, 0.15, vMouth.z));
+  // Before what goes in only that is drawn of them which is not simply clear.
+  if (uPart == 1) alpha *= lip * clamp(0.13 + 0.62 * wet + 0.75 * glint, 0.0, 1.0);
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
   light += (1.0 - vYou) * vGlow * (0.45 * pale + 0.12);
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));

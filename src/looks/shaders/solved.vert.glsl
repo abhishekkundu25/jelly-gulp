@@ -12,6 +12,7 @@ flat out vec4 vLook, vHeart;
 // How deep in the open mouth a place is, how much it is only a veil over somebody, and how far the mouth is open.
 out vec3 vMouth;
 out float vGlow;
+out float vEnd; // 0 where the skin that has rolled in at the mouth ends
 out float vNear; // how far it lies on the side of whoever looks
 out vec2 vIn; // its place on the straight body, as the mouth is just now
 flat out vec2 vInner; // how far its heart is left behind, on the straight body
@@ -31,6 +32,8 @@ void main() {
   vWay = vec3(normalize(ahead.xy + 1e-5), b.wide), vMouth = vec3(b.ring, max(b.covers, 0.0) * (1.0 - b.ring), b.open), vGlow = b.glow + 0.35 * max(-b.covers, 0.0), vTorn = vec3(b.isSock ? 1.0 : 0.0, b.strain, b.bursts);
   vInner = vec2(dot(b.lags, ahead.xy), dot(b.lags, b.frame[1].xy / b.wide)) / b.wide;
   vIn = vec2(uKind.x - b.inside.x, b.inside.y);
+  float half_ = b.isSock ? LIP : station(3, 5, uBody).z;
+  vEnd = b.ring > 0.0 && half_ > 0.004 ? length(position.yz) / half_ : 1.0;
   vNear = (b.at.z - b.spine.z) / b.wide;
   vAt = at.xy, vYou = eachDye.a > 0.5 && eachDye.a < 1.5 ? 1.0 : 0.0;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
