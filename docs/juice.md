@@ -3,7 +3,8 @@
 
 1. `const juice = new Juice()`, once. One module, one memory (4 MB), 12 kB to load.
 2. `juice.wear(sea.look.juices)` with each sea.
-3. `burst`: `juice.burst({ x, y, width, heading, colours: [c - 1, c, c, c + 1, c + 2], drops: BURST.greatest }, view)`. Each colour has a part of the body, so it is never of one. `BURST.usual` (400) for all but the great one. `fast` is how wild it is.
+3. A burst flies apart in 30 to 36 pieces with a gap around each from the beginning, the farther out the faster, so that none meet again and each gets round: pearls and not sausages (`PIECE`, `APART_AT_ONCE` in lib.rs). It shines in its own colour, whatever light the sea has (burst.frag.glsl); what is told as dark, like cherry juice, stays dark. `node scripts/juices.mjs` shows it in all twelve seas.
+   `burst`: `juice.burst({ x, y, width, heading, colours: [c - 1, c, c, c + 1, c + 2], drops: BURST.greatest }, view)`. Each colour has a part of the body, so it is never of one. `BURST.usual` (400) for all but the great one. `fast` is how wild it is.
 4. A crack, a gulp, a tail: `juice.jet(x, y, way, spread, speed, hole, colour, 20, view)`.
 5. In each step `juice.step(dt, view, flow, bodies)`, with `flow` of src/water and a few balls for each body (`joined`: the room to the next one is filled). It returns at once while nothing flies.
 6. With `arrived`: `juice.shrinks(oldWidth / newWidth)`.

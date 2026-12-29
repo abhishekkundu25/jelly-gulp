@@ -30,7 +30,7 @@ pub fn walls() -> &'static mut Walls {
 }
 
 /// Its kinematic viscosity, and its surface tension by its density. In water it hangs together in soft tongues.
-const JUICE: Kind = Kind { thick: 0.16, tension: 0.07 };
+const JUICE: Kind = Kind { thick: 0.12, tension: 0.22 };
 
 /// A substep is never longer than this, and is so short that the fastest particle goes no farther than `FARTHEST` in it,
 /// unless there are too many particles for more substeps.

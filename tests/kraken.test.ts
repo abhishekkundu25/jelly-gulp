@@ -15,6 +15,9 @@ describe("the fight with the kraken", () => {
       for (const { rolled, shown } of one.grabs) expect(rolled).toBeGreaterThanOrEqual(1), expect(shown).toBeGreaterThanOrEqual(1);
       // Nobody ever sees where an arm ends.
       expect(one.root).toBeGreaterThan(1), expect(one.first).toBeLessThan(6);
+      // Its curl is where one sees it, and an arm that has shown itself reaches, wherever one looks.
+      for (const curl of one.curls) expect(curl).toBeGreaterThan(0.66);
+      expect(one.gone).toBe(0), expect(Math.max(...one.comes)).toBeLessThan(8);
     }
   }, 60000);
   it("lasts about a minute for a middle hand, and a beginner wins it too", () => {

@@ -19,7 +19,7 @@ export const KRAKEN = {
   first: 3.5, pause: 2.8, after: 5,
   /** Each in its turn: from the left, from above, slowly from below, with two feints, and the last one quickly. */
   ways: [{ from: 0.10, winds: 1.45, reach: 0.52 }, { from: -1.50, winds: 1.35, reach: 0.50 }, { from: 1.45, winds: 1.9, reach: 0.80 }, { from: -0.75, winds: 1.15, reach: 0.48, feints: 2 }, { from: 0.25, winds: 1.05, reach: 0.34 }] as readonly Way[],
-  arm: { width: 1.9, half: 5.6, /** Seconds in which it comes in, and so far from you it stops, in units. */ comes: 1.3, stops: 4.7, /** It needs so much room between you and the edge. */ room: 4.4, /** So much of the time in which it rolls up it follows you. */ sets: 0.80, looks: 0.18, leads: 1.1, /** So far beyond where you are it reaches. */ beyond: 1.3, /** So near to its tip it gets hold of you, in units and in your widths. */ grabs: 0.50, wider: 0.42, /** It lies there for so long, and so much of its length is gold. */ lies: 2.6, gold: 0.11, goes: 15, /** So far beyond the edge its root is at least: it bends, and is thick there. */ hides: 5, /** So fast a feint, and so far. */ twitch: 0.42, feint: 1.3 },
+  arm: { width: 1.9, half: 5.6, /** Seconds in which it comes in, and so far from you it stops, in units, and never nearer than that and half of you. */ comes: 1.3, stops: 4.7, least: 1.8, /** The middle of the curl is so far inside of the picture at least, and so far behind the tip and beside it. */ curl: 2.2, curls: [1.05, 0.92], /** It needs so much room between you and the edge. */ room: 4.4, /** So much of the time in which it rolls up it follows you. */ sets: 0.80, looks: 0.18, leads: 1.1, /** So far beyond where you are it reaches. */ beyond: 1.3, /** So near to its tip it gets hold of you, in units and in your widths. */ grabs: 0.50, wider: 0.42, /** When you flee from it it ends so far inside of the picture. */ ends: 0.9, /** And as it lies there it stays so far inside. */ drifts: 1.4, /** It lies there for so long, and so much of its length is gold. */ lies: 2.6, gold: 0.11, goes: 15, /** Unseen for so long it draws back. */ leaves: 0.8, /** So far beyond the edge its root is at least: it bends, and is thick there. */ hides: 5, /** So fast a feint, and so far. */ twitch: 0.42, feint: 1.3 },
   /** It has you: so long until its mouth is there. */
   pulls: 0.95,
   /** The tip that one bites off is so wide, in your widths. */
@@ -67,8 +67,19 @@ export function createKraken(world: World, hooks: Hooks) {
     x = you.x - far * Math.cos(way), y = you.y - far * Math.sin(way), fromX = far;
     world.creatures.push((arm = world.make({ kind: "arm", x, y, width: ARM.width, half: ARM.half, fit: "large", colour: 0, bitten: "ahead", isLed: true, thick: 0.3 }))), arm.mood = "hunts", goes("comes"), lay(1), arm.vx = arm.vy = 0, tell("comes");
   }
-  /** As far from you as it stops, and always so that its rolled tip is well in the picture. */
-  const stops = (): number => Math.max(1.6 + 0.5 * world.you.width, Math.min(ARM.stops, edge(world.you.x, world.you.y) - 1.7));
+  /** Keeps a place so far inside of what one sees. */
+  const inside = (px: number, py: number, by: number): readonly [number, number] => { const { x: vx, y: vy, wide, tall } = truth.view, w = 0.5 * wide - by, h = 0.5 * tall - by; return [clamp(px, vx - w, vx + w), clamp(py, vy - h, vy + h)]; };
+  /** The tip where the middle of the curl is within what one sees: that lies behind the tip and beside it, because it rolls to one side. */
+  const curled = (px: number, py: number, by: number): readonly [number, number] => { const [back, off] = ARM.curls, cos = Math.cos(way), sin = Math.sin(way), ox = -back * cos - off * sin, oy = -back * sin + off * cos, [cx, cy] = inside(px + ox, py + oy, by); return [cx - ox, cy - oy]; };
+  /** Where it rolls up its tip: so far from you on its way, and always where one sees all of the curl. When it has no room there it goes aside, and never comes too near. */
+  function place(far: number): readonly [number, number] {
+    const { you } = world, cos = Math.cos(way), sin = Math.sin(way), least = ARM.least + 0.5 * you.width, [gx, gy] = curled(atX - far * cos, atY - far * sin, ARM.curl), dx = gx - you.x, dy = gy - you.y;
+    if (Math.hypot(dx, dy) >= least) return [gx, gy];
+    const along = clamp(dx * cos + dy * sin, -least, least), off = Math.sqrt(least * least - along * along), both = [1, -1].map((to) => curled(you.x + along * cos - to * off * sin, you.y + along * sin + to * off * cos, ARM.curl)), away = both.map(([bx, by]) => Math.hypot(bx - x, by - y) - 9 * Math.min(least, Math.hypot(bx - you.x, by - you.y)));
+    return both[away[0]! <= away[1]! ? 0 : 1]!;
+  }
+  /** It goes there softly, and never so late that the edge would cut off the curl. */
+  function follows(far: number, dt: number): void { const [gx, gy] = place(far); x += (gx - x) * ease(dt, 0.12), y += (gy - y) * ease(dt, 0.12), ([x, y] = curled(x, y, 0.9 * ARM.curl)); }
   const winding = (plan: Way): number => plan.winds * (1 + KRAKEN.mercy.winds * mercy), lying = (): number => ARM.lies + KRAKEN.mercy.lies * mercy;
   function leaves(isBitten: boolean): void { if (!arm) return; arm.mood = "swims", arm.part = 0, arm.fit = "large", isBitten && (arm.arms = 0), goes("goes"); }
 
@@ -78,36 +89,37 @@ export function createKraken(world: World, hooks: Hooks) {
     since += dt, one.left -= dt;
     if (state === "comes") {
       atX += (you.x - atX) * ease(dt, 0.25), atY += (you.y - atY) * ease(dt, 0.25);
-      const far = mix(fromX, stops(), smooth(0, 1, since / ARM.comes));
-      x = atX - far * cos, y = atY - far * sin;
+      const part = smooth(0, 1, since / ARM.comes), [gx, gy] = place(ARM.stops);
+      x = mix(atX - fromX * cos, gx, part), y = mix(atY - fromX * sin, gy, part);
       if (since > ARM.comes) goes("winds"), one.mood = "winds", one.long = one.left = winding(plan), one.part = 0, tell("winds"), world.told.push({ kind: "seen", id: one.id });
     } else if (state === "winds") {
       one.part = clamp(since / winding(plan));
       if (one.part < ARM.sets) atX += (you.x - atX) * ease(dt, ARM.looks), atY += (you.y - atY) * ease(dt, ARM.looks);
-      const far = stops() + 0.7 * smooth(0, 1, one.part);
-      x += (atX - far * cos - x) * ease(dt, 0.12), y += (atY - far * sin - y) * ease(dt, 0.12), roll = mix(0.3, 1, smooth(0, 0.7, one.part));
-      // It has rolled up its tip for all of its time, and one has seen that: only then.
-      if (since < winding(plan)) return;
-      // You have swum out of its sight: it comes after you, and looks once more.
-      if (one.shown < 1) return unseen++ ? (leaves(false), void (waits = 0.8)) : void ((since = 0.25 * winding(plan)), (one.part = 0.25));
+      follows(ARM.stops + 0.7 * smooth(0, 1, one.part), dt), roll = mix(0.3, 1, smooth(0, 0.7, one.part));
+      // It has rolled up its tip for all of its time, and one has seen that: only then. And it always reaches then, wherever you look.
+      if (since < winding(plan) || one.shown < 1) return;
       fromX = x, fromY = y;
       const leads = ARM.leads * (1 - KRAKEN.mercy.leads * mercy);
       if (feints > 0) feints--, goes("feints");
       else goes("reaches"), one.mood = "rushes", toX = atX + you.vx * leads * plan.reach + ARM.beyond * cos, toY = atY + you.vy * leads * plan.reach + ARM.beyond * sin, tell("reaches");
     } else if (state === "feints") {
       const much = Math.sin(Math.PI * clamp(since / ARM.twitch));
-      x = fromX + ARM.feint * much * cos, y = fromY + ARM.feint * much * sin, one.part = 1 - 0.55 * much, roll = 1 - 0.4 * much;
+      [x, y] = curled(fromX + ARM.feint * much * cos, fromY + ARM.feint * much * sin, 0.9 * ARM.curl), one.part = 1 - 0.55 * much, roll = 1 - 0.4 * much;
       if (since > ARM.twitch) goes("winds"), one.left = one.long = winding(plan), one.part = 0.5, atX = you.x, atY = you.y;
     } else if (state === "reaches") {
       const part = clamp(since / plan.reach), goes_ = smooth(0, 1, part);
-      one.part = part, roll = 1 - 0.84 * smooth(0, 0.7, part), x = mix(fromX, toX, goes_), y = mix(fromY, toY, goes_);
+      one.part = part, roll = 1 - 0.84 * smooth(0, 0.7, part), [x, y] = [mix(fromX, toX, goes_), mix(fromY, toY, goes_)], ([x, y] = inside(x, y, ARM.ends));
       if (you.safe <= 0 && !you.sockOf && !world.isOut && part > 0.15 && one.shown > 1 && Math.hypot(x - you.x, y - you.y) < (ARM.grabs + ARM.wider * you.width) * (1 - KRAKEN.mercy.grabs * mercy)) return holds();
-      if (part >= 1) goes("lies"), one.mood = "sleepy", one.left = lying(), one.part = 0, one.fit = "sock", tell("misses");
+      if (part >= 1) goes("lies"), one.mood = "sleepy", one.left = lying(), one.part = 0, one.fit = "sock", tell("misses"), (unseen = 0);
     } else if (state === "lies") {
-      // It sinks a little, tired.
-      y -= 0.25 * dt, one.part = clamp(since / lying());
+      // It sinks a little, tired, and drifts along with you, so that one goes on seeing its gold.
+      const [gx, gy] = inside(x, y, ARM.drifts);
+      y -= 0.25 * dt, x += (gx - x) * ease(dt, 0.3), y += (gy - y) * ease(dt, 0.3), one.part = clamp(since / lying());
       if (isBitten()) return bite();
-      if (since > lying()) leaves(false), (waits = KRAKEN.pause);
+      // Nobody waits for one that lies where one does not see it any more.
+      const { view } = truth, gold = ARM.half * ARM.width * ARM.gold, seen = Math.abs(x - gold * cos - view.x) < 0.5 * view.wide && Math.abs(y - gold * sin - view.y) < 0.5 * view.tall;
+      unseen = seen ? 0 : unseen + dt;
+      if (since > lying() || unseen > ARM.leaves) leaves(false), (waits = unseen > 0 ? 0.6 : KRAKEN.pause);
     } else if (state === "goes") {
       const fast = ARM.goes * smooth(0, 0.35, since);
       roll += (0.3 - roll) * ease(dt, 0.3), x -= fast * cos * dt, y -= fast * sin * dt;

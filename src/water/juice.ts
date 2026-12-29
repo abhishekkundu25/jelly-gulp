@@ -102,7 +102,7 @@ export class Juice {
   }
 
   /** Somebody bursts: all of its juice flies apart in fingers, and curls back around itself. */
-  burst({ x, y, width, long = 1.6 * width, heading = 0, colours, drops = BURST.usual, vx = 0, vy = 0, fast = 4.2, lasts = 2.4 }: Burst, view: View): void {
+  burst({ x, y, width, long = 1.6 * width, heading = 0, colours, drops = BURST.usual, vx = 0, vy = 0, fast = 6, lasts = 1.5 }: Burst, view: View): void {
     const volume = FILLS * 0.524 * long * width * width;
     this.look(view, Math.cbrt(volume / drops) / GAP);
     const { unit, code } = this, size = Math.cbrt(FILLS), a = (0.5 * size * long) / unit, b = (0.5 * size * width) / unit;
