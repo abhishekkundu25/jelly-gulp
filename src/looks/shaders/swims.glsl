@@ -28,6 +28,12 @@ struct Swum { vec3 at; vec3 up; float calm; };
 Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
   float width = eachPlace.z, side = eachPlace.w < 0.0 ? -1.0 : 1.0, roll = eachPlace.w, back = max(uKind.x - position.x, 0.0);
   vec3 at = position, up = normal;
+  // What stands on the ground keeps its foot there, and the water sways it: the higher the more.
+  if (eachHeart.w < 0.0) {
+    at.x += eachWay.z * at.y * at.y * sin(eachWay.w - 1.6 * at.y + 0.8 * at.x), at.x *= side, up.x *= side;
+    at.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * at.xy, up.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * up.xy;
+    return Swum(at, up, 0.0);
+  }
   if (!isMeal) reaches(at, eachWay.w);
   folds(at, finish, 0.0);
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.

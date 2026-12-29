@@ -20,4 +20,4 @@ export const sunfish = (): Form => new Form()
   .petal([0.20, -0.03, 0.245], { way: 2.75, long: 0.22, spread: 1.7, foot: 0.02, out: 0.08, hangs: 2, rays: 5, isLeaf: true, paint: FIN, rows: 26, steps: 8 })
   .mouth(skin, { cap: 0.30, wide: 0.42, low: 0.20, up: 0.14, along: 0.030, thin: 0.018, thick: 0.030, rises: 0.80, dye: [255, 120, 110] })
   .eye([0.690, 0.125, -0.250], 0.056).eye([0.690, 0.125, 0.250], 0.056);
-export const kind: Kind = { make: sunfish, tall: 1.20, shows: 0.26, keeps: 0.85, shines: true, light: [0.92, 0.46, 0.10], heart: [0.30, 0, 0.30] };
+export const kind: Kind = { make: sunfish, tall: 1.20, shows: 0.26, keeps: 0.85, light: [0.92, 0.46, 0.10], heart: [0.30, 0, 0.30] };

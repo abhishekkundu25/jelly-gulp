@@ -1,6 +1,6 @@
 import type { Truth, Weed } from "../contract.ts";
 import { clamp } from "../core.ts";
-import { groundAt, grovesIn, placeAt, STRETCH, tuftOf } from "../seas/ground.ts";
+import { groundAt, grovesIn, lookIn, placeAt, STRETCH, tuftOf } from "../seas/ground.ts";
 
 /** Never more blades than so many are worked out. */
 const MOST = 160;
@@ -37,8 +37,8 @@ export function createWeeds(flow: (x: number, y: number, out: [number, number]) 
       for (let n = from; n <= to; n++) {
         // Out of the picture another place may have come.
         const place = placeAt({ place: now, borders }, (n + 0.5) * STRETCH);
-        // Around the bed of the great fish it is tall, whatever stands elsewhere.
-        const off = bed === undefined ? 99 : Math.abs((n + 0.5) * STRETCH - bed), isBed = off > 0.6 * STRETCH && off < 2.4 * STRETCH, isGrove = !isBed && groves.some(({ x, half }) => Math.abs((n + 0.5) * STRETCH - x) < half), key = isBed ? -1 - place : isGrove ? 100 + place : place;
+        // Around the bed of the great fish it is tall, whatever stands elsewhere: but for where a throne is its bed.
+        const off = bed === undefined || lookIn(sea, sea.places.length - 1).stands?.some(({ kind }) => kind === "throne") ? 99 : Math.abs((n + 0.5) * STRETCH - bed), isBed = off > 0.6 * STRETCH && off < 2.4 * STRETCH, isGrove = !isBed && groves.some(({ x, half }) => Math.abs((n + 0.5) * STRETCH - x) < half), key = isBed ? -1 - place : isGrove ? 100 + place : place;
         let tuft = stands.get(n);
         if (tuft?.place !== key) stands.set(n, (tuft = { place: key, blades: grow(sea, place, n, isBed, isGrove) }));
         const { blades } = tuft;

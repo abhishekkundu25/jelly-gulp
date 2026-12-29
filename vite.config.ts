@@ -70,7 +70,7 @@ export default defineConfig({
   build: {
     target: "es2023",
     chunkSizeWarningLimit: 700,
-    // Three files that arrive one after the other on a slow line. Each is something to eat (src/page/loading). Those of the later levels (looks/deep) come when they are near.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "looks", test: /src\/(looks\/(?!deep)|picture\/)/ }, { name: "bodies", test: /src\/(body|water)\// }] } } },
+    // Three files that arrive one after the other on a slow line. Each is something to eat (src/page/loading). Those of the later levels (looks/deep, looks/lands) come when they are near.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "looks", test: /src\/(looks\/(?!deep|lands|flyer)|picture\/)/ }, { name: "bodies", test: /src\/(body|water)\// }] } } },
   },
 });

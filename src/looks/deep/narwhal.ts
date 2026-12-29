@@ -26,4 +26,4 @@ export function narwhal(): Form {
     .mouth(skin, { cap: 0.17, wide: 0.75, low: 0.42, up: 0.22, along: 0.036, thin: 0.015, thick: 0.024, rises: 0.50, dye: [210, 226, 255] })
     .eye([0.775, 0.012, -0.212], 0.036).eye([0.775, 0.012, 0.212], 0.036);
 }
-export const kind: Kind = { make: narwhal, tall: 0.60, shows: 0.26, keeps: 0.85, shines: true, light: [0.16, 0.30, 0.46], heart: [0.40, 0, 0.18] };
+export const kind: Kind = { make: narwhal, tall: 0.60, shows: 0.26, keeps: 0.85, light: [0.16, 0.30, 0.46], heart: [0.40, 0, 0.18] };

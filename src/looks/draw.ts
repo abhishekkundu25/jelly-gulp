@@ -134,8 +134,8 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     }
     return one;
   };
-  /** In a sea of warm colours your light is cool and your rim dark, or you would be lost in it. */
-  const isWarm = (): boolean => { const [red = 0, , blue = 0] = shared["uMiddle"]!.value as readonly number[]; return red > blue; };
+  /** In a sea of warm colours your light is cool and your rim dark, or you would be lost in it. Where all is pale the rim is dark too. */
+  const isWarm = (): boolean => { const [red = 0, , blue = 0] = shared["uMiddle"]!.value as readonly number[]; return red > blue; }, isPale = (): boolean => { const [red = 0, green = 0, blue = 0] = shared["uMiddle"]!.value as readonly number[]; return 0.21 * red + 0.72 * green + 0.07 * blue > 0.58; };
   /** How pale the water is at a height beside the middle of the view, 0 to 1: as waterAt in common.glsl. */
   const paleAt = (y: number): number => {
     const of = (name: string): readonly number[] => shared[name]!.value as readonly number[], [, middle = 0, , tall = 1] = of("uView"), high = shared["uTall"]!.value as number, t = 0.42 * clamp((middle + y) / high) + 0.58 * clamp(0.5 + y / tall), bright = (name: string): number => { const [red = 0, green = 0, blue = 0] = of(name); return 0.21 * red + 0.72 * green + 0.07 * blue; };
@@ -147,14 +147,14 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   /** Those of a kind that follow each other go in one go, but for those that are solved. */
   function draw(all: readonly Drawn[], pass: typeof near): void {
     for (let i = 0; i < all.length; ) {
-      const { kind, row, own, shows: fades = 1, part = 0 } = all[i]!, { tall, shows, isWavy = false, arms = NO_ARMS, fans = 0, heart: place, keeps = 0, light = VIOLET, shines = false } = kindOf(kind), isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind, all[i]!.isTurned ?? false), { lips } = shapeOf(kind);
+      const { kind, row, own, shows: fades = 1, part = 0 } = all[i]!, { tall, shows, isWavy = false, arms = NO_ARMS, fans = 0, heart: place, keeps = 0, light = VIOLET } = kindOf(kind), isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind, all[i]!.isTurned ?? false), { lips } = shapeOf(kind);
       some.count = 0;
       do {
         const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, startled = 0, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, light, (keeps ? 1 : 0.34) * cold) : DARK } = all[i]!;
         const side = seed <= 1 && Math.cos(heading) < 0 ? -1 : 1, up = (side < 0 ? Math.PI - heading : heading) + tumbled;
         some.add({ place: [x, y, width, roll], way: [Math.cos(up), Math.sin(up), seed <= 1 ? bend * roll : bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, isWavy ? 2 + 0.4 * startled : isMe ? 1 : 0.4 * startled], heart: [...heart, seed] });
       } while (++i < all.length && row === undefined && all[i]!.kind === kind && all[i]!.row === undefined);
-      shared["uArms"]!.value = arms, shared["uFans"]!.value = fans, shared["uKeeps"]!.value = [...(shines ? light : DARK), keeps], shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0], shared["uLips"]!.value = lips ? [...lips, 1] : [0, 0, 0, 0];
+      shared["uArms"]!.value = arms, shared["uFans"]!.value = fans, shared["uKeeps"]!.value = keeps ? [...light, keeps] : [0, 0, 0, 0], shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0], shared["uLips"]!.value = lips ? [...lips, 1] : [0, 0, 0, 0];
       if (row !== undefined) shared["uPart"]!.value = part, shared["uBody"]!.value = row, shared["uShows"]!.value = fades, shared["uOwn"]!.value = own ?? DARK;
       gpu.copies(row === undefined ? pass : solved, some.send(), some.count);
     }
@@ -214,7 +214,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     /** `now` is what the solver tells of the bodies. `weed` draws what stands behind all creatures or before them, and `floats` what floats before them. */
     draw({ far, under = [], stones, all, self = [], clouds, flashes }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, floats?: () => void): void {
       if (now) rows.set(now.rows), gpu.refill(bodies), inBelly.set(now.juice.map), gpu.refill(sloshes), shared["uBubbles"]!.value = now.juice.bubbles, shared["uUp"]!.value = now.juice.up, shared["uFresh"]!.value = now.juice.fresh, shared["uFront"]!.value = now.juice.front;
-      shared["uStill"]!.value = flashes?.still ?? 0, shared["uMyRim"]!.value = isWarm() ? 1 : 0;
+      shared["uStill"]!.value = flashes?.still ?? 0, shared["uMyRim"]!.value = isWarm() ? 1 : isPale() ? 0.8 : 0;
       gpu.into(thick);
       if (clouds?.count) splats.send("eachPlace", clouds.place, 4, 4 * clouds.count).send("eachDye", clouds.dye, 4, 4 * clouds.count), gpu.strips(splatPass, splats, 4, clouds.count);
       gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow([...around(under, pixel), ...around(all, pixel), ...around(self, pixel), ...(clouds ? shines(clouds) : []), ...(flashes?.patches ?? [])]);

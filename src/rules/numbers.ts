@@ -42,6 +42,8 @@ export const EAT = {
 } as const;
 /** How far a body reaches from its middle to its tail, in its widths, if its kind does not say so. */
 export const HALF = 1.05;
+/** Half as high as a body is for whoever swims against it, in its widths. */
+export const THICK = 0.44;
 export const SOCK = {
   /** From so near to its tail, at most so far aside from the way it looks (radians). */
   near: 0.6, aside: 1.05,

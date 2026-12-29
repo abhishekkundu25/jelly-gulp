@@ -31,7 +31,7 @@ Puffer, silver and carp belong to the first level and are in the first load. The
 | `manta` | 6 | 0.9 | one skin from wing to wing, which hangs more and more loosely (`Loosely` in `form.ts`) |
 | `sunfish` | 8 | 0.5 | a moon with soft lights on it |
 
-- **`keeps`**: how much of its colour a great fish keeps although it is larger than you. Only its rim is cold then. **`light`** is the light in its middle, and with **`shines`** its fins and its milk have it too, or blue water would make gold green and coral grey.
+- **`keeps`**: how much of its colour a great fish keeps although it is larger than you. Only its rim is cold then. **`light`** is the light in its middle, and its fins and its milk have it too, or blue water would make gold green and coral grey.
 - **Paint with soft functions.** A colour that jumps between two corners has a ragged edge. Lights of scales and shields are `smooth`, and the skin over them stays even: relief breaks its reflections.
 - **Two equal eyes, far enough out** that they do not touch when it looks a little to the viewer.
 - To look at one: `node scripts/outlines.mjs` puts all outlines on one picture, `node scripts/kind.mjs <kind> <width> [hunts|swims|giant]` shows it in the game, `node scripts/still.mjs <name> desk beside <kind>:<width>:<sign>:<juice> 8` beside you.

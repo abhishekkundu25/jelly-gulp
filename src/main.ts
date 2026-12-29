@@ -8,6 +8,7 @@ import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { seaOf } from "./seas/index.ts";
 import { createRules, SMALL } from "./rules/index.ts";
+import { kindsIn } from "./seas/stands.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
@@ -70,10 +71,9 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
   // What the bodies told the last time goes to the water.
   water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
+  if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ahead();
   const all = [...events, ...bodies.beats];
   sound.hear(truth, all), signs.show(dt, truth, all);
-  // Whoever lives in the sea after this one comes while one plays here.
-  if (events.some(({ kind }) => kind === "arrived")) void expects(truth.depth, truth.depth + 1);
   return all;
 }
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
@@ -91,9 +91,8 @@ function prepare(): number {
 const coming: (() => void)[] = [];
 /** Fetches who lives in the next level and makes them ready while one plays: their shape, how their body moves, and then the chip gets them. */
 async function expect(kinds: readonly string[]): Promise<void> { for (const kind of await bring(kinds)) coming.push(() => shapeOf(kind), () => bodies.prepare([kind]), () => picture.meets(kind)); }
-/** Everybody who lives in the so many-th sea and in the one after it. Whoever cannot be fetched is asked for again in the next sea, and looks like a gummy fish until then. */
-const livingIn = (...depths: number[]): string[] => depths.flatMap((depth) => { const { places, giant } = seaOf(depth, 1); return [giant.kind, ...places.flatMap(({ lives }) => lives.map(({ kind }) => kind))]; });
-const expects = (...depths: number[]): Promise<void> => expect(livingIn(...depths)).catch(() => { /* Without a net. */ });
+/** This sea, and then the next one. Whoever cannot be fetched is asked for again in the next sea, and looks like a gummy fish until then. */
+const ahead = (): Promise<void> => { const { sea, depth } = rules.truth; return expect(kindsIn(sea)).then(() => expect(kindsIn(seaOf(depth + 1, sea.seed)))).catch(() => { /* Without a net. */ }); };
 let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false, isRehearsed = false;
 /** All of that behind the loading screen, and then the first picture. */
 function open(): void {
@@ -101,8 +100,8 @@ function open(): void {
   window.loading?.at(part);
   if (part < 1) return;
   if (coming.length) return coming.shift()!();
-  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
-  sound.load(page), void expects(rules.truth.depth + 1);
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), void ahead();
+  sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
   if (told?.isPressed) rules.press();
@@ -122,8 +121,8 @@ function frame(now: number): void {
   if (dt > 0) draw(dt, step(dt));
 }
 // A run that goes on in a later sea begins with those who live there.
-await expects(rules.truth.depth);
-if (query.has("still")) isOpen = true, sound.load(page), void expects(rules.truth.depth + 1), window.loading?.done();
+if (rules.truth.depth) await expect(kindsIn(rules.truth.sea)).catch(() => { /* Without a net. */ });
+if (query.has("still")) isOpen = true, sound.load(page), void ahead(), window.loading?.done();
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
 window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, expect, step, draw };

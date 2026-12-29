@@ -2,6 +2,7 @@
 in vec2 vAt;
 out vec4 outColor;
 uniform sampler2D uBehind;
+uniform float uSparks; // how much glows by itself in the dark: small living lights that come and go
 void main() {
   vec3 light = textureLod(uBehind, vAt / uView.zw + 0.5, 0.0).rgb;
   vec2 at = patternAt(vAt);
@@ -37,6 +38,12 @@ void main() {
   vec2 drift = at * 0.62 + vec2(0.05, 0.09) * uTime, cell = floor(drift);
   float one = hash12(cell + 5.5), size = 0.018 + 0.030 * fract(one * 57.0), far = length(drift - cell - 0.25 - 0.5 * vec2(fract(one * 91.0), fract(one * 37.0)));
   if (one < 0.30 && over < 0.0) light += uLight * 0.16 * smoothstep(size + 0.8 * pixel, size * 0.2, far);
+  if (uSparks > 0.0 && over < 0.0) for (int i = 0; i < 2; i++) {
+    float near = float(i);
+    vec2 p = at * (0.75 + 0.55 * near) + vec2(0.06 * uTime, 0.10 * sin(0.3 * uTime + near)) + 17.0 * near, c = floor(p);
+    float a = hash12(c + 9.1), b = hash12(c + 71.3), blinks = pow(0.5 + 0.5 * sin((0.5 + a) * uTime + 40.0 * b), 3.0), away = length(p - c - 0.2 - 0.6 * vec2(b, fract(37.0 * a)));
+    if (a < 0.42) light += uSparks * mix(vec3(0.25, 0.85, 1.0), vec3(0.75, 0.45, 1.0), step(0.6, b)) * blinks * (1.6 * smoothstep(0.045 + pixel, 0.0, away) + 0.30 * exp(-16.0 * away));
+  }
   // Where the water ends: a wet bright line, light under it, and a soda that spits.
   float line = abs(over) / uDrift.y;
   light = mix(light, light * 0.6 + uLight * mix(uSky[0], vec3(1.0), 0.45) * 1.25, smoothstep(0.075 + pixel, 0.02, line));

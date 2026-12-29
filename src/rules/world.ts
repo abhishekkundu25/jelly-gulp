@@ -25,6 +25,8 @@ export type Swimmer = Open<Creature> & {
   hop: number; cover: number | null; hasLooked: boolean; looks: number;
   /** Its nose is up so far, always. */
   readonly stands: number;
+  /** Half as high as its body is, in its widths, for whoever swims against it. */
+  readonly thick: number;
   isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
   /** From its middle to the tip of its tail, in its widths. */
   readonly half: number;

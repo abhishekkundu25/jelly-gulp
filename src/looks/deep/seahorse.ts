@@ -31,4 +31,4 @@ export const seahorse = (): Form => {
     .petal([0.655, 0.040, 0.120], { way: 2.45, long: 0.22, spread: 1.5, foot: 0.02, out: 0.06, rays: 5, hangs: 2, isLeaf: true, paint: FIN, rows: 26, steps: 8 })
     .eye([0.835, -0.080, -0.185], 0.047, { lid: 0.12 }).eye([0.835, -0.080, 0.185], 0.047, { lid: 0.12 });
 };
-export const kind: Kind = { make: seahorse, tall: 1.05, shows: 0.24, stands: 1.36, keeps: 0.85, shines: true, light: [0.86, 0.20, 0.22], heart: [0.12, -0.05, 0.16] };
+export const kind: Kind = { make: seahorse, tall: 1.05, shows: 0.24, stands: 1.36, keeps: 0.85, light: [0.86, 0.20, 0.22], heart: [0.12, -0.05, 0.16] };
