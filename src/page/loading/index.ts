@@ -34,6 +34,8 @@ const whole = document.createElement("canvas"), strips = whole.getContext("2d")!
 /** Points of the page for one width of you, and where your middle is. */
 let unit = 100, x = 0, y = 0, isDone = false, isGone = false, last = 0, time = 0, news = performance.now(), files = 0, share = 0, given = 0, turn = 0, swell = 0, speed = 0;
 let at: readonly [number, number] | null = null, isPressed = false;
+/** It has said that nothing comes. That is over as soon as something does, but not that a part is missing. */
+let isSlow = false;
 /** Beans on their way into your mouth, seconds each. */
 const beans: { age: number; readonly from: number }[] = [];
 
@@ -70,7 +72,7 @@ function draw(): void {
 function say(text: string): void { trouble.querySelector("span")!.textContent = text, (trouble.hidden = !text), document.body.classList.toggle("stuck", !!text); }
 function shows(part: number): void {
   if (part <= share) return;
-  share = part, news = performance.now(), say(""), wake.setAttribute("aria-valuenow", String(Math.round(100 * share)));
+  share = part, news = performance.now(), isSlow && say(""), (isSlow = false), wake.setAttribute("aria-valuenow", String(Math.round(100 * share)));
   for (; given < Math.floor(BEANS * share + 1e-6); given++) beans.push({ age: -0.13 * beans.length, from: given % 2 ? 0.5 : -0.4 });
 }
 const seen = new PerformanceObserver((list) => { for (const { name } of list.getEntries()) if (/\/assets\/[^/]+\.js$/.test(name) && files < FILES) shows((SHARE * ++files) / FILES); });
@@ -87,7 +89,7 @@ function frame(now: number): void {
   const look = at && !isDone ? clamp(Math.atan2(at[1] - y, Math.max(unit, Math.abs(at[0] - x))), -0.22, 0.22) : 0;
   turn += (look - turn) * ease(dt, 0.12);
   draw();
-  if (!isDone && now - news > LONG && trouble.hidden) say("Nothing has come for a while.");
+  if (!isDone && now - news > LONG && trouble.hidden) say("Nothing has come for a while."), (isSlow = true);
 }
 const heard: readonly (readonly [string, (event: Event) => void])[] = [
   ["pointermove", (event) => { const { clientX, clientY, pointerType } = event as PointerEvent; if (pointerType !== "touch") at = [clientX, clientY]; }],
