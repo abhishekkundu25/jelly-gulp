@@ -121,3 +121,18 @@ it("never makes anybody less edible by growing, from the beginning of the run to
   }
   expect(steps).toBeGreaterThan(5000);
 });
+it("lets the water fall as softly as it rises when one goes on near the top, so that neither you nor the picture jump", () => {
+  for (const depth of [3, 5, 6, 7]) {
+    const rules = createRules({ seed: 7, aspect: 1.6, kept: { seed: 7, depth, unit: 0.1, time: 0, size: 0.1, width: 1.3, y: 30, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, you = truth.you as unknown as { x: number; y: number; full: number };
+    rules.press();
+    let isOver = false, quickest = 0;
+    for (let i = 0; i < 60 * 10; i++) {
+      if (i === 120) you.full = 1.4;
+      const { y } = truth.view, own = you.y;
+      for (const one of truth.creatures as unknown as { x: number }[]) one.x = you.x + 1e4;
+      rules.step(1 / 60, { x: 0.5, y: 0.8 });
+      isOver ||= truth.place > 0, quickest = Math.max(quickest, (60 * Math.max(Math.abs(truth.view.y - y), i > 60 && depth !== 3 ? Math.abs(you.y - own) : 0)) / truth.view.tall);
+    }
+    expect(isOver, `sea ${depth + 1}`).toBe(true), expect(quickest, `sea ${depth + 1}`).toBeLessThan(depth === 3 ? 3 : 1.2);
+  }
+});
