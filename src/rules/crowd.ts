@@ -6,7 +6,7 @@ import { between, fitOf, kindFor, type Shoal, type World } from "./world.ts";
 
 type Role = "food" | "even" | "large" | "hunter";
 /** How wide they are beside you. */
-const WIDE: Record<Role, readonly [number, number]> = { food: [0.3, 0.68], even: [0.86, 1.15], large: [1.34, 1.62], hunter: [1.35, 2.3] };
+const WIDE: Record<Role, readonly [number, number]> = { food: [0.44, 0.70], even: [0.86, 1.15], large: [1.34, 1.62], hunter: [1.35, 2.3] };
 
 /** Sees to it that there is always something, and never a crowd: shoals with quiet water between. */
 export function createCrowd(world: World) {
@@ -40,7 +40,7 @@ export function createCrowd(world: World) {
       // On rings, so that nobody lies on somebody else.
       const width = role === "food" ? size * (0.85 + 0.3 * random()) : size * (0.96 + 0.08 * random()), a = 2.4 * i + random(), out = (many > 1 ? 0.95 : 0) * Math.sqrt(i + 0.3) * 1.5 * size;
       const offX = 1.25 * out * Math.cos(a), offY = 0.8 * out * Math.sin(a);
-      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.cos(heading), width, colour: role === "food" && !how && random() < 0.3 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, hunts: role === "hunter", flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitOf(width / w, "even"), calm: 0.5 });
+      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.cos(heading), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, hunts: role === "hunter", flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitOf(width / w, "even"), calm: 0.5 });
       creatures.push(one), first ||= one.id;
     }
     return first;
@@ -55,7 +55,7 @@ export function createCrowd(world: World) {
       const { you, truth: { sea } } = world, w = you.width;
       for (let i = 0; i < many; i++) {
         const shoal: Shoal = { x: you.x + (5.2 + 4.4 * i) * w, y: you.y + (i % 2 ? -0.7 : 0.6) * w, heading: Math.PI, toHeading: Math.PI, speed: 0.15 * w, next: 30 };
-        shoals.push(shoal), world.creatures.push(world.make({ kind: sea.lives[0]!.kind, x: shoal.x, y: shoal.y, width: 0.5 * w, colour: 1, shoal, fit: "food" }));
+        shoals.push(shoal), world.creatures.push(world.make({ kind: sea.lives[0]!.kind, x: shoal.x, y: shoal.y, width: 0.55 * w, colour: 1, shoal, fit: "food" }));
       }
     },
     /** `only`: in a lesson nobody else comes but food. */
@@ -79,7 +79,7 @@ export function createCrowd(world: World) {
       if (shoals.length > 24) shoals = shoals.filter((shoal) => creatures.some((one) => one.shoal === shoal));
       if (isCalm || only === "beans" || only === "shoal") return;
       const isFirst = depth === 0, { from, gap } = CROWD, late = (role: Exclude<Role, "food">): boolean => !isFirst || time > from[role];
-      if (since.food > gap.food && time > (isFirst ? 1.2 : 0) && (count.food < CROWD.food || (seen < 5 && count.food < CROWD.most))) come("food");
+      if (since.food > gap.food && time > (isFirst ? 1.2 : 0) && (count.food < CROWD.food || (seen < 3 && count.food < CROWD.most))) come("food");
       if (only) return;
       if (since.even > gap.even && late("even") && count.even < CROWD.even) come("even");
       if (since.large > gap.large && late("large") && count.large < CROWD.large) come("large");

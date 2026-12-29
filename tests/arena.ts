@@ -33,7 +33,7 @@ export function play(name: string | HandOf, seed: number, seconds = 300, runs = 
     for (const one of creatures) {
       const dx = one.x - you.x, dy = one.y - you.y, along = dx * Math.cos(you.heading) + dy * Math.sin(you.heading), aside = dy * Math.cos(you.heading) - dx * Math.sin(you.heading), rod = Math.max(-1.1 * you.width, Math.min(0.5 * you.width, along));
       if (one.heldBy || one.fit !== "food" || truth.inside || you.sockOf || (truth.phase !== "running" && truth.phase !== "waiting") || Math.hypot(along - rod, aside) > 0.6 * you.width + 0.5 * one.width) { touches.delete(one.id); continue; }
-      touches.set(one.id, (touches.get(one.id) ?? 0) + step), (run.orbit = Math.max(run.orbit, touches.get(one.id)!));
+      touches.set(one.id, (touches.get(one.id) ?? 0) + step * truth.pace), (run.orbit = Math.max(run.orbit, touches.get(one.id)!));
     }
     if (truth.phase === "running" && !truth.inside) {
       count++, (run.food += food), (run.even += even), (run.large += large), (run.hunters += hunters), (hungry = food ? 0 : hungry + step), (run.gap = Math.max(run.gap, hungry)), (run.empty += food ? 0 : 1);

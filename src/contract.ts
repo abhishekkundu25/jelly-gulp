@@ -19,8 +19,8 @@ export type KindId = string;
  */
 export type Fit = "food" | "even" | "large" | "sock";
 
-/** winds: it has seen you and draws back before it rushes. sleepy: it does nothing for a while. */
-export type Mood = "swims" | "flees" | "hunts" | "winds" | "rushes" | "sleepy";
+/** winds: it has seen you and draws back before it rushes. sleepy: it does nothing for a while. flies: you have bumped it, and it goes off wobbling. */
+export type Mood = "swims" | "flees" | "hunts" | "winds" | "rushes" | "sleepy" | "flies";
 
 export interface Creature {
   readonly id: number;
@@ -103,6 +103,10 @@ export interface Truth {
   readonly view: View;
   /** How large the sea that one comes from still is while it is pulling: 1 at first, about `1 / PULL` at the end. The view has it already. */
   readonly pull: number;
+  /** How fast time runs, 1 as usual: for a moment after a gulp it almost stands. The rules slow down by themselves, bodies and water go on. */
+  readonly pace: number;
+  /** What hangs in the water of somebody whom you have burst: swimming through it feeds you. `left` goes from 1 to 0. */
+  readonly juice: { readonly x: number; readonly y: number; readonly radius: number; readonly colour: number; readonly left: number } | null;
   /** How large one has become in this run and in the best one, in metres. */
   readonly size: number;
   readonly best: number;
@@ -118,7 +122,11 @@ export const PULL = 10;
 export type GameEvent =
   | { readonly kind: "start" }
   /** Something fits and is in. `row`: so many quickly one after the other, for a note higher each time. */
-  | { readonly kind: "gulp"; readonly id: number; readonly of: KindId; readonly colour: number; readonly x: number; readonly y: number; readonly width: number; readonly row: number }
+  | { readonly kind: "gulp"; readonly id: number; readonly of: KindId; readonly colour: number; readonly x: number; readonly y: number; readonly width: number; readonly row: number; /** How much of a mouthful it was, 0 to 1, and whether it was the fifth of a row. */ readonly weight: number; readonly isFeast: boolean }
+  /** One that you have bumped has flown into somebody larger, who is dazed by that. */
+  | { readonly kind: "knock"; readonly id: number; readonly on: number; readonly x: number; readonly y: number }
+  /** Some of the juice that hangs in the water goes in, four times a second while you swim in it. */
+  | { readonly kind: "sip"; readonly x: number; readonly y: number; readonly colour: number }
   /** Two that are about as large have touched. */
   | { readonly kind: "bump"; readonly id: number; readonly x: number; readonly y: number; readonly speed: number }
   | { readonly kind: "rush" }
