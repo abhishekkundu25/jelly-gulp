@@ -18,6 +18,9 @@ const play = async ([seconds, seed, chip]) => {
   const { rules, step, draw, bodies, water } = window.gulp, by = window.hands.HANDS.good(seed), gl = document.querySelector("canvas").getContext("webgl2"), one = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
   const at = (list, part) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(part * list.length))], script = [], parts = { rules: [], draws: [] }, late = [], moments = [], known = new Set();
   let arrived = -1, waits = 0;
+  // As on the real page: all is made before the first picture, and nobody moves within the first half second.
+  if (window.gulp.picture.prepare) while (window.gulp.picture.prepare() < 1) await new Promise((next) => setTimeout(next, 4));
+  for (let i = 0; i < 30; i++) draw(1 / 60, step(1 / 60, null)), wait();
   for (let i = 0; i < 60 * seconds; i++) {
     const wish = by(rules, 1 / 60), from = performance.now(), events = step(1 / 60, wish), middle = performance.now();
     draw(1 / 60, events);

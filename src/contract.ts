@@ -271,6 +271,8 @@ export interface Layer {
 
 /** Owned by src/picture. */
 export interface Picture {
+  /** Before the first picture: makes a little more of what will be needed, and tells how much of it is there, up to 1. Whatever is made only when it is seen comes late. */
+  prepare(): number;
   /** Off while pictures come seldom on purpose, which says nothing about the device. */
   setPace(isOn: boolean): void;
   resize(width: number, height: number, ratio: number): void;

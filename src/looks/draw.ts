@@ -16,7 +16,7 @@ import seaFragment from "./shaders/sea.frag.glsl?raw";
 import showFragment from "./shaders/show.frag.glsl?raw";
 import weedFragment from "./shaders/weed.frag.glsl?raw";
 import solvedVertex from "./shaders/solved.vert.glsl?raw";
-import { kindOf, shapeOf, type LookId } from "./shapes.ts";
+import { kindOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
 
 /** The one sign of the game, the same in all seas. `gold`: 1 it fits, -1 it is about as large as you. `cold`: it is larger. `tail`: only that is gold. */
 export interface Sign { readonly gold: number; readonly cold: number; readonly tail: number }
@@ -144,7 +144,17 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     patches.count = 0, patches.add({ place: [x, y, size, size], way: [1, 0, much * (0.92 + 0.08 * Math.sin(1.9 * (shared["uTime"]!.value as number))), 0.86 * much], look: NOTHING, dye: [1.0, 0.42, 0.26, 0], heart: NOTHING });
     gpu.copies(heartPass, patches.send(), 1);
   }
+  /** One of each kind, far beside the picture, with every shader that may ever draw it: the chip too makes much only for the first one. */
+  const unseen = LOOKS.map((kind): Drawn => ({ kind, x: 1e4, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: DARK, far: 0, ...SIGNS.none }));
+  let made = 0;
   return {
+    /** Makes one more of all shapes. Tells how much of them is there, up to 1. */
+    prepare(): number {
+      if (made === unseen.length) return 1;
+      const one = [unseen[made++]!];
+      gpu.into(behind, { keep: true }), draw(one, distant), gpu.into(null, { keep: true }), draw(one, near), draw([{ ...one[0]!, row: 0 }], near);
+      return made / unseen.length;
+    },
     /** What a pass has to be told that draws among all this. */
     shared,
     resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },

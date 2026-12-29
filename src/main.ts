@@ -60,9 +60,10 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
-let last = -1, isStale = true;
+let last = -1, isStale = true, ready = 0;
 function frame(now: number): void {
   requestAnimationFrame(frame);
+  if (ready < 1 && (ready = picture.prepare()) < 1) return;
   const { phase } = rules.truth, rests = !isPaused && phase !== "running" && phase !== "pulling" && now - touched > AWAKE;
   if (rests && last >= 0 && now - last < RESTS) return;
   picture.setPace(!rests && !isPaused);
