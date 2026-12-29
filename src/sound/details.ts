@@ -3,20 +3,38 @@ import { clamp, dice, smooth } from "../core.ts";
 import type { voices } from "./voices.ts";
 
 export type Detail =
+  | { kind: "bait"; id: number; x: number; y: number }
+  | { kind: "ride"; state: "begins" | "ends"; x: number; y: number }
   | { kind: "arm"; state: "winds" | "reaches" | "misses" | "bitten"; x?: number }
   | { kind: "ice"; state: "slide" | "crack" | "off"; x: number }
   | { kind: "light"; of: string; x: number }
   | { kind: "hint" }
   | { kind: "sip"; lost?: boolean; x: number };
 
-export function details({ tone, noise, plop }: ReturnType<typeof voices>, pitch: (n: number) => number) {
+export function details({ tone, noise, plop, release }: ReturnType<typeof voices>, pitch: (n: number) => number) {
   const random = dice(670), spread = new Set<number>();
+  let lure: ReturnType<typeof tone>[] = [];
+  let current = 0;
   let sliding = false, nextSlide = 0, nextBubble = 0, check = 0;
   let beam = 0, glints = 0, ribbon = false, lightX = 0;
   let recovered = 0, lastPearl = -1, nextHint = 0;
 
   function cue(at: number, e: Detail | Extract<GameEvent, { kind: "spat" }>, x: number) {
     switch (e.kind) {
+      case "bait":
+        for (const note of lure) if (note && note.end > at) release(note, at, .026);
+        lure = [];
+        tone(at, x, pitch(0) / 2, .19, .047, .23, pitch(5), .061);
+        noise(at, x, 140, 490, .31, .39, .14);
+        break;
+      case "ride":
+        if (e.state === "begins") {
+          current = at;
+          tone(at, x, pitch(3) / 2, .085, .24, .34, pitch(0) / 2, .16);
+        } else {
+          tone(at, x, pitch(0) / 2, .055, .16, .29, pitch(3) / 2, .14);
+        }
+        break;
       case "arm":
         if (e.state === "winds") {
           tone(at, x, 94, .23, .53, .36, 61, .29);
@@ -50,8 +68,10 @@ export function details({ tone, noise, plop }: ReturnType<typeof voices>, pitch:
         break;
       case "light":
         if (e.of === "angler") {
-          tone(at, x, pitch(6), .115, .14, .24, pitch(8), .08);
-          tone(at + .33, x, pitch(6) * 1.01, .088, .11, .27);
+          lure = [
+            tone(at, x, pitch(6), .115, .14, .24, pitch(8), .08),
+            tone(at + .33, x, pitch(6) * 1.01, .088, .11, .27),
+          ];
         } else {
           ribbon = e.of === "ribbon";
           lightX = x;
@@ -75,7 +95,12 @@ export function details({ tone, noise, plop }: ReturnType<typeof voices>, pitch:
     }
   }
 
-  function step(at: number, { you, tall, springs, creatures, view }: Pick<Truth, "you" | "tall" | "springs" | "creatures" | "view">, pan: (x: number) => number) {
+  function step(at: number, { you, tall, springs, creatures, view, carried = 0 }: Pick<Truth, "you" | "tall" | "springs" | "creatures" | "view"> & { carried?: number }, pan: (x: number) => number) {
+    if (at >= current && carried > .19) {
+      const x = .63 * Math.sin(at * 1.44);
+      noise(at, x, 215 + 130 * random(), 310 + 510 * carried, .18 * carried, .34, .35);
+      current = at + .34 + .19 * random();
+    }
     if (glints && at >= beam) {
       const n = (ribbon ? 6 : 3) - glints--;
       tone(at, lightX * (1 - .13 * n), pitch((ribbon ? 4 : 6) + n), .075, .021, .126);
@@ -113,6 +138,8 @@ export function details({ tone, noise, plop }: ReturnType<typeof voices>, pitch:
 
   function clear() {
     spread.clear();
+    lure = [];
+    current = 0;
     sliding = false;
     glints = recovered = nextBubble = check = nextHint = 0;
   }
