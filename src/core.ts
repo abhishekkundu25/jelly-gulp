@@ -20,3 +20,6 @@ export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const ease = (dt: number, time: number): number => 1 - Math.exp(-dt / time);
 /** An angle from -PI to PI. */
 export const wrap = (angle: number): number => angle - 2 * Math.PI * Math.round(angle / (2 * Math.PI));
+/** Where the nose of somebody points as one sees it, with a length of 1 but for the time in which it turns past whoever looks. */
+export const noseX = ({ roll, pitch }: { readonly roll: number; readonly pitch: number }): number => roll * Math.cos(pitch);
+export const noseY = ({ pitch }: { readonly pitch: number }): number => Math.sin(pitch);

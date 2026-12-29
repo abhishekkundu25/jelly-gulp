@@ -145,15 +145,16 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     }
   }
   /** What each one throws into the water around it, and on what is near. What fits is a lamp, what is large takes light away. */
-  const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }) => {
+  const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }) => {
     if (seed > 1 || part) return [];
-    const { tall } = kindOf(kind), long = width / tall, out: Patch[] = [], more = Math.max(0.62 * width, 9 * pixel), own = dye.map((v) => v ** 2.2) as unknown as Colour, at = { x, y, way: heading };
+    // As it turns round its light turns with it, through level, and does not jump over to the other side.
+    const sin = Math.sin(asked), heading = Math.asin(sin) * roll, tailX = roll * Math.sqrt(1 - sin * sin), { tall } = kindOf(kind), long = width / tall, out: Patch[] = [], more = Math.max(0.62 * width, 9 * pixel), own = dye.map((v) => v ** 2.2) as unknown as Colour, at = { x, y, way: heading };
     if (cold > 0) out.push({ ...at, wide: 1.6 * long, high: 1.5 * width, light: VIOLET, much: 0.10 * cold, takes: 0.55 * cold });
     // Somebody long who bends has its light where it lies.
     if (gold > 0 && spine && long > 2.2 * width) for (let i = 0; i < 6; i += 2) out.push({ x: spine[i]!, y: spine[i + 1]!, way: 0, wide: 0.42 * long + 1.5 * more, high: 0.42 * long + 1.5 * more, light: mixed(GOLD, own, 0.12), much: 0.62 * gold * breath(seed), takes: 0.28 * gold });
     else if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.05 * gold * breath(seed), takes: 0.5 * gold });
     if (heart) out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: isWarm() ? 0.34 : 0.42, takes: isWarm() ? 0.42 : 0 });
-    if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * Math.cos(heading), y: spine ? spine[5]! : y - 0.80 * long * Math.sin(heading), way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
+    if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * tailX, y: spine ? spine[5]! : y - 0.80 * long * sin, way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
   });
   /** Juice in the water throws its colours on all that is near. Every sixth spot of it will do. */

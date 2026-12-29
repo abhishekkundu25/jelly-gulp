@@ -1,5 +1,53 @@
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { rolldown } from "rolldown";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+
+const ROOT = import.meta.dirname;
+
+/** What the first picture needs is part of the page: the loading screen and all styles. Nothing has to be waited for. */
+const inside: Plugin = {
+  name: "inside",
+  transformIndexHtml: {
+    order: "pre",
+    async handler(html) {
+      const [tag, , file] = /<script data-inline="(\/?)([^"]+)"><\/script>/.exec(html)!;
+      const bundle = await rolldown({ input: join(ROOT, file!), platform: "browser" });
+      const { output: [{ code }] } = await bundle.generate({ format: "iife", minify: true });
+      return html.replace(tag, () => `<script>${code.replaceAll("</script", "<\\/script")}</script>`);
+    },
+  },
+};
+const styles: Plugin = {
+  name: "styles",
+  apply: "build",
+  enforce: "post",
+  transformIndexHtml: {
+    order: "post",
+    handler: (html, { bundle }) => html.replace(/\s*<link rel="stylesheet"[^>]*href="\.\/([^"]+)">/g, (_, name: string) => {
+      const file = bundle![name]!;
+      delete bundle![name];
+      return `\n  <style>${file.type === "asset" ? String(file.source).trim() : ""}</style>`;
+    }),
+  },
+};
+
+/** Writes the worker that keeps the game for when there is no net. Every build has a name of its own. */
+const offline: Plugin = {
+  name: "offline",
+  apply: "build",
+  enforce: "post",
+  writeBundle({ dir }, bundle) {
+    const files = [...Object.keys(bundle).filter((name) => name.startsWith("assets/")), "index.html"];
+    const hash = createHash("sha256");
+    for (const file of files) hash.update(file).update(readFileSync(join(dir!, file)));
+    writeFileSync(join(dir!, "sw.js"), readFileSync(join(ROOT, "src/sw.js"), "utf8")
+      .replace('"VERSION"', JSON.stringify(hash.digest("hex").slice(0, 16)))
+      .replace('["FILES"]', JSON.stringify(files.map((file) => (file === "index.html" ? "./" : file)))));
+  },
+};
 
 /** Takes notes and spaces out of shaders. Next to + and - they stay, where two of them in a row would be another sign. */
 export const shaders: Plugin = {
@@ -16,7 +64,12 @@ export const shaders: Plugin = {
 
 export default defineConfig({
   base: "./",
-  plugins: [shaders],
+  plugins: [shaders, inside, styles, offline],
   test: { dir: "tests", testTimeout: 60000 },
-  build: { target: "es2023", chunkSizeWarningLimit: 700 },
+  build: {
+    target: "es2023",
+    chunkSizeWarningLimit: 700,
+    // Three files that arrive one after the other on a slow line. Each is something to eat (src/page/loading).
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "looks", test: /src\/(looks|picture)\// }, { name: "bodies", test: /src\/(body|water)\// }] } } },
+  },
 });

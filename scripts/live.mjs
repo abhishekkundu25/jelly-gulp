@@ -1,4 +1,5 @@
-// The built page as somebody has it, in real time: node scripts/live.mjs [webkit|firefox]. Mouse, keys, a finger, a run that ends, and again.
+// The built page as somebody has it, in real time: node scripts/live.mjs [webkit|firefox]. Ten seconds of play with a picture, mouse, keys, a finger, a run that ends, and again.
+import { mkdirSync } from "node:fs";
 import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
 const kind = process.argv[2] ?? "chromium", server = await serve(), browser = await browsers[kind].launch(), wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -6,11 +7,41 @@ let bad = 0;
 const told = new Set();
 const check = (what, is, told = "") => { console.log(`${is ? "ok   " : "BAD  "}${what} ${told}`), (bad += is ? 0 : 1); };
 const once = (what, text) => told.has(text) || (told.add(text), check(what, false, text));
-const watch = (page) => (page.on("pageerror", (error) => once("no error", String(error))), page.on("console", (one) => ["error", "warning"].includes(one.type()) && once("nothing told", one.text().slice(0, 300))));
+const watch = (page) => (page.on("pageerror", (error) => once("no error", String(error))), page.on("console", (one) => ["error", "warning"].includes(one.type()) && !/willReadFrequently/.test(one.text()) && once("nothing told", one.text().slice(0, 300))));
 const state = (page) => page.evaluate(() => { const { truth } = window.gulp.rules; return { phase: truth.phase, x: truth.you.x, y: truth.you.y, width: truth.you.width, pearls: truth.you.pearls, wide: truth.view.wide, tall: truth.view.tall, best: truth.best, shown: getComputedStyle(document.querySelector(".first")).opacity }; });
+/** How many colours the middle of the page has. A page that draws nothing has a handful. */
+const colours = async (page, name) => {
+  const picture = await page.screenshot({ path: `.shots/live-${name}.png` });
+  return page.evaluate(async (data) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), wide = Math.round(image.width / 2), high = Math.round(image.height / 2), pen = new OffscreenCanvas(wide, high).getContext("2d");
+    pen.drawImage(image, -wide / 2, -high / 2);
+    return new Set(new Uint32Array(pen.getImageData(0, 0, wide, high).data.buffer)).size;
+  }, picture.toString("base64"));
+};
+mkdirSync(".shots", { recursive: true });
 try {
+  // How it begins: something alive at once, and the game behind it. A part that does not arrive says so.
+  const start = await browser.newPage({ viewport: { width: 1200, height: 760 } });
+  watch(start);
+  await start.addInitScript(() => { window.marks = {}; const look = () => { const wake = document.querySelector("#wake canvas"); if (!window.marks.alive && wake && wake.getContext("2d").getImageData(wake.width >> 1, wake.height >> 1, 1, 1).data[3]) window.marks.alive = performance.now(); if (!window.marks.open && document.querySelector("#wake")?.style.opacity === "0") window.marks.open = performance.now(); requestAnimationFrame(look); }; requestAnimationFrame(look); });
+  await start.goto(server.url), await start.waitForFunction(() => window.marks.open && !document.querySelector("#wake"), null, { timeout: 15000 });
+  const marks = await start.evaluate(() => window.marks);
+  check("somebody swims within 0.4 s", marks.alive < 400, `${marks.alive?.toFixed(0)} ms, the game after ${marks.open.toFixed(0)} ms`), await start.close();
+  const broken = await browser.newPage({ viewport: { width: 1200, height: 760 } });
+  await broken.route(/looks-.*\.js/, (route) => route.abort()), await broken.goto(server.url).catch(() => {}), await wait(700);
+  check("a part that is missing is told", await broken.isVisible("#trouble"), await broken.textContent("#trouble")), await broken.close();
+  // Ten seconds of play first: nothing else is worth a look when there is no picture.
+  const seen = await browser.newPage({ viewport: { width: 1200, height: 760 } });
+  watch(seen), await seen.goto(`${server.url}?seed=5`), await seen.waitForFunction(() => window.gulp), await wait(800);
+  const first = await colours(seen, `${kind}-first`), small = await seen.evaluate(() => window.gulp.rules.truth.size);
+  for (let i = 0; i < 40; i++) {
+    const [x, y] = await seen.evaluate(() => { const { you, creatures, view } = window.gulp.rules.truth, food = creatures.filter(({ fit, heldBy }) => fit === "food" && !heldBy).sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y))[0] ?? { x: you.x + 5, y: you.y }; return [Math.max(5, Math.min(1195, (0.5 + (food.x - view.x) / view.wide) * 1200)), Math.max(5, Math.min(755, (0.5 - (food.y - view.y) / view.tall) * 760))]; });
+    await seen.mouse.move(x, y), await wait(250);
+  }
+  const later = await colours(seen, `${kind}-later`), after = await seen.evaluate(() => window.gulp.rules.truth.size);
+  check("there is a picture", Math.min(first, later) > 200, `${first} and ${later} colours in the middle`), check("ten seconds of play make one larger", after > small, `${(1000 * small).toFixed(1)} to ${(1000 * after).toFixed(1)} mm`), await seen.close();
   const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
-  watch(page), await page.goto(`${server.url}?seed=5`), await page.waitForFunction(() => window.gulp), await wait(700);
+  watch(page), await page.goto(`${server.url}?seed=5`), await page.waitForFunction(() => window.gulp && !document.querySelector("#wake")), await wait(300);
   check("waits with the line", (await state(page)).phase === "waiting");
   await page.mouse.move(700, 380), await page.mouse.move(1000, 380), await wait(1900);
   let now = await state(page);
@@ -38,6 +69,12 @@ try {
   await page.mouse.up(), check("again within half a second", again < 500, `${again.toFixed(0)} ms after the press`);
   now = await state(page), check("with everything new", now.pearls === 3 && now.width < 1.1);
   await page.reload(), await page.waitForFunction(() => window.gulp), check("the best one is kept", (await state(page)).best > 0);
+  // Without a net, once it has been there. Only where the tool can switch it off for the worker too.
+  if (kind === "chromium") {
+    const alone = await browser.newPage({ viewport: { width: 900, height: 600 } });
+    watch(alone), await alone.goto(server.url), await alone.evaluate(() => navigator.serviceWorker.ready), await wait(500), await alone.context().setOffline(true), await alone.reload().catch(() => {});
+    check("plays without a net", await alone.waitForFunction(() => window.gulp && !document.querySelector("#wake"), null, { timeout: 8000 }).then(() => true, () => false)), await alone.context().setOffline(false), await alone.close();
+  }
   if (kind !== "firefox") {
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: kind === "chromium", deviceScaleFactor: 2 });
     watch(phone), await phone.goto(`${server.url}?seed=5`), await phone.waitForFunction(() => window.gulp), await wait(300);

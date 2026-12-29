@@ -11,14 +11,14 @@ import { createWater } from "../src/water/index.ts";
 
 // Bodies by themselves, moved by made-up rules. ?play=swim|turn|tremble|gulp|grow|sock|many|hand, and ?still lets a script move the time (window.bench).
 type Open<T> = { -readonly [K in keyof T]: T[K] };
-type One = Open<Creature> & { vx: number; vy: number };
+type One = Open<Creature> & { vx: number; vy: number; side: number; turning: number };
 const query = new URLSearchParams(location.search), canvas = document.querySelector("canvas")!, note = document.querySelector("p")!, play = query.get("play") ?? "hand", TICK = 1 / 120;
 /** Soda Springs: `leap` by itself, and `soda` by hand. */
 const isSoda = play === "leap" || play === "soda", sea = isSoda ? sodaSprings(7) : tidePool(7);
 
 // ---- Rules that somebody has made up
 let ids = 0, time = 0;
-const fresh = (more: Partial<One>): One => ({ id: ++ids, kind: "fish", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: (0.37 * ids) % 1, vx: 0, vy: 0, ...more });
+const fresh = (more: Partial<One>): One => ({ id: ++ids, kind: "fish", x: 0, y: 0, heading: 0, pitch: 0, side: 1, turning: 9, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: (0.37 * ids) % 1, vx: 0, vy: 0, ...more });
 const you = Object.assign(fresh({ kind: "you", colour: 1, width: play === "many" ? 1 : 1.1 }), { pearls: 3, row: 0, rush: 0, sockOf: 0, sock: 0 }) as One & Open<You>;
 const creatures: One[] = [], view = { x: 0, y: 30, wide: 7, tall: 4 };
 const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, unit: 1, you, creatures, inside: null, giant: { id: 0, state: "far", since: 0 }, view, pull: 1, pace: 1, juice: null, size: 0, best: 0 } as unknown as Truth;
@@ -107,7 +107,7 @@ function rules(): GameEvent[] {
     near = Math.max(near, clamp(1.3 - tail / you.width));
     if (!you.sockOf && tail < 0.30 * you.width) (you.sockOf = one.id), events.push({ kind: "sock", id: one.id, state: "begins" });
     if (you.sockOf === one.id && (you.sock = Math.min(1, you.sock + TICK / (play === "giant" ? 2.2 : SOCK))) >= 1) {
-      Object.assign(you, { x: one.x, y: one.y, vx: one.vx, vy: one.vy, heading: one.heading, roll: one.roll, width: 0.96 * one.width, sockOf: 0, sock: 0 });
+      Object.assign(you, { x: one.x, y: one.y, vx: one.vx, vy: one.vy, heading: one.heading, pitch: one.pitch, side: one.side, turning: one.turning, roll: one.roll, width: 0.96 * one.width, sockOf: 0, sock: 0 });
       creatures.splice(i, 1), events.push({ kind: "sock", id: one.id, state: "done" });
     }
   }

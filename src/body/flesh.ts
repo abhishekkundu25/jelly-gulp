@@ -120,7 +120,7 @@ export class Flesh {
     const cut = this.cutOf(skin);
     if (cut.still) return cut.still;
     // In the last rows, which are given back as they were.
-    const slot = MOST_BODIES, of = new Body(skin, { x: this.fromX, y: this.fromY, vx: 0, vy: 0, heading: 0, bend: 0, width: 1, mouth: 0, gape: 0.2, aims: 0 }, [1, 1, 1]), { pose, body } = this, { ends, high, low, side } = cut, { long } = skin, first = BODY * slot;
+    const slot = MOST_BODIES, of = new Body(skin, { x: this.fromX, y: this.fromY, vx: 0, vy: 0, pitch: 0, roll: 1, bend: 0, width: 1, mouth: 0, gape: 0.2, aims: 0 }, [1, 1, 1]), { pose, body } = this, { ends, high, low, side } = cut, { long } = skin, first = BODY * slot;
     this.tell(slot, of);
     for (let i = 0; i < SLICES; i++) { const a = POSE * (SLICES * slot + i); pose.fill(0, a, a + POSE), (pose[a] = (-long * ends * i) / (SLICES - 1)), (pose[a + 1] = 0.5 * (high[i]! - low[i]!)), (pose[a + 6] = 0.5 * side[i]!), (pose[a + 9] = 0.25 * (high[i]! + low[i]!)); }
     for (let i = 0; i < SLICES - 1; i++) body[first + 12 + 3 * i] = (long * ends) / (SLICES - 1);

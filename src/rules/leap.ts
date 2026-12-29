@@ -20,7 +20,7 @@ export const isOut = (one: { readonly y: number }, tall: number): boolean => one
 
 /** One step in the air instead of `swim`. Gives the speed with which it fell in, or 0 as long as it flies. */
 export function fly(one: Leaps, wish: Wish | null, tall: number, dt: number): number {
-  const w = one.width, side = Math.cos(one.heading) < 0 ? -1 : 1, toX = Math.max(LEAP.ahead * w, side * (wish?.x ?? 0) * SWIM.fast * w) * side;
+  const { width: w, side } = one, toX = Math.max(LEAP.ahead * w, side * (wish?.x ?? 0) * SWIM.fast * w) * side;
   one.vx += (toX - one.vx) * ease(dt, LEAP.steers), one.vy -= LEAP.falls * w * dt;
   one.x += one.vx * dt, one.y += one.vy * dt, turn(one, dt);
   if (one.y > tall) return 0;
