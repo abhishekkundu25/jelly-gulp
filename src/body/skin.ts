@@ -22,6 +22,8 @@ export interface Skin {
   readonly opens: boolean;
   /** Half as wide its mouth can open without the head turning into a pipe. */
   readonly mouth: number;
+  /** It is an arm that rolls up. */
+  readonly rolls?: boolean;
   readonly ball: { readonly longer: number; readonly out: Float32Array; readonly middle: number; readonly small: number; readonly large: number } | null;
 }
 /** Half as wide the mouth is that a body pulls over another one, before it stretches, in widths. */
@@ -86,6 +88,6 @@ export function skinOf(shape: Shape): Skin {
     for (let i = 0; i < ALONG; i++) out[i] = ((0.5 * shape.puffs) / most - 1) * (radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND);
     ball = { longer, out, middle: out.indexOf(Math.max(...out)) / (ALONG - 1), small: most, large: 0.5 * shape.puffs };
   }
-  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans, mouth: shape.lips ? opening(shape.lips, nose, long, radius) : 0 }));
+  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans, mouth: shape.lips ? opening(shape.lips, nose, long, radius) : 0, rolls: !!shape.rolls }));
   return skin;
 }

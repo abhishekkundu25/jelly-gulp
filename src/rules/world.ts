@@ -27,6 +27,8 @@ export type Swimmer = Open<Creature> & {
   readonly stands: number;
   /** Half as high as its body is, in its widths, for whoever swims against it. */
   readonly thick: number;
+  /** Of one that lures: how bright its light is, and seconds until that may light up again. */
+  lit?: number; lured: number;
   isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
   /** From its middle to the tip of its tail, in its widths. */
   readonly half: number;

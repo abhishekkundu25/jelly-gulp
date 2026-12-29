@@ -10,6 +10,8 @@ import { createIce } from "./ice.ts";
 import { createSwarm } from "./swarm.ts";
 import { breaches, fly, isOut, peak } from "./leap.ts";
 import { ride, springsOf } from "./springs.ts";
+import { beginsBetween, carry, watersOf } from "./currents.ts";
+import { darkOf } from "./dark.ts";
 import { createPlaces, hereOf, leastOf } from "./places.ts";
 import { createLevel } from "./level.ts";
 import { think } from "./mind.ts";
@@ -32,7 +34,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
   const make = (more: Partial<Swimmer>): Swimmer => ({
     pitch: 0, side: Math.cos(more.heading ?? 0) < 0 ? -1 : 1, turning: 9, heavy: 1, tipping: 0, pushX: 0, pushY: 0, aims: 0, isSet: false,
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
-    rests: more.width ?? 1, blows: 1, habit: undefined, eats: [], prey: 0, isLucky: false, meal: 2 + 4 * world.random(), isPast: false, shock: 0, hop: 0, cover: null, hasLooked: false, looks: 0, isBehind: false, blown: 0, stands: 0, home: null,
+    rests: more.width ?? 1, blows: 1, habit: undefined, eats: [], prey: 0, isLucky: false, meal: 2 + 4 * world.random(), isPast: false, shock: 0, hop: 0, cover: null, hasLooked: false, looks: 0, isBehind: false, blown: 0, lured: 0, stands: 0, home: null,
     vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, thick: THICK, shown: 0, isSlow: false, isDrawn: false, ...more,
   });
   const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1, of: "" }, best, view: lens.view, creatures } as unknown as Open<Truth>;
@@ -302,6 +304,19 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     }
   }
 
+  /** How strongly a current has you, softly, and when that begins and ends. */
+  let isCarried = false, sung = 0;
+  function rides(much: number): void {
+    truth.carried = (truth.carried ?? 0) + (much - (truth.carried ?? 0)) * ease(h, 0.12);
+    if (truth.carried > 0.45 !== isCarried && (isCarried ? truth.carried < 0.2 : true)) isCarried = !isCarried, tell({ kind: "ride", state: isCarried ? "begins" : "ends", x: you.x, y: you.y });
+  }
+  /** The great fish of a sea with currents sings now and then. */
+  function sings(): void {
+    const { songs, sea, time } = truth;
+    if (truth.phase === "running" && songs?.length && time > sung && beginsBetween(sea, sung, time)) { const newest = songs.reduce((a, b) => (b.since < a.since ? b : a)); tell({ kind: "song", x: newest.x, y: newest.y }); }
+    sung = time;
+  }
+
   function tick(wish: Wish | null): void {
     truth.since += h;
     if (truth.phase === "pulling") return pulling();
@@ -325,6 +340,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       giant.push(you.x, you.y, flow);
       you.x += flow[0] * h, you.y += flow[1] * h;
       if (truth.springs?.length) ride(you, truth.springs, truth.tall, h);
+      if (truth.currents?.length) rides(carry(you, truth.currents, h));
       if (truth.sea.isOpen && isRunning) { const fast = breaches(you, truth.tall); if (fast) tell({ kind: "leap", x: you.x, y: truth.tall, speed: fast, width: you.width }); }
     }
     world.isOut = !!truth.sea.isOpen && isOut(you, truth.tall);
@@ -369,8 +385,10 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       truth.pace = holds > 0 ? 1 - (1 - EAT.slowest) * Math.sin((Math.PI * holds) / holdsLong) ** 2 : 1, holds = Math.max(0, holds - dt);
       const time = Math.min(0.25, dt) * truth.pace, steps = Math.max(1, Math.round(time / TICK));
       h = time / steps;
+      Object.assign(truth, watersOf(truth)), sings();
       truth.springs = springsOf(truth.sea, truth.view.x - truth.view.wide, truth.view.x + truth.view.wide, truth.time, 1.1);
       for (let n = 0; n < steps && time > 0; n++) tick(wish);
+      truth.dark = darkOf(truth);
       const { told } = world;
       world.told = [];
       return told;

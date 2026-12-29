@@ -20,7 +20,7 @@ import { silver } from "./silver.ts";
 import { whale } from "./whale.ts";
 
 /** How a kind is made, how high its body is there, and how far it turns its face to whoever looks, as an angle. */
-export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; /** Its arms: where they begin, how far they open and close as it swims, and how far each of them waves by itself. */ readonly arms?: readonly [from: number, opens: number, waves: number]; /** How much of its own colour it keeps although it is larger than you, 0 to 1, and the light in its middle then: the great fish are the most beautiful, and only their rim is cold. */ readonly keeps?: number; readonly light?: readonly [number, number, number]; /** As a hunter it is dark: how much of red, green and blue its jelly swallows then. Usually that leaves the violet of blackberries. */ readonly night?: readonly [number, number, number]; /** It blows itself up as it winds up, to a ball so many times as high. */ readonly puffs?: number; /** Its fins lie folded, so much of them as a part, and it opens them as it winds up. */ readonly fans?: number; /** It keeps its colour only until it opens its fins: before that it looks like something else. */ readonly hides?: boolean; /** It stands in the water, its nose so far up, as an angle. */ readonly stands?: number; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
+export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; /** Its arms: where they begin, how far they open and close as it swims, and how far each of them waves by itself. */ readonly arms?: readonly [from: number, opens: number, waves: number]; /** How much of its own colour it keeps although it is larger than you, 0 to 1, and the light in its middle then: the great fish are the most beautiful, and only their rim is cold. */ readonly keeps?: number; readonly light?: readonly [number, number, number]; /** As a hunter it is dark: how much of red, green and blue its jelly swallows then. Usually that leaves the violet of blackberries. */ readonly night?: readonly [number, number, number]; /** It blows itself up as it winds up, to a ball so many times as high. */ readonly puffs?: number; /** An arm: from where on in its form its tip rolls up as it winds up, and how far round. */ readonly rolls?: readonly [from: number, round: number]; /** The same with only so many arms, and how many those are in all. */ readonly limbs?: readonly [all: number, make: (arms: number) => Form]; /** It opens its arms as it winds up, so many times as wide and once more. */ readonly spreads?: number; /** Where before it a lantern seems to swim, x and y in its form, and how wide that is there: what others take for food. */ readonly lure?: readonly [x: number, y: number, width: number]; /** Its fins lie folded, so much of them as a part, and it opens them as it winds up. */ readonly fans?: number; /** It keeps its colour only until it opens its fins: before that it looks like something else. */ readonly hides?: boolean; /** It stands in the water, its nose so far up, as an angle. */ readonly stands?: number; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
 /** You are another one after each great fish. What the solver has to know is the grown up one of each form: a young one is a part of that. */
 const youAs = (n: number) => { const one = { look: formOf(n), there: 1, grown: 1 }; return { form: (): Form => madeYou([one], one), tall: 1.08 * one.look.high }; }, YOU = /^you (\d+)$/;
 /** The kind that you are as the so many-th form. */
@@ -42,6 +42,8 @@ const LATER = {
   coin: () => import("./deep/coin.ts"), octopus: () => import("./deep/octopus.ts"), moray: () => import("./deep/moray.ts"), sailfish: () => import("./deep/sailfish.ts"), hammerhead: () => import("./deep/hammerhead.ts"),
   flyer: () => import("./flyer.ts"), blue: () => import("./deep/blue.ts"), calf: () => import("./deep/calf.ts"), ship: () => import("./deep/ship.ts"), submarine: () => import("./deep/submarine.ts"),
   serpent: () => import("./deep/serpent.ts"), squid: () => import("./deep/squid.ts"), kraken: () => import("./deep/kraken.ts"),
+  lantern: () => import("./deep/lantern.ts"), angler: () => import("./deep/angler.ts"), ribbon: () => import("./deep/ribbon.ts"), tuna: () => import("./deep/tuna.ts"), queen: () => import("./deep/queen.ts"), orca: () => import("./deep/orca.ts"),
+  ancient: () => import("./deep/ancient.ts"), glowworm: () => import("./deep/glowworm.ts"), nautilus: () => import("./deep/nautilus.ts"), dragon: () => import("./deep/dragon.ts"), arm: () => import("./deep/arm.ts"), tip: () => import("./deep/tip.ts"),
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
   ice: () => import("./lands/ice.ts"), wreck: () => import("./lands/wreck.ts"), peak: () => import("./lands/peak.ts"), cliff: () => import("./lands/cliff.ts"),
   anemone: () => import("./lands/anemone.ts"), table: () => import("./lands/table.ts"), hollow: () => import("./lands/hollow.ts"), throne: () => import("./lands/throne.ts"),
@@ -58,12 +60,13 @@ export type LookId = keyof typeof KINDS | keyof typeof LATER;
 /** Who stands in for whom, until that one is made. */
 const STANDS: Readonly<Record<string, LookId>> = {
   coral: "candy",
-  lantern: "bean", angler: "puffer", ribbon: "eel", tuna: "silver", queen: "cloak", orca: "shark", ancient: "leopard", glowworm: "bean", nautilus: "puffer", dragon: "barracuda", giantsquid: "squid", arm: "eel", leviathan: "serpent",
+  giantsquid: "squid", leviathan: "serpent",
 };
 const here = new Map<string, Kind>(Object.entries(KINDS));
 /** Fetches those of `kinds` that are not here yet. Until then each of them looks like a gummy fish. Tells who has come: they still have to be prepared. */
 export async function bring(kinds: readonly string[]): Promise<readonly LookId[]> {
-  const asked = [...new Set(kinds.map((id) => STANDS[id] ?? id))].filter((id): id is keyof typeof LATER => id in LATER && !here.has(id)), all = await Promise.all(asked.map((id) => LATER[id]()));
+  // Whoever carries a lantern before it brings that along, and the kraken its arms.
+  const asked = [...new Set([...kinds, ...(kinds.includes("angler") ? ["lantern"] : []), ...(kinds.includes("kraken") ? ["arm", "tip"] : [])].map((id) => STANDS[id] ?? id))].filter((id): id is keyof typeof LATER => id in LATER && !here.has(id)), all = await Promise.all(asked.map((id) => LATER[id]()));
   const come = asked.filter((id, i) => !here.has(id) && here.set(id, all[i]!.kind));
   LOOKS.push(...come);
   return come;
@@ -85,19 +88,26 @@ export interface Skin extends Required<Shape> {
 const backwards = (index: readonly number[]): number[] => index.map((_, i) => index[index.length - 3 - 3 * Math.floor(i / 3) + (i % 3)]!);
 const made = new Map<string, Skin>();
 /** A form as a shape 1 high, as the contract says. */
-export function skinned({ position, normal, colour, place, loose, index, lips, eyes, body: [from, to] }: Form, tall: number, puffs = 0, fans = 0): Skin {
+export function skinned({ position, normal, colour, place, loose, index, lips, eyes, body: [from, to] }: Form, tall: number, puffs = 0, fans = 0, rolls = false): Skin {
   // The last that was put in are its two eyes.
   const [one = index.length, other = one] = eyes.slice(-2);
   return {
     position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index), turned: Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to, one), ...index.slice(other), ...index.slice(one, other)),
-    puffs, fans, lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
+    puffs, fans, rolls, lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
     finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5) || (i % 4 === 2 && place[i - 1]! > 4.5) ? v / tall : v), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
   };
+}
+/** Somebody who has lost some of its arms. Its body is the same, so the solver knows nothing of that. */
+export function armedOf(kind: LookId, arms: number): Skin {
+  const { limbs, tall } = kindOf(kind), name = `${kind} with ${arms}`;
+  let skin = made.get(name);
+  if (!skin) made.set(name, (skin = skinned(limbs![1](arms), tall)));
+  return skin;
 }
 /** The skin of a kind at rest, the same one each time. The solver binds its lattice to it. */
 export function shapeOf(kind: string): Skin {
   const form = kind === "you" ? "0" : YOU.exec(kind)?.[1], id = lookOf(kind), name = form ? formOf(Number(form)).name : id;
   let skin = made.get(name);
-  if (!skin) { const { form: make, tall } = form ? youAs(Number(form)) : { form: kindOf(id).make, tall: kindOf(id).tall }, { puffs, fans } = kindOf(id); made.set(name, (skin = skinned(make(), tall, puffs, fans))); }
+  if (!skin) { const { form: make, tall } = form ? youAs(Number(form)) : { form: kindOf(id).make, tall: kindOf(id).tall }, { puffs, spreads = 0, rolls, fans = rolls ? -1 : -spreads } = kindOf(id); made.set(name, (skin = skinned(make(), tall, puffs, fans, !!rolls))); }
   return skin;
 }

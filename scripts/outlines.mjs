@@ -9,10 +9,13 @@ const [name = "outlines", ...asked] = process.argv.slice(2), all = (asked.length
 const UNIT = 34, WIDE = 1440;
 const drawn = all.map((one) => {
   if (one === "|") return null;
-  const [kind, width = "1"] = one.split(":"), { position, index } = shapeOf(kind), { shows, stands = 0 } = kindOf(kind), c = Math.cos(shows), s = Math.sin(shows), C = Math.cos(stands), S = Math.sin(stands), points = [];
+  const [kind, width = "1"] = one.split(":"), { position, index } = shapeOf(kind), { shows, stands = 0, tall, lure } = kindOf(kind), c = Math.cos(shows), s = Math.sin(shows), C = Math.cos(stands), S = Math.sin(stands), points = [];
   for (let i = 0; i < position.length / 3; i++) { const [x, y, z] = position.slice(3 * i, 3 * i + 3), a = x * C - y * S, b = x * S + y * C; points.push([(a * c - z * s) * width * UNIT, -b * width * UNIT]); }
+  // What it carries before it is seen just as well.
+  const index_ = [...index];
+  if (lure) { const { position, index } = shapeOf("lantern"), first = points.length; for (let i = 0; i < position.length; i += 3) points.push([((lure[0] / tall) * c + (lure[2] / tall) * position[i]) * width * UNIT, -(lure[1] / tall + (lure[2] / tall) * position[i + 1]) * width * UNIT]); index_.push(...[...index].map((k) => k + first)); }
   const xs = points.map(([x]) => x), ys = points.map(([, y]) => y), left = Math.min(...xs), top = Math.min(...ys);
-  return { kind, width, wide: Math.max(...xs) - left, high: Math.max(...ys) - top, points: points.map(([x, y]) => [x - left, y - top]), index: [...index] };
+  return { kind, width, wide: Math.max(...xs) - left, high: Math.max(...ys) - top, points: points.map(([x, y]) => [x - left, y - top]), index: index_ };
 });
 let x = 24, y = 24, high = 0;
 for (const one of drawn) { if (!one || x + one.wide > WIDE - 24) (y += high + 44), (x = 24), (high = 0); if (!one) continue; Object.assign(one, { x, y }), (x += one.wide + 34), (high = Math.max(high, one.high)); }
