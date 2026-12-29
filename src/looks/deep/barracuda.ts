@@ -21,7 +21,7 @@ const barracuda = (): Form => {
   // From the tail to the head: the last one shines last.
   for (let i = 0; i < LAMPS; i++) { const t = i / (LAMPS - 1), [x, y, z] = skin(0.86 - 0.62 * t, 1.42); form.lamp([x, y, z], 0.014 + 0.010 * Math.sin(Math.PI * (0.15 + 0.7 * t)), LAMP, -(0.08 + 0.90 * t)); }
   return form.petal([0.38, -0.060, 0.110], { way: -2.75, long: 0.32, spread: 0.8, foot: 0.022, out: 0.09, hangs: 2, rays: 4, isLeaf: true, paint: FIN, rows: 22, steps: 8 })
-    .mouth(skin, { cap: 0.10, wide: 0.70, low: 0.40, up: -0.06, along: 0.030, thin: 0.012, thick: 0.020, rises: 0.60, dye: [104, 132, 206] })
+    .mouth(skin, { fits: true, cap: 0.10, wide: 0.70, low: 0.40, up: -0.06, along: 0.06, thin: 0.012, thick: 0.012, rises: 0.1, dye: [104, 132, 206] })
     .eye([0.815, 0.042, -0.116], 0.031, { lid: 0.46 }).eye([0.815, 0.042, 0.116], 0.031, { lid: 0.46 });
 };
 export const kind: Kind = { make: barracuda, tall: 0.60, shows: 0.30, night: [4.6, 3.0, 1.7], light: [0.25, 0.60, 1.0], heart: [0.40, 0, 0.16] };

@@ -20,7 +20,7 @@ uniform float uFans; // how much of its fins lies folded, of a kind that can ope
 // Folded they lie back along its body, the more the farther out. Their roots stay. `open` 0 to 1, and a little more as they spring open.
 void folds(inout vec3 at, vec4 finish, float open) {
   // A bubble of its own skin, as the hood of a seal, folds in the same way: what is told of its sugar is below 0 there.
-  float out_ = finish.y < 0.2 ? max(-finish.w, 0.0) : finish.y >= 1.0 && finish.y <= 2.0 ? finish.w : 0.0;
+  float out_ = finish.y < 0.2 && finish.w > -1.5 ? max(-finish.w, 0.0) : finish.y >= 1.0 && finish.y <= 2.0 ? finish.w : 0.0;
   if (uFans == 0.0 || out_ == 0.0) return;
   float much = uFans * (1.0 - open) * out_;
   at.yz *= 1.0 - much;

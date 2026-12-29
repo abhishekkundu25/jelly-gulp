@@ -20,7 +20,7 @@ const newt = (): Form => {
   form.skin(100, 52, skin, DEEP, (u, a) => { const cos = Math.cos(a), belly = smooth(-0.1, -0.8, cos), k = (u - 0.30) / 0.085, lit = spot(Math.hypot((k - Math.round(k)) * 0.15, (Math.acos(cos) - 0.95) * 0.17), 0.030) * smooth(0.24, 0.32, u) * smooth(0.95, 0.85, u); return { dye: between(between(DUSK, ROSE, belly), LIGHT, lit), share: 0.45 * (1 - lit) * (1 - belly), milk: 0.08 + 0.30 * belly + 0.45 * lit }; });
   for (const a of [Math.PI - 0.75, 0.75]) plume(a);
   return form.leaf([0.28, -0.03, 0.150], { ...leg, way: -1.95, long: 0.36, wide: 0.066, out: 0.07, curl: 0.4 }).leaf([-0.17, -0.03, 0.125], { ...leg, way: -2.15, long: 0.33, wide: 0.060, out: 0.06, curl: 0.4 })
-    .mouth(skin, { axis: 0.02, cap: 0.10, wide: 0.92, low: 0.34, up: 0.18, along: 0.036, thin: 0.016, thick: 0.026, rises: 0.55, dye: [255, 196, 214] })
+    .mouth(skin, { fits: true, axis: 0.02, cap: 0.10, wide: 0.92, low: 0.34, up: 0.18, along: 0.06, thin: 0.016, thick: 0.016, rises: 0.15, dye: [255, 196, 214] })
     .eye([0.800, 0.115, -0.225], 0.040, { lid: 0.30 }).eye([0.800, 0.115, 0.225], 0.040, { lid: 0.30 });
 };
 export const kind: Kind = { make: newt, tall: 0.62, shows: 0.34, fans: 0.62, heart: [0.18, 0, 0.18] };

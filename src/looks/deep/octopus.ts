@@ -15,6 +15,6 @@ const octopus = (): Form => new Form()
   .veil((s, t) => web(0.5 + 0.5 * s, t), { rays: 8, full: 40, hangs: 0, paint: (s, t) => iced(0.5 + 0.5 * s, t), rows: 64, steps: 18 })
   .skin(84, 64, skin, (u) => R(u), (u, a) => { const wave = 0.44 + 0.030 * Math.sin(8 * a), line = hill(u - wave, 0.026), k = (4 * a) / Math.PI, dots = spot(Math.hypot((u - 0.60) * 1.12, (k - Math.round(k)) * 0.26), 0.050), lit = Math.max(line, dots); return { dye: between(between(BAKED, CRUST, smooth(0.55, 0.85, u)), ICING, lit), share: 0.05, milk: 0.34 + 0.66 * lit, sugar: 0.35 * (1 - lit) }; })
   .veil((s, t) => web(0.5 * s, t), { rays: 8, full: 40, hangs: 0, paint: (s, t) => iced(0.5 * s, t), rows: 64, steps: 18 })
-  .mouth((u, a) => skin(Math.max(u, 0.002), a), { cap: 0.30, wide: 0.42, low: 0.34, up: -0.10, along: 0.10, thin: 0.020, thick: 0.030, rises: 0.45, dye: [140, 74, 34] })
+  .mouth((u, a) => skin(Math.max(u, 0.002), a), { fits: true, cap: 0.30, wide: 0.42, low: 0.34, up: -0.10, along: 0.10, thin: 0.020, thick: 0.022, rises: 0.2, dye: [140, 74, 34] })
   .eye([0.780, 0.080, -0.300], 0.056, { lid: 0.36 }).eye([0.780, 0.080, 0.300], 0.056, { lid: 0.36 });
 export const kind: Kind = { make: octopus, tall: 0.90, shows: 0.34, fans: 0.74, hides: true, keeps: 0.9, light: [0.40, 0.155, 0.025], heart: [0.52, 0, 0.26] };

@@ -93,7 +93,8 @@ export function createCast() {
     // What goes in goes through the ring of your lips, and nothing ever lies before your eyes.
     if (me.row !== undefined && [0, 6].some((at) => rows[4 * (32 * (BODY_ROWS * me.row! + 3) + at)]! > 0.03)) self.push({ ...me, part: 1 });
     if (me.row !== undefined && meals.length) self.push({ ...me, part: 2 });
-    if (host) self.push(seen(host));
+    // On your way to its lips you are before whoever swallows you, and only the near half of those lies before you. Then all of it does.
+    if (host) { const its = seen(host); you.held < 0.95 ? (all.push(its), self.push({ ...its, part: 1 })) : self.push(its); }
     for (const { row, kind, colour } of torn) all.push({ kind: lookOf(kind), x: 0, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: juices[colour]!, far: 0, row, own: juices[colour]!, ...SIGNS.none });
     if (turn % 300 === 0) for (const [id, { seen }] of known) if (seen < turn - 2) known.delete(id);
 

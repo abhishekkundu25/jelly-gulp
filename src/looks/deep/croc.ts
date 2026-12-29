@@ -20,9 +20,9 @@ const LEG = { long: 0.24, wide: 0.070, thick: 0.75, paint: { dye: between(LIME, 
 const croc = (): Form => {
   const form = new Form()
     .leaf([0.18, -0.10, -0.16], { ...LEG, way: -1.9, out: -0.05, curl: -0.5 }).leaf([-0.30, -0.09, -0.12], { ...LEG, way: -2.2, out: -0.05, curl: -0.4 })
-    .skin(130, 60, skin, DEEP, (u, a) => { const cos = Math.cos(a), belly = smooth(-0.10, -0.70, cos), up = hump(u) * smooth(0.45, 0.95, cos), side = hill(cos - 0.15, 0.45); return { dye: between(between(between(LIME, MINT, 0.7 * side), CREAM, belly), BUBBLE, 0.75 * up), share: 0.05, milk: 0.08 + 0.40 * belly + 0.42 * up }; });
+    .skin(104, 44, skin, DEEP, (u, a) => { const cos = Math.cos(a), belly = smooth(-0.10, -0.70, cos), up = hump(u) * smooth(0.45, 0.95, cos), side = hill(cos - 0.15, 0.45); return { dye: between(between(between(LIME, MINT, 0.7 * side), CREAM, belly), BUBBLE, 0.75 * up), share: 0.05, milk: 0.08 + 0.40 * belly + 0.42 * up }; });
   // Strings of bubbles: the light climbs from each one to the next above it.
-  for (const [u, first, many] of [[0.430, 2.15, 5], [0.535, 2.20, 6], [0.640, 2.15, 5]] as const) for (let i = 0; i < many; i++) { const t = i / (many - 1); form.lamp(skin(u + 0.008 * Math.sin(2.4 * i + 9 * u), first - 1.55 * t), 0.0055 + 0.0055 * t, BUBBLE, 0.02 + 0.55 * t + 0.4 * ((u * 7.3) % 1)); }
+  for (const [u, first, many] of [[0.430, 2.15, 4], [0.535, 2.20, 5], [0.640, 2.15, 4]] as const) for (let i = 0; i < many; i++) { const t = i / (many - 1); form.lamp(skin(u + 0.008 * Math.sin(2.4 * i + 9 * u), first - 1.55 * t), 0.0055 + 0.0055 * t, BUBBLE, 0.02 + 0.55 * t + 0.4 * ((u * 7.3) % 1)); }
   return form.leaf([0.24, -0.09, 0.17], { ...LEG, way: -2.0, out: 0.08, curl: -0.6 }).leaf([-0.24, -0.08, 0.13], { ...LEG, way: -2.3, out: 0.07, curl: -0.5 })
     .string(line(1), 0.009, { dye: SMILE, share: 0, milk: 0.2 }, 34, 1)
     .eye([0.490, 0.205, -0.135], 0.048, { lid: 0.40 }).eye([0.490, 0.205, 0.135], 0.048, { lid: 0.40 });

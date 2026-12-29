@@ -21,7 +21,7 @@ const moray = (): Form => {
   ;
   // Lit windows along its side, as those of the ship that it lives in.
   for (let i = 0; i < 10; i++) { const u = 0.225 + 0.070 * i; form.lamp(skin(u, 1.36), 0.022 * (1.08 - 0.62 * u), HONEY); }
-  return form.mouth(skin, { cap: 0.050, wide: 0.80, low: 0.42, up: 0.10, along: 0.018, thin: 0.010, thick: 0.020, rises: 0.60, dye: [156, 104, 74] })
+  return form.mouth(skin, { fits: true, cap: 0.050, wide: 0.80, low: 0.42, up: 0.10, along: 0.034, thin: 0.010, thick: 0.008, rises: 0.1, dye: [156, 104, 74] })
   .eye([0.885, 0.036, -0.070], 0.022, { lid: 0.40 }).eye([0.885, 0.036, 0.070], 0.022, { lid: 0.40 });
 };
 export const kind: Kind = { make: moray, tall: 0.42, shows: 0.28, night: [2.5, 4.2, 4.4], light: [1.0, 0.45, 0.08], isWavy: true, heart: [0.52, 0.02, 0.13] };
