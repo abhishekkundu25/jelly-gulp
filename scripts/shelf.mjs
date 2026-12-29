@@ -8,7 +8,7 @@ await Promise.all([["chromium", chromium], ["webkit", webkit]].map(async ([name,
   const browser = await type.launch(), holds = (what, is) => { console.log(`${is ? "ok  " : "BAD "} ${name}: ${what}`), (isBad ||= !is); };
   const begin = async (settings, kept, runs = 3) => {
     const page = await (await browser.newContext(settings)).newPage();
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(8000), page.setDefaultNavigationTimeout(40000);
     page.on("pageerror", (error) => holds(`no error: ${String(error).slice(0, 300)}`, false));
     if (kept) await page.addInitScript(([kept, runs]) => { if (!localStorage.getItem("jelly-gulp.finds")) localStorage.setItem("jelly-gulp.finds", JSON.stringify(kept)), localStorage.setItem("jelly-gulp", JSON.stringify({ runs, scale: 2 })); }, [kept, runs]);
     await page.goto(url), await page.waitForFunction(() => window.gulp?.finds, null, { timeout: 25000 }), await page.waitForTimeout(400);

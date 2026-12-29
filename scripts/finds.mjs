@@ -18,12 +18,16 @@ if (what === "shelf") {
 } else {
   const { output: [{ code }] } = await (await rolldown({ input: "tests/finders.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "finders" }), { level } = LIST.find(({ id }) => id === what);
   await page.addInitScript(() => localStorage.setItem("jelly-gulp", JSON.stringify({ runs: 9, scale: 2, knows: ["sock", "dash", "sea"] })));
-  await page.goto(`${url}?still&seed=${text("seed", 5)}&depth=${level}&width=${text("width", 1.1)}`), await page.waitForFunction(() => window.gulp?.finds, null, { timeout: 12000 }), await page.addScriptTag({ content: code }), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
-  const shots = [], ats = text("at", "0.6,1.4,2.2").split(",").map(Number);
-  await page.evaluate(([id]) => window.finders.begin(window.gulp, id), [what]);
-  const shoot = async (label) => shots.push([label, (await page.screenshot({ type: "jpeg", quality: 88 })).toString("base64")]);
-  // First until it is seen, then on the way to it, and then its moment.
-  let told = await page.evaluate(() => window.finders.until(window.gulp, "seen", 30)); await shoot(`seen after ${told.time.toFixed(1)} s`);
+  const shots = [], ats = text("at", "0.6,1.4,2.2").split(",").map(Number), shoot = async (label) => shots.push([label, (await page.screenshot({ type: "jpeg", quality: 88 })).toString("base64")]);
+  let told;
+  // A run in which it comes soon.
+  for (let seed = Number(text("seed", 5)), n = 0; n < 8; n++, seed++) {
+    await page.goto(`${url}?still&seed=${seed}&depth=${level}&width=${text("width", 1.1)}`), await page.waitForFunction(() => window.gulp?.finds, null, { timeout: 30000 }), await page.addScriptTag({ content: code }), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
+    await page.evaluate(([id]) => window.finders.begin(window.gulp, id), [what]), (told = await page.evaluate(() => window.finders.until(window.gulp, "seen", 60)));
+    if (told.shown > 0.9) { console.log(`seed ${seed}`); break; }
+  }
+  // As it is first seen, then on the way to it, and then its moment.
+  await shoot(`seen after ${told.time.toFixed(1)} s`);
   for (let i = 0; i < 40 && told.since < 0 && told.is; i++) { told = await page.evaluate((s) => window.finders.until(window.gulp, "found", s), Number(text("every", 1.5))); if (told.since < 0 && i < 3) await shoot(`on the way, ${told.time.toFixed(1)} s, ${Math.round(100 * told.part)}%`); }
   console.log(JSON.stringify(told));
   for (const at of ats) { told = await page.evaluate((s) => window.finders.until(window.gulp, "since", s), at); await shoot(`${told.since.toFixed(1)} s after`); }

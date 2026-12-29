@@ -64,11 +64,12 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     // Somebody has rushed past you.
     if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
     for (const { id, isDone } of ONLY) if (!knows(id) && isDone(truth, events)) learnt(id), over(id);
-    if (calm < 0.8 || quiet > 0 || line || later.length) return;
+    // The fight at the end has its own words, and nothing else is said there.
+    if (calm < 0.8 || quiet > 0 || line || later.length || (truth.sea.isFight && truth.giant.state === "body")) return;
     if (truth.since > 4) for (const { id, text, isNear } of ONLY) if (!knows(id) && !heard.has(id) && isNear(truth)) return quiet = 8, tell(id, text, 5);
     // Once, and once more when one has only bounced off.
     const often = heard.get("tail") ?? 0;
-    if (!knows("sock") && truth.time > 6 && (often < 1 || (often < 2 && bounced >= 3)) && creatures.some((one) => one.fit === "sock" && one.id !== truth.giant.id && Math.abs(one.pitch) < 0.9 && near(one) < 6)) return bounced = 0, quiet = 5, tell("tail", "Golden tail: bite from behind", 6);
+    if (!knows("sock") && truth.time > 6 && (often < 1 || (often < 2 && bounced >= 3)) && creatures.some((one) => one.fit === "sock" && !one.bitten && one.id !== truth.giant.id && Math.abs(one.pitch) < 0.9 && near(one) < 6)) return bounced = 0, quiet = 5, tell("tail", "Golden tail: bite from behind", 6);
     const side = Math.sign(Math.cos(you.heading)) || 1;
     if (!knows("dash") && isTested && you.breath > 0.8 && (heard.get("dash") ?? 0) < 2 && !creatures.some((one) => one.fit !== "food" && near(one) < 5) && creatures.filter((one) => one.fit === "food" && !one.heldBy && near(one) < 9 && (one.x - you.x) * side > 0).length >= 3) quiet = 25, tell("dash", `${page.classList.contains("touch") ? "Second finger: dash" : "Hold to dash"}. It costs a little size.`, 6, true);
   }
@@ -103,16 +104,22 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "swallowed") (bar.style.transform = "scaleX(0)"), press.style.setProperty("--long", `${inside?.left ?? 3}s`);
         else if (event.kind === "sock" && event.state === "done") learnt("sock"), over("tail");
         else if (event.kind === "dash" && event.state === "begins") learnt("dash"), over("dash");
+        // Gold is what one can bite. Said once, while it lies there for the first time.
+        else if (event.kind === "arm" && event.state === "misses" && !knows("tip")) tell("tip", "Golden tip: bite it off", 2.4);
+        else if (event.kind === "arm" && event.state === "bitten") learnt("tip"), over("tip");
         else if (event.kind === "ready") tell("great", `Now swallow the ${truth.sea.giant.name}. ${truth.sea.giant.way}.`, 6);
         // Its new name is the one line of that moment. The rest comes after it.
-        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.add("on"), (named = NAMED), (isHeld = false);
+        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.remove("find"), name.classList.add("on"), (named = NAMED), (isHeld = false);
         // A find is named the same way, with how many there are by now, also while one swims.
-        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on"), (named = FOUND), (isHeld = true); }
+        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on", "find"), (named = FOUND), (isHeld = true); }
         else if (event.kind === "pull") line = null, later.length = 0;
         // The evolution speaks for itself. The very first time one line says what has happened.
         else if (event.kind === "evolve" && !knows("sea")) learnt("sea"), tell("sea", "You grow into a new sea", 5);
-        else if (event.kind === "start") page.classList.remove("rests"), line = null, later.length = 0, isTested = false, kept.runs++, save(kept);
-        else if (event.kind === "rests") page.classList.add("rests"), (end.querySelector("b")!.textContent = "To be continued"), (end.querySelector("p")!.textContent = `${long(event.size)} so far. Your run is kept.`);
+        else if (event.kind === "start") page.classList.remove("rests", "won"), end.querySelector(".on")!.textContent = "Go on", line = null, later.length = 0, isTested = false, kept.runs++, save(kept);
+        else if (event.kind === "rests") {
+          page.classList.add("rests"), page.classList.toggle("won", event.isWon);
+          end.querySelector("b")!.textContent = event.isWon ? "King of the seas" : "To be continued", end.querySelector("p")!.textContent = event.isWon ? `${long(event.size)} in ${Math.round(event.time / 60)} minutes` : `${long(event.size)} so far. Your run is kept.`, end.querySelector(".on")!.textContent = event.isWon ? "Swim on" : "Go on";
+        }
         else if (event.kind === "over") {
           (end.querySelector("b")!.textContent = long(event.size)), (end.querySelector("p")!.textContent = event.isBest ? "Your largest so far" : `Best ${long(truth.best)}`);
           if (event.isBest) (kept.best = truth.best);

@@ -9,7 +9,7 @@ import type { Now } from "./watch.ts";
 const CLEAR: Colour = [0.95, 0.98, 1], WARM: Colour = [1.0, 0.90, 0.72], MANY = 26;
 /** One piece as it is drawn, beside the middle of the view. */
 export function drawn({ kind, x, y, width, pitch = 0, roll = 1, bend = 0, beat = 0, tall = 0, isFirm = false, dye = CLEAR, heart, gold = 0 }: Piece, view: Pick<View, "x" | "y">): Drawn {
-  return { ...SIGNS.none, kind: lookOf(kind), x: x - view.x, y: y - view.y, width: Math.max(1e-3, width), heading: isFirm || roll >= 0 ? pitch : Math.PI - pitch, roll, bend, beat, dye, far: tall, gold, seed: isFirm ? -1 : 0.37, ...(heart && { heart }) };
+  return { ...SIGNS.none, kind: lookOf(kind), x: x - view.x, y: y - view.y, width: Math.max(1e-3, width), heading: isFirm ? 0 : roll >= 0 ? pitch : Math.PI - pitch, ...(isFirm && { tumbled: pitch }), roll, bend, beat, dye, far: tall, gold, seed: isFirm ? -1 : 0.37, ...(heart && { heart }) };
 }
 export const lit = ({ x, y, size, much, light = WARM }: Shine, view: Pick<View, "x" | "y">): Patch => ({ x: x - view.x, y: y - view.y, wide: size, high: size, way: 0, light, much: Math.max(0, much) });
 

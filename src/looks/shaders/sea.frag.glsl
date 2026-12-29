@@ -164,6 +164,11 @@ void main() {
   }
   if (uStorm > 0.0) { vec2 bolt = boltAt(); light.rgb += bolt.x * vec3(0.62, 0.66, 0.95) * (0.08 + 0.40 * high * high) * exp(-1.4 * abs(shown.x + 0.5 - bolt.y)); }
   light = puddings(light, water, vec2(uDrift.x * 0.18 + vAt.x / uDrift.y, at.y - 0.4), 8.5, 8.2, 0.0);
+  // Around each lamp the water itself is lighter, as by the moon.
+  if (uDark > 0.0) {
+    vec3 day = waterAt(uView.y + vAt.y);
+    light.rgb = mix(light.rgb, nightAt(uView.y + vAt.y) * clamp(light.rgb / max(day, 1e-3), 0.42, 1.0) + 0.80 * max(light.rgb - day, 0.0) + textureLod(uLamps, vAt / uView.zw + 0.5, 0.0).rgb * vec3(0.115, 0.168, 0.248), uDark);
+  }
   outColor = light;
 #else
   if (over_ > 0.0) { outColor = vec4(0.0); return; }
@@ -186,6 +191,8 @@ void main() {
     sugar = sugar * (1.0 - 0.8 * min(glow.a, 0.8)) + 0.45 * glow.rgb * uGround;
     light = mix(light, vec4(mix(water * 1.10, sugar, 0.35 + 0.65 * smoothstep(0.0, 0.42, back)), 1.0), sand);
   }
+  // Hills and ground are only shades in the dark, but for where a lamp is.
+  if (uDark > 0.0) light.rgb = max(inDark(light.rgb / max(light.a, 1e-3), vAt, 0.0) * light.a, 0.62 * light.rgb);
   outColor = light;
 #endif
 }

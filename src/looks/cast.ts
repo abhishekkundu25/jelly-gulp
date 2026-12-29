@@ -90,7 +90,7 @@ export function createCast() {
       // Over whom you are being pulled: that one pours from its own sign into the look that it has in your belly.
       const pours = one.id === you.sockOf ? smooth(0.05, 0.95, you.sock) : 0;
       const { row, shows } = solved.get(one.id) ?? {}, own = juices[one.colour]!;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, ...(one.lit !== undefined && { lit: one.lit }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
     };
     const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], smaller: Drawn[] = [];
     for (const one of creatures) {
@@ -118,7 +118,8 @@ export function createCast() {
     // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
     const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
     const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
+    const { dark } = truth, night = dark && { much: dark.much, at: (x: number, y: number) => lightAt(dark, x + view.x, y + view.y), lamps: dark.glows.map(({ x, y, reach, much, light: [r, g, b] }) => ({ x: x - view.x, y: y - view.y, wide: reach, high: reach, way: 0, light: [r, g, b] as const, much })) };
     const { finds } = scene;
-    return { far, stones: [...stones(truth, grown), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
+    return { ...(night && { dark: night }), far, stones: [...stones(truth, grown), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
   };
 }

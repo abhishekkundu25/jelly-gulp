@@ -5,7 +5,7 @@ import type { Find } from "./find.ts";
 export interface Entry {
   readonly id: string; /** From 0 on, as `Truth.depth`. */ readonly level: number; readonly name: string; readonly hint: string;
   /** It comes only where one sees the ground, or only from this place of its level on. */
-  readonly isLow?: boolean; readonly from?: number;
+  readonly isLow?: boolean; readonly from?: number; /** Only where one sees the surface. */ readonly isHigh?: boolean;
   /** Its file, once it has been made. */
   readonly load?: () => Promise<{ readonly find: Find }>;
 }
@@ -14,14 +14,14 @@ export const LIST: readonly Entry[] = [
   { id: "clams-pearl", level: 0, name: "The Clam's Pearl", hint: "It is shy. Wait.", isLow: true, load: () => import("./all/clams-pearl.ts") },
   { id: "bottle-ship", level: 1, name: "Ship in a Bottle", hint: "Knock three times.", isLow: true, load: () => import("./all/bottle-ship.ts") },
   { id: "twin", level: 1, name: "Your Twin", hint: "Who is copying you?", load: async () => (await loadForms(), import("./all/twin.ts")) },
-  { id: "leaf", level: 2, name: "The Leaf that Looks", hint: "Hide, and look around." },
-  { id: "marble", level: 2, name: "The Lost Marble", hint: "Follow what rolls.", isLow: true },
-  { id: "duck", level: 3, name: "Rubber Duck", hint: "It never dives." },
-  { id: "bubble-fish", level: 3, name: "The Bubble Fish", hint: "Somebody sleeps in there." },
-  { id: "frozen-shrimp", level: 4, name: "Frozen Shrimp", hint: "Something is in the ice." },
-  { id: "penguin", level: 4, name: "The Sugar Penguin", hint: "Slide along." },
-  { id: "music-box", level: 5, name: "The Music Box", hint: "Turn it." },
-  { id: "captain", level: 5, name: "The Captain", hint: "Somebody still steers." },
+  { id: "leaf", level: 2, name: "The Leaf that Looks", hint: "Hide, and look around.", isLow: true, load: () => import("./all/leaf.ts") },
+  { id: "marble", level: 2, name: "The Lost Marble", hint: "Follow what rolls.", isLow: true, load: () => import("./all/marble.ts") },
+  { id: "duck", level: 3, name: "Rubber Duck", hint: "It never dives.", isHigh: true, load: () => import("./all/duck.ts") },
+  { id: "bubble-fish", level: 3, name: "The Bubble Fish", hint: "Somebody sleeps in there.", isLow: true, load: () => import("./all/bubble-fish.ts") },
+  { id: "frozen-shrimp", level: 4, name: "Frozen Shrimp", hint: "Something is in the ice.", load: () => import("./all/frozen-shrimp.ts") },
+  { id: "penguin", level: 4, name: "The Sugar Penguin", hint: "Slide along.", isHigh: true, load: () => import("./all/penguin.ts") },
+  { id: "music-box", level: 5, name: "The Music Box", hint: "Turn it.", isLow: true, load: () => import("./all/music-box.ts") },
+  { id: "captain", level: 5, name: "The Captain", hint: "Somebody still steers.", load: () => import("./all/captain.ts") },
   { id: "rainbow-flyer", level: 6, name: "Rainbow Flyer", hint: "Only in the air." },
   { id: "balloon", level: 6, name: "The Red Balloon", hint: "Somebody let go of it." },
   { id: "fallen-star", level: 7, name: "The Fallen Star", hint: "One of them is not a fish." },

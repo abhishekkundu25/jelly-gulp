@@ -10,9 +10,13 @@ uniform vec3 uArms; // where its arms begin, how far they open and close, and ho
 uniform float uFans; // how much of its fins lies folded, of a kind that can open them. Below 0: so many times as wide it can spread its arms
 uniform vec2 uRolls; // of a long arm: from where on its tip rolls up, and how far round that goes in all. 0: it does not
 // It rolls up like a leaf of fern, closer and closer towards its tip, and stretches out again.
-void rolls(inout vec3 at, inout vec3 up, float much) {
+void rolls(inout vec3 at, inout vec3 up, float much, float beat) {
   float far = at.x - uRolls.x, long_ = uKind.x - uRolls.x;
-  if (uRolls.y == 0.0 || far <= 0.0) return;
+  if (uRolls.y == 0.0) return;
+  // It never lies still: soft bends run along it, less where it is wide.
+  float along = clamp((at.x + uKind.x) / (2.0 * uKind.x), 0.0, 1.0), sway = 5.2 * along - 0.55 * beat;
+  at.y += uKind.x * 0.056 * (0.25 + along) * (1.0 - 0.7 * smoothstep(0.75, 1.0, along)) * sin(sway);
+  if (far <= 0.0) return;
   vec2 p = vec2(uRolls.x, 0.0);
   for (int i = 0; i < 14; i++) { float a = much * uRolls.y * pow((float(i) + 0.5) / 14.0 * far / long_, 1.6); p += far / 14.0 * vec2(cos(a), sin(a)); }
   float a = much * uRolls.y * pow(far / long_, 1.6), c = cos(a), s = sin(a);
@@ -50,7 +54,7 @@ Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
     at.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * at.xy, up.xy = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x) * up.xy;
     return Swum(at, up, 0.0);
   }
-  if (!isMeal) { rolls(at, up, 0.30); reaches(at, eachWay.w, 0.0); }
+  if (!isMeal) { rolls(at, up, 0.30, eachWay.w); reaches(at, eachWay.w, 0.0); }
   folds(at, finish, 0.0);
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.
   if (!isMeal && finish.y > 2.5 && finish.y < 3.2) at += 0.12 * (eachDye.a > 1.5 ? eachDye.a - 2.0 : eachDye.a < 0.5 ? eachDye.a : 0.0) * normal;

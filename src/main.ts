@@ -96,7 +96,7 @@ async function expect(kinds: readonly string[]): Promise<void> {
   for (const kind of await bring(kinds)) coming.push(measures(kind), () => picture.meets(kind));
 }
 /** What you become, this sea, and then the next one. Whoever cannot be fetched is asked for again in the next sea, and looks like a gummy fish until then. */
-const ahead = (): Promise<void> => { const { sea, depth } = rules.truth; return Promise.all([loadForms().then(() => coming.push(measures(youOf(depth)), measures(youOf(depth + 1)))), expect(kindsIn(sea))]).then(() => expect(kindsIn(seaOf(depth + 1, sea.seed)))).catch(() => { /* Without a net. */ }); };
+const ahead = (): Promise<void> => { const { sea, depth } = rules.truth; return Promise.all([loadForms().then(() => coming.push(measures(youOf(depth)), measures(youOf(depth + 1)))), expect(kindsIn(sea))]).then(() => expect(kindsIn(seaOf(sea.id === "evening" ? depth : depth + 1, rules.keep()?.seed ?? 1)))).catch(() => { /* Without a net. */ }); };
 /** The juice that flies about when somebody bursts, and nobody does in the first seconds. */
 async function fetchWater(): Promise<void> {
   const rehearses = (): void => { if (!water.prepare()) coming.unshift(rehearses); };

@@ -5,7 +5,7 @@ const KEPT = "jelly-gulp.finds";
 export interface Finds {
   /** In the order in which they were found, and those of them that have not been seen on the shelf yet. */
   readonly found: string[]; readonly fresh: string[];
-  /** How many times each one that has never been found did not even come. */
+  /** In how many levels since it was last seen each one that has never been found did not show itself. */
   readonly waits: Record<string, number>;
   /** The deepest level one has been to, from 0 on, -1 before the first run. */
   deep: number;
@@ -32,7 +32,7 @@ export const chanceOf = ({ found, waits }: Finds, id: string): number =>
 export function meets(finds: Finds, of: number, all: readonly Entry[], random: () => number): readonly string[] {
   if (finds.visit.of === of) return finds.visit.ids;
   const ids = all.filter(({ id }) => random() < chanceOf(finds, id)).map(({ id }) => id);
-  for (const { id } of all) if (!finds.found.includes(id)) finds.waits[id] = ids.includes(id) ? 0 : (finds.waits[id] ?? 0) + 1;
+  for (const { id } of all) if (!finds.found.includes(id)) finds.waits[id] = (finds.waits[id] ?? 0) + 1;
   finds.visit = { of, ids };
   return ids;
 }

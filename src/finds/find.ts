@@ -41,7 +41,8 @@ export interface Where { readonly truth: Truth; readonly random: () => number; /
 export interface Find {
   /** The shapes that only it has. */
   readonly kinds: Readonly<Record<string, Kind & { /** The same form as `make` gives, in pieces, when all of it at once takes too long. */ readonly pieces?: () => Generator<void, Form> }>>;
-  readonly begins: (where: Where) => Play;
+  /** Null: there is no room for it just here, and it is asked again a little later. */
+  readonly begins: (where: Where) => Play | null;
   /** How it lies on the shelf, alive: around 0 and at most 1 high and 1.3 wide. */
   readonly sits: (time: number) => readonly Piece[];
 }
@@ -50,6 +51,13 @@ export const FEAST = 2.6;
 
 /** How far you are from a place, in units, from your middle. */
 export const far = ({ you }: Truth, x: number, y: number): number => Math.hypot(you.x - x, you.y - y);
+/** Where something goes that dances around you once it is found: from an angle on, so many turns, and in the end up and away. */
+export function dances({ x, y, width }: Truth["you"], since: number, from: number, turns: number, wide = 1.15): readonly [x: number, y: number] {
+  const t = since / FEAST, a = from + 2 * Math.PI * turns * t, r = wide * width + 0.6;
+  return [x + r * Math.cos(a), y + 0.7 * r * Math.sin(a) + 9 * width * Math.max(0, t - 0.75) ** 1.5];
+}
+/** How large it is then: it swells once with joy, and in the end it is gone. */
+export const glad = (since: number, much = 0.22): number => (since < 0 ? 1 : (1 + much * Math.sin(Math.PI * Math.min(1, since / 0.5))) * Math.max(0, Math.min(1, 5 * (1 - since / FEAST))));
 /** Whether a place is in the picture, or so many units beyond its edge. */
 export const isSeen = ({ view }: Truth, x: number, y: number, beyond = 0): boolean => Math.abs(x - view.x) < 0.5 * view.wide + beyond && Math.abs(y - view.y) < 0.5 * view.tall + beyond;
 /** A place on the ground just beyond the edge of the picture, where nothing stands that would hide something `wide` units to both sides. */
