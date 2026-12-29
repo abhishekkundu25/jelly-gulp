@@ -47,7 +47,8 @@ struct Body {
     /// How much of the flesh one sees, and how far it may ever stand off, in widths.
     shows: f32,
     limit: f32,
-    last: f32,
+    /// How much of the swing one sees that swimming alone sets off: less in yours, which one looks at all the time.
+    calm: f32,
 }
 
 /// Something that pushes the flesh for a moment: around a slice, all of it one way, and away from its middle.
@@ -569,8 +570,8 @@ pub extern "C" fn flesh_show() {
                 let along = s as f32 / (SLICES - 1) as f32;
                 let (to, up) = (ahead(p), p.back * (1.0 / long(p.back).max(1e-9)));
                 let (forth, high) = (thrown.dot(to), thrown.dot(up));
-                let middle = middle - thrown * (1.0 - WHOLE);
-                let swells = SWELLS * forth / own.width * (1.0 - 2.1 * along);
+                let middle = middle - thrown * (1.0 - WHOLE * own.calm);
+                let swells = SWELLS * own.calm * forth / own.width * (1.0 - 2.1 * along);
                 let round = 1.0 - (2.0 * along - 0.75) * (2.0 * along - 0.75);
                 slice[s][0] = middle;
                 for m in 0..AROUND {
