@@ -2,7 +2,7 @@
 import * as browsers from "./silent.mjs";
 for (const [kind, slow] of [["chromium", 1], ["chromium", 4], ["webkit", 1]]) {
   const browser = await browsers[kind].launch(), page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await page.goto(`${process.env.URL ?? "http://localhost:5292"}/bench/?still&play=many`), await page.waitForFunction(() => window.bench);
+  await page.routeWebSocket(/.*/, () => {}), await page.goto(`${process.env.URL ?? "http://localhost:5292"}/bench/?still&play=many`), await page.waitForFunction(() => window.bench);
   if (slow > 1) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: slow });
   const [solved, times] = await page.evaluate(async () => {
     const times = [];
