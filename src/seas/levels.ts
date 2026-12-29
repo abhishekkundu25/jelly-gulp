@@ -12,8 +12,8 @@ const sodaSprings = sea("soda-springs", "Soda Springs", pair(
 
 /** Under a roof of clear ice. */
 const sugarIce = sea("sugar-ice", "Sugar Ice", pair(
-  { id: "floe", tall: 17, fears: "seal", lives: [food("snowfin", 0.55, [6, 9]), first("seal", ["snowfin"], { half: 1.2 })] },
-  { id: "old ice", tall: 22, fears: "frostback", lives: [food("snowfin", 0.68, [6, 9]), second("frostback", ["seal", "snowfin"], { half: 1.5 })] }, "narwhal"),
+  { id: "floe", tall: 17, fears: "seal", lives: [food("snowfin", 0.52, [6, 9], { half: 0.92 }), first("seal", ["snowfin"], { half: 1.35 })] },
+  { id: "old ice", tall: 22, fears: "frostback", lives: [food("snowfin", 0.60, [6, 9], { half: 0.92 }), second("frostback", ["seal", "snowfin"], { half: 1.4 })] }, "narwhal"),
   { kind: "narwhal", name: "narwhal", half: 1.65 }, LANDS.ice);
 
 /** A ship of gingerbread, with rooms for the small. */

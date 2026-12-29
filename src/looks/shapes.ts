@@ -53,7 +53,7 @@ export const COMING = Object.keys(LATER) as (keyof typeof LATER)[];
 export type LookId = keyof typeof KINDS | keyof typeof LATER;
 /** Who stands in for whom, until that one is made. */
 const STANDS: Readonly<Record<string, LookId>> = {
-  coral: "candy", snowfin: "silver", seal: "puffer", frostback: "shark", coin: "gummy", octopus: "cloak", moray: "eel", sailfish: "corsair", hammerhead: "leopard",
+  coral: "candy", coin: "gummy", octopus: "cloak", moray: "eel", sailfish: "corsair", hammerhead: "leopard",
   lantern: "bean", angler: "puffer", ribbon: "eel", tuna: "silver", queen: "cloak", orca: "shark", ancient: "leopard", glowworm: "bean", nautilus: "puffer", dragon: "barracuda", giantsquid: "squid", arm: "eel", leviathan: "serpent",
 };
 const here = new Map<string, Kind>(Object.entries(KINDS));

@@ -1,6 +1,7 @@
 import type { GameEvent, Truth } from "../contract.ts";
 import { smooth } from "../core.ts";
 import { nameOf } from "../looks/index.ts";
+import { grovesIn } from "../seas/ground.ts";
 import { long, save, type Kept } from "./keep.ts";
 
 /** What you have become stands so many seconds at most, and goes when you swim on. It fades for so long, so many of your widths above your middle, and is never higher on the page than this. */
@@ -33,6 +34,11 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     }
     if (shows !== isOn) say.classList.toggle("on", (isOn = shows)), shows && hints++;
   }
+  /** What only one level has: what to do with it is said the first time that it is near, until one has done it. */
+  const ONLY: readonly { readonly id: string; readonly text: string; isNear(truth: Truth): boolean; isDone(truth: Truth, events: readonly GameEvent[]): boolean }[] = [
+    { id: "hide", text: "Hide between the stems", isNear: (truth) => grovesIn(truth, truth.you.x - 7 * truth.you.width, truth.you.x + 7 * truth.you.width).length > 0, isDone: ({ shade, sea, place }) => shade > 0.7 && !!sea.places[place]!.ground.groves },
+    { id: "lift", text: "Ride the bubbles up", isNear: ({ springs = [], you }) => springs.some(({ x }) => Math.abs(x - you.x) < 7 * you.width), isDone: (_, events) => events.some(({ kind }) => kind === "leap") },
+  ];
   let calm = 0, isTested = false, bounced = 0;
   /** What somebody has not done yet is said once when it is calm and the thing itself is there. */
   function teaches(dt: number, truth: Truth, events: readonly GameEvent[]): void {
@@ -41,7 +47,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     for (const event of events) if (event.kind === "burst" || event.kind === "spat") isTested = true; else if (event.kind === "bump" && creatures.find(({ id }) => id === event.id)?.fit === "sock") bounced++;
     // Somebody has rushed past you.
     if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
+    for (const { id, isDone } of ONLY) if (!knows(id) && isDone(truth, events)) learnt(id), over(id);
     if (calm < 0.8 || quiet > 0 || line || later.length) return;
+    if (truth.since > 4) for (const { id, text, isNear } of ONLY) if (!knows(id) && !heard.has(id) && isNear(truth)) return quiet = 8, tell(id, text, 5);
     // Once, and once more when one has only bounced off.
     const often = heard.get("tail") ?? 0;
     if (!knows("sock") && truth.time > 6 && (often < 1 || (often < 2 && bounced >= 3)) && creatures.some((one) => one.fit === "sock" && one.id !== truth.giant.id && near(one) < 6)) return bounced = 0, quiet = 5, tell("tail", "Golden tail: bite from behind", 6);
