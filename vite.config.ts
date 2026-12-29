@@ -50,7 +50,7 @@ const offline: Plugin = {
   },
 };
 
-/** Takes notes and spaces out of shaders. Next to + and - they stay, where two of them in a row would be another sign. */
+/** Takes notes, spaces and needless noughts out of shaders. Next to + and - they stay, where two of them in a row would be another sign. */
 export const shaders: Plugin = {
   name: "shaders",
   apply: "build",
@@ -59,19 +59,20 @@ export const shaders: Plugin = {
     return code.replace(/"(?:[^"\\]|\\.)*"/, (text) => JSON.stringify((JSON.parse(text) as string)
       .split("\n").map((line) => line.replace(/\/\/.*/, "").replace(/\s+/g, " ").trim()).filter(Boolean)
       .map((line) => (line.startsWith("#") ? line : line.replace(/ ?([=*/<>,;(){}?:&|!]) ?/g, "$1"))).join("\n")
-      .replace(/([;{}])\n(?!#)/g, "$1")));
+      .replace(/([;{}])\n(?!#)/g, "$1").replace(/(?<![\w.])0\.(\d)/g, ".$1").replace(/(?<![\w.])(\d+\.\d*?)0+(?![\d.])/g, "$1")));
   },
 };
 
 export default defineConfig({
   base: "./",
   plugins: [shaders, inside, styles, offline],
-  test: { dir: "tests", testTimeout: 240000 /* only against a hang: on a busy machine all takes several times as long */ },
+  test: { dir: "tests", setupFiles: ["tests/setup.ts"], testTimeout: 240000 /* only against a hang: on a busy machine all takes several times as long */ },
   build: {
-    modulePreload: { polyfill: false },
+    modulePreload: { polyfill: false, // Whatever comes later finds all that it hangs on there already.
+      resolveDependencies: (_, files, { hostType }) => (hostType === "html" ? files : []) },
     target: "es2023",
     chunkSizeWarningLimit: 700,
-    // Three files that arrive one after the other on a slow line. Each is something to eat (src/page/loading). Those of the later levels (looks/deep, looks/lands) come when they are near, what you become (looks/later) and the juice of a burst (water/juice) right after the start.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "looks", test: /src\/(looks\/(?!deep|lands|flyer|later|(?:pool|shark|whale|corsair|eel|pearl|ring|bottle|parasol|star|lochie|carp|silver)\.ts)|picture\/)/ }, { name: "bodies", test: /src\/(body\/|water\/(?!juice))/ }] } } },
+    // Four files that arrive one after the other on a slow line. Each is something to eat (src/page/loading). Those of the later levels (looks/deep, looks/lands) come when they are near, what you become (looks/later) and the juice of a burst (water/juice) right after the start.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "rules", test: /src\/(core|contract|rules\/(?!later|swarm|ice|springs|kraken|currents|dark)|seas\/(?!later|levels|lands|rounds|place|soda|whole|coral|kelp))/ }, { name: "looks", test: /src\/(looks\/(?!deep|lands|flyer|later|(?:pool|gummy|kinds|shark|whale|corsair|eel|pearl|ring|bottle|parasol|star|lochie|carp|silver)\.ts)|picture\/)/ }, { name: "bodies", test: /src\/(body\/|water\/(?!juice|layer-later|spring|stream|song))/ }] } } },
   },
 });

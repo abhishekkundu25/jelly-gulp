@@ -1,3 +1,4 @@
+import { gummy } from "./gummy.ts";
 import { bottle } from "./bottle.ts";
 import { carp } from "./carp.ts";
 import { corsair } from "./corsair.ts";
@@ -14,6 +15,7 @@ import type { Kind } from "./shapes.ts";
 
 /** Whoever one meets in the first two levels, but not in the first place: they are fetched together right after the start. */
 export const POOL = {
+  gummy: { make: gummy, tall: 0.94, shows: 0.30, heart: [0.36, 0, 0.30] },
   shark: { make: shark, tall: 0.66, shows: 0.34, heart: [0.40, -0.02, 0.24] },
   whale: { make: whale, tall: 0.67, shows: 0.22, heart: [0.42, 0, 0.30] },
   corsair: { make: corsair, tall: 0.60, shows: 0.34, heart: [0.36, -0.02, 0.20] },

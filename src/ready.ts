@@ -1,5 +1,6 @@
 import type { Bodies, KindId, Picture, Truth } from "./contract.ts";
 import { bring, loadForms, makes, youOf } from "./looks/index.ts";
+import { loadLater } from "./rules/parts.ts";
 import { seaOf } from "./seas/index.ts";
 import { livesAt, livesFrom, thingsIn } from "./seas/stands.ts";
 
@@ -31,8 +32,10 @@ export function createReady(bodies: Bodies, picture: Picture) {
     also(piece: () => boolean): void { const goes = (): void => { if (!piece()) coming.unshift(goes); }; coming.unshift(goes); },
     /** The rest of this sea, what you become, and then the next sea of the run that began with this seed. */
     async ahead({ sea, place, depth }: Truth, seed: number): Promise<void> {
+      const none = (): void => { /* Without a net the next sea asks again. */ };
+      await loadLater().catch(none);
       // After the end the levels come round again.
-      const next = seaOf(sea.id === "evening" ? depth : depth + 1, seed), none = (): void => { /* Without a net the next sea asks again. */ };
+      const next = seaOf(sea.id === "evening" ? depth : depth + 1, seed);
       await Promise.all([sees(thingsIn(sea)).catch(none), meets(livesFrom(sea, place)), loadForms().catch(none)]);
       coming.push(measures(youOf(depth)), measures(youOf(depth + 1)));
       await Promise.all([sees(thingsIn(next)).catch(none), meets(livesFrom(next, 0))]);

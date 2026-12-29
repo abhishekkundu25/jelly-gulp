@@ -5,11 +5,11 @@
 // - how much its height swings
 import { skinOf } from "../src/body/skin.ts";
 import { formOf, loadForms } from "../src/looks/forms.ts";
-import { bring, COMING, kindOf, shapeOf } from "../src/looks/shapes.ts";
+import { bring, coming, kindOf, shapeOf } from "../src/looks/shapes.ts";
 import { acts, SCENES } from "./acts.mjs";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
-await Promise.all([bring(COMING), loadForms()]);
+await Promise.all([bring(await coming()), loadForms()]);
 /** With `--form` you are what you have become after so many great fish, and only you are looked at. */
 const args = process.argv.slice(2), form = args.includes("--form") ? Number(args[args.indexOf("--form") + 1]) : 0, url = args.find((one) => one.startsWith("http")), server = url ? null : await serve(), browser = await chromium.launch();
 /** Longer than high in calm and at least; shorter than that only for a real moment, and so long; no corner sharper than this; and how far its height may swing as usual. */

@@ -5,8 +5,7 @@ import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Patch, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
 import { light } from "./light.ts";
-import { driftAt } from "../rules/currents.ts";
-import { lightAt } from "../rules/dark.ts";
+import { parts } from "../rules/parts.ts";
 import { standing, type Around } from "./stands.ts";
 import { createThick } from "./thick.ts";
 import { isMade, lookOf } from "./shapes.ts";
@@ -54,7 +53,7 @@ export function createCast() {
   function stand({ dt, truth }: Scene, grown: number, time: number): { readonly far: Drawn[]; readonly near: Drawn[]; readonly shines: Patch[] } {
     const far: Drawn[] = [], near: Drawn[] = [], shines: ReturnType<typeof standing>["shines"] = [], now = placeAt(truth, truth.view.x);
     if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
-    const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined };
+    const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => parts.later!.lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (parts.later!.driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined };
     const isBare = truth.sea.places.some((_, i) => lookIn(truth.sea, i).floor === 0);
     for (const i of truth.sea.places.keys()) {
       const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown, around);
@@ -118,7 +117,7 @@ export function createCast() {
     // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
     const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
     const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
-    const { dark } = truth, night = dark && { much: dark.much, at: (x: number, y: number) => lightAt(dark, x + view.x, y + view.y), lamps: dark.glows.map(({ x, y, reach, much, light: [r, g, b] }) => ({ x: x - view.x, y: y - view.y, wide: reach, high: reach, way: 0, light: [r, g, b] as const, much })) };
+    const { dark } = truth, night = dark && { much: dark.much, at: (x: number, y: number) => parts.later!.lightAt(dark, x + view.x, y + view.y), lamps: dark.glows.map(({ x, y, reach, much, light: [r, g, b] }) => ({ x: x - view.x, y: y - view.y, wide: reach, high: reach, way: 0, light: [r, g, b] as const, much })) };
     const { finds } = scene;
     return { ...(night && { dark: night }), far, stones: [...stones(truth, grown), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
   };

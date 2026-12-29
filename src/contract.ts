@@ -506,6 +506,8 @@ export interface Picture {
   prepare(): number;
   /** Somebody has come who was not there at the beginning: the chip gets its shape before anyone sees it. */
   meets(kind: KindId): void;
+  /** Fetches what only later levels draw. What it gives makes a little of that ready with each call, and is true when all is there. */
+  more(): Promise<() => boolean>;
   /** Off while pictures come seldom on purpose, which says nothing about the device. */
   setPace(isOn: boolean): void;
   resize(width: number, height: number, ratio: number): void;

@@ -3,14 +3,14 @@
 // - its flesh beside its spine and its skin as it is drawn, both as swings a second: slow ones are jelly, quick ones are trembling, in pixels at 1440 x 900
 // - how far a place of a drawn body jumps within one picture, also as the solver takes it or leaves it, and how often that happens on the screen
 import { skinOf } from "../src/body/skin.ts";
-import { bring, COMING, kindOf, lookOf, LOOKS, shapeOf } from "../src/looks/shapes.ts";
-import { SEAS } from "../src/seas/index.ts";
+import { bring, coming, kindOf, lookOf, LOOKS, shapeOf } from "../src/looks/shapes.ts";
+import { loadSeas, SEAS } from "../src/seas/index.ts";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), server = url ? null : await serve(), browser = await chromium.launch();
 /** Pixels above 4 swings a second in calm swimming, on average and at most; and how far a place may jump, in widths: one is 63 pixels there. For you and small ones the average is half of what it was on 29 December. */
 const LIMITS = { larger: { mean: 1.0, most: 2.5 }, you: { mean: 0.75 }, smaller: { mean: 0.65 }, jump: 0.3 };
-await bring(COMING);
+await Promise.all([bring(await coming()), loadSeas()]);
 /** What the shaders are told of each kind. */
 const KINDS = Object.fromEntries(LOOKS.map((kind) => { const { tall, shows, isWavy = false } = kindOf(kind), { radius, long } = skinOf(shapeOf(kind)); return [kind, { nose: 1 / tall, all: 2 / tall, shows, isWavy, radius: [...radius], long }]; }));
 // Until somebody has a look of its own, another one stands in.

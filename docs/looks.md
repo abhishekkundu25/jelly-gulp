@@ -29,6 +29,8 @@ You are the same fish in thirteen forms: plain, and one more after each great fi
 ## What comes when
 Before the first picture only those are made ready whom one meets at once: yourself, and who lives in the place where one begins (`startsWith` in `src/ready.ts`, held by `tests/ready.test.ts`). From the first meal on all others come in the order in which one meets them, one sea ahead: fetched, measured (`measures` in `src/body/flesh.ts`) and drawn once where nobody sees it, in small pieces, about a millisecond with each picture. The rules let nobody into the water who is not ready (`knows`) and send somebody else.
 
+The page itself is five files: the loading screen, `rules`, `looks`, `bodies` and `index`, 145 kB packed at most (`scripts/budget.mjs`). All else is fetched right after the first picture: the table of later kinds (`kinds.ts`), seas and rules from the second level on (`parts.later`, `src/rules/parts.ts`), currents and jets with their shaders (`src/water/layer-later.ts`), hints of single levels (`src/page/only.ts`). A run that goes on in a later level waits for them. **Whoever adds something for one level puts it there.**
+
 ## The kinds of the first eight levels
 Puffer, silver and carp belong to the first level and are in the first load. The others are in `LATER` in `shapes.ts` like the giants below: a file of its own that exports `kind`, fetched while the level before is played: `main.ts` asks for everybody in `lives` and for the great fish of the next sea by itself.
 

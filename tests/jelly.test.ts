@@ -4,9 +4,9 @@ import { createBodies } from "../src/body/index.ts";
 import { BODY_ROWS } from "../src/body/rows.ts";
 import { skinOf } from "../src/body/skin.ts";
 import type { Creature, GameEvent, Truth } from "../src/contract.ts";
-import { bring, COMING, shapeOf } from "../src/looks/shapes.ts";
+import { bring, coming, shapeOf } from "../src/looks/shapes.ts";
 import { tidePool } from "../src/seas/tide-pool.ts";
-await bring(COMING);
+await bring(await coming());
 
 const DT = 1 / 60;
 type Open = { -readonly [K in keyof Creature]: Creature[K] };

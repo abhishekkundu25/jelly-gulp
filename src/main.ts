@@ -7,9 +7,10 @@ import { firstWords, load, save } from "./page/keep.ts";
 import type {} from "./page/loading/index.ts";
 import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
-import { OPEN, seaOf, SEAS } from "./seas/index.ts";
+import { ALL, OPEN, seaOf } from "./seas/index.ts";
 import { createReady, startsWith } from "./ready.ts";
 import { createRules, SMALL } from "./rules/index.ts";
+import { loadLater } from "./rules/parts.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
@@ -20,12 +21,15 @@ const LONGEST = 0.05;
 const kept = load(), page = document.getElementById("page")!, random = (): number => (Math.random() * 1e9) | 0;
 if (query.has("new")) (kept.runs = 0), (kept.run = null), (kept.knows = []);
 if (query.has("still") || query.has("seed") || query.has("width")) kept.run = null;
-const deep = Number(query.get("depth") ?? 0), first = Number(query.get("width") ?? 1), unit = Array.from({ length: deep }, (_, i) => seaOf(i, 1).scale.grows).reduce((a, b) => a * b, SMALL);
-if (deep) kept.run = { seed: Number(query.get("seed") ?? random()), depth: deep, unit, time: 0, size: first * unit, width: first, y: 9, pearls: 3, colour: 2, row: 0, hand: 0 };
 /** A script finds everybody there at once, and with ?first no more than somebody waits for who comes for the first time. */
 const isWhole = query.has("still") && !query.has("first");
+const deep = Number(query.get("depth") ?? 0);
+// A run that goes on far out begins with what only the later levels have. Without a net it begins as far as it can.
+if (isWhole || Math.max(deep, kept.run?.depth ?? 0) > 0) await loadLater().catch(() => { /* Then it begins in the first level. */ });
+const first = Number(query.get("width") ?? 1), unit = Array.from({ length: deep }, (_, i) => seaOf(i, 1).scale.grows).reduce((a, b) => a * b, SMALL);
+if (deep) kept.run = { seed: Number(query.get("seed") ?? random()), depth: deep, unit, time: 0, size: first * unit, width: first, y: 9, pearls: 3, colour: 2, row: 0, hand: 0 };
 let isOpen = false;
-const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: first, open: Number(query.get("open") ?? (deep ? SEAS.length : OPEN)), knows: (kind) => isWhole || !isOpen || ready.known.has(kind) }), start = isWhole ? LOOKS.filter((kind) => kind !== "candy") : startsWith(rules.truth), picture = createPicture(canvas, [...start, "candy"]), bodies = createBodies(), ready = createReady(bodies, picture), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
+const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: first, open: Number(query.get("open") ?? (deep ? ALL : OPEN)), knows: (kind) => isWhole || !isOpen || ready.known.has(kind) }), start = isWhole ? LOOKS.filter((kind) => kind !== "candy") : startsWith(rules.truth), picture = createPicture(canvas, [...start, "candy"]), bodies = createBodies(), ready = createReady(bodies, picture), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
 const sound = createSound("beats" in bodies);
 page.querySelector(".first")!.innerHTML = firstWords(kept.run);
 
@@ -72,7 +76,7 @@ function pause(isOn: boolean): void { (isPaused = isOn && (rules.truth.phase ===
 /** Whoever goes away finds the run as it was, now or tomorrow. */
 function leave(): void {
   const { truth } = rules, isOver = truth.phase === "pulling", sea = (isOver && truth.next) || truth.sea;
-  if (truth.phase !== "waiting") (kept.run = rules.keep()), (kept.wakes = { sea: sea.id, place: isOver ? 0 : truth.place, start: sea.scale.start, tall: isOver ? sea.places[0]!.tall : truth.tall, form: truth.form }), save(kept);
+  if (truth.phase !== "waiting") (kept.run = rules.keep()), (kept.wakes = { water: waters?.[sea.id]?.[isOver ? 0 : truth.place], start: sea.scale.start, tall: isOver ? sea.places[0]!.tall : truth.tall, form: truth.form }), save(kept);
   hand.drop(), pause(true), (isStale = true);
 }
 for (const name of ["pagehide", "visibilitychange"]) document.addEventListener(name, () => document.hidden && leave()), addEventListener(name, () => name === "pagehide" && leave());
@@ -96,6 +100,12 @@ const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.dr
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
 const seedOf = (): number => rules.keep()?.seed ?? 1;
+/** The colours of all waters, which the loading screen wears when a run goes on. */
+let waters: typeof import("./page/loading/waters.ts").WATERS | null = null;
+const fetchWaters = (): Promise<void> => import("./page/loading/waters.ts").then(({ WATERS }) => void (waters = WATERS), () => { /* Then it wears that of the first sea. */ });
+/** Currents and jets, which only later levels draw, and the hints for what only they have. */
+let more: (() => boolean) | null = null;
+const fetchMore = (): Promise<void> => Promise.all([picture.more(), signs.learns()]).then(([goes]) => void (more = goes), () => { /* Then those levels are a little quieter. */ });
 let finds: Finds | null = null;
 /** The rare surprises, and the shelf that shows them (src/finds). */
 const fetchFinds = (): Promise<void> => import("./finds/index.ts").then(({ createFinds }) => void (finds = createFinds({ page, rules, isFirst: !kept.runs, meets: picture.meets })), () => { /* Then without them. */ });
@@ -107,7 +117,7 @@ function prepare(): number {
   if (made < 1) made = picture.prepare();
   // While the chip still compiles, the processor has nothing else to do.
   while (!isMeasured && performance.now() - from < LOADS) isMeasured = bodies.prepare(start);
-  if (!isMeasured || made < 1) return Math.min(made, 0.99);
+  if (!isMeasured || made < 1 || !(more?.() ?? true)) return Math.min(made, 0.99);
   ready.has(start);
   return isWhole && ready.goes(LOADS) ? 0.99 : 1;
 }
@@ -119,7 +129,7 @@ function open(): void {
   const part = prepare();
   window.loading?.at(part);
   if (part < 1) return;
-  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), (opened = touched), void ready.ahead(rules.truth, seedOf()), void fetchWater(), void fetchFinds();
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), (opened = touched), void ready.ahead(rules.truth, seedOf()), void fetchWater(), void fetchFinds(), void fetchWaters(), more || void fetchMore().then(() => more && ready.also(more));
   sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
@@ -143,8 +153,8 @@ function frame(now: number): void {
   if (phase !== "pulling" && !rules.truth.inside) ready.goes(PLAYS, isFed || now - opened > 1000 * HUNGRY);
 }
 // A run that goes on in a later sea begins as what one is there, with those who live there.
-if (rules.truth.depth) await Promise.all([loadForms(), bring(start)]).catch(() => { /* Without a net. */ });
-if (query.has("still")) { if (isWhole) await Promise.all([loadForms(), fetchWater(), fetchFinds(), sound.load(page), ready.ahead(rules.truth, seedOf())]); (isOpen = true), window.loading?.done(); }
+if (rules.truth.depth) await Promise.all([loadForms(), bring(start), fetchMore()]).catch(() => { /* Without a net. */ });
+if (query.has("still")) { if (isWhole) await Promise.all([loadForms(), fetchWater(), fetchFinds(), fetchWaters(), rules.truth.depth || fetchMore(), sound.load(page), ready.ahead(rules.truth, seedOf())]); (isOpen = true), window.loading?.done(); }
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
 window.gulp = { get isPaused() { return isPaused; }, get finds() { return finds; }, rules, hand, picture, bodies, water, ready, prepare, step, draw };

@@ -38,7 +38,7 @@ const cutsOut = async ({ isFirst, wide: farX, tall: farY }) => {
     }
     for (const to of faint) { const part = Math.min(1, Math.max(0, (image.data[to + 3] / 255 - 0.2) / 0.1)); for (let c = 0; c < 3; c++) image.data[to + c] = part * image.data[to + c] + (1 - part) * (glow[c] / glow[3]); }
     pen.putImageData(image, 0, 0);
-    return { url: sheet.toDataURL("image/webp", isFirst ? 0.5 : 0.35), wide: wide / unit / you.width, tall: tall / unit / you.width };
+    return { url: sheet.toDataURL("image/webp", isFirst ? 0.42 : 0.35), wide: wide / unit / you.width, tall: tall / unit / you.width };
   });
   /** The water at some heights: of a whole row what lies in the middle, so that weed and light do not count. */
   const water = () => { const all = take(); return Array.from({ length: 7 }, (_, k) => { const row = Math.min(height - 1, Math.round((1 - k / 6) * (height - 1))), points = Array.from({ length: width }, (_, i) => [...all.subarray(4 * (row * width + i), 4 * (row * width + i) + 3)]).sort((a, b) => a[2] - a[1] - (b[2] - b[1])), some = points.slice(0.75 * width, 0.95 * width); return `#${[0, 1, 2].map((c) => Math.round(some.reduce((sum, v) => sum + v[c], 0) / some.length).toString(16).padStart(2, "0")).join("")}`; }); };
@@ -47,18 +47,26 @@ const cutsOut = async ({ isFirst, wide: farX, tall: farY }) => {
   const { evening } = await import("/src/seas/rounds.ts"), seas = [...SEAS, evening].map((sea) => sea(1)), waters = Object.fromEntries(seas.map((sea) => [sea.id, sea.places.map((_, i) => (wears(lookIn(sea, i)), water()))]));
   return { cuts, waters, seas: SEAS.map((sea) => sea(1).id), bean: [bean.x - you.x, bean.y - you.y] };
 };
-const told = await page.evaluate(cutsOut, { isFirst: true, wide: 1.75, tall: 1.25 });
+const told = await page.evaluate(cutsOut, { isFirst: true, wide: 1.45, tall: 1.05 });
+/** Without the colour profile, which every browser takes for granted: a picture of a few kB would carry another half of one. */
+function bare(url) {
+  const all = Buffer.from(url.split(",")[1], "base64"), parts = [];
+  for (let at = 12; at < all.length; ) { const long = 8 + all.readUInt32LE(at + 4) + (all.readUInt32LE(at + 4) & 1), part = Buffer.from(all.subarray(at, at + long)), name = part.toString("latin1", 0, 4); if (name === "VP8X") part[8] &= ~0x20; if (name !== "ICCP") parts.push(part); at += long; }
+  const body = Buffer.concat([Buffer.from("WEBP"), ...parts]), head = Buffer.from("RIFF    "); head.writeUInt32LE(body.length, 4);
+  return `data:image/webp;base64,${Buffer.concat([head, body]).toString("base64")}`;
+}
+for (const cut of told.cuts) cut.url = bare(cut.url);
 if (isCheck) {
   // The kept pictures beside what the game looks like now. The same page gives the same to the last bit; a little is let through for another chip.
-  const kept = readFileSync("src/page/loading/first.ts", "utf8"), read = (name) => JSON.parse(new RegExp(`export const ${name}[^=]*= (.*);`).exec(kept)[1]), was = [read("YOU"), read("BEAN")];
+  const kept = readFileSync("src/page/loading/first.ts", "utf8"), read = (name) => JSON.parse(new RegExp(`export const ${name}[^=]*= (.*);`).exec(kept)[1]), was = [read("YOU"), read("BEAN")], waters = JSON.parse(/WATERS[^=]*= (.*);/.exec(readFileSync("src/page/loading/waters.ts", "utf8"))[1]);
   const off = await page.evaluate(async ([was, now]) => {
     const points = async ({ url }) => { const image = await createImageBitmap(await (await fetch(url)).blob()), pen = new OffscreenCanvas(200, 140).getContext("2d"); pen.fillStyle = "#4eabbb", pen.fillRect(0, 0, 200, 140), pen.drawImage(image, 0, 0, 200, 140); return pen.getImageData(0, 0, 200, 140).data; };
     const out = [];
     for (let k = 0; k < was.length; k++) { const a = await points(was[k]), b = await points(now[k]); let sum = 0; for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]); out.push(sum / (0.75 * a.length)); }
     return out;
   }, [was, told.cuts]);
-  const place = Math.hypot(read("FIRST")[0] - told.bean[0], read("FIRST")[1] - told.bean[1]), water = Math.max(...Object.values(read("WATER")).flat(2).map((colour, i) => { const now = Object.values(told.waters).flat(2)[i]; return now ? Math.max(...[1, 3, 5].map((k) => Math.abs(parseInt(colour.slice(k, k + 2), 16) - parseInt(now.slice(k, k + 2), 16)))) : 255; }));
-  const wrong = [off[0] > 3 && "you look different", off[1] > 3 && "the bean looks different", place > 0.1 && "the first bean lies elsewhere", (water > 6 || Object.keys(read("WATER")).join() !== Object.keys(told.waters).join()) && "the water has other colours"].filter(Boolean);
+  const place = Math.hypot(read("FIRST")[0] - told.bean[0], read("FIRST")[1] - told.bean[1]), water = Math.max(...Object.values(waters).flat(2).map((colour, i) => { const now = Object.values(told.waters).flat(2)[i]; return now ? Math.max(...[1, 3, 5].map((k) => Math.abs(parseInt(colour.slice(k, k + 2), 16) - parseInt(now.slice(k, k + 2), 16)))) : 255; }));
+  const wrong = [off[0] > 3 && "you look different", off[1] > 3 && "the bean looks different", place > 0.1 && "the first bean lies elsewhere", (water > 6 || Object.keys(waters).join() !== Object.keys(told.waters).join()) && "the water has other colours"].filter(Boolean);
   console.log(`${wrong.length ? "BAD " : "ok  "} the loading fish beside the first picture: you ${off[0].toFixed(1)}, bean ${off[1].toFixed(1)}, its place ${place.toFixed(2)}, water ${water} of 255${wrong.length ? `. ${wrong.join(", ")}: run node scripts/first.mjs` : ""}`);
   await browser.close(), await server?.close(), process.exit(wrong.length ? 1 : 0);
 }
@@ -70,7 +78,7 @@ for (let i = 1; i <= 12; i += 4) forms.push(...await Promise.all([i, i + 1, i + 
   page.on("pageerror", (error) => console.log(String(error)));
   await page.goto(`${process.env.URL ?? server.url}?still&seed=7&depth=${form}&width=1.3`), await page.waitForFunction(() => window.gulp);
   const { cuts: [{ url, wide, tall }] } = await page.evaluate(cutsOut, { isFirst: false, wide: 3.2, tall: 1.6 });
-  writeFileSync(`public/you/${form}.webp`, Buffer.from(url.split(",")[1], "base64")), await page.close();
+  writeFileSync(`public/you/${form}.webp`, Buffer.from(bare(url).split(",")[1], "base64")), await page.close();
   return [+wide.toFixed(2), +tall.toFixed(2)];
 })));
 writeFileSync("src/page/loading/first.ts", `// Made by scripts/first.mjs out of the first picture of the game. Not to be changed by hand.
@@ -80,12 +88,13 @@ export const YOU: Cut = ${JSON.stringify(told.cuts[0])};
 export const BEAN: Cut = ${JSON.stringify(told.cuts[1])};
 /** Where the first bean lies beside you, in your widths. */
 export const FIRST: readonly [number, number] = ${JSON.stringify(told.bean.map((v) => +v.toFixed(2)))};
-/** The seas, in the order in which they come. */
-export const SEAS: readonly string[] = ${JSON.stringify(told.seas)};
-/** The water of each place of each sea, from above to below. */
-export const WATER: Readonly<Record<string, readonly (readonly string[])[]>> = ${JSON.stringify(told.waters)};
+/** The water of the first place, from above to below. */
+export const WATER: readonly string[] = ${JSON.stringify(told.waters[told.seas[0]][0])};
 /** How far the pictures of what you become reach from their middle, in widths of you: public/you/1.webp and so on. */
 export const FORMS: readonly (readonly [wide: number, tall: number])[] = ${JSON.stringify(forms)};
+`);
+writeFileSync("src/page/loading/waters.ts", `// Made by scripts/first.mjs too. The water of each place of each sea, from above to below.
+export const WATERS: Readonly<Record<string, readonly (readonly string[])[]>> = ${JSON.stringify(told.waters)};
 `);
 // The style sheet has the first one already, before any script.
 const sheet = "src/page/loading/loading.css";

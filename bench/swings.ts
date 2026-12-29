@@ -2,8 +2,8 @@
 import { Body } from "../src/body/body.ts";
 import { Flesh } from "../src/body/flesh.ts";
 import { skinOf } from "../src/body/skin.ts";
-import { bring, COMING, shapeOf } from "../src/looks/shapes.ts";
-await bring(COMING);
+import { bring, coming, shapeOf } from "../src/looks/shapes.ts";
+await bring(await coming());
 const kind = process.argv[2] ?? "you", w = Number(process.argv[3] ?? 1), flesh = new Flesh(), lead = { x: 0, y: 0, vx: 0, vy: 0, pitch: 0, roll: 1, bend: 0, width: w, mouth: 0, gape: 0.2, aims: 0, isLed: true }, body = new Body(skinOf(shapeOf(kind)), lead, [1, 0, 0]);
 flesh.takes(0, body);
 const ring = (name: string, push: () => void, place: number, axis: number): void => {
