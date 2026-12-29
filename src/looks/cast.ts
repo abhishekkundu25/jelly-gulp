@@ -97,11 +97,11 @@ export function createCast() {
     for (const { row, kind, colour } of torn) all.push({ kind: lookOf(kind), x: 0, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: juices[colour]!, far: 0, row, own: juices[colour]!, ...SIGNS.none });
     if (turn % 300 === 0) for (const [id, { seen }] of known) if (seen < turn - 2) known.delete(id);
 
-    // Before the giant comes, its shadow glides over the sea, far behind the hills and the way that it is going to swim.
+    // Before the giant comes, its shadow glides over the sea, far behind the hills and the way that it is going to swim. Never out of the water.
     const stood = stand(scene, grown, time), far = stood.far, gone = giant.state === "shadow" ? giant.since : giant.state === "current" ? 3 + giant.since : -1;
     if (gone >= 0) {
       const isGiant = giant.of === giantKind, up = (isGiant && truth.sea.giant.stands) || 0.04, width = isGiant ? Math.min(0.52 * view.tall, 0.75 * large) : 0.2 * view.tall, part = gone / GLIDES;
-      far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? up : Math.PI - up, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
+      far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: Math.min(0.20 * view.tall, truth.tall - view.y - 0.8 * width), width, heading: giant.side > 0 ? up : Math.PI - up, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
     // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
     const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];

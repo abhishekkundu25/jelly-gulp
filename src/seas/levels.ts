@@ -6,9 +6,9 @@ import { food, pair, sea, first, second } from "./place.ts";
 
 /** Grape soda in the last light: columns of bubbles lift one, jets throw one out of the water, and there hang sweets in the air. */
 const sodaSprings = sea("soda-springs", "Soda Springs", pair(
-  { id: "terraces", tall: 17, fears: "newt", lives: [food("pearl", 0.52, [5, 8], { habit: "drifts", flees: 0.15 }), food("ring", 0.62, [3, 5]), food("pearl", 0.52, [3, 3], { habit: "hangs" }), first("newt", ["pearl"], { half: 1.5 })] },
-  { id: "springs", tall: 20, fears: "pike", lives: [food("bottle", 0.80, [3, 5], { flees: 0.55 }), food("ring", 0.62, [3, 3], { habit: "hangs" }), second("pike", ["ring", "bottle"], { half: 1.9, thick: 0.28 })] }, "croc"),
-  { kind: "croc", name: "crocodile", half: 2.3 }, LANDS.soda, { springs: { apart: 15, jets: 0.45 }, isOpen: true });
+  { id: "terraces", tall: 16, fears: "newt", lives: [food("pearl", 0.52, [5, 8], { habit: "drifts", flees: 0.15 }), food("ring", 0.62, [3, 5]), food("pearl", 0.52, [3, 3], { habit: "hangs" }), first("newt", ["pearl"], { half: 1.3 })] },
+  { id: "springs", tall: 20, fears: "pike", lives: [food("bottle", 0.80, [3, 5], { flees: 0.55 }), food("ring", 0.62, [3, 3], { habit: "hangs" }), second("pike", ["ring", "bottle"], { half: 1.7, thick: 0.28 })], look: LANDS.well }, "croc"),
+  { kind: "croc", name: "crocodile", half: 2.3 }, LANDS.soda, { springs: { apart: 17, jets: 0.45 }, isOpen: true });
 
 /** Under a roof of clear ice. */
 const sugarIce = sea("sugar-ice", "Sugar Ice", pair(
@@ -30,31 +30,31 @@ const openBlue = sea("open-blue", "The Open Blue", pair(
 
 /** Night. Only what glows is seen. */
 const midnight = sea("midnight", "Midnight", pair(
-  { id: "dusk", tall: 40, fears: "angler", lives: [food("lantern", 0.50, [7, 10], { habit: "drifts", flees: 0.1 }), first("angler", ["lantern"], { half: 0.9 })] },
-  { id: "night", tall: 60, fears: "ribbon", lives: [food("lantern", 0.70, [6, 9], { habit: "drifts", flees: 0.15 }), second("ribbon", ["angler"], { half: 3, thick: 0.3 })] }, "sunfish"),
+  { id: "dusk", tall: 40, fears: "angler", lives: [food("lantern", 0.50, [7, 10], { habit: "drifts", flees: 0.1 }), first("angler", ["lantern"], { half: 0.8 })] },
+  { id: "night", tall: 60, fears: "ribbon", lives: [food("lantern", 0.70, [6, 9], { habit: "drifts", flees: 0.15 }), second("ribbon", ["angler"], { half: 2.5, thick: 0.3 })] }, "sunfish"),
   { kind: "sunfish", name: "sunfish", half: 0.85 }, LANDS.midnight);
 
 /** Currents that carry one, and a song from far away. */
 const whaleRoad = sea("whale-road", "The Whale Road", pair(
-  { id: "coast", tall: 40, fears: "queen", lives: [food("tuna", 0.62, [6, 9]), first("queen", ["tuna"], { half: 1.2 })] },
-  { id: "road", tall: 70, fears: "orca", lives: [food("tuna", 0.85, [6, 9]), second("orca", ["queen", "tuna"], { half: 1.6 })] }, "blue"),
+  { id: "coast", tall: 40, fears: "queen", lives: [food("tuna", 0.62, [6, 9]), first("queen", ["tuna"], { half: 1.1 })] },
+  { id: "road", tall: 70, fears: "orca", lives: [food("tuna", 0.85, [6, 9]), second("orca", ["queen", "tuna"], { half: 1.1 })] }, "blue"),
   { kind: "blue", name: "whale", half: 2.1 }, LANDS.road);
 
 /** The high sea in the evening: ships above, whales all about. */
 const greatDeep = sea("great-deep", "The Great Deep", pair(
   { id: "swell", tall: 22, fears: "squid", lives: [food("ship", 0.62, [1, 2], { habit: "floats", flees: 0 }), food("calf", 0.70, [2, 3]), first("squid", ["calf"], { half: 2.0 })] },
-  { id: "deep", tall: 60, fears: "ancient", lives: [food("submarine", 0.85, [1, 2], { habit: "patrols", flees: 0.2 }), second("ancient", ["calf", "squid"], { half: 1.5 })] }, "serpent"),
+  { id: "deep", tall: 60, fears: "ancient", lives: [food("submarine", 0.85, [1, 2], { habit: "patrols", flees: 0.2 }), second("ancient", ["calf", "squid"], { half: 1.1 })] }, "serpent"),
   { kind: "serpent", name: "sea serpent", half: 1.7 }, LANDS.deep);
 
 /** Between two walls, with caves in them and lamps in the black. */
 const darkTrench = sea("dark-trench", "The Dark Trench", pair(
-  { id: "ledge", tall: 60, fears: "nautilus", lives: [food("glowworm", 0.52, [5, 8], { habit: "drifts", flees: 0.1 }), first("nautilus", ["glowworm"], { half: 0.9 })] },
-  { id: "abyss", tall: 90, fears: "dragon", lives: [food("glowworm", 0.72, [5, 8], { habit: "drifts", flees: 0.1 }), second("dragon", ["nautilus"], { half: 2.6, thick: 0.3 })] }, "giantsquid"),
+  { id: "ledge", tall: 60, fears: "nautilus", lives: [food("glowworm", 0.52, [5, 8], { habit: "drifts", flees: 0.1 }), first("nautilus", ["glowworm"], { half: 0.75 })] },
+  { id: "abyss", tall: 90, fears: "dragon", lives: [food("glowworm", 0.72, [5, 8], { habit: "drifts", flees: 0.1 }), second("dragon", ["nautilus"], { half: 1.8, thick: 0.3 })] }, "giantsquid"),
   { kind: "giantsquid", name: "great squid", half: 2.0 }, LANDS.trench);
 
 /** Storm over the last sea. It hunts you itself. */
 const theKraken = sea("the-kraken", "The Kraken", pair(
-  { id: "storm", tall: 40, fears: "arm", lives: [food("calf", 0.60, [3, 5]), first("arm", ["calf"], { half: 2.4, shoal: [1, 1] })] },
+  { id: "storm", tall: 40, fears: "arm", lives: [food("calf", 0.60, [3, 5]), first("arm", ["calf"], { half: 1.6, shoal: [1, 1] })] },
   { id: "eye", tall: 60, fears: "leviathan", lives: [food("calf", 0.85, [3, 5]), second("leviathan", ["calf", "arm"], { half: 1.7 })] }, "kraken"),
   { kind: "kraken", name: "kraken", half: 0.9 }, LANDS.storm);
 

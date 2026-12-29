@@ -6,7 +6,7 @@ import { createBoost } from "./boost.ts";
 import { createCrowd } from "./crowd.ts";
 import { createGiant } from "./giant.ts";
 import { createLesson } from "./lesson.ts";
-import { breaches, fly, isOut } from "./leap.ts";
+import { breaches, fly, isOut, peak } from "./leap.ts";
 import { ride, springsOf } from "./springs.ts";
 import { createPlaces, hereOf, leastOf } from "./places.ts";
 import { createLevel } from "./level.ts";
@@ -308,7 +308,9 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     // Going on to the next place it swells once and settles.
     const full = you.full * (1 + (you.swell > 0 ? PLACES.bulge * Math.sin((Math.PI * you.swell) / PLACES.swells) ** 2 : 0));
     you.swell -= h, you.width += (full - you.width) * ease(h, full > you.width ? EAT.swells : you.swell > 0 ? 0.2 : EAT.settles), you.rush = Math.max(0, you.rush - h), you.safe = Math.max(0, you.safe - h);
-    if (truth.phase === "over" || truth.phase === "rests") wish = null;
+    if (truth.phase === "over") wish = null;
+    // It swims on by itself, calmly, where nothing of the page covers it.
+    if (truth.phase === "rests") wish = { x: 0.3 * (Math.cos(you.heading) < 0 ? -1 : 1), y: clamp(0.4 * (truth.view.y - you.y), -0.3, 0.3) };
     boost.step(wish, h, isRunning && !truth.inside && !you.sockOf);
     if (truth.inside) inBelly(wish, h);
     else if (you.sockOf) stretch(h);
@@ -351,8 +353,9 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     // Not what you are for a moment while you stretch or swell.
     truth.now = Math.min(you.width, you.full) * truth.unit;
     if (isRunning) truth.size = Math.max(truth.size, truth.now);
-    // One sees more of the sky while one is up there.
-    rise += ((world.isOut ? 0.30 * truth.view.tall : 0) - rise) * ease(h, 0.35), lens.follow(you, truth.tall + rise, h);
+    // One sees more of the sky while one is up there, and the view goes ahead to where a leap ends.
+    const { view, tall } = truth, top = isRunning && truth.sea.isOpen && !truth.inside ? peak(you, tall) : 0;
+    rise += (Math.max(world.isOut ? 0.30 * view.tall : 0, top && top - tall + 1.1 * you.width - 0.08 * view.tall) - rise) * ease(h, 0.3), lens.follow(top ? { ...you, y: Math.max(you.y, top - 0.2 * view.tall), vy: 0 } : you, tall + rise, h);
   }
 
   lens.shape(aspect), kept ? goOn(kept) : begin(seed);
