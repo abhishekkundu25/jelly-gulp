@@ -22,7 +22,7 @@ export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => num
   let next = 0, steer = 0, until = 0;
   let echoes: ((now: number) => void) | undefined;
 
-  function sing(at: number, of: string, side: number, rests: boolean) {
+  function sing(at: number, of: string, side: number, rests: boolean, fixed = false) {
     if (!songs[of]) return;
     const [step, octave, ...notes] = songs[of], whale = of === "blue";
     const length = step * (notes.length - 1), level = (rests ? .54 : 1) * (octave === 4 ? .27 : octave === 1 ? .135 : .19);
@@ -42,7 +42,7 @@ export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => num
       }
       voice.source.frequency.setValueCurveAtTime(contour, start, length);
       if (rests) singing.push(voice.pan);
-      else voice.pan.pan.setValueAtTime(side, start).linearRampToValueAtTime(-side, start + length + .4);
+      else if (!fixed) voice.pan.pan.setValueAtTime(side, start).linearRampToValueAtTime(-side, start + length + .4);
     }
     breath(at, 1, 1);
     // Start the breath and the two later overtones in separate pictures.

@@ -8,16 +8,19 @@ import { details, type Detail } from "./details.ts";
 import { meals } from "./meals.ts";
 import { voices } from "./voices.ts";
 
-type Scene = Omit<Truth, "phase"> & { phase: Truth["phase"] | "rests" };
+type Scene = Omit<Truth, "phase"> & { phase: Truth["phase"] | "rests" | "won" };
+
+type Cue = GameEvent | Detail | { kind: "song"; x: number; y: number } | { kind: "won" };
 
 export function score(ctx: BaseAudioContext, hasBeats = false) {
   const band = voices(ctx), { tone, noise, plop } = band, random = dice(9102);
   let scale: readonly number[] = seas[0][1], root: number = 196;
   let place = 0, from = 0, crossed = -6, answer = 0;
-  let hunter = 0, puffer = false, inside = false;
+  let hunter = 0, puffer = false, inside = false, won = false;
   let wind: ReturnType<typeof tone>, stretch: ReturnType<typeof tone>;
   let holding = false, nextJet = 0, jetX = 0;
   let reveal = -1, note = 0, form = 0;
+  let spray = 0, sprayAt = 0;
   const chord = [0, 3, 5, 6, 8, 10], when = [.2, .39, .62, .89, 1.14, 1.38];
   const great = (to: number) => to === 4 || to === 7 || to === 10 || to === 12;
   const pitch = (n: number) => root * 2 ** (Math.floor(n / 5) + scale[n % 5]! / 12);
@@ -89,10 +92,9 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   function splash(at: number, x: number, strength: number) {
     plop(at, x, .71, .65 * strength);
     tone(at, x, 88, .47 * strength, .014, .17, 367, .032);
-    for (const side of [-1, 1]) {
-      noise(at + .012 + side * .011, .85 * side, 520, 1950, .64 * strength, .063, .16);
-      plop(at + .19 + side * .053, .7 * side, 1.24 + side * .27, .28 * strength);
-    }
+    for (const side of [-1, 1]) noise(at + .012 + side * .011, .85 * side, 520, 1950, .64 * strength, .063, .16);
+    sprayAt = at;
+    spray = strength;
   }
 
   function bump(at: number, x: number, width: number, speed: number) {
@@ -118,14 +120,15 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     }
   }
 
-  function hear(at: number, truth: Scene, events: readonly (GameEvent | Detail)[]) {
+  function hear(at: number, truth: Scene, events: readonly Cue[]) {
     band.trim(at);
     const { you, view, giant, creatures, phase } = truth;
     const growth = clamp((you.width - 1) / Math.max(1, truth.sea.giant.width / FIT.sock - 1));
     const pan = (x: number) => clamp(1.6 * (x - view.x) / view.wide, -.82, .82);
-    const level = phase === "rests" ? 12 : truth.depth % 12;
+    const song = events.find(e => e.kind === "song");
+    const quiet = phase === "won" || phase === "rests";
+    const level = quiet || (won && phase !== "pulling") ? 12 : truth.depth % 12;
     [root, scale] = seas[level];
-    if (inside !== !!truth.inside) band.inside(at, inside = !!truth.inside);
     for (const e of events) {
       switch (e.kind) {
         case "start":
@@ -134,7 +137,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           small.clear();
           eating.clear();
           holding = false;
-          answer = from = place = 0;
+          won = false;
+          spray = answer = from = place = 0;
           bed.begin(at);
           reveal = -1;
           break;
@@ -154,11 +158,12 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "dash":
           dash(at, pan(e.x), e.state, growth);
           break;
+        case "arm":
         case "ice":
         case "hint":
         case "light":
         case "sip":
-          small.cue(at, e, "x" in e ? pan(e.x) : 0);
+          small.cue(at, e, "x" in e && e.x !== undefined ? pan(e.x) : 0);
           break;
         case "rush":
           noise(at, 0, 290, 1300, .31, .2, .4);
@@ -177,19 +182,25 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           noise(at, side, 195, puffer ? 900 : 620, .23, .58, .31);
           break;
         }
-        case "swallowed":
+        case "swallowed": {
           giants.clear();
           eating.clear();
           holding = false;
-          plop(at, 0, .54, .67);
-          tone(at, 0, 64, .41, .029, .275, 281, .059);
+          inside = true;
+          // The lips meet a quarter second into the squeeze. The plop has
+          // 19 ms of suction before the snap, longer at this playback rate.
+          const close = at + .25;
+          plop(close - .019 / .54, 0, .54, .67);
+          tone(close, 0, 64, .41, .029, .275, 281, .059);
+          band.inside(close, true);
           break;
+        }
         case "press":
           tone(at, .19 * (random() - .5), 139 + 242 * e.part, .31, .012, .063, 91 + 65 * e.part, .024);
           break;
         case "burst":
           splash(at, 0, 1);
-          tone(at + .112, .18, pitch(5), .25, .082, .28, pitch(3), .028);
+          bed.hush(at);
           break;
         case "spat":
           small.cue(at, e, 0);
@@ -206,7 +217,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           break;
         }
         case "giant":
-          if (e.state === "shadow") shadow(at, giant);
+          if (e.state === "shadow" && !song) shadow(at, giant);
           if (e.state === "rests") giants.clear();
           if (e.state === "current") noise(at, -.5 * giant.side, 174, 455, .34, .9, .7);
           break;
@@ -241,12 +252,18 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           plop(at + .072, 0, .46, .81);
           tone(at + .087, 0, root / 3, .54, .045, .51, 257, .041);
           break;
+        case "won":
+          won = true;
+          giants.clear();
+          bed.begin(at + .69);
+          break;
         case "over":
           tone(at + .13, 0, root, .155, .16, .57);
           tone(at + .27, .4, pitch(e.isBest ? 5 : 3), .14, .12, .39);
           break;
       }
     }
+    if (inside !== !!truth.inside) band.inside(at, inside = !!truth.inside);
     // A saved run or a crossing while muted has no chord to announce it.
     if (truth.place !== undefined && truth.place !== place) from = place = truth.place;
     if (hunter) {
@@ -263,13 +280,23 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         hunter = 0;
       }
     }
+    if (spray && at - sprayAt >= .061) {
+      if (spray === 1) tone(Math.max(at, sprayAt + .112), .18, pitch(5), .25, .082, .28, pitch(3), .028);
+      for (const side of [-1, 1]) plop(Math.max(at, sprayAt + .19 + side * .053), .7 * side, 1.24 + side * .27, .28 * spray);
+      spray = 0;
+    }
     eating.step(at);
     if (answer && at - crossed >= .04) answerCross(Math.max(at, crossed + .086));
-    if (phase === "rests") bed.play(at, level, 0);
+    if (quiet || (won && phase !== "pulling")) { bed.play(at, 12, 0); return; }
     if ((holding || you.dash > .1) && !inside && phase === "running") jet(at, you.dash, you.breath);
     if (phase === "running" && !inside && !you.sockOf) {
-      if (giant.state === "rests" && giant.bed !== undefined) {
-        giants.guide(at, giant.of, clamp(1.9 * (giant.bed - you.x) / view.wide, -.91, .91));
+      const source = song?.x ?? (giant.state === "rests" ? giant.bed : undefined);
+      if (source !== undefined) {
+        const x = clamp(1.9 * (source - you.x) / view.wide, -.91, .91);
+        if (song) {
+          bed.hush(at);
+          giants.sing(at, "blue", x, giant.state === "rests", true);
+        } else giants.guide(at, giant.of, x);
       }
       giants.step(at);
       small.step(at, truth, pan);
@@ -289,7 +316,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     eating.clear();
     holding = false;
     wind = stretch = undefined;
-    answer = hunter = nextJet = 0;
+    spray = answer = hunter = nextJet = 0;
     bed.begin(at);
     reveal = -1;
   }

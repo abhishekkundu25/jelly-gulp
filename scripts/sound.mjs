@@ -1,4 +1,4 @@
-// One minute of play, or an offline reel of meals, places, evolution, calls, beds or details.
+// One minute of play, or an offline reel of meals, places, evolution, calls, beds, details or the fight.
 import { mkdirSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
@@ -13,9 +13,36 @@ const fish = "carp seahorse turtle croc narwhal manta lochie sunfish blue serpen
 const calls = process.argv.includes("--calls");
 const beds = process.argv.includes("--beds");
 const details = process.argv.includes("--details");
-const seconds = details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
+const fight = process.argv.includes("--fight");
+const seconds = fight ? 30 : details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
-if (details) {
+if (fight) {
+  const view = { x: 0, y: 5, wide: 15, tall: 10 }, you = { x: 0, y: 5, width: 1 };
+  for (let i = 0; i < seconds * 60; i++) {
+    const t = i / 60, depth = t < 4 ? 0 : t < 14 ? 8 : t < 24.6 ? 11 : 12;
+    const phase = t < 22 ? "running" : t < 24.6 ? "pulling" : "won";
+    const sea = { giant: { kind: fish[depth], width: 4 } };
+    const giant = { state: "far", side: 1, of: fish[depth] };
+    frames.push([{ phase, depth, sea, you, view, inside: t < 2.8, creatures: [], giant }, []]);
+  }
+  const tell = (t, event) => frames[Math.round(t * 60)][1].push(event);
+  tell(0, { kind: "swallowed", by: 7 });
+  for (let n = 1; n < 9; n++) tell(.45 + n * .26, { kind: "press", part: n / 8 });
+  tell(2.8, { kind: "burst" });
+  tell(4, { kind: "arrived" });
+  tell(4.25, { kind: "song", x: -20, y: 6 });
+  tell(9.25, { kind: "song", x: 20, y: 6 });
+  tell(14, { kind: "arrived" });
+  for (const [t, x, end] of [[15, -5, "misses"], [18.5, 5, "bitten"]]) {
+    tell(t, { kind: "arm", state: "winds", x });
+    tell(t + .85, { kind: "arm", state: "reaches", x });
+    tell(t + 1.36, { kind: "arm", state: end, x });
+  }
+  tell(22, { kind: "pull" });
+  tell(22, { kind: "evolve", to: 12 });
+  tell(23.65, { kind: "evolved", form: 12 });
+  tell(24.6, { kind: "won" });
+} else if (details) {
   const view = { x: 0, y: 5, wide: 15, tall: 10 };
   for (let i = 0; i < seconds * 60; i++) {
     const t = i / 60, depth = t < 6 ? 3 : t < 12 ? 4 : t < 15 ? 2 : t < 18 ? 4 : t < 21 ? 1 : t < 27 ? 7 : 0;
@@ -170,7 +197,7 @@ try {
     }
     busy.sort((a, b) => a - b);
     return { voices: music.most, mealVoices: music.mostMeals, average: total / times.length, event95: busy[Math.floor(busy.length * .95)], peak: Math.max(...times), over };
-  }, { rate, meals: meals || evolve || details });
+  }, { rate, meals: meals || evolve || details || fight });
   if (session) await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   console.log(session ? "4x slower" : "normal", stats);
   assert(stats.voices <= 14 && stats.mealVoices <= 3 && stats.average < 1 && stats.event95 <= 1.01);
@@ -192,7 +219,7 @@ try {
     data.push(Buffer.from(pcm, "base64"));
   }
   const input = Buffer.concat(data);
-  const path = `.shots/jelly-gulp${details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
+  const path = `.shots/jelly-gulp${fight ? "-fight" : details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
   assert.equal(input.length, 8 * seconds * rate);
   const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", `afade=t=out:st=${seconds - .6}:d=0.6,ebur128=peak=true:framelog=verbose`, "-c:a", "pcm_s16le", path], { input });
   assert.equal(file.status, 0, String(file.stderr));
@@ -230,6 +257,24 @@ try {
     let power = 0;
     for (let i = Math.round(at * rate); i < Math.round((at + duration) * rate); i++) power += input.readFloatLE(i * 8 + 4 * side) ** 2;
     return power;
+  }
+  if (fight) {
+    const power = t => energy(t, .05, 0) + energy(t, .05, 1);
+    assert(power(.14) < 1e-8 && power(.25) > 1);
+    const side = t => 10 * Math.log10(energy(t, 2, 0) / energy(t, 2, 1));
+    console.log("Songs left minus right in dB", side(5), side(10));
+    assert(side(5) > 6 && side(10) < -6);
+    // Compare the same high note before and after the lips close.
+    const [clear, dull] = await page.evaluate(async () => {
+      const ctx = new OfflineAudioContext(2, 96000, 48000), mix = window.sound.score(ctx, true);
+      const scene = window.framesToPlay[0][0];
+      mix.hear(0, scene, [{ kind: "swallowed" }, { kind: "hint" }]);
+      mix.hear(1.6, scene, [{ kind: "hint" }]);
+      const out = (await ctx.startRendering()).getChannelData(0);
+      return [0, 1.6].map(t => out.subarray((t + .04) * 48000, (t + .19) * 48000).reduce((p, v) => p + v * v, 0));
+    });
+    console.log("Belly attenuation in dB", 10 * Math.log10(clear / dull));
+    assert(clear > 1.5 * dull && dull > 0);
   }
   if (details) {
     const level = t => 10 * Math.log10((energy(t, .37, 0) + energy(t, .37, 1)) / (.74 * rate));

@@ -3,6 +3,7 @@ import { clamp, dice, smooth } from "../core.ts";
 import type { voices } from "./voices.ts";
 
 export type Detail =
+  | { kind: "arm"; state: "winds" | "reaches" | "misses" | "bitten"; x?: number }
   | { kind: "ice"; state: "slide" | "crack" | "off"; x: number }
   | { kind: "light"; of: string; x: number }
   | { kind: "hint" }
@@ -16,6 +17,20 @@ export function details({ tone, noise, plop }: ReturnType<typeof voices>, pitch:
 
   function cue(at: number, e: Detail | Extract<GameEvent, { kind: "spat" }>, x: number) {
     switch (e.kind) {
+      case "arm":
+        if (e.state === "winds") {
+          tone(at, x, 94, .23, .53, .36, 61, .29);
+          noise(at, x, 160, 560, .18, .42, .21);
+        } else if (e.state === "reaches") {
+          noise(at, x, 440, 1460, .38, .076, .17);
+          tone(at, x, 83, .18, .071, .19, 196, .061);
+        } else if (e.state === "misses") {
+          noise(at, x, 790, 180, .24, .17, .24);
+        } else if (e.state === "bitten") {
+          plop(at, x, .78, .49);
+          tone(at + .061, x, pitch(3), .18, .089, .32, pitch(0), .057);
+        }
+        break;
       case "hint":
         if (at >= nextHint) {
           tone(at, 0, pitch(6), .06, .044, .135, pitch(5), .028);
