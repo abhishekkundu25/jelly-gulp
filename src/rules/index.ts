@@ -1,104 +1,235 @@
 import { PULL } from "../contract.ts";
-import type { Creature, GameEvent, Giant, Inside, Phase, Rules, Truth, Wish, You } from "../contract.ts";
-import { clamp, dice, ease, smooth, TICK } from "../core.ts";
+import type { GameEvent, Rules, Truth, Wish, You } from "../contract.ts";
+import { clamp, dice, ease, smooth, TICK, wrap } from "../core.ts";
 import { seaOf } from "../seas/index.ts";
-import { swim, turn } from "./swim.ts";
+import { createCrowd } from "./crowd.ts";
+import { createGiant } from "./giant.ts";
+import { think } from "./mind.ts";
+import { BELLY, EAT, FIT, GIANT, HUNT, SOCK } from "./numbers.ts";
+import { swim, SWIM, turn } from "./swim.ts";
 import { createView, VIEW } from "./view.ts";
+import type { Me, Open, Swimmer, World } from "./world.ts";
 
-type Open<T> = { -readonly [K in keyof T]: T[K] };
-type Swimmer = Open<Creature> & { vx: number; vy: number; toX: number; toY: number; age: number };
+/** Metres of one unit when a run begins. */
+const SMALL = 0.003;
 
 /** The game, without any picture. */
 export function createRules({ seed, aspect, best = 0, width = 1 }: { readonly seed: number; readonly aspect: number; readonly best?: number; /** To begin larger, for a look at what comes late. */ readonly width?: number }): Rules {
-  let random = dice(seed), ids = 0, left = 0, told: GameEvent[] = [], next = 0, before = 1;
-  const lens = createView();
-  const fresh = (more: Partial<Swimmer>): Swimmer => ({
-    id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: random(),
-    vx: 0, vy: 0, toX: 0, toY: 0, age: 0, ...more,
+  let ids = 0, left = 0, before = 1, after = 1, last = 0, quickly = 0, lastMeal = -9, bumped = -9, fromX = 0, fromY = 0, now = seed, isPressed = false, pressed = -9, tired = 0;
+  const lens = createView(), flow: [number, number] = [0, 0];
+  const world = { creatures: [], random: dice(seed), told: [] as GameEvent[] } as unknown as World;
+  const make = (more: Partial<Swimmer>): Swimmer => ({
+    id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
+    vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, ...more,
   });
-  let you: Swimmer & Open<You>;
-  const creatures: Swimmer[] = [], truth = { phase: "waiting" as Phase, time: 0, since: 0, depth: 0, unit: 0.003, inside: null as Inside | null, giant: { id: 0, state: "far", since: 0 } as Open<Giant>, pull: 1, size: 0, best, view: lens.view, creatures } as unknown as Open<Truth>;
+  const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0 }, best, view: lens.view, creatures } as unknown as Open<Truth>;
+  Object.assign(world, { truth, make });
+  const crowd = createCrowd(world), giant = createGiant(world), tell = (event: GameEvent): void => void world.told.push(event);
+  let you: Me;
 
   function begin(from: number): void {
-    random = dice(from), creatures.length = 0, told = [], next = 0;
-    truth.sea = seaOf(0, from), truth.phase = "waiting", truth.time = truth.since = truth.depth = 0, truth.next = null, truth.unit = 0.003, truth.pull = 1;
-    you = Object.assign(fresh({ kind: "you", colour: 4, y: 9, width }), { pearls: 3, row: 0, rush: 0, sockOf: 0, sock: 0 });
-    truth.you = you;
-    lens.put(you.x, you.y, you.width, truth.sea.tall);
+    (now = from), (world.random = dice(from)), (creatures.length = 0), (last = quickly = 0), (lastMeal = bumped = pressed = -9), (isPressed = false), (tired = world.rest = 0);
+    Object.assign(truth, { sea: seaOf(0, from), phase: "waiting", time: 0, since: 0, depth: 0, next: null, unit: SMALL, pull: 1, inside: null });
+    you = world.you = Object.assign(make({ kind: "you", colour: 2, y: 9, width, fit: "even" }), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, full: width } satisfies Partial<You> & { full: number });
+    truth.you = you, truth.size = you.width * SMALL;
+    crowd.clear(), giant.begin(), crowd.first(), lens.put(you.x, you.y, you.width, truth.sea.tall);
   }
 
-  /** The giant is in: you swell, and the picture goes back. */
-  function pull(): void {
-    truth.phase = "pulling", truth.since = 0, truth.next = seaOf(truth.depth + 1, truth.sea.seed), before = you.width, you.mouth = 0;
-    told.push({ kind: "pull", sea: truth.next });
+  /** As wide as this from now on, but never too large for the sea. */
+  const grow = (to: number): void => void (you.full = Math.max(you.full, Math.min(to, (EAT.full * truth.sea.giant.width) / FIT.sock)));
+
+  // ---- Eating
+  function gulp(one: Swimmer): void {
+    (one.heldBy = you.id), (one.held = 0), (one.mood = "swims");
+    grow(Math.sqrt(you.full ** 2 + EAT.grows * one.width ** 2));
+    quickly = truth.time - lastMeal < EAT.row ? quickly + 1 : 0, lastMeal = truth.time;
+    tell({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: quickly });
+    if (you.rush > 0) return;
+    you.row = one.colour === last ? you.row + 1 : 1, last = you.colour = one.colour;
+    if (you.row >= EAT.colour) you.row = 0, you.rush = EAT.rush, tell({ kind: "rush" });
+  }
+  /** What is near to your mouth: food goes in, others are bumped, and a tail that glows can be had. */
+  function meet(one: Swimmer, dt: number): number {
+    const w = you.width, wide = you.rush > 0 ? EAT.wider : 1, dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy) || 1e-6, cos = Math.cos(you.heading), sin = Math.sin(you.heading);
+    const mouthX = dx - EAT.mouth * w * cos, mouthY = dy - EAT.mouth * w * sin, off = Math.hypot(mouthX, mouthY) || 1e-6, ahead = (dx * cos + dy * sin) / far, half = 0.5 * one.width;
+    if (one.fit === "food") {
+      if (off < EAT.reach * w * wide + half || far < EAT.body * w + 0.8 * half) return gulp(one), 1;
+      const draws = EAT.draws * w * wide;
+      if (ahead < 0.35 || off - half > draws) return 0;
+      const pull = EAT.pull * w * (1 - (off - half) / draws) * dt;
+      one.x -= (mouthX / off) * pull, one.y -= (mouthY / off) * pull;
+      return clamp(1.3 * (1 - (off - half) / draws));
+    }
+    let open = 0;
+    if (one.fit === "sock" && !you.sockOf) {
+      // Its tail, seen from your mouth.
+      const tailX = mouthX - 1.05 * one.width * Math.cos(one.heading), tailY = mouthY - 1.05 * one.width * Math.sin(one.heading), near = Math.hypot(tailX, tailY), isBehind = Math.abs(wrap(you.heading - one.heading)) < SOCK.aside;
+      if (isBehind) open = clamp(1 - (near / w - SOCK.near) / 1.4);
+      if (isBehind && near < SOCK.near * w * wide + 0.12 * one.width) {
+        (you.sockOf = one.id), (you.sock = 0), (fromX = you.x - one.x), (fromY = you.y - one.y), tell({ kind: "sock", id: one.id, state: "begins" });
+        return 1;
+      }
+    }
+    // Two bodies, each a short rod with a round skin: they push each other away softly.
+    const along = clamp(-dx * Math.cos(one.heading) - dy * Math.sin(one.heading), -0.62 * one.width, 0.5 * one.width), gapX = -dx - along * Math.cos(one.heading), gapY = -dy - along * Math.sin(one.heading), gap = Math.hypot(gapX, gapY) || 1e-6, deep = 0.42 * w + 0.44 * one.width - gap;
+    if (deep > 0) {
+      const share = one.width ** 2 / (one.width ** 2 + w ** 2), x = gapX / gap, y = gapY / gap, hits = (one.vx - you.vx) * x + (one.vy - you.vy) * y, by = Math.min(deep, 6 * w * dt);
+      you.x += x * by * share, you.y += y * by * share, one.x -= x * by * (1 - share), one.y -= y * by * (1 - share);
+      if (hits > 0) you.vx += x * hits * share, you.vy += y * hits * share, one.vx -= x * hits * (1 - share), one.vy -= y * hits * (1 - share);
+      if (hits > 1.5 * w && truth.time - bumped > 0.35) bumped = truth.time, tell({ kind: "bump", id: one.id, x: you.x - x * 0.42 * w, y: you.y - y * 0.42 * w, speed: hits });
+    }
+    return open;
+  }
+
+  // ---- Over somebody like a sock
+  function stretch(dt: number): void {
+    const one = creatures.find(({ id }) => id === you.sockOf), isGiant = one === giant.body;
+    if (!one) return void ((you.sockOf = 0), (you.sock = 0));
+    you.sock = Math.min(1, you.sock + dt / (isGiant ? GIANT.stretch : SOCK.long));
+    const part = smooth(0, 1, you.sock), slow = SOCK.slow * you.width * (isGiant ? 0.3 : 1);
+    one.mood = "sleepy", one.left = 1, one.part = you.sock;
+    one.vx = Math.cos(one.heading) * slow, one.vy = Math.sin(one.heading) * slow, one.x += one.vx * dt, one.y += one.vy * dt, one.speed = slow;
+    you.heading = wrap(you.heading + wrap(one.heading - you.heading) * ease(dt, 0.09)), you.roll += (one.roll - you.roll) * ease(dt, 0.1), you.bend *= 1 - ease(dt, 0.08);
+    you.x = one.x + fromX * (1 - part), you.y = one.y + fromY * (1 - part), you.vx = one.vx, you.vy = one.vy, you.speed = slow, you.mouth = 1;
+    if (you.sock < 1) return;
+    (you.sockOf = 0), (you.sock = 0), (one.heldBy = you.id), (one.held = 1);
+    // You are where it was and as wide as your skin is over it. From there you settle.
+    const was = you.width;
+    you.x = one.x, you.y = one.y, you.heading = one.heading, you.width = SOCK.over * one.width;
+    tell({ kind: "sock", id: one.id, state: "done" });
+    if (isGiant) return pull(was);
+    grow(Math.max(SOCK.gives * one.width, Math.sqrt(you.full ** 2 + EAT.grows * one.width ** 2))), you.colour = one.colour;
+  }
+
+  // ---- In a belly
+  const isCaught = (one: Swimmer): boolean => one.mood === "rushes" && Math.hypot(one.x + HUNT.mouth * one.width * Math.cos(one.heading) - you.x, one.y + HUNT.mouth * one.width * Math.sin(one.heading) - you.y) < HUNT.catches * one.width + HUNT.wider * you.width;
+  function swallowed(one: Swimmer): void {
+    if (you.sockOf) tell({ kind: "sock", id: you.sockOf, state: "lost" }), (you.sockOf = 0), (you.sock = 0);
+    const needs = Math.min(BELLY.most, Math.round(BELLY.least + BELLY.more * (one.width / you.width - FIT.even) + BELLY.again * tired + BELLY.deeper * truth.depth));
+    tired++;
+    truth.inside = { by: one.id, presses: 0, needs, left: BELLY.long }, (isPressed = false), (you.heldBy = one.id), (you.held = 0), (you.rush = 0), (you.row = 0);
+    one.mood = "swims", one.part = 0;
+    tell({ kind: "swallowed", by: one.id });
+  }
+  function leave(one: Swimmer, wish: Wish | null, isForward: boolean): void {
+    const far = wish ? Math.hypot(wish.x, wish.y) : 0, x = !isForward && far > 0.1 ? wish!.x / far : Math.cos(one.heading), y = !isForward && far > 0.1 ? wish!.y / far : Math.sin(one.heading);
+    truth.inside = null, (you.heldBy = 0), (you.held = 0), (you.safe = BELLY.safe), (world.rest = BELLY.rest[isForward ? 1 : 0]), (you.vx = BELLY.shoots * you.width * x), (you.vy = BELLY.shoots * you.width * y);
+    // Whoever is near drifts off for a moment, so that one can breathe.
+    for (const other of creatures) if (!other.heldBy && other.hunts && other.id !== giant.body?.id) other.mood = "sleepy", other.left = 1.4, other.calm = 3;
+  }
+  function inBelly(wish: Wish | null, dt: number): void {
+    const inside = truth.inside!, one = creatures.find(({ id }) => id === inside.by)!;
+    you.held = Math.min(1, you.held + dt / 0.18), you.mouth *= 1 - ease(dt, 0.1);
+    const part = ease(dt, 0.06), x = one.x + 0.12 * one.width * (wish?.x ?? 0), y = one.y + 0.1 * one.width * (wish?.y ?? 0);
+    you.x += (x - you.x) * part, you.y += (y - you.y) * part, you.vx = one.vx, you.vy = one.vy, turn(you, dt, 0.2, 5);
+    if (isPressed) (truth.inside = { ...inside, presses: inside.presses + 1, left: inside.left - dt }), tell({ kind: "press", part: Math.min(1, (inside.presses + 1) / inside.needs) });
+    else truth.inside = { ...inside, left: inside.left - dt };
+    isPressed = false;
+    if (truth.inside.presses >= inside.needs) {
+      grow(Math.min(BELLY.mostly * you.full, Math.sqrt(you.full ** 2 + BELLY.gives * one.width ** 2))), you.colour = one.colour;
+      creatures.splice(creatures.indexOf(one), 1), leave(one, wish, false);
+      tell({ kind: "burst", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width });
+    } else if (truth.inside.left <= 0) {
+      you.pearls--, you.full = Math.max(BELLY.small, you.full * BELLY.spat);
+      leave(one, wish, true), (you.x = one.x + one.width * Math.cos(one.heading)), (you.y = one.y + one.width * Math.sin(one.heading)), (one.mood = "sleepy"), (one.left = 3), (one.calm = 6);
+      tell({ kind: "spat", id: one.id, pearls: you.pearls });
+      if (you.pearls > 0) return;
+      const isBest = truth.size > truth.best;
+      if (isBest) truth.best = truth.size;
+      (truth.phase = "over"), (truth.since = 0), tell({ kind: "over", size: truth.size, isBest });
+    }
+  }
+
+  // ---- The giant is in: you swell, and the picture goes back
+  function pull(was: number): void {
+    truth.phase = "pulling", truth.since = 0, truth.next = seaOf(truth.depth + 1, truth.sea.seed), before = you.width, after = PULL * was, you.rush = 0;
+    tell({ kind: "pull", sea: truth.next });
   }
   function pulling(): void {
     const { since } = truth;
-    you.width = before * PULL ** smooth(0, VIEW.swells, since);
-    swim(you, null, TICK);
-    truth.size = you.width * truth.unit;
-    truth.pull = lens.pull(smooth(0.6 * VIEW.swells, VIEW.pulls, since), you, before, before * PULL, truth.sea.tall);
+    you.width = you.full = before * (after / before) ** smooth(0, VIEW.swells, since), you.mouth *= 0.97;
+    swim(you, null, TICK), others(TICK, 0.3);
+    truth.size = Math.max(truth.size, you.width * truth.unit);
+    truth.pull = lens.pull(smooth(0.6 * VIEW.swells, VIEW.pulls, since), you, after, truth.sea.tall);
     if (since < VIEW.pulls) return;
     // One is there: all numbers become small again, and the picture stays.
     const by = you.width;
-    for (const one of [you, ...creatures]) one.x /= by, one.y /= by, one.vx /= by, one.vy /= by, one.speed /= by, one.width /= by;
-    lens.shrink(by), creatures.length = 0;
-    truth.unit *= by, truth.sea = truth.next!, truth.next = null, truth.depth++, truth.pull = 1, truth.phase = "running", truth.since = 0, next = 0.4;
-    told.push({ kind: "arrived" });
+    creatures.length = 0, you.x /= by, you.y /= by, you.vx /= by, you.vy /= by, you.speed /= by, you.width = you.full = 1, you.safe = 1.5;
+    lens.shrink(by), crowd.empty(), (last = -1), (you.row = 0);
+    pressed = -9, truth.unit *= by, truth.sea = truth.next!, truth.next = null, truth.depth++, truth.pull = 1, truth.phase = "running", truth.since = 0;
+    giant.begin(), tell({ kind: "arrived" });
   }
 
-  /** A shoal comes in from just outside of what one sees. */
-  function shoal(): void {
-    const { sea, view } = truth, lives = sea.lives[0]!, side = random() < 0.5 ? -1 : 1, many = Math.round(lives.shoal[0] + random() * (lives.shoal[1] - lives.shoal[0]));
-    const x = view.x + side * (0.5 * view.wide + 3), y = clamp(view.y + (random() - 0.5) * 0.8 * view.tall, 2, sea.tall - 2), colour = Math.floor(random() * sea.look.juices.length), way = side > 0 ? Math.PI : 0;
-    for (let i = 0; i < many; i++) {
-      const width = you.width * (lives.sizes[0] + random() * (lives.sizes[1] - lives.sizes[0]));
-      creatures.push(fresh({ kind: lives.kind, x: x + side * 3 * random() * you.width, y: Math.max(1, y + 3 * (random() - 0.5) * you.width), heading: way, roll: Math.cos(way), width, colour, vx: Math.cos(way) * 1.2 }));
+  /** Meals float and melt, all others swim. */
+  function others(dt: number, slow: number): void {
+    for (let i = creatures.length - 1; i >= 0; i--) {
+      const one = creatures[i]!;
+      if (one.heldBy) {
+        one.held += dt / (one.held < 1 ? EAT.in : EAT.melts);
+        if (one.held >= 2) creatures.splice(i, 1);
+      } else if (one !== giant.body && one.id !== you.sockOf) think(world, one, dt * slow);
+    }
+  }
+
+  /** Whoever is about as large as you or larger keeps off from the others like that. */
+  function apart(dt: number): void {
+    const large = creatures.filter((one) => !one.heldBy && one.id !== you.sockOf && one.id !== truth.inside?.by && one.width > 0.8 * you.width);
+    for (let i = 0; i < large.length; i++) for (let j = i + 1; j < large.length; j++) {
+      const a = large[i]!, b = large[j]!, dx = b.x - a.x, dy = (b.y - a.y) * 1.7, far = Math.hypot(dx, dy) || 1e-6, deep = 1.05 * (a.width + b.width) - far;
+      if (deep <= 0) continue;
+      const share = b.width ** 2 / (a.width ** 2 + b.width ** 2), by = Math.min(deep, 2.4 * you.width * dt), x = (dx / far) * by, y = (dy / far) * by;
+      a.x -= x * share, a.y -= y * share, b.x += x * (1 - share), b.y += y * (1 - share);
     }
   }
 
   function tick(wish: Wish | null): void {
-    truth.time += truth.phase === "running" ? TICK : 0, truth.since += TICK;
+    truth.since += TICK;
     if (truth.phase === "pulling") return pulling();
-    swim(you, wish, TICK);
-    you.y = clamp(you.y, 0.8 * you.width, truth.sea.tall - you.width);
-    if ((next -= TICK) < 0 && creatures.filter(({ heldBy }) => !heldBy).length < 14) next = 1.6, shoal();
-    let near = 0;
-    for (let i = creatures.length - 1; i >= 0; i--) {
-      const one = creatures[i]!;
-      one.age += TICK;
-      if (one.heldBy) {
-        // It goes in, floats and melts.
-        one.held += TICK / (one.held < 1 ? 0.16 : 2.2);
-        if (one.held >= 2) creatures.splice(i, 1);
-        continue;
-      }
-      const drift = Math.sin(1.3 * one.age + 6.28 * one.seed);
-      one.vx += (Math.sign(one.vx || 1) * 1.2 * you.width - one.vx) * ease(TICK, 0.5), one.vy = 0.5 * drift * one.width;
-      one.x += one.vx * TICK, one.y += one.vy * TICK, turn(one, TICK, 0.2);
-      if (Math.abs(one.x - truth.view.x) > 0.8 * truth.view.wide + 6) { creatures.splice(i, 1); continue; }
-      const dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy), ahead = (dx * Math.cos(you.heading) + dy * Math.sin(you.heading)) / (far || 1);
-      if (ahead > 0.2) near = Math.max(near, clamp(1 - (far - 0.9 * you.width) / (1.6 * you.width)));
-      if (far > 0.75 * you.width + 0.5 * one.width || ahead < 0.1) continue;
-      (one.heldBy = you.id), (one.held = 0), (you.width *= (1 + 0.25 * (one.width / you.width) ** 2) ** (1 / 2));
-      told.push({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: 0 });
+    const isRunning = truth.phase === "running", isGiant = !!you.sockOf && you.sockOf === giant.body?.id;
+    if (isRunning) truth.time += TICK, world.rest -= TICK, tired = Math.max(0, tired - TICK / BELLY.forgets);
+    you.width += (you.full - you.width) * ease(TICK, you.full > you.width ? EAT.swells : EAT.settles), you.rush = Math.max(0, you.rush - TICK), you.safe = Math.max(0, you.safe - TICK);
+    if (truth.phase === "over") wish = null;
+    if (truth.inside) inBelly(wish, TICK);
+    else if (you.sockOf) stretch(TICK);
+    else {
+      swim(you, wish, TICK, you.rush > 0 ? SWIM.rush : 1), giant.push(you.x, you.y, flow);
+      you.x += flow[0] * TICK, you.y += flow[1] * TICK;
     }
-    // As long as there is no giant: whoever is so large has swallowed it.
-    if (truth.phase === "running" && you.width > 4) return pull();
-    you.mouth += (near - you.mouth) * ease(TICK, 0.05);
-    truth.size = you.width * truth.unit;
-    lens.follow(you, truth.sea.tall, TICK);
+    if ((truth.phase as string) === "pulling") return;
+    const low = 0.5 * you.width, high = truth.sea.tall - 0.6 * you.width;
+    if (!truth.inside && (you.y < low || you.y > high)) you.y = clamp(you.y, low, high), you.vy *= 0.8;
+    others(TICK, isGiant ? 0.15 : 1), isRunning && giant.step(TICK), crowd.step(TICK, !isRunning || !!truth.inside || isGiant);
+    apart(TICK);
+    let open = 0;
+    if (isRunning && !truth.inside) {
+      for (let i = creatures.length - 1; i >= 0; i--) {
+        const one = creatures[i]!;
+        if (one.heldBy) continue;
+        if (you.safe <= 0 && !isGiant && one.id !== you.sockOf && (one.fit === "large" || one.fit === "sock") && isCaught(one)) { swallowed(one); break; }
+        if (!you.sockOf) open = Math.max(open, meet(one, TICK));
+      }
+      if (!you.sockOf && !truth.inside) you.mouth += (open - you.mouth) * ease(TICK, 0.045);
+    }
+    if (isRunning) truth.size = Math.max(truth.size, you.width * truth.unit);
+    // In a belly and over the giant one looks closer.
+    const holds = truth.inside ? creatures.find(({ id }) => id === truth.inside!.by) : null;
+    lens.follow(you, truth.sea.tall, TICK, holds ? 2.1 * holds.width : isGiant ? 1.9 * giant.body!.width : 0);
   }
 
   lens.shape(aspect), begin(seed);
   return {
     truth,
     step(dt, wish) {
-      told = [];
       for (left = Math.min(0.25, left + dt); left > 0; left -= TICK) tick(wish);
+      const { told } = world;
+      world.told = [];
       return told;
     },
-    press() { if (truth.phase === "waiting") (truth.phase = "running"), told.push({ kind: "start" }); },
+    press() {
+      if (truth.inside) { if (truth.since - pressed > BELLY.apart) (isPressed = true), (pressed = truth.since); return; }
+      if (truth.phase === "over") { if (truth.since < 0.35) return; begin((now + 1) | 0); }
+      if (truth.phase === "waiting") (truth.phase = "running"), (truth.since = 0), tell({ kind: "start" });
+    },
     shape: (to) => lens.shape(to),
     restart: begin,
   };

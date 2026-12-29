@@ -1,3 +1,25 @@
 html { height: 100%; background: #6fcfd6; overscroll-behavior: none; touch-action: none; -webkit-text-size-adjust: 100% }
 body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+#page { position: absolute; inset: 0; pointer-events: none; color: #fff; font: 600 17px/1.35 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; text-align: center; text-shadow: 0 1px 10px #0b5a7a88, 0 0 2px #0b5a7a66 }
+#page > div { position: absolute; left: 0; right: 0; opacity: 0; transition: opacity .25s }
+#page .size { top: max(14px, env(safe-area-inset-top)); font-size: 26px; font-variant-numeric: tabular-nums }
+#page .pearls { top: calc(max(14px, env(safe-area-inset-top)) + 38px); height: 12px }
+.pearls i { display: inline-block; width: 11px; height: 11px; margin: 0 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffe9f3 45%, #e7b9d6); box-shadow: 0 1px 4px #0b5a7a66; transition: transform .3s, opacity .3s }
+.pearls[data-left="2"] i:nth-child(3), .pearls[data-left="1"] i:nth-child(n+2), .pearls[data-left="0"] i { transform: scale(.4); opacity: .3 }
+#page[data-phase^="running"] .size, #page[data-phase^="running"] .pearls { opacity: 1 }
+#page .first { top: 15%; transition: opacity .5s }
+.first h1 { margin: 0; font-size: clamp(44px, 9vw, 92px); line-height: 1.05; letter-spacing: -.02em }
+.first p { margin: .5em 0 0; font-size: clamp(18px, 2.6vw, 26px) }
+#page[data-phase="waiting"] .first, #page[data-phase="over"] .end, #page[data-phase$="belly"] .press { opacity: 1 }
+#page .say { bottom: 17%; font-size: clamp(18px, 2.4vw, 24px) }
+#page .say.on { opacity: 1 }
+#page[data-phase$="belly"] .say, #page[data-phase="over"] .say { opacity: 0 }
+#page .press { bottom: 9%; transition: none }
+.press b { display: block; font-size: clamp(30px, 5vw, 46px); animation: beat .32s ease-in-out infinite alternate }
+.press u { display: block; width: min(280px, 60vw); height: 12px; margin: 10px auto 0; border-radius: 9px; background: #ffffff44; overflow: hidden }
+.press u i { display: block; height: 100%; border-radius: 9px; background: #ffd23e; transform-origin: 0 50%; transform: scaleX(0); transition: transform .07s }
+@keyframes beat { to { transform: scale(1.09) } }
+#page .end { top: 26% }
+.end b { font-size: clamp(56px, 11vw, 110px); line-height: 1 }
+.end p { margin: .3em 0 1.2em; font-size: 22px }

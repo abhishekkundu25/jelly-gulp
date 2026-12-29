@@ -4,8 +4,16 @@ uniform vec3 uLight;
 in vec3 vNormal, vRest;
 in vec4 vPaint, vLook, vDye;
 out vec4 colour;
+#ifdef SOLVED
+in float vThick, vBag, vOpen;
+flat in float vSock, vStrain, vBursts;
+#endif
 void main() {
   vec3 n = normalize(vNormal);
+#ifdef SOLVED
+  vec2 cracks = cracksAt(vRest, vStrain, vBursts);
+  if (cracks.y < 0.0 || (vSock > 0.5 && vBag > 0.03)) discard;
+#endif
   float face = clamp(n.z, 0.0, 1.0), edge = pow(1.0 - face, 2.0);
   float shine = pow(max(0.0, dot(n, normalize(vec3(-0.35, 0.75, 0.55)))), 60.0) + 0.35 * pow(max(0.0, dot(n, normalize(vec3(0.3, 0.8, 0.5)))), 9.0);
   if (vPaint.a < 0.5) { colour = vec4(pow(vPaint.rgb, vec3(2.2)) + 2.0 * shine, 1.0); return; }
@@ -16,4 +24,11 @@ void main() {
   light = mix(light, vec3(1.0, 0.60, 0.06) * 1.6, vLook.x * (0.15 + 0.85 * edge));
   clear *= 1.0 - 0.8 * clamp(vLook.z - 1.0, 0.0, 1.0);
   colour = vec4(light * clear + shine * 0.9, clear);
+#ifdef SOLVED
+  // Where somebody is under the skin it is only a veil, and so is the bag of an open mouth.
+  float veil = smoothstep(0.10, 0.45, vThick);
+  colour = mix(vec4(light * 0.16 + shine * 0.9 + 0.35 * edge * dye, 0.16 + 0.5 * edge), colour, veil * (1.0 - smoothstep(0.0, 0.10, vBag)));
+  colour.rgb *= 1.0 - 0.6 * smileAt(vRest, 0.72, vOpen);
+  colour = mix(colour, vec4(1.0, 0.94, 0.66, 1.0) * 1.2, clamp(cracks.x, 0.0, 1.0));
+#endif
 }

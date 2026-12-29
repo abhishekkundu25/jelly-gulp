@@ -1,6 +1,7 @@
 import { createBodies } from "./body/index.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import { createHand } from "./hand/index.ts";
+import { createSigns, load } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { createRules } from "./rules/index.ts";
 import { createWater } from "./water/index.ts";
@@ -9,7 +10,8 @@ import { createWater } from "./water/index.ts";
 const query = new URLSearchParams(location.search), canvas = document.getElementById("scene") as HTMLCanvasElement;
 /** The longest time that one picture may stand for, in seconds. */
 const LONGEST = 0.05;
-const rules = createRules({ seed: Number(query.get("seed") ?? (Math.random() * 1e9) | 0), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand();
+const kept = load();
+const rules = createRules({ best: kept.best, seed: Number(query.get("seed") ?? (Math.random() * 1e9) | 0), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(document.getElementById("page")!, kept);
 
 function resize(): void { rules.shape(innerWidth / innerHeight), picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); }
 addEventListener("resize", resize), resize();
@@ -33,6 +35,7 @@ for (const name of ["touchstart", "touchmove", "gesturestart", "contextmenu", "s
 function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
   water.step(dt, truth, events), bodies.step(dt, truth, events);
+  signs.show(dt, truth, events);
   return events;
 }
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
