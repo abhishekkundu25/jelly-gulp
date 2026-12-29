@@ -53,7 +53,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       if (much > mouth.mouth) mouth.mouth = much, mouth.gape = clamp((1.18 * half) / you.width + 0.03, 0.12, 0.40), mouth.aims = far > 0.12 * you.width ? off : 0;
     }
   }
-  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? held.x : 0), y: one.y + (one.id === self ? held.y : 0), vx: speedX, vy: speedY, heading: one.heading, bend: one.bend, width: one.width, roll: one.roll, ...(one.id === self ? mouth : { mouth: one.mouth * 0.9, gape: 0.34, aims: 0 }) });
+  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? held.x : 0), y: one.y + (one.id === self ? held.y : 0), vx: speedX, vy: speedY, heading: one.heading, bend: one.bend, width: one.width, ...(one.id === self ? mouth : { mouth: one.mouth * 0.9, gape: 0.34, aims: 0 }) });
 
   return {
     solved, rows, floating, torn,
@@ -111,8 +111,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       for (const one of wanted) {
         const its = kept.get(one.id)!, { lead: was, body } = its, at = leadOf(one, 0, 0), jumps = Math.hypot(at.x - was.x, at.y - was.y) > 6 * one.width, vx = jumps ? 0 : (at.x - was.x) / dt, vy = jumps ? 0 : (at.y - was.y) / dt, now = { ...at, vx, vy };
         for (let n = 1; n <= steps; n++) {
-          const part = n / steps, turned = Math.atan2(Math.sin(one.heading - was.heading), Math.cos(one.heading - was.heading));
-          body.step({ x: jumps ? now.x : was.x + (now.x - was.x) * part, y: jumps ? now.y : was.y + (now.y - was.y) * part, vx: was.vx + (vx - was.vx) * part, vy: was.vy + (vy - was.vy) * part, heading: was.heading + turned * part, bend: was.bend + (one.bend - was.bend) * part, width: was.width + (one.width - was.width) * part, roll: was.roll + (one.roll - was.roll) * part, mouth: was.mouth + (now.mouth - was.mouth) * part, gape: now.gape, aims: now.aims }, h);
+          const part = n / steps, turned = Math.atan2(Math.sin(one.heading - was.heading), Math.cos(one.heading - was.heading)), flips = Math.cos(one.heading) * Math.cos(was.heading) < 0;
+          body.step({ x: jumps ? now.x : was.x + (now.x - was.x) * part, y: jumps ? now.y : was.y + (now.y - was.y) * part, vx: was.vx + (vx - was.vx) * part, vy: was.vy + (vy - was.vy) * part, heading: flips ? one.heading : was.heading + turned * part, bend: was.bend + (one.bend - was.bend) * part, width: was.width + (one.width - was.width) * part, mouth: was.mouth + (now.mouth - was.mouth) * part, gape: now.gape, aims: now.aims }, h);
         }
         its.lead = now, its.belly?.step(body, one, dt);
         body.write(rows, its.solved.row, view.x, view.y);
