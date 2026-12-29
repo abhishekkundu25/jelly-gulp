@@ -1,4 +1,5 @@
 import { capped, Form, hill, smooth, through, type Dye, type Surface } from "./form.ts";
+import type { Kind } from "./shapes.ts";
 
 const HIGH = through(0.185, 0.215, 0.226, 0.226, 0.218, 0.202, 0.180, 0.150, 0.116, 0.084, 0.060, 0.045, 0.038), DEEP = through(0.185, 0.212, 0.222, 0.222, 0.212, 0.196, 0.172, 0.140, 0.106, 0.076, 0.052, 0.038, 0.030);
 const skin: Surface = (u, a) => { const cos = Math.cos(a), front = capped(u, 0.13, 0.02); return [1 - 1.80 * u, HIGH(u) * front * cos * (cos < 0 ? 1.05 : 0.98) + 0.020 * hill(u - 0.10, 0.05) * Math.max(0, cos) + 0.10 * smooth(0.60, 1.05, u), DEEP(u) * front * Math.sin(a)]; };
@@ -25,3 +26,4 @@ export function narwhal(): Form {
     .mouth(skin, { cap: 0.17, wide: 0.75, low: 0.42, up: 0.22, along: 0.036, thin: 0.015, thick: 0.024, rises: 0.50, dye: [210, 226, 255] })
     .eye([0.775, 0.012, -0.212], 0.036).eye([0.775, 0.012, 0.212], 0.036);
 }
+export const kind: Kind = { make: narwhal, tall: 0.60, shows: 0.26, keeps: 0.85, shines: true, light: [0.16, 0.30, 0.46], heart: [0.40, 0, 0.18] };

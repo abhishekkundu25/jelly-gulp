@@ -1,4 +1,5 @@
 import { Form, hill, smooth, type Dye, type Point, type Surface } from "./form.ts";
+import type { Kind } from "./shapes.ts";
 
 /** One sees it a little from above: so far its wings are tipped to whoever looks. */
 const TIPS = 0.66, C = Math.cos(TIPS), S = Math.sin(TIPS), REACH = 0.95;
@@ -30,3 +31,4 @@ export function manta(): Form {
   return lobe(form, 1).string((t) => { const s = 2 * t - 1; return tipped(0.795 - 0.05 * s * s, 0.095 * s, 0.012 - 0.040 * (1 - s * s)); }, 0.012, { dye: [214, 226, 255], share: 0, milk: 0.5 }, 16, 1)
     .eye(tipped(0.665, -0.190, 0.070), 0.040).eye(tipped(0.665, 0.190, 0.070), 0.040);
 }
+export const kind: Kind = { make: manta, tall: 1.05, shows: 0.16, keeps: 0.85, shines: true, light: [0.16, 0.05, 0.62], heart: [0.36, 0, 0.14] };

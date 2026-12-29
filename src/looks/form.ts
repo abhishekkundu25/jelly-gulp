@@ -32,7 +32,7 @@ export interface Leaf {
 
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** What stands upright on a triangle. */
-function across(p: Point, q: Point, s: Point): Point {
+export function across(p: Point, q: Point, s: Point): Point {
   const u = sub(q, p), v = sub(s, p);
   return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 }
@@ -135,11 +135,15 @@ export class Form {
 
   /** A thin fin like a petal: from its foot it spreads around `way`, an angle, and its rim is round. Rays of light run outwards in it. */
   petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, tongues = 0, lean = 0, isLeaf = false }: Petal): this {
-    const first = this.position.length / 3, e = 1e-3;
-    const at = (s: number, t: number): Point => {
+    return this.veil((s, t) => {
       const k = 2 * s - 1, reach = long * Math.max(1e-3, 1 - Math.abs(k) ** full) ** 0.5 * (1 - notch * Math.exp(-((k / 0.42) ** 2))) * (1 + lean * k) * (tongues ? 0.80 + 0.20 * Math.abs(Math.cos(Math.PI * tongues * s)) ** 0.7 : 1), turned = way + 0.5 * spread * k + curl * t;
       return [foot[0] - Math.sin(way) * wide * k + Math.cos(turned) * reach * t, foot[1] + Math.cos(way) * wide * k + Math.sin(turned) * reach * t, foot[2] + out * t + wave * t * Math.sin(4.2 * k + 2.6 * t)];
-    };
+    }, { rays, full, paint, rows, steps, hangs, isLeaf });
+  }
+
+  /** The same thin skin of light over any place: `at` is asked with how far it is along its foot and how far out, both 0 to 1. */
+  veil(at: (along: number, out: number) => Point, { rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, isLeaf = false }: Pick<Petal, "rays" | "full" | "paint" | "rows" | "steps" | "hangs" | "isLeaf"> = {}): this {
+    const first = this.position.length / 3, e = 1e-3;
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
       const s = 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
       this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: isLeaf ? t * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5 : t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
@@ -154,12 +158,12 @@ export class Form {
    * lies `along` that skin, and `rises` so much nearer to the nose, 0 to 1.
    */
   mouth(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye }: { readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
-    const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI), [middle, below] = at(cap, Math.PI), [, , aside] = at(cap, Math.PI / 2), size = [1 - middle, -below, aside] as const;
+    const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI), [middle, below] = at(cap, Math.PI), [, , aside] = at(cap, Math.PI / 2), [, nose] = at(0, 0), size = [1 - middle, nose - below, aside] as const;
     this.lips = [x, (1 - rises) * y, thick];
     /** On the front, which is an ellipsoid as well as one can see: a place, what stands upright on it, and the way up along it. */
     const line = (k: number): readonly [at: Point, out: Point, up: Point] => {
       const turn = wide * k, high = up * k * k - low, way = [Math.cos(high) * Math.cos(turn), Math.sin(high), -Math.cos(high) * Math.sin(turn)] as const, far = 1 / Math.hypot(...way.map((v, i) => v / size[i]!)), p = way.map((v) => v * far), n = p.map((v, i) => v / size[i]! ** 2), long = Math.hypot(...n), [a, b, c] = n.map((v) => v / long) as [number, number, number], flat = Math.hypot(a, c);
-      return [[middle + p[0]!, p[1]!, p[2]!], [a, b, c], [(-a * b) / flat, flat, (-c * b) / flat]];
+      return [[middle + p[0]!, nose + p[1]!, p[2]!], [a, b, c], [(-a * b) / flat, flat, (-c * b) / flat]];
     };
     const grid = (rows: number, what: number, place: (turn: number, r: number) => readonly [Point, Point]): void => {
       const first = this.position.length / 3;
@@ -176,21 +180,27 @@ export class Form {
     return this;
   }
 
-  /** A light under the skin. It is loose as an eye is, so it stays round. */
-  lamp(at: Point, size: number, dye: Dye): this {
+  /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. */
+  lamp(at: Point, size: number, dye: Dye, turn = 0): this {
     const from = this.place.length;
-    this.eye(at, size);
-    for (let i = from; i < this.place.length; i += 4) this.colour.splice(i, 3, ...dye), this.place[i + 1] = LAMP;
+    this.bead(at, size, dye, 8, 12);
+    for (let i = from; i < this.place.length; i += 4) this.place[i + 1] = LAMP, this.place[i + 3] = turn;
+    return this;
+  }
+
+  private bead([x, y, z]: Point, size: number, dye: Dye, rows: number, round: number): this {
+    const from = this.loose.length;
+    this.ball([x, y, z], [size, size, size], { dye }, rows, round);
+    for (let i = from; i < this.loose.length; i += 2) this.loose[i] = size, this.loose[i + 1] = 3;
     return this;
   }
 
   /** A small glossy bead, or a white one with a dark bead in it. A heavy `lid` that lies slanting over it, 0 to 1, makes it mean. */
-  eye([x, y, z]: Point, size: number, { isWhite = false, lid = 0 } = {}): this {
+  eye(at: Point, size: number, { isWhite = false, lid = 0 } = {}): this {
     const from = this.place.length;
     this.eyes.push(this.index.length);
-    this.ball([x, y, z], [size, size, size], { dye: isWhite ? [255, 255, 255] : [20, 10, 14] }, 16, 24);
+    this.bead(at, size, isWhite ? [255, 255, 255] : [20, 10, 14], 16, 24);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE, this.place[i + 1] = lid;
-    for (let i = from / 2; i < this.loose.length; i += 2) this.loose[i] = size, this.loose[i + 1] = 3;
     return this;
   }
 
@@ -220,3 +230,4 @@ export const hill = (x: number, wide: number): number => Math.exp(-((x / wide) *
 export const capped = (u: number, front: number, back = 0): number => Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - u / front) ** 2)) * (back ? Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - (1 - u) / back) ** 2)) : 1);
 /** A mouth: a line across the front of a skin, whose ends go up its sides. */
 export const smile = (at: Surface, along: number, wide: number, up: number) => (t: number): Point => { const k = 2 * t - 1; return at(along + up * k * k, Math.PI + wide * k); };
+export const mixed = (a: Dye, b: Dye, part: number): Dye => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, a[2] + (b[2] - a[2]) * part];

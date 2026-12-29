@@ -1,5 +1,5 @@
 import { createBodies } from "./body/index.ts";
-import { LOOKS } from "./looks/shapes.ts";
+import { bring, LOOKS, shapeOf } from "./looks/shapes.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import { createHand } from "./hand/index.ts";
 import { firstWords, load, save } from "./page/keep.ts";
@@ -79,6 +79,10 @@ function prepare(): number {
   while (!isRehearsed && performance.now() - start < 5) if (!isMeasured) isMeasured = bodies.prepare(LOOKS); else isRehearsed = water.prepare();
   return isRehearsed ? ready : Math.min(ready, 0.99);
 }
+/** What is still to be done for those who come later, one piece for each picture. */
+const coming: (() => void)[] = [];
+/** Fetches who lives in the next level and makes them ready while one plays: their shape, how their body moves, and then the chip gets them. */
+async function expect(kinds: readonly string[]): Promise<void> { for (const kind of await bring(kinds)) coming.push(() => shapeOf(kind), () => bodies.prepare([kind]), () => picture.meets(kind)); }
 let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false, isRehearsed = false;
 /** All of that behind the loading screen, and then the first picture. */
 function open(): void {
@@ -102,9 +106,10 @@ function frame(now: number): void {
   last = now;
   // A picture that stands is drawn once.
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
+  coming.shift()?.();
   if (dt > 0) draw(dt, step(dt));
 }
 if (query.has("still")) isOpen = true, sound.load(page), window.loading?.done();
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
-window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };
+window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, expect, step, draw };

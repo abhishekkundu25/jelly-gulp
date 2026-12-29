@@ -14,3 +14,42 @@
 - **Juice in you** (`juice.ts`, `juice.glsl`): a level that stays with its weight and sloshes, two long waves, and at most six colours that have come in and curl into each other. The fish itself does not change by it: clear above the juice, and the coral heart is the warmest thing in all of it.
 - **Lights of a moment** (`flash.ts`): gulp, feast, knock, sip, burst, sock. While `Truth.pace` is near 0 all that is wet flashes.
 - **Red is never a smoke.** Juice in the water has a skin and three colours or more, or a burst looks like blood.
+
+## The kinds of the first eight levels
+Puffer and carp belong to the first level and are in the first load. The others are in `LATER` in `shapes.ts` like the giants below: a file of its own that exports `kind`, fetched by `gulp.expect([...])` while the level before is played.
+
+| Kind | Level | From its middle to its tail, in widths (`half`) | What is its own |
+|---|---|---|---|
+| `puffer` | 1, the first hunter | 0.4 | `puffs`: winding up it is a ball 1.42 times as high, and rushing it lets go of that |
+| `carp` | 1 | 1.4 | scales of light, two barbels |
+| `seahorse` | 2 | 0.92 | `stands: 1.36` has to be in the data of the sea too: the rules keep it upright, and it is swallowed from below |
+| `turtle` | 3 | 0.95 | a dome with shields of light, paddles that row |
+| `silver` | shoals of the open water | 1.9 | 1,600 corners, for many at once |
+| `narwhal` | 5 | 1.6 | a horn of twisted sugar, round at its end |
+| `manta` | 6 | 0.9 | one skin from wing to wing, which hangs more and more loosely (`Loosely` in `form.ts`) |
+| `sunfish` | 8 | 0.5 | a moon with soft lights on it |
+
+- **`keeps`**: how much of its colour a great fish keeps although it is larger than you. Only its rim is cold then. **`light`** is the light in its middle, and with **`shines`** its fins and its milk have it too, or blue water would make gold green and coral grey.
+- **Paint with soft functions.** A colour that jumps between two corners has a ragged edge. Lights of scales and shields are `smooth`, and the skin over them stays even: relief breaks its reflections.
+- **Two equal eyes, far enough out** that they do not touch when it looks a little to the viewer.
+- To look at one: `node scripts/outlines.mjs` puts all outlines on one picture, `node scripts/kind.mjs <kind> <width> [hunts|swims|giant]` shows it in the game, `node scripts/still.mjs <name> desk beside <kind>:<width>:<sign>:<juice> 8` beside you.
+
+## The giants of the last levels
+Each is a file of its own in `src/looks/deep`, which exports `kind`, and a line in `LATER` in `shapes.ts`. None of it is in the first load: `gulp.expect(["blue", "calf", "ship"])` in `main.ts` fetches them while the level before is played, and makes them ready one piece for each picture. Until somebody is there it looks like a gummy fish.
+
+| Kind | Level | Width in units | From its middle to its tail, in widths (`half`) |
+|---|---|---|---|
+| `blue`, a whale | 9 great fish, 10 ordinary, 11 food | 3.0; 1.5 to 1.8; 0.8 to 0.9 | 2.1 |
+| `calf`, its young | 10 | 0.8 to 1.2 | 1.8 |
+| `ship` of gingerbread, sails with its keel in the water | 10 | 0.8 | 1.5 |
+| `submarine` of boiled sugar | 10 | 1.2 | 1.4 |
+| `serpent` | 10 great fish | 3.6 | 1.7 |
+| `squid` | 10 hunter, 11 great fish | 1.3 to 1.8; 3.6 | 2.0 |
+| `kraken` | 12 great fish | 5.0 | 0.9 |
+
+- `limb.ts` makes whatever is long and round: arms, whiskers, masts. `veil` in `form.ts` is a fin on any bent line, such as the mane.
+- `arms` of a kind: from where on it has arms, how far they open and close with its beat, and how far each waves by itself (`reaches` in `swims.glsl`, for the solved ones too).
+- `lamp` with a `turn`: a row of lights through which light runs.
+- `keeps` and `light` of a kind: how much of its own colours it keeps while it is larger than you.
+- Where one can begin with somebody large it is honey (`tail` in `creature.frag.glsl`), however dark it is otherwise. It must not become pale: pale and warm looks like skin.
+- `node scripts/board.mjs`: several of them on one picture. `node scripts/shadows.mjs`: as shadows. `node scripts/giants.mjs <swims|eaten|sock|hunts> <kind> <width>`: in the game. `node scripts/giants-cost.mjs`: what they cost.

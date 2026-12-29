@@ -1,4 +1,5 @@
 import { capped, Form, hill, smooth, through, type Dye, type Surface } from "./form.ts";
+import type { Kind } from "./shapes.ts";
 
 const HIGH = through(0.105, 0.140, 0.150, 0.130, 0.100, 0.100, 0.150, 0.190, 0.200, 0.190, 0.165, 0.120, 0.070, 0.030), LIFT = through(0.000, 0.010, 0.015, 0.005, -0.015, -0.045, -0.070, -0.090, -0.100, -0.100, -0.095, -0.085, -0.080, -0.085);
 /** Head, neck and belly: what looks out of its shell. */
@@ -29,3 +30,4 @@ export const turtle = (): Form => new Form()
   .leaf([-0.44, -0.17, 0.27], { ...ROW, way: -2.50, long: 0.36, wide: 0.090, out: 0.10, curl: -0.4 }).leaf([0.36, -0.18, 0.33], { ...ROW, way: -2.20, long: 0.66, wide: 0.120, out: 0.18, curl: -0.70 })
   .mouth(skin, { cap: 0.14, wide: 0.66, low: 0.42, up: 0.22, along: 0.026, thin: 0.017, thick: 0.022, rises: 0.60, dye: [255, 246, 190] })
   .eye([0.865, 0.055, -0.180], 0.046, { lid: 0.22 }).eye([0.865, 0.055, 0.180], 0.046, { lid: 0.22 });
+export const kind: Kind = { make: turtle, tall: 0.95, shows: 0.26, keeps: 0.85, shines: true, light: [0.30, 0.56, 0.12], heart: [-0.08, 0.10, 0.26] };

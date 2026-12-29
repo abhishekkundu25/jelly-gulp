@@ -100,3 +100,15 @@ export function leap(shape) {
   const under = [{ kind: "croc", x: X + 0.27 * wide, y: high - 0.19 * tall, width: 0.95, heading: Math.PI - 0.12, roll: -1, sign: "large", juice: "lime", beat: 2 }, ...beans(X - 0.40 * wide, high - 0.17 * tall, SHOAL.slice(0, 4), "lemon", 0.62, "pearl")];
   return { sea: "soda-springs", high, x: X, y, tall, time: 7, drift: 540, clouds, drops, juice: juiceOf([-0.55, 0.8], [0.13, -0.07], 0.02), all: [...under, you] };
 }
+
+/** The giants of the last levels, all in the scale in which they are the great fish, beside you as a level begins and as it ends. */
+export function giants() {
+  const of = (kind, x, y, width, more = {}) => ({ kind, x: X + x, y: 60 + y, width, sign: "none", juice: "sky", ...more }), left = { heading: Math.PI, roll: -1 };
+  return { sea: "deep", x: X, y: 60, tall: 27, time: 7, high: 115, all: [
+    of("blue", -11.5, 10, 3.0, { juice: "sky", beat: 0.4, sign: "large" }), of("serpent", -13.5, 2.5, 3.6, { juice: "currant", beat: 1, sign: "large" }), of("squid", 13.5, 9.5, 3.6, { juice: "sky", beat: 1, sign: "large" }), of("kraken", 9.0, -4.0, 5.0, { juice: "currant", beat: 2, sign: "sock" }),
+    of("ship", -1.4, 10.4, 0.8, { juice: "orange", sign: "food" }), of("submarine", -1.2, 6.6, 1.2, { juice: "lemon", sign: "food" }), of("calf", -14, -4.5, 0.9, { juice: "sky", beat: 2, sign: "food" }), of("calf", -10.8, -5.8, 0.8, { juice: "sky", beat: 3, sign: "food" }), of("squid", -16, -9.5, 1.3, { juice: "sky", beat: 3 }),
+    of("you", -5.4, -8.5, 1.0, { heart: [1.25, 0.27, 0.12], beat: 1 }), of("you", -1.2, -8.5, 2.1, { heart: [1.25, 0.27, 0.12], beat: 2 }),
+  ] };
+}
+/** One of the giants large, over some time of its beat: `kind`, its width, its sign, and in which light. */
+export const giantNear = (_, kind = "blue", tall = 6, sign = "large", beat = 1, juice = "sky", y = 60) => ({ sea: "deep", x: X, y, tall, time: 7 + beat, high: 115, all: [{ kind, x: X, y, width: 1, sign, juice, beat }] });
