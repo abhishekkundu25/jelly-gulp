@@ -27,6 +27,8 @@ export const DARK = {
     drifts: 0.75, looks: 15,
     /** It waits no higher than this part of the water: over it there has to be room to get away. */
     high: 0.5,
+    /** After so many rushes it puts out its light and leaves, so many times as fast as it drifts, until it is so far from you. */
+    tries: 2, leaves: 4, off: 12,
   },
 } as const;
 
@@ -70,21 +72,23 @@ export function lightAt({ much, glows }: Dark, x: number, y: number): number {
  * One that waits with a light on its rod. It hangs among real lanterns and is as slow as they are. They drift, and its own swings a little: that tells it apart for
  * whoever looks. Come near and it lights up. Bite, and it shows itself; you have half a second for the fright, and then it comes.
  */
-export function lures(world: World, one: Swimmer, dt: number, mayBite: boolean): void {
+export function lures(world: World, one: Swimmer, dt: number, wants: boolean): void {
+  const isLeaving = one.rushes >= DARK.lure.tries, mayBite = wants && !isLeaving;
   const { you, creatures, told } = world, { near, again, brighter, bites, wide, shows, drifts, looks } = DARK.lure, own = quick(one.width), [atX, atY] = lureAt(one);
   one.mood = "swims", one.part = 0, one.lured -= dt, one.isBitten = false;
   const mouthX = you.x + 0.35 * you.width * noseX(you), mouthY = you.y + 0.35 * you.width * noseY(you), far = Math.hypot(mouthX - atX, mouthY - atY), tempts = mayBite ? smooth(near, 0.4 * near, far) : 0;
-  one.lit = (one.lit ?? 0) + ((mayBite || one.calm < 1.5 ? 1 + brighter * tempts * (0.7 + 0.3 * Math.sin(5 * one.age)) : 0) - (one.lit ?? 0)) * ease(dt, 0.35);
+  one.lit = (one.lit ?? 0) + ((mayBite || (one.calm < 1.5 && !isLeaving) ? 1 + brighter * tempts * (0.7 + 0.3 * Math.sin(5 * one.age)) : 0) - (one.lit ?? 0)) * ease(dt, 0.35);
   if (tempts > 0.05 && one.lured < 0) one.lured = again, told.push({ kind: "light", of: one.kind, x: atX });
   // To where most of its kind of light is, and never quickly.
   let goX = 0, goY = 0, least: number = looks;
   for (const other of creatures) if (other.kind === "lantern" && !other.heldBy) { const off = Math.hypot(other.x - atX, other.y - atY); if (off < least) least = off, goX = other.x - atX, goY = other.y - atY; }
+  if (isLeaving) { goX = Math.sign(one.x - you.x || 1) * 20, goY = 0; if (Math.abs(one.x - you.x) > DARK.lure.off) one.rushes = 0; }
   if (one.y > DARK.lure.high * world.truth.tall && goY > -2) goY = -4;
-  const long = Math.hypot(goX, goY) || 1, much = drifts * own * clamp((long - 1.1 * one.width) / one.width);
+  const long = Math.hypot(goX, goY) || 1, much = (isLeaving ? DARK.lure.leaves : 1) * drifts * own * clamp((long - 1.1 * one.width) / one.width);
   const part = ease(dt, 0.9);
   one.vx += ((goX / long) * much - one.vx) * part, one.vy += ((goY / long) * much + 0.12 * own * Math.sin(0.8 * one.age) - one.vy) * part;
   // Its face is to where you are, as long as that is not too close to see it turn.
-  const side = far > 2.5 * one.width ? Math.sign(you.x - one.x) || 1 : one.side;
+  const side = isLeaving ? Math.sign(one.x - you.x) || 1 : far > 2.5 * one.width ? Math.sign(you.x - one.x) || 1 : one.side;
   face(one, side > 0 ? 0 : Math.PI, dt);
   if (!mayBite || (one.lit ?? 0) < 0.7 || far > bites * you.width + wide * one.width) return;
   one.mood = "winds", one.left = one.long = shows, one.aims = one.heading, one.isSet = false, one.lit = 0, one.lured = again, one.isBitten = true;
