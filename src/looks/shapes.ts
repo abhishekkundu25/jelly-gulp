@@ -62,7 +62,7 @@ export type LookId = keyof typeof KINDS | keyof typeof LATER;
 /** Who stands in for whom, until that one is made. */
 const STANDS: Readonly<Record<string, LookId>> = {
   coral: "candy",
-  giantsquid: "squid", leviathan: "serpent",
+  giantsquid: "squid",
 };
 const here = new Map<string, Kind>(Object.entries(KINDS));
 /** Fetches those of `kinds` that are not here yet. Until then each of them looks like a gummy fish. Tells who has come: they still have to be prepared. */
