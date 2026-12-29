@@ -6,7 +6,7 @@ import { solidsIn } from "../seas/stands.ts";
 import { long, save, type Kept } from "./keep.ts";
 
 /** What you have become stands so many seconds at most, and goes when you swim on. It fades for so long, so many of your widths above your middle, and is never higher on the page than this. */
-const NAMED = 1.5, FADES = 0.3, ABOVE = 0.78, TOP = 112;
+const NAMED = 1.5, FOUND = 2.3, FADES = 0.3, ABOVE = 0.78, TOP = 112;
 
 /** Whether a room of the wreck is so many of your widths away, or you are in it. */
 const cabinAt = (truth: Truth, far: number): boolean => { const { you } = truth; return solidsIn(truth, you.x - 20, you.x + 20).some(({ kind, x, long, under }) => kind === "cabin" && long > 1 && you.y < under && Math.abs(x - you.x) < long + far * you.width); };
@@ -18,7 +18,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), name = make("name"), dash = make("dash", "<i></i>"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), way = make("way", `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 26 20 15 31" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`), end = make("end", `<b></b><p></p><button class="on">Go on</button><button class="new">New</button>`), bar = press.querySelector("i")!;
   make("pause", "<b>Press to go on</b>");
   page.classList.add("title");
-  let text = "", left = 0, quiet = 0, hasTitle = true, shown = "", points = false, named = -FADES;
+  let text = "", left = 0, quiet = 0, hasTitle = true, shown = "", points = false, named = -FADES, isHeld = false;
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
   /** One line at a time, and none while somebody draws back to rush at you: then it waits. `isNear`: beside your fish, and not at the bottom. */
   interface Line { readonly id: string; readonly text: string; readonly isNear?: boolean; left: number }
@@ -84,10 +84,10 @@ export function createSigns(page: HTMLElement, kept: Kept) {
       if (you.pearls !== left) pearls.dataset["left"] = String(left = you.pearls);
       if (now !== text) size.textContent = text = now;
       if (named > -FADES) {
-        if (named > 0 && phase === "running" && you.speed > you.width) named = 0;
+        if (named > 0 && !isHeld && phase === "running" && you.speed > you.width) named = 0;
         if ((named -= dt) <= 0) name.classList.remove("on");
         // Over your back, and never over your size and your pearls: at the very top it is beside you.
-        const unit = innerHeight / view.tall, midX = innerWidth / 2 + (you.x - view.x) * unit, over = innerHeight / 2 - (you.y - view.y + ABOVE * you.width) * unit - 20, room = smooth(0, 0.6 * you.width * unit, TOP - over), aside = Math.sign(innerWidth / 2 - midX) || 1;
+        const unit = innerHeight / view.tall, midX = innerWidth / 2 + (you.x - view.x) * unit, over = innerHeight / 2 - (you.y - view.y + (isHeld ? 1.45 : ABOVE) * you.width) * unit - 20, room = smooth(0, 0.6 * you.width * unit, TOP - over), aside = Math.sign(innerWidth / 2 - midX) || 1;
         name.style.transform = `translate(${(midX + room * aside * (1.6 * you.width * unit + 60)).toFixed(1)}px, ${Math.max(TOP, over).toFixed(1)}px) translate(-50%, -50%)`;
       }
       for (const event of events) {
@@ -97,7 +97,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "dash" && event.state === "begins") learnt("dash"), over("dash");
         else if (event.kind === "ready") tell("great", `Now swallow the ${truth.sea.giant.name}. ${truth.sea.giant.way}.`, 6);
         // Its new name is the one line of that moment. The rest comes after it.
-        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.add("on"), (named = NAMED);
+        else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.add("on"), (named = NAMED), (isHeld = false);
+        // A find is named the same way, with how many there are by now, also while one swims.
+        else if (event.kind === "find") { if (event.state === "found") (name.innerHTML = `${event.name}<small>${event.many} of 24</small>`), name.classList.add("on"), (named = FOUND), (isHeld = true); }
         else if (event.kind === "pull") line = null, later.length = 0;
         // The evolution speaks for itself. The very first time one line says what has happened.
         else if (event.kind === "evolve" && !knows("sea")) learnt("sea"), tell("sea", "You grow into a new sea", 5);
