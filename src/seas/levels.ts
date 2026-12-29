@@ -12,20 +12,20 @@ const sodaSprings = sea("soda-springs", "Soda Springs", pair(
 
 /** Under a roof of clear ice. */
 const sugarIce = sea("sugar-ice", "Sugar Ice", pair(
-  { id: "floe", tall: 17, fears: "seal", lives: [food("snowfin", 0.52, [6, 9], { half: 0.92 }), first("seal", ["snowfin"], { half: 1.35 })] },
-  { id: "old ice", tall: 22, fears: "frostback", lives: [food("snowfin", 0.60, [6, 9], { half: 0.92 }), second("frostback", ["seal", "snowfin"], { half: 1.4 })] }, "narwhal"),
+  { id: "floe", tall: 13, fears: "seal", lives: [food("snowfin", 0.52, [6, 9], { half: 0.92 }), food("snowfin", 0.52, [4, 6], { habit: "hangs", half: 0.92 }), first("seal", ["snowfin"], { half: 1.35 })] },
+  { id: "ice cave", tall: 15, fears: "frostback", lives: [food("snowfin", 0.60, [6, 9], { half: 0.92 }), food("snowfin", 0.60, [4, 6], { habit: "hangs", half: 0.92 }), second("frostback", ["seal", "snowfin"], { half: 1.4 })], look: LANDS.icecave }, "narwhal"),
   { kind: "narwhal", name: "narwhal", half: 1.65 }, LANDS.ice);
 
 /** A ship of gingerbread, with rooms for the small. */
 const theWreck = sea("the-wreck", "The Wreck", pair(
-  { id: "deck", tall: 18, fears: "octopus", lives: [food("coin", 0.55, [4, 7]), first("octopus", ["coin"], { half: 1.2 })] },
-  { id: "hold", tall: 24, fears: "moray", lives: [food("coin", 0.72, [4, 7]), second("moray", ["octopus", "coin"], { half: 2.6, thick: 0.3 })] }, "manta"),
+  { id: "deck", tall: 18, fears: "octopus", lives: [food("coin", 0.52, [4, 7], { half: 0.53 }), first("octopus", ["coin"], { half: 0.5 })] },
+  { id: "hold", tall: 12.5, fears: "moray", lives: [food("coin", 0.60, [4, 7], { half: 0.53 }), second("moray", ["octopus", "coin"], { half: 2.2, thick: 0.24 })], look: LANDS.hold }, "manta"),
   { kind: "manta", name: "manta", half: 0.95 }, LANDS.wreck);
 
 /** No ground anywhere: blue on all sides, and shoals so great that one can hide in them. */
 const openBlue = sea("open-blue", "The Open Blue", pair(
-  { id: "sunlit", tall: 60, fears: "sailfish", lives: [food("flyer", 0.45, [12, 16]), first("sailfish", ["flyer"], { half: 1.6 })] },
-  { id: "wide", tall: 80, fears: "hammerhead", lives: [food("flyer", 0.62, [14, 18]), second("hammerhead", ["sailfish", "flyer"], { half: 1.6 })] }, "lochie"),
+  { id: "sunlit", tall: 60, fears: "sailfish", lives: [food("flyer", 0.45, [12, 16]), first("sailfish", ["flyer"], { half: 1.2 })] },
+  { id: "wide", tall: 80, fears: "hammerhead", lives: [food("flyer", 0.62, [14, 18]), second("hammerhead", ["sailfish", "flyer"], { half: 1.7, thick: 0.30 })] }, "lochie"),
   { kind: "lochie", name: "lake monster", half: 1.9 }, LANDS.blue);
 
 /** Night. Only what glows is seen. */
