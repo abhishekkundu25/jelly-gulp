@@ -1,4 +1,5 @@
-// The built page as somebody has it, in real time: node scripts/live.mjs [webkit|firefox]. Mouse, keys, a finger, a run that ends, and again.
+// The built page as somebody has it, in real time: node scripts/live.mjs [webkit|firefox]. Ten seconds of play with a picture, mouse, keys, a finger, a run that ends, and again.
+import { mkdirSync } from "node:fs";
 import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
 const kind = process.argv[2] ?? "chromium", server = await serve(), browser = await browsers[kind].launch(), wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -8,7 +9,27 @@ const check = (what, is, told = "") => { console.log(`${is ? "ok   " : "BAD  "}$
 const once = (what, text) => told.has(text) || (told.add(text), check(what, false, text));
 const watch = (page) => (page.on("pageerror", (error) => once("no error", String(error))), page.on("console", (one) => ["error", "warning"].includes(one.type()) && once("nothing told", one.text().slice(0, 300))));
 const state = (page) => page.evaluate(() => { const { truth } = window.gulp.rules; return { phase: truth.phase, x: truth.you.x, y: truth.you.y, width: truth.you.width, pearls: truth.you.pearls, wide: truth.view.wide, tall: truth.view.tall, best: truth.best, shown: getComputedStyle(document.querySelector(".first")).opacity }; });
+/** How many colours the middle of the page has. A page that draws nothing has a handful. */
+const colours = async (page, name) => {
+  const picture = await page.screenshot({ path: `.shots/live-${name}.png` });
+  return page.evaluate(async (data) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), wide = Math.round(image.width / 2), high = Math.round(image.height / 2), pen = new OffscreenCanvas(wide, high).getContext("2d");
+    pen.drawImage(image, -wide / 2, -high / 2);
+    return new Set(new Uint32Array(pen.getImageData(0, 0, wide, high).data.buffer)).size;
+  }, picture.toString("base64"));
+};
+mkdirSync(".shots", { recursive: true });
 try {
+  // Ten seconds of play first: nothing else is worth a look when there is no picture.
+  const seen = await browser.newPage({ viewport: { width: 1200, height: 760 } });
+  watch(seen), await seen.goto(`${server.url}?seed=5`), await seen.waitForFunction(() => window.gulp), await wait(800);
+  const first = await colours(seen, `${kind}-first`), small = await seen.evaluate(() => window.gulp.rules.truth.size);
+  for (let i = 0; i < 40; i++) {
+    const [x, y] = await seen.evaluate(() => { const { you, creatures, view } = window.gulp.rules.truth, food = creatures.filter(({ fit, heldBy }) => fit === "food" && !heldBy).sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y))[0] ?? { x: you.x + 5, y: you.y }; return [Math.max(5, Math.min(1195, (0.5 + (food.x - view.x) / view.wide) * 1200)), Math.max(5, Math.min(755, (0.5 - (food.y - view.y) / view.tall) * 760))]; });
+    await seen.mouse.move(x, y), await wait(250);
+  }
+  const later = await colours(seen, `${kind}-later`), after = await seen.evaluate(() => window.gulp.rules.truth.size);
+  check("there is a picture", Math.min(first, later) > 200, `${first} and ${later} colours in the middle`), check("ten seconds of play make one larger", after > small, `${(1000 * small).toFixed(1)} to ${(1000 * after).toFixed(1)} mm`), await seen.close();
   const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
   watch(page), await page.goto(`${server.url}?seed=5`), await page.waitForFunction(() => window.gulp), await wait(700);
   check("waits with the line", (await state(page)).phase === "waiting");

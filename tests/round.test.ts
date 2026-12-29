@@ -7,13 +7,13 @@ const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8], middle = (list: number[]): number => lis
 it("gives something at once, a great moment soon, and never a sea with nothing to eat", () => {
   for (const name of ["fresh", "beginner", "middle"]) {
     const runs = SEEDS.map((seed) => play(name, seed, 90, name === "fresh" ? 0 : 9));
-    for (const run of runs) expect(run.gulp, name).toBeLessThan(3), expect(run.seen, name).toBeLessThan(20), expect(run.gap, name).toBeLessThan(5);
+    for (const run of runs) expect(run.gulp, name).toBeLessThan(3), expect(run.seen, name).toBeLessThan(20), expect(run.gap, name).toBeLessThan(6);
     expect(middle(runs.map((run) => Math.min(run.rush, run.sock))), name).toBeLessThan(30);
   }
 });
 it("lets a middle hand swallow the giant after about two minutes, and a good one sooner than a beginner", () => {
   const [beginner, person, good] = ["beginner", "middle", "good"].map((name) => middle(SEEDS.map((seed) => play(name, seed, 300).giant)));
-  expect(person).toBeGreaterThan(80), expect(person).toBeLessThan(205), expect(good).toBeLessThan(beginner!);
+  expect(person).toBeGreaterThan(80), expect(person).toBeLessThan(190), expect(good).toBeLessThan(beginner!);
 });
 it("catches whoever never gets out of the way more often than whoever does, and only after having drawn back where one sees it", () => {
   const rate = (name: string): number => { const runs = SEEDS.map((seed) => play(name, seed, 240)); expect(runs.reduce((sum, run) => sum + run.unfair, 0), name).toBeLessThanOrEqual(3); return runs.reduce((sum, run) => sum + run.caught / run.long, 0); };

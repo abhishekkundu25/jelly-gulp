@@ -2,7 +2,10 @@ import { createBodies } from "../src/body/index.ts";
 import type { Creature, GameEvent, Truth, You } from "../src/contract.ts";
 import { clamp, smooth } from "../src/core.ts";
 import { createPicture } from "../src/picture/index.ts";
+import { breaches, fly, isOut } from "../src/rules/leap.ts";
+import { ride, springsOf } from "../src/rules/springs.ts";
 import { swim, turn } from "../src/rules/swim.ts";
+import { sodaSprings } from "../src/seas/soda-springs.ts";
 import { tidePool } from "../src/seas/tide-pool.ts";
 import { createWater } from "../src/water/index.ts";
 
@@ -10,7 +13,8 @@ import { createWater } from "../src/water/index.ts";
 type Open<T> = { -readonly [K in keyof T]: T[K] };
 type One = Open<Creature> & { vx: number; vy: number };
 const query = new URLSearchParams(location.search), canvas = document.querySelector("canvas")!, note = document.querySelector("p")!, play = query.get("play") ?? "hand", TICK = 1 / 120;
-const sea = tidePool(7);
+/** Soda Springs: `leap` by itself, and `soda` by hand. */
+const isSoda = play === "leap" || play === "soda", sea = isSoda ? sodaSprings(7) : tidePool(7);
 
 // ---- Rules that somebody has made up
 let ids = 0, time = 0;
@@ -21,16 +25,18 @@ const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, 
 if (play === "sock") creatures.push(fresh({ x: 3.4, y: 0.1, width: 1.7, colour: 0, vx: 1.2, speed: 1.2, fit: "sock" }));
 if (play === "many") for (let i = 0; i < 7; i++) creatures.push(fresh({ x: -4 + 1.4 * i, y: 1.6 * Math.sin(2 * i), width: 0.9 + 0.12 * i, colour: i % 6, vx: 1, speed: 1, mood: "hunts" }));
 if (["gulp", "grow", "hand"].includes(play)) for (let i = 0; i < 24; i++) creatures.push(fresh({ kind: "bean", x: 2.4 * (i + 1), y: play === "hand" ? 2.6 * Math.sin(2.3 * i) : 0.22 * Math.sin(2.1 * i), width: 0.32 + 0.12 * (i % 3), colour: [0, 3, 4, 5][i % 4]! }));
+if (play === "mouth") for (const [i, [kind, width]] of ([["bean", 0.5], ["shrimp", 0.5], ["gummy", 0.72], ["bean", 0.35], ["gummy", 0.8]] as const).entries()) creatures.push(fresh({ kind, x: 2.4 + 2.6 * i, y: [0.05, -0.12, 0.08, 0.1, 0][i]!, width, colour: [0, 3, 4, 5, 2][i]! }));
 if (play === "giant") creatures.push(fresh({ kind: "whale", x: 9, y: 0.5, width: 10, colour: 4, vx: 3, speed: 3, fit: "sock" })), Object.assign(you, { x: -14, width: 6 });
 if (play === "bump") creatures.push(fresh({ x: 3.2, y: 0.05, width: 1.3, colour: 5, fit: "even"  }));
 if (play === "belly") creatures.push(fresh({ x: 0, y: 0, width: 2.3, colour: 4, vx: 0.6, speed: 0.6, fit: "large" })), Object.assign(you, { heldBy: creatures[0]!.id, held: 1, width: 0.95 }), ((truth as { inside: unknown }).inside = { by: creatures[0]!.id, presses: 0, needs: 9, left: 3 });
 /** So high above the ground all of it is. */
-const DEEP = 30;
+const DEEP = isSoda ? sea.tall - 7 : 30;
 for (const one of [you, ...creatures]) one.y += DEEP;
 let pointer: readonly [number, number] | null = null;
 addEventListener("pointermove", ({ clientX, clientY }) => (pointer = [view.x + (clientX / innerWidth - 0.5) * view.wide, view.y + (0.5 - clientY / innerHeight) * view.tall]));
 /** What a hand of code wants at a time. */
 function wishes(): { x: number; y: number } | null {
+  if (play === "leap") return leaps();
   if (play === "turn") return Math.floor(time / 0.9) % 2 ? { x: -0.8, y: 0.03 } : { x: 0.8, y: -0.03 };
   if (play === "swim") return time < 0.8 ? { x: 0.55, y: 0 } : time < 1.5 ? { x: 0.55, y: 0.6 } : time < 2.3 ? { x: -0.75, y: 0.25 } : time < 3 ? { x: -0.55, y: -0.5 } : time < 3.6 ? null : time < 4.3 ? { x: 1, y: 0.05 } : null;
   if (play === "tremble") return { x: 0.55 + 0.35 * Math.sin(41 * time) * Math.sin(17 * time), y: 0.4 * Math.sin(53 * time) + 0.35 * Math.sin(1.7 * time) };
@@ -44,6 +50,19 @@ function wishes(): { x: number; y: number } | null {
   if (!pointer) return null;
   const dx = pointer[0] - you.x, dy = pointer[1] - you.y, far = Math.hypot(dx, dy), much = smooth(0.3, 3.2, far / you.width);
   return far ? { x: (dx / far) * much, y: (dy / far) * much } : null;
+}
+/** A hand of code that looks for the next jet, waits below it, is thrown out, and leaps on by itself. */
+let aims = 0, begun = 0;
+function leaps(): { x: number; y: number } | null {
+  const deep = sea.tall - you.y, jets = springsOf(sea, you.x - 30, you.x + 60, time, you.width).filter(({ isJet }) => isJet);
+  if (!aims || (isOut(you, sea.tall) && begun === 0)) aims = (jets.find(({ x }) => x > you.x + (aims ? 6 : -4)) ?? jets[0]!).x, begun = 1;
+  if (isOut(you, sea.tall)) return { x: 0.9, y: 0 };
+  const jet = jets.find(({ x }) => Math.abs(x - aims) < 0.1), dx = aims - you.x;
+  if (jet && Math.abs(dx) < 1.4) return jet.blows > 0.3 ? { x: 0.35, y: 1 } : { x: clamp(dx, -0.3, 0.3), y: clamp(0.4 * (5 - deep), -0.6, 0.6) * -1 };
+  begun = 0;
+  if (dx < -1.4) return aims = 0, { x: 0.8, y: 0.3 };
+  // On the way there it leaps by itself, like a dolphin.
+  return Math.floor(time / 0.75) % 2 ? { x: 0.75, y: 1.1 } : { x: 0.9, y: -0.6 };
 }
 let nextPress = 0.55;
 function inBelly(): GameEvent[] {
@@ -63,11 +82,15 @@ function rules(): GameEvent[] {
   time += TICK;
   if (truth.inside) return inBelly();
   const prey = creatures.find(({ id }) => id === you.sockOf);
-  if (!prey) swim(you, wishes(), TICK);
+  if (isSoda) {
+    const { tall } = sea, springs = ((truth as { springs: unknown }).springs = springsOf(sea, view.x - view.wide, view.x + view.wide, time, you.width)) as ReturnType<typeof springsOf>, wish = wishes();
+    if (isOut(you, tall)) { const speed = fly(you, wish, tall, TICK); if (speed) events.push({ kind: "splash", x: you.x, y: tall, speed, width: you.width }); }
+    else { ride(you, springs, tall, TICK), swim(you, wish, TICK); const speed = breaches(you, tall); if (speed) events.push({ kind: "leap", x: you.x, y: tall, speed, width: you.width }); }
+  } else if (!prey) swim(you, wishes(), TICK);
   let near = 0;
   for (let i = creatures.length - 1; i >= 0; i--) {
     const one = creatures[i]!, dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy);
-    if (one.kind === "bean") {
+    if (one.fit === "food" && play !== "many") {
       if (Math.cos(you.heading) * dx + Math.sin(you.heading) * dy > 0) near = Math.max(near, clamp(1 - (far - 1.0 * you.width) / (1.1 * you.width)));
       if (far < 0.62 * you.width + 0.28 * one.width) creatures.splice(i, 1), (you.width *= play === "grow" ? 1.14 : 1.012), events.push({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: 0, weight: 0.5, isFeast: false });
       continue;
@@ -90,14 +113,15 @@ function rules(): GameEvent[] {
   }
   you.mouth += (near - you.mouth) * 0.16;
   const at = play === "giant" ? { x: creatures[0]?.x ?? you.x, y: DEEP } : play === "sock" && creatures[0] ? { x: creatures[0].x - 1.0, y: DEEP } : you, soon = 1 - Math.exp(-TICK / 0.25);
-  if (play !== "many") view.x += (at.x + 0.4 - view.x) * soon * (play === "hand" ? 0.8 : 2.5), view.y += (at.y - view.y) * soon * 2;
-  if (play === "stop" || play === "gulp") view.x = you.x + 0.25;
+  if (isSoda) view.x += (you.x + 0.35 * you.vx - view.x) * soon * 1.4, view.y += (Math.min(you.y + 0.2 * you.vy, sea.tall + 4.5) - view.y) * soon * 1.5;
+  else if (play !== "many") view.x += (at.x + 0.4 - view.x) * soon * (play === "hand" ? 0.8 : 2.5), view.y += (at.y - view.y) * soon * 2;
+  if (["stop", "gulp", "mouth"].includes(play)) view.x = you.x + 0.25;
   return events;
 }
 
 const bodies = createBodies(), water = createWater(), picture = createPicture(canvas);
 function resize(): void {
-  const high = { many: 12, hand: 11, giant: 21, belly: 6.5, turn: 2.6, bump: 3.4, stop: 2.2, gulp: 2.6 }[play] ?? 5.2;
+  const high = { many: 12, hand: 11, giant: 21, belly: 6.5, turn: 2.6, bump: 3.4, stop: 2.2, gulp: 2.6, mouth: 1.75, leap: 10, soda: 11 }[play] ?? 5.2;
   picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)), picture.setPace(false);
   view.tall = high * Math.max(1, (0.62 * innerHeight) / innerWidth), view.wide = (view.tall * innerWidth) / innerHeight;
 }

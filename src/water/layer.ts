@@ -2,6 +2,8 @@ import type { Layer, Scene } from "../contract.ts";
 import { clamp } from "../core.ts";
 import { Mesh, type Gpu, type Uniforms } from "../picture/gl.ts";
 import fragment from "./float.frag.glsl?raw";
+import springFragment from "./spring.frag.glsl?raw";
+import springVertex from "./spring.vert.glsl?raw";
 import weedFragment from "./weed.frag.glsl?raw";
 import weedVertex from "./weed.vert.glsl?raw";
 import vertex from "./float.vert.glsl?raw";
@@ -9,13 +11,13 @@ import { AT, EACH, MOST, type Clouds } from "./index.ts";
 
 /** Draws clouds of juice, its drops and bubbles over the creatures, all of them flat tiles in one go. */
 export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, hasClouds = true): Layer {
-  const most = MOST.clouds + MOST.drops + MOST.bubbles + MOST.grains + MOST.rings, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment: own, uniforms: shared, over: true, side: "both" });
+  const most = MOST.clouds + MOST.drops + MOST.spray + MOST.bubbles + MOST.grains + MOST.rings, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment: own, uniforms: shared, over: true, side: "both" });
   return {
     prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachDye", dye, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 4, 1); },
     draw({ truth: { view }, water }: Scene) {
       const { clouds, drops, bubbles, grains, rings } = water as Clouds;
       let count = 0;
-      [clouds, drops, bubbles, grains, rings].forEach(({ data, count: many }, kind) => {
+      ([[clouds, 0], [drops, 1], [bubbles, 2], [grains, 3], [rings, 4]] as const).forEach(([{ data, count: many }, kind]) => {
         if (!kind && !hasClouds) return;
         for (let n = 0; n < many; n++) {
           const a = EACH * n, part = data[a + AT.AGE]! / data[a + AT.LIFE]!, i = 4 * count, x = data[a + AT.X]! - view.x, y = data[a + AT.Y]! - view.y;
@@ -30,6 +32,24 @@ export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, has
       if (!count) return;
       mesh.send("eachPlace", place, 4, 4 * count).send("eachDye", dye, 4, 4 * count).send("eachLook", look, 4, 4 * count);
       gpu.strips(pass, mesh, 4, count);
+    },
+  };
+}
+
+/** Springs: from the ground to the surface a stream of rising bubbles, behind all creatures. */
+export function createSpringLayer(gpu: Gpu, shared: Uniforms, show: (fragment: string) => string): Layer {
+  const most = 12, place = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex: springVertex, fragment: show(springFragment), uniforms: shared, over: true, side: "both" });
+  return {
+    prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 4, 1); },
+    draw({ truth: { view, springs = [], sea, you } }: Scene) {
+      let count = 0;
+      for (const { x, wide, isJet, blows, gathers } of springs) {
+        if (count >= most || Math.abs(x - view.x) > 0.5 * view.wide + wide || (isJet && blows + gathers <= 0)) continue;
+        const i = 4 * count++;
+        place[i] = x - view.x, place[i + 1] = Math.max(0, view.y - 0.55 * view.tall) - view.y, place[i + 2] = 0.8 * wide, place[i + 3] = Math.min(sea.tall + (isJet ? 0.35 * wide * blows : 0), view.y + 0.55 * view.tall) - view.y;
+        look[i] = blows, look[i + 1] = gathers, look[i + 2] = isJet ? 1 : 0, look[i + 3] = you.width;
+      }
+      if (count) mesh.send("eachPlace", place, 4, 4 * count).send("eachLook", look, 4, 4 * count), gpu.strips(pass, mesh, 4, count);
     },
   };
 }
