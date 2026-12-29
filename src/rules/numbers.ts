@@ -1,19 +1,15 @@
+import type { Sea } from "../contract.ts";
+
 /** All that one turns to change how it plays. Speeds are for `quick`, lengths are in units if nothing else is said, times in seconds. */
-/**
- * One sea has one scale. The picture is as high from its beginning to its end, and everybody but you is as large as it always was: what grows is you.
- * So wide are you, as a part of the shorter side of the picture, when a sea begins, and when its giant fits. All else follows from these two.
- */
-export const SCALE = { start: 0.07, end: 0.20 };
-/** Units along the shorter side of the picture. One unit is as wide as you are when a sea begins. */
-export const short = (): number => 1 / SCALE.start;
-/** So wide are you when the giant fits, and so wide is that. */
-export const grown = (): number => SCALE.end / SCALE.start;
-export const giantOf = (): number => FIT.sock * grown();
+/** Units along the shorter side of the picture, in the sea in which one is just now: `Scale.start` says it. Whoever moves the rules a step says first which sea that is (`within`). */
+let units = 1 / 0.07;
+export const within = ({ scale }: Pick<Sea, "scale">): void => void (units = 1 / scale.start);
+export const short = (): number => units;
 /**
  * How fast somebody so wide is, in units a second for each number of this file. On the screen that is always the same, however large a unit is: you swim half
  * a height of the picture a second (scripts/pace.mjs). The larger ones are only a little quicker, and never by as much as they are larger.
  */
-export const quick = (width: number): number => (short() / 14.8) * width ** 0.2;
+export const quick = (width: number): number => (units / 14.8) * width ** 0.2;
 export const FIT = {
   /** Up to these parts of your width: food, about as large, to be had from behind. */
   food: 0.8, even: 1.25, sock: 1.7,

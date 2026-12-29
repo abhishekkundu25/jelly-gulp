@@ -1,6 +1,8 @@
-import type { Sea } from "../contract.ts";
+import type { Scale, Sea } from "../contract.ts";
+import { great } from "./great.ts";
 import { whole } from "./whole.ts";
 
+const SCALE: Scale = { start: 0.07, end: 0.20, grows: 3.3 };
 /** Raspberry soda in the last light of the day. Bubbles rise in strings, and whoever leaps out of it sees a sky of candy floss. */
 export const sodaSprings = (seed: number): Sea => ({
   id: "soda-springs", name: "Soda Springs", seed, springs: { apart: 17, jets: 0.45 },
@@ -12,7 +14,8 @@ export const sodaSprings = (seed: number): Sea => ({
     { kind: "parasol", sizes: [0.6, 12], shoal: [1, 3], often: 2, flees: 0.4 },
     { kind: "croc", sizes: [1.2, 16], shoal: [1, 1], often: 1, hunts: true },
   ], "lochie", "croc"),
-  giant: { kind: "lochie", name: "lake monster", width: 11 },
+  scale: SCALE,
+  giant: { kind: "lochie", name: "lake monster", width: great(SCALE) },
   look: {
     water: [[1.00, 0.77, 0.64], [0.93, 0.50, 0.62], [0.48, 0.24, 0.57]],
     ground: [1.00, 0.94, 0.77],

@@ -127,7 +127,7 @@ export interface Truth {
   readonly springs?: readonly Spring[];
   readonly giant: Giant;
   readonly view: View;
-  /** How large the sea that one comes from still is while it is pulling: 1 at first, about `1 / PULL` at the end. The view has it already. */
+  /** How large the sea that one comes from still is while it is pulling: 1 at first, about `1 / grows` at the end. The view has it already. */
   readonly pull: number;
   /** How fast time runs, 1 as usual: for a moment after a gulp it almost stands. The rules slow down by themselves, bodies and water go on. */
   readonly pace: number;
@@ -138,12 +138,6 @@ export interface Truth {
   readonly best: number;
 }
 
-/**
- * The whole game has one true scale: everybody is as large in one sea as in the next. In a sea you grow about threefold, a giant makes you exactly
- * so many times as wide as you were when the sea began, and just so far the picture goes back then. The numbers stay those of the old sea until
- * `arrived`. In that step all is divided by this, so you are 1 wide again and the picture stays as it was.
- */
-export const PULL = 3.3;
 export const FORMS = 6;
 
 /** Told once, in the step in which it happens. */
@@ -248,6 +242,13 @@ export interface Place {
 }
 
 /** A sea is a record with a seed. Whatever is only for the eye is `look`, which the rules never read. */
+/**
+ * The whole game has one true scale: everybody is as large in one sea as in the next. Within a sea the picture is as high from its beginning to its end.
+ * So wide are you, as a part of the shorter side of the picture, when it begins, and when its giant fits. The giant makes you exactly `grows` times as wide
+ * as you were when it began, and just so far the picture goes back then. The numbers stay those of the old sea until `arrived`. In that step all is
+ * divided by `grows`, so you are 1 wide again and the picture stays as it was.
+ */
+export interface Scale { readonly start: number; readonly end: number; readonly grows: number }
 export interface Sea {
   readonly id: string;
   readonly name: string;
@@ -255,6 +256,7 @@ export interface Sea {
   /** In the order in which one grows through them, at least one. */
   readonly places: readonly Place[];
   /** Its great fish. `name` is how one says it: "Now swallow the carp." `half` as with `Lives`. */
+  readonly scale: Scale;
   readonly giant: { readonly kind: KindId; readonly name: string; readonly width: number; readonly half?: number };
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
   readonly springs?: { readonly apart: number; readonly jets: number };

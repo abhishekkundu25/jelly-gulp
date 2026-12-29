@@ -1,5 +1,7 @@
-import type { Sea } from "../contract.ts";
+import type { Scale, Sea } from "../contract.ts";
+import { great } from "./great.ts";
 
+const SCALE: Scale = { start: 0.07, end: 0.20, grows: 3.3 };
 /** Morning light through shallow water, then stones and shoals, then the deep. */
 export const tidePool = (seed: number): Sea => ({
   id: "tide-pool", name: "Tide Pool", seed,
@@ -43,7 +45,8 @@ export const tidePool = (seed: number): Sea => ({
       },
     },
   ],
-  giant: { kind: "carp", name: "carp", width: 5, half: 1.33 },
+  scale: SCALE,
+  giant: { kind: "carp", name: "carp", width: great(SCALE), half: 1.33 },
   look: {
     water: [[0.58, 0.91, 0.86], [0.25, 0.73, 0.78], [0.09, 0.50, 0.62]],
     ground: [1.00, 0.92, 0.78],
