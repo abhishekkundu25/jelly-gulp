@@ -1,7 +1,7 @@
 // The places of a sea, one after the other.
 import { expect, it } from "vitest";
 import { createRules } from "../src/rules/index.ts";
-import { tablesIn } from "../src/seas/ground.ts";
+import { grovesIn, tablesIn } from "../src/seas/ground.ts";
 import { seaOf } from "../src/seas/index.ts";
 import { HANDS } from "./hands.ts";
 import { stays } from "./places.ts";
@@ -75,4 +75,26 @@ it("leads through the Coral Garden too, with the carp ordinary from the beginnin
     expect(runs.filter(({ giant }) => giant < Infinity).length, name).toBeGreaterThanOrEqual(7), expect(finds[4]!, name).toBeLessThan(30);
     for (const { places: [lagoon] } of runs) expect(lagoon!.kinds.get("carp") ?? 0, name).toBeGreaterThan(5), expect(lagoon!.gap, name).toBeLessThan(5);
   }
+});
+it("hides whoever is calm in a grove, and not whoever darts about in it", () => {
+  const kept = { seed: 7, depth: 2, unit: 0.2, time: 0, size: 0.2, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 };
+  const seen = (isCalm: boolean): { rushes: number; shade: number } => {
+    let rushes = 0, shade = 0;
+    for (const seed of SEEDS) {
+      const rules = createRules({ seed, aspect: 1.6, kept: { ...kept, seed } }), { truth } = rules, you = truth.you as { x: number; y: number };
+      rules.press(), rules.step(1 / 60, null);
+      const { x, half } = grovesIn(truth, truth.view.x - 60, truth.view.x + 60)[0]!;
+      you.x = x, you.y = 7;
+      for (let i = 0; i < 3600 && truth.phase === "running"; i++) {
+        const side = isCalm ? x - you.x : Math.floor(i / 34) % 2 ? 1 : -1;
+        for (const event of rules.step(1 / 60, truth.inside ? null : { x: Math.max(-0.5, Math.min(0.5, side)) * (isCalm ? 1 : 2), y: Math.max(-0.4, Math.min(0.4, 7 - you.y)) })) if (event.kind === "seen" && i > 120) rushes++;
+        if (truth.inside && i % 8 === 0) rules.press();
+        if (Math.abs(you.x - x) > half) you.x = x;
+        shade += truth.shade / (3600 * SEEDS.length);
+      }
+    }
+    return { rushes, shade };
+  };
+  const calm = seen(true), wild = seen(false);
+  expect(calm.shade).toBeGreaterThan(0.85), expect(calm.rushes).toBe(0), expect(wild.shade).toBeLessThan(0.4), expect(wild.rushes).toBeGreaterThan(5);
 });

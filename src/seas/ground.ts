@@ -60,6 +60,18 @@ export function tablesIn(where: Where, from: number, to: number): Table[] {
   }
   return all;
 }
+/** A grove: tall stems close together, so far to both sides of its middle. */
+export interface Grove { readonly x: number; readonly half: number }
+const GROVE = 20;
+export function grovesIn(where: Where, from: number, to: number): Grove[] {
+  const all: Grove[] = [];
+  if (!where.sea.places.some(({ ground }) => ground.groves)) return all;
+  for (let c = Math.floor(from / GROVE) - 1; c <= to / GROVE + 1; c++) {
+    const x = (c + 0.35 + 0.3 * some(c + 0.57)) * GROVE, half = 2.6 + 1.2 * some(c + 0.23);
+    if (some(c + 0.93) < (where.sea.places[placeAt(where, x)]!.ground.groves ?? 0) && x > from - half && x < to + half) all.push({ x, half });
+  }
+  return all;
+}
 /** Where somebody small can go to when it startles: the nearest weed or stone. */
 export function coverNear(where: Where, x: number, far: number): number | null {
   let best: number | null = null, least = far;

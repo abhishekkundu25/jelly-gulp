@@ -1,10 +1,11 @@
 import type { Sea } from "../contract.ts";
 import { coralGarden } from "./coral-garden.ts";
 import { handsOn } from "./hands-on.ts";
+import { kelpForest } from "./kelp-forest.ts";
 import { tidePool } from "./tide-pool.ts";
 
 /** By hand, in the order in which they come. */
-export const SEAS: readonly ((seed: number) => Sea)[] = [tidePool, coralGarden];
+export const SEAS: readonly ((seed: number) => Sea)[] = [tidePool, coralGarden, kelpForest];
 
 /** Each sea begins with whoever lived at the end of the one before. */
 const all = new Map<string, Sea>();

@@ -113,6 +113,8 @@ export const BUMP = { flies: 5.5, more: 0.75, long: 1.1, daze: 2.4, keeps: 0.85,
 export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 7, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
 /** Who startles, and how. `past`: from so much farther off whoever you once feared keeps away from you. `looks`: so long somebody looks round at you. */
 export const SCARE = { past: 2.6, looks: 0.42, keeps: 0.7 } as const;
+/** Slower than this one is not seen in the shade, after about so many seconds, and from so much of it on. */
+export const SHADE = { calm: 3.6, takes: 0.5, hides: 0.6 } as const;
 /** Hunters go for others too: from so far off, but for nobody so near to you, and never when there are fewer than `many` of them. So often it gets one, and then it is full for a while. */
 export const CHAIN = { sees: 11, off: 2.6, many: 3, lucky: 0.45, long: 7, comes: 3.2, dart: 7.4, darts: 2, again: [4, 8], full: 9, /** Whoever hunts you leaves the others alone when you are so near. */ you: 11 } as const;
 /** How somebody goes along the ground in leaps. */

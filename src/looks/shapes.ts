@@ -42,18 +42,18 @@ const LATER = {
 /** Their names, for whoever wants all of them. */
 export const COMING = Object.keys(LATER) as (keyof typeof LATER)[];
 export type LookId = keyof typeof KINDS | keyof typeof LATER;
+/** Who stands in for whom, until that one is made. */
+const STANDS: Readonly<Record<string, LookId>> = { coral: "candy", fringehead: "lionfish", cloak: "lionfish", leopard: "barracuda" };
 const here = new Map<string, Kind>(Object.entries(KINDS));
 /** Fetches those of `kinds` that are not here yet. Until then each of them looks like a gummy fish. Tells who has come: they still have to be prepared. */
 export async function bring(kinds: readonly string[]): Promise<readonly LookId[]> {
-  const asked = kinds.filter((id): id is keyof typeof LATER => id in LATER && !here.has(id)), all = await Promise.all(asked.map((id) => LATER[id]()));
+  const asked = [...new Set(kinds.map((id) => STANDS[id] ?? id))].filter((id): id is keyof typeof LATER => id in LATER && !here.has(id)), all = await Promise.all(asked.map((id) => LATER[id]()));
   const come = asked.filter((id, i) => !here.has(id) && here.set(id, all[i]!.kind));
   LOOKS.push(...come);
   return come;
 }
-/** Who stands in for whom, until that one is made. */
-const STANDS: Readonly<Record<string, LookId>> = { coral: "candy" };
 /** Whoever has no looks of its own is a gummy fish. */
-export const lookOf = (kind: string): LookId => (here.has(kind) ? (kind as LookId) : STANDS[kind] ?? "gummy");
+export const lookOf = (kind: string): LookId => { const id = STANDS[kind] ?? kind; return here.has(id) ? (id as LookId) : "gummy"; };
 /** All that are here. */
 export const LOOKS = Object.keys(KINDS) as LookId[];
 export const kindOf = (id: LookId): Kind => here.get(id)!;
