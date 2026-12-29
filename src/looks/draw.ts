@@ -138,11 +138,12 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   /** Those of a kind that follow each other go in one go, but for those that are solved. */
   function draw(all: readonly Drawn[], pass: typeof near): void {
     for (let i = 0; i < all.length; ) {
-      const { kind, row, own, shows: fades = 1, part = 0 } = all[i]!, { tall, shows, isWavy = false, heart: place } = kindOf(kind), isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind, all[i]!.isTurned ?? false), { lips } = shapeOf(kind);
+      const { kind, row, own, shows: fades = 1, part = 0 } = all[i]!, { tall, shows, isWavy = false, heart: place, keeps = 0, light = VIOLET } = kindOf(kind), isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind, all[i]!.isTurned ?? false), { lips } = shapeOf(kind);
       some.count = 0;
       do {
-        const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, startled = 0, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, VIOLET, 0.34 * cold) : DARK } = all[i]!;
-        const side = seed <= 1 && Math.cos(heading) < 0 ? -1 : 1, up = (side < 0 ? Math.PI - heading : heading) + tumbled;
+        const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, startled = 0, gold, cold: larger, tail, far, seed = 0.5, heart = place && larger > 0 ? mixed(DARK, light, (keeps ? 1 : 0.34) * larger) : DARK } = all[i]!;
+        // The sign makes whoever is larger dark, but for the great fish.
+        const cold = larger * (1 - keeps), side = seed <= 1 && Math.cos(heading) < 0 ? -1 : 1, up = (side < 0 ? Math.PI - heading : heading) + tumbled;
         some.add({ place: [x, y, width, roll], way: [Math.cos(up), Math.sin(up), seed <= 1 ? bend * roll : bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, isWavy ? 2 + 0.4 * startled : isMe ? 1 : 0.4 * startled], heart: [...heart, seed] });
       } while (++i < all.length && row === undefined && all[i]!.kind === kind && all[i]!.row === undefined);
       shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0], shared["uLips"]!.value = lips ? [...lips, 1] : [0, 0, 0, 0];
