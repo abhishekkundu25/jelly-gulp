@@ -1,0 +1,240 @@
+/**
+ * How the parts of the game talk to each other.
+ *
+ * Units: one is as wide as you are when a sea begins. `Truth.unit` says how many metres that is, so 3 mm and 3 km are the
+ * same to all other numbers. The sea is seen from the side: x goes right, y up, z towards the eye. Its ground lies at y = 0
+ * and it goes on for ever to both sides. Time is in seconds, angles are 0 to the right and grow to the left turn (up).
+ *
+ * Whoever draws takes away the place of the view first (`Truth.view`), in plain numbers of the script, and sends only what is
+ * left. Nothing that goes to the chip grows with how far somebody has swum.
+ */
+
+/** Names of creatures: a file in src/looks for each. */
+export type KindId = string;
+
+/**
+ * What one may do with it, as the light on it says.
+ * food: up to 0.8 of your width, glows gold. even: bumps softly, dim. large: deep and cool. sock: larger, but its tail glows
+ * gold, since it can be swallowed from behind.
+ */
+export type Fit = "food" | "even" | "large" | "sock";
+
+/** winds: it has seen you and draws back before it rushes. sleepy: it does nothing for a while. */
+export type Mood = "swims" | "flees" | "hunts" | "winds" | "rushes" | "sleepy";
+
+export interface Creature {
+  readonly id: number;
+  readonly kind: KindId;
+  /** Its middle. */
+  readonly x: number;
+  readonly y: number;
+  /** Where its head points, and how much of its back one sees above: 1 it swims to the right and is upright, -1 to the left, in between it rolls over. */
+  readonly heading: number;
+  readonly roll: number;
+  /** How high its body is. All of its shape goes by that. */
+  readonly width: number;
+  readonly speed: number;
+  /** How it turns just now, radians a second: the body bends that way. */
+  readonly bend: number;
+  /** Which of the juices of the sea it is full of. */
+  readonly colour: number;
+  readonly fit: Fit;
+  readonly mood: Mood;
+  /** How far that has gone, 0 to 1: how long it winds up, how far it flees. */
+  readonly part: number;
+  /** Who has it in its mouth or belly, 0 for nobody, and how far in: 0 at the lips, 1 in the belly, 2 molten. */
+  readonly heldBy: number;
+  readonly held: number;
+  /** How far its mouth is open, 0 to 1. */
+  readonly mouth: number;
+  /** A number for its own small differences. */
+  readonly seed: number;
+}
+
+export interface You extends Creature {
+  readonly pearls: number;
+  /** How many of one colour in a row, and how many seconds are left of a rush. */
+  readonly row: number;
+  readonly rush: number;
+  /** Whom you stretch over like a sock, 0 for nobody, and how far, 0 to 1. */
+  readonly sockOf: number;
+  readonly sock: number;
+}
+
+/** You are in somebody's belly. */
+export interface Inside {
+  readonly by: number;
+  /** Presses so far, and how many it takes. */
+  readonly presses: number;
+  readonly needs: number;
+  /** Seconds until it spits you out. */
+  readonly left: number;
+}
+
+/** What is seen of the sea: a place and how wide and high that is. It follows you softly. */
+export interface View { readonly x: number; readonly y: number; readonly wide: number; readonly tall: number }
+
+/** shadow: only its shade glides over the sea. current: the water moves. body: it is there. */
+export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body"; /** Seconds in this state. */ readonly since: number }
+
+/** pulling: the giant is swallowed, and the picture goes back until the sea is a pool in the next one. */
+export type Phase = "waiting" | "running" | "pulling" | "over";
+
+/** What is true. Owned by src/rules, which knows nothing of jelly or pictures and runs in Node. */
+export interface Truth {
+  readonly phase: Phase;
+  /** Seconds of this run, and in this phase. */
+  readonly time: number;
+  readonly since: number;
+  readonly sea: Sea;
+  /** The sea after this one, from the moment the giant is swallowed until one has arrived there. */
+  readonly next: Sea | null;
+  /** Which sea of the run it is, from 0 on. */
+  readonly depth: number;
+  /** Metres in one unit. */
+  readonly unit: number;
+  readonly you: You;
+  /** All others that are near. The same record as long as it lives, but its place in the list changes. */
+  readonly creatures: readonly Creature[];
+  readonly inside: Inside | null;
+  readonly giant: Giant;
+  readonly view: View;
+  /** How large the sea that one comes from still is while it is pulling: 1 at first, about `1 / PULL` at the end. The view has it already. */
+  readonly pull: number;
+  /** How large one has become in this run and in the best one, in metres. */
+  readonly size: number;
+  readonly best: number;
+}
+
+/**
+ * So many times as large a giant makes you, and so far the picture goes back then. The numbers stay those of the old sea
+ * until `arrived`. In that step all is divided by your width, so you are 1 wide again and the picture stays as it was.
+ */
+export const PULL = 10;
+
+/** Told once, in the step in which it happens. */
+export type GameEvent =
+  | { readonly kind: "start" }
+  /** Something fits and is in. `row`: so many quickly one after the other, for a note higher each time. */
+  | { readonly kind: "gulp"; readonly id: number; readonly of: KindId; readonly colour: number; readonly x: number; readonly y: number; readonly width: number; readonly row: number }
+  /** Two that are about as large have touched. */
+  | { readonly kind: "bump"; readonly id: number; readonly x: number; readonly y: number; readonly speed: number }
+  | { readonly kind: "rush" }
+  /** You begin to stretch over somebody, have it in, or it got away. */
+  | { readonly kind: "sock"; readonly id: number; readonly state: "begins" | "done" | "lost" }
+  /** Somebody has seen you. */
+  | { readonly kind: "seen"; readonly id: number }
+  | { readonly kind: "swallowed"; readonly by: number }
+  /** A press from inside, `part` of all that it takes. */
+  | { readonly kind: "press"; readonly part: number }
+  /** You burst out, and its meals are yours. Or it was too slow, and a pearl is gone. */
+  | { readonly kind: "burst"; readonly id: number; readonly of: KindId; readonly colour: number; readonly x: number; readonly y: number; readonly width: number }
+  | { readonly kind: "spat"; readonly id: number; readonly pearls: number }
+  | { readonly kind: "giant"; readonly state: Giant["state"] }
+  /** Its tail glows from now on. */
+  | { readonly kind: "ready" }
+  /** The giant is swallowed: from now on the picture goes back. `sea` is the next one, which begins with `arrived`. */
+  | { readonly kind: "pull"; readonly sea: Sea }
+  | { readonly kind: "arrived" }
+  | { readonly kind: "over"; readonly size: number; readonly isBest: boolean };
+
+/** Where the hand wants to go: a direction, and how much of it, 0 to 1. Null: it rests. */
+export interface Wish { readonly x: number; readonly y: number }
+
+export interface Rules {
+  readonly truth: Truth;
+  /** Any time in seconds: it goes in whole steps of its own. The same seed and wishes give the same game. */
+  step(dt: number, wish: Wish | null): readonly GameEvent[];
+  /** A press of a finger, a button or a key. Only in a belly and before and after a run it means something. */
+  press(): void;
+  /** The page has another shape. */
+  shape(aspect: number): void;
+  /** A new run at once. */
+  restart(seed: number): void;
+}
+
+/** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
+export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; readonly speed?: number }
+
+/** A sea is a record with a seed. Whatever is only for the eye is `look`, which the rules never read. */
+export interface Sea {
+  readonly id: string;
+  readonly name: string;
+  readonly seed: number;
+  /** From the ground to the light. */
+  readonly tall: number;
+  readonly lives: readonly Lives[];
+  readonly giant: { readonly kind: KindId; readonly width: number };
+  readonly look: SeaLook;
+}
+/** Colours are red, green and blue from 0 to 1, as they are seen. */
+export type Colour = readonly [number, number, number];
+export interface SeaLook {
+  /** The water high up, in the middle and near the ground, the ground, and the light from above. */
+  readonly water: readonly [Colour, Colour, Colour];
+  readonly ground: Colour;
+  readonly light: Colour;
+  /** The juices that its creatures are full of (`Creature.colour`), as dyes: what is left of white light. */
+  readonly juices: readonly Colour[];
+}
+
+// ---- Bodies and water: src/body and src/water
+
+/**
+ * A closed skin at rest: heading to the right, back up, its middle at 0, and 1 high. Made once for each kind by src/looks.
+ * The body bends it, so the same points come back in the same order.
+ */
+export interface Shape {
+  readonly position: Float32Array;
+  readonly normal: Float32Array;
+  /** Red, green, blue of the skin itself, which the juice is seen through, and what it is: see src/looks. */
+  readonly paint: Uint8Array;
+  readonly index: Uint32Array;
+}
+
+/** One that the solver moves. Its points lie around `x`, `y` in units of `unit`, so they are small numbers whatever its size is. */
+export interface Solved {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly unit: number;
+  readonly position: Float32Array;
+  readonly normal: Float32Array;
+}
+
+/** You, hunters, whoever is being swallowed, the giant: at most eight at once are real soft bodies. All others bend by themselves in the shader. */
+export interface Bodies {
+  readonly solved: ReadonlyMap<number, Solved>;
+  step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
+}
+
+/** How the water moves, and all that floats in it: clouds of juice, bubbles, weed. Only for the eye, but for the current of the giant, which the rules make themselves. */
+export interface Water {
+  /** Units a second at a place, written into `out`. */
+  flow(x: number, y: number, out: [number, number]): void;
+  step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
+}
+
+// ---- Picture
+
+/** Everything a layer needs for one picture. */
+export interface Scene {
+  readonly dt: number;
+  readonly truth: Truth;
+  readonly bodies: Bodies;
+  readonly water: Water;
+  readonly events: readonly GameEvent[];
+}
+
+/** Something that draws: water and light behind, creatures, juice before them. It has its own passes and buffers. */
+export interface Layer {
+  draw(scene: Scene): void;
+}
+
+/** Owned by src/picture. */
+export interface Picture {
+  resize(width: number, height: number, ratio: number): void;
+  draw(scene: Scene): void;
+  /** A place of the page in the sea. */
+  toSea(x: number, y: number, truth: Truth): readonly [number, number];
+}

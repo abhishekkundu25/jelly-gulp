@@ -1,0 +1,60 @@
+import type { Truth, Wish } from "../contract.ts";
+import { clamp, ease, smooth } from "../core.ts";
+
+const HAND = {
+  /** Nearer than this to the pointer it rests, and from here on it swims with all its might. In your widths. */
+  rests: 0.35, all: 3.4,
+  /** A pointer that trembles less than so many widths does not count, and seconds over which it is smoothed. */
+  tremble: 0.22, smooth: 0.035,
+  /** A finger pushes: so many points of the page until it counts, and until it is all. */
+  least: 5, most: 46,
+} as const;
+const KEYS: Record<string, readonly [number, number]> = { ArrowRight: [1, 0], KeyD: [1, 0], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowDown: [0, -1], KeyS: [0, -1], ArrowUp: [0, 1], KeyW: [0, 1] };
+
+/** Turns what a mouse, a finger or keys do into a wish. A mouse shows a place, a finger pushes, wherever it lies. */
+export function createHand() {
+  let used: "mouse" | "finger" | "keys" | null = null, atX = 0, atY = 0, isKnown = false;
+  /** The place in the sea beside you, smoothed, in your widths. */
+  let x = 0, y = 0;
+  const finger = { isDown: false, x: 0, y: 0, middleX: 0, middleY: 0 }, down = new Set<string>();
+  return {
+    mouse(toX: number, toY: number): void { (used = "mouse"), (atX = toX), (atY = toY), (isKnown = true); },
+    touch(kind: "down" | "move" | "up", toX: number, toY: number): void {
+      if (kind === "down") Object.assign(finger, { isDown: true, x: toX, y: toY, middleX: toX, middleY: toY }), (used = "finger");
+      if (kind === "up") return void (finger.isDown = false);
+      if (!finger.isDown) return;
+      (finger.x = toX), (finger.y = toY);
+      // The middle comes along, so that the way back is always short.
+      const dx = toX - finger.middleX, dy = toY - finger.middleY, far = Math.hypot(dx, dy);
+      if (far > HAND.most) (finger.middleX += dx * (1 - HAND.most / far)), (finger.middleY += dy * (1 - HAND.most / far));
+    },
+    /** Whether the key means something here. */
+    key(code: string, isDown: boolean): boolean {
+      if (!KEYS[code]) return false;
+      isDown ? (down.add(code), (used = "keys")) : down.delete(code);
+      return true;
+    },
+    drop(): void { down.clear(), (finger.isDown = false); },
+    wish(dt: number, truth: Truth, toSea: (x: number, y: number, truth: Truth) => readonly [number, number]): Wish | null {
+      if (used === "keys") {
+        let sumX = 0, sumY = 0;
+        for (const code of down) (sumX += KEYS[code]![0]), (sumY += KEYS[code]![1]);
+        const far = Math.hypot(sumX, sumY);
+        return far ? { x: sumX / far, y: sumY / far } : null;
+      }
+      if (used === "finger") {
+        if (!finger.isDown) return null;
+        const dx = finger.x - finger.middleX, dy = finger.middleY - finger.y, far = Math.hypot(dx, dy);
+        if (far < HAND.least) return null;
+        const much = smooth(0, HAND.most, far) / far;
+        return { x: dx * much, y: dy * much };
+      }
+      if (!isKnown) return null;
+      const [seaX, seaY] = toSea(atX, atY, truth), { you } = truth, toX = (seaX - you.x) / you.width, toY = (seaY - you.y) / you.width, part = ease(dt, HAND.smooth);
+      if (Math.hypot(toX - x, toY - y) > HAND.tremble) (x += (toX - x) * part), (y += (toY - y) * part);
+      const far = Math.hypot(x, y), much = clamp((far - HAND.rests) / (HAND.all - HAND.rests));
+      return much > 0 ? { x: (x / far) * Math.sqrt(much), y: (y / far) * Math.sqrt(much) } : null;
+    },
+  };
+}
+export type Hand = ReturnType<typeof createHand>;

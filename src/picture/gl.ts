@@ -30,8 +30,6 @@ interface TargetOptions extends Partial<TextureOptions> {
   readonly depth?: boolean;
   /** So many points for each one that is seen, for smooth edges. */
   readonly samples?: number;
-  /** So many pictures of the same size, four at most, all drawn in one go. */
-  readonly pictures?: number;
 }
 
 export class Target {
@@ -40,7 +38,7 @@ export class Target {
   many: WebGLFramebuffer | null = null;
   buffers: WebGLRenderbuffer[] = [];
   samples: number;
-  constructor(readonly texture: Texture, readonly hasDepth: boolean, samples: number, /** All of its pictures, beginning with `texture`. */ readonly all: readonly Texture[]) {
+  constructor(readonly texture: Texture, readonly hasDepth: boolean, samples: number) {
     this.samples = samples;
   }
 }
@@ -60,36 +58,27 @@ export interface PassOptions {
   readonly depth?: boolean;
 }
 
-/** A number that a program asks for, and what it was told last: most stay the same from one shape to the next. */
-interface Place { readonly place: WebGLUniformLocation; readonly name: string; readonly type: number; told: number | null; readonly list: number[] }
-
 export class Pass {
   program: WebGLProgram | null = null;
-  places: Place[] | null = null;
+  places: { readonly place: WebGLUniformLocation; readonly name: string; readonly type: number }[] | null = null;
   constructor(readonly options: PassOptions) {}
 }
 
-/** The names of all numbers that a point can have. A shape has the same places for them in every program. */
-const NAMES = ["position", "normal", "rest", "colour", "which", "green", "tile", "finish", "place", "mark"] as const;
+/** The names of all numbers that a point can have, and `each...` those of every copy of a shape. They have the same places in every program. */
+const NAMES = ["position", "normal", "paint", "rest", "colour", "which", "finish", "place", "eachPlace", "eachWay", "eachLook", "eachDye"] as const;
 type Name = (typeof NAMES)[number];
 
-interface Part { array: Float32Array | Uint8Array | Uint32Array; size: number; count: number; isNew: boolean; buffer: WebGLBuffer | null }
+interface Part { array: Float32Array | Uint8Array | Uint32Array; size: number; count: number; isNew: boolean; buffer: WebGLBuffer | null; /** So many numbers fit into it. */ room: number }
 
 export class Mesh {
   points: WebGLVertexArrayObject | null = null;
   readonly parts = new Map<Name | "index", Part>();
-  /** So many of its corners, the last ones, are a coarser version of it. */
-  coarse = 0;
-  /** And the first ones of that are turned to the lamp. */
-  lit = 0;
-  /** And so many before those are dew, which is drawn by itself, since one sees through it. */
-  dew = 0;
 
-  /** Hands over the first `count` numbers of an array, which may be another one than before. `tile` is told for each time that a shape is repeated. */
+  /** Hands over the first `count` numbers of an array, which may be another one than before. `each...` is told for each copy. */
   send(name: Name | "index", array: Part["array"], size: number, count = array.length): this {
     const part = this.parts.get(name);
     if (part) part.array = array, part.count = count, part.isNew = true;
-    else this.parts.set(name, { array, size, count, isNew: true, buffer: null });
+    else this.parts.set(name, { array, size, count, isNew: true, buffer: null, room: 0 });
     return this;
   }
 }
@@ -100,11 +89,9 @@ export function createGpu(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("webgl2", { alpha: true, depth: false, stencil: false, antialias: false, powerPreference: "high-performance" });
   if (!context) throw new Error("This device has no WebGL 2");
   const gl = context, textures: Texture[] = [], targets: Target[] = [], passes: Pass[] = [], meshes = new Set<Mesh>();
-  let parallel: { readonly COMPLETION_STATUS_KHR: number } | null = null, current: Target | null = null, /** What was drawn with last: all is set for it. */ last: Pass | null = null, nothing: WebGLVertexArrayObject | null = null;
+  let parallel: { readonly COMPLETION_STATUS_KHR: number } | null = null, current: Target | null = null, nothing: WebGLVertexArrayObject | null = null;
   /** By their text, since each new one keeps the compiler busy. */
   const shaders = new Map<string, WebGLShader>(), programs = new Map<string, WebGLProgram>();
-  /** What each program asks for. Passes that share one share this too, since it keeps what it was told. */
-  const asked = new Map<WebGLProgram, Place[]>();
 
   const kindOf = ({ options }: Texture): number => (options.cube ? gl.TEXTURE_CUBE_MAP : options.layers ? gl.TEXTURE_3D : gl.TEXTURE_2D);
 
@@ -148,7 +135,6 @@ export function createGpu(canvas: HTMLCanvasElement) {
     target.buffers = [], target.many = null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, (target.frame = gl.createFramebuffer()));
     if (!options.cube) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture.handle, 0);
-    if (target.all.length > 1) target.all.forEach(({ handle }, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, handle, 0)), gl.drawBuffers(target.all.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
     if (samples) gl.bindFramebuffer(gl.FRAMEBUFFER, (target.many = gl.createFramebuffer()));
     const room: [number, number][] = [];
     if (samples) room.push([gl.COLOR_ATTACHMENT0, options.format[0]]);
@@ -187,36 +173,25 @@ export function createGpu(canvas: HTMLCanvasElement) {
 
   /** Asking for anything of a program waits for the compiler, so this comes with the first picture that needs it. */
   function finish(pass: Pass): void {
-    const program = pass.program!, known = asked.get(program), places: Place[] = known ?? [];
-    if (known) return void (pass.places = known);
+    const program = pass.program!, places: Pass["places"] = [];
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       if (gl.isContextLost()) return;
       throw new Error(`A shader failed: ${gl.getAttachedShaders(program)?.map((shader) => gl.getShaderInfoLog(shader)).join("")}${gl.getProgramInfoLog(program)}`);
     }
-    gl.useProgram(program), (last = null);
+    gl.useProgram(program);
     for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
       const { name: whole, type } = gl.getActiveUniform(program, i)!, name = whole.replace("[0]", "");
-      places.push({ place: gl.getUniformLocation(program, name)!, name, type, told: null, list: [] });
+      places.push({ place: gl.getUniformLocation(program, name)!, name, type });
     }
-    asked.set(program, (pass.places = places));
+    pass.places = places;
   }
 
   function tell({ places, options: { uniforms } }: Pass): void {
-    for (const one of places!) {
-      const { place, name, type, list } = one, { value } = uniforms[name]!;
-      if (typeof value === "object" && !(value instanceof Texture)) {
-        let isSame = list.length === value.length;
-        for (let i = 0; i < value.length; i++) if (list[i] !== value[i]) (list[i] = value[i]!), (isSame = false);
-        if (isSame) continue;
-      } else {
-        const now = value instanceof Texture ? value.unit : Number(value);
-        if (now === one.told) continue;
-        one.told = now;
-      }
+    for (const { place, name, type } of places!) {
+      const { value } = uniforms[name]!;
       if (value instanceof Texture) gl.uniform1i(place, value.unit);
       else if (typeof value === "number") type === gl.FLOAT ? gl.uniform1f(place, value) : gl.uniform1i(place, value);
       else if (typeof value === "boolean") gl.uniform1i(place, value ? 1 : 0);
-      else if (type === gl.FLOAT) gl.uniform1fv(place, value);
       else if (type === gl.FLOAT_VEC2) gl.uniform2fv(place, value);
       else if (type === gl.FLOAT_VEC3) gl.uniform3fv(place, value);
       else if (type === gl.FLOAT_VEC4) gl.uniform4fv(place, value);
@@ -233,13 +208,15 @@ export function createGpu(canvas: HTMLCanvasElement) {
       if (!part.isNew) continue;
       const { array, size, count } = part, kind = name === "index" ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, isFirst = !part.buffer;
       gl.bindBuffer(kind, (part.buffer ??= gl.createBuffer()));
-      // All of it anew: to write into one that the chip still draws from would wait for that, or copy it. A count of 0 would mean all of the array.
-      if (count) gl.bufferData(kind, array, isFirst ? gl.STATIC_DRAW : gl.STREAM_DRAW, 0, count);
+      // With room to spare, since a new one costs much more than to write into one that is there.
+      if (part.room < count) gl.bufferData(kind, (part.room = Math.ceil(1.5 * count)) * array.BYTES_PER_ELEMENT, gl.DYNAMIC_DRAW);
+      // A count of 0 would mean all of the array.
+      if (count) gl.bufferSubData(kind, 0, array, 0, count);
       if (isFirst && name !== "index") {
         const place = NAMES.indexOf(name), isBytes = array instanceof Uint8Array;
         gl.enableVertexAttribArray(place);
         gl.vertexAttribPointer(place, size, isBytes ? gl.UNSIGNED_BYTE : gl.FLOAT, isBytes, 0, 0);
-        if (name === "tile") gl.vertexAttribDivisor(place, 1);
+        if (name.startsWith("each")) gl.vertexAttribDivisor(place, 1);
       }
       part.isNew = false;
     }
@@ -248,45 +225,36 @@ export function createGpu(canvas: HTMLCanvasElement) {
   /** Nobody asks for the depth again, nor for the many points once they have become one. A phone need not keep them then. */
   function leave(): void {
     if (!current || !(current.hasDepth || current.many)) return;
-    const { texture: { width, height } } = current;
-    // The depth is let go while the chip still works on this one, or it would write all of it down first.
-    if (current.hasDepth) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
+    const { texture: { width, height } } = current, depth = current.hasDepth ? [gl.DEPTH_ATTACHMENT] : [];
     if (current.many) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, current.many);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, current.frame);
       gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
-    }
+      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, ...depth]);
+    } else gl.invalidateFramebuffer(gl.FRAMEBUFFER, depth);
   }
 
-  function draw(pass: Pass, what: Mesh | number, kind: number, corners: number, part: "solid" | "coarse" | "lit" | "dew" = "solid"): void {
-    // Nothing of that part.
-    if (typeof what !== "number" && part === "dew" && !what.dew) return;
+  function draw(pass: Pass, what: Mesh | number, kind: number, corners: number, copies = 0): void {
     if (!pass.places) finish(pass);
     if (!pass.places) return;
     const { side = "front", adds, over, depth } = pass.options;
-    if (last !== pass) {
-      last = pass;
-      gl.useProgram(pass.program);
-      if (adds || over) gl.enable(gl.BLEND), gl.blendFunc(gl.ONE, over ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
-      else gl.disable(gl.BLEND);
-      if (depth) gl.enable(gl.DEPTH_TEST), gl.depthMask(true);
-      else gl.disable(gl.DEPTH_TEST);
-      if (side === "both") gl.disable(gl.CULL_FACE);
-      else gl.enable(gl.CULL_FACE), gl.cullFace(side === "front" ? gl.BACK : gl.FRONT);
-    }
+    gl.useProgram(pass.program);
     tell(pass);
+    if (adds || over) gl.enable(gl.BLEND), gl.blendFunc(gl.ONE, over ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
+    else gl.disable(gl.BLEND);
+    if (depth) gl.enable(gl.DEPTH_TEST), gl.depthMask(true);
+    else gl.disable(gl.DEPTH_TEST);
+    if (side === "both") gl.disable(gl.CULL_FACE);
+    else gl.enable(gl.CULL_FACE), gl.cullFace(side === "front" ? gl.BACK : gl.FRONT);
     if (typeof what === "number") {
       gl.bindVertexArray(nothing);
       gl.drawArrays(kind, 0, what);
       return;
     }
     bind(what);
-    if (corners) gl.drawArraysInstanced(kind, 0, corners, what.parts.get("tile")!.count / 2);
-    else {
-      const { coarse, lit, dew } = what, fine = what.parts.get("index")!.count - coarse, [from, count] = part === "coarse" && coarse ? [fine, coarse] : part === "lit" ? [fine, lit] : part === "dew" ? [fine - dew, dew] : [0, fine - dew];
-      if (count) gl.drawElements(kind, count, gl.UNSIGNED_INT, 4 * from);
-    }
+    if (corners) gl.drawArraysInstanced(kind, 0, corners, copies);
+    else if (copies) gl.drawElementsInstanced(kind, what.parts.get("index")!.count, gl.UNSIGNED_INT, 0, copies);
+    else gl.drawElements(kind, what.parts.get("index")!.count, gl.UNSIGNED_INT, 0);
   }
 
   function start(): void {
@@ -295,13 +263,13 @@ export function createGpu(canvas: HTMLCanvasElement) {
     if (![gl.getExtension("EXT_color_buffer_float"), gl.getExtension("EXT_color_buffer_half_float")].some(Boolean) && !gl.isContextLost()) throw new Error("This device cannot draw the jelly");
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.depthFunc(gl.LEQUAL);
-    current = null, last = null, nothing = gl.createVertexArray();
-    shaders.clear(), programs.clear(), asked.clear();
+    current = null, nothing = gl.createVertexArray();
+    shaders.clear(), programs.clear();
     textures.forEach(makeTexture);
     targets.forEach(makeTarget);
     for (const mesh of meshes) {
       mesh.points = null;
-      for (const part of mesh.parts.values()) part.buffer = null, part.isNew = true;
+      for (const part of mesh.parts.values()) part.buffer = null, part.room = 0, part.isNew = true;
     }
     passes.forEach(makePass);
   }
@@ -320,24 +288,17 @@ export function createGpu(canvas: HTMLCanvasElement) {
       return texture;
     },
     refill, shrink,
-    /** This shape will not be drawn any more. */
-    drop(mesh: Mesh): void {
-      gl.deleteVertexArray(mesh.points), (mesh.points = null), meshes.delete(mesh);
-      for (const part of mesh.parts.values()) gl.deleteBuffer(part.buffer), (part.buffer = null), (part.isNew = true);
-    },
-    /** Sends a shape to the chip before it is needed. */
-    warm: (mesh: Mesh): void => bind(mesh),
-    target(width: number, height: number, { depth = false, samples = 0, pictures = 1, ...options }: TargetOptions = {}): Target {
-      const all = Array.from({ length: pictures }, () => gpu.texture(width, height, { format: HALVES, filter: "linear", ...options })), target = new Target(all[0]!, depth, samples, all);
+    target(width: number, height: number, { depth = false, samples = 0, ...options }: TargetOptions = {}): Target {
+      const target = new Target(gpu.texture(width, height, { format: HALVES, filter: "linear", ...options }), depth, samples);
       targets.push(target), makeTarget(target);
       return target;
     },
     resize(target: Target, width: number, height: number, samples = target.samples): void {
-      const { texture, all } = target;
+      const { texture } = target;
       if (texture.width === width && texture.height === height && target.samples === samples) return;
-      target.samples = samples;
-      for (const one of all) (one.width = width), (one.height = height), makeTexture(one);
-      makeTarget(target), (current = null);
+      texture.width = width, texture.height = height, target.samples = samples;
+      makeTexture(texture), makeTarget(target);
+      current = null;
     },
     /** Sends it off to be compiled. */
     pass(options: PassOptions): Pass {
@@ -347,7 +308,7 @@ export function createGpu(canvas: HTMLCanvasElement) {
     },
     isCompiled: ({ program }: Pass): boolean => !parallel || !program || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === true,
     /** From now on into this one, or onto the page. What was there before is gone, unless it is kept. */
-    into(target: Target | null, { keep = false, face = -1, fill = 0 as number | readonly [number, number, number, number] } = {}): void {
+    into(target: Target | null, { keep = false, face = -1, fill = 0 } = {}): void {
       leave();
       current = target;
       gl.bindFramebuffer(gl.FRAMEBUFFER, target && (target.many ?? target.frame));
@@ -355,16 +316,15 @@ export function createGpu(canvas: HTMLCanvasElement) {
       gl.viewport(0, 0, target?.texture.width ?? canvas.width, target?.texture.height ?? canvas.height);
       if (keep) return;
       gl.depthMask(true);
-      if (typeof fill === "number") gl.clearColor(fill, fill, fill, fill);
-      else gl.clearColor(...fill);
+      gl.clearColor(fill, fill, fill, fill);
       gl.clear(target?.hasDepth ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT);
     },
     /** Draws a shape, or so many corners that the shader places by their number. */
     draw: (pass: Pass, what: Mesh | number): void => draw(pass, what, gl.TRIANGLES, 0),
-    /** The coarser version of a shape, if it has one, or the dew on it. */
-    drawPart: (pass: Pass, what: Mesh, part: "coarse" | "lit" | "dew"): void => draw(pass, what, gl.TRIANGLES, 0, part),
-    /** For each tile a strip with so many corners, or so many points. */
-    tiles: (pass: Pass, tiles: Mesh, corners: number, arePoints: boolean): void => draw(pass, tiles, arePoints ? gl.POINTS : gl.TRIANGLE_STRIP, corners),
+    /** So many copies of a shape at once, each with its own numbers. */
+    copies: (pass: Pass, what: Mesh, count: number): void => void (count && draw(pass, what, gl.TRIANGLES, 0, count)),
+    /** The same with a strip of so many corners that the shader places, or with points. */
+    strips: (pass: Pass, what: Mesh, corners: number, count: number, arePoints = false): void => void (count && draw(pass, what, arePoints ? gl.POINTS : gl.TRIANGLE_STRIP, corners, count)),
     /** Copies the page into one of the same size, before the browser shows it. */
     copy(target: Target): void {
       const { unit, width, height } = target.texture;

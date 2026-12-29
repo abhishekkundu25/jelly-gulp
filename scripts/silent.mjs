@@ -32,16 +32,7 @@ const quiet = (type) => ({
       await context.addInitScript(hush);
       return context;
     };
-    browser.newPage = async (settings) => {
-      const page = await (await browser.newContext(settings)).newPage(), { WORLD } = process.env, goto = page.goto.bind(page);
-      // WORLD=midnight before any script that opens the game shows that world (src/worlds).
-      if (WORLD) page.goto = async (address, how) => {
-        if (/[?&]world=/.test(address)) return goto(address, how);
-        await goto(`${address}${address.includes("?") ? "&" : "?"}world=${WORLD}`, how);
-        await page.waitForFunction((id) => !window.pudding || window.pudding.world.id === id, WORLD, { timeout: 30000 });
-      };
-      return page;
-    };
+    browser.newPage = async (settings) => (await browser.newContext(settings)).newPage();
     return browser;
   },
 });
