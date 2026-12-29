@@ -182,8 +182,10 @@ export class Body {
   readonly narrow: number;
   /** How far somebody passes its lips just now, 0 to 1: they give way. */
   passes = 0;
+  /** As wide as its head is on average, in its widths: no mouth is wider than that. */
+  readonly throat: number;
   constructor(skin: Skin, lead: Lead, dye: readonly [number, number, number]) {
-    this.own = dye, this.skin = skin, this.narrow = lead.isLed ? 1 : skin.mouth, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.size = { at: lead.width, speed: 0 };
+    this.own = dye, this.skin = skin, this.narrow = lead.isLed ? 1 : skin.mouth, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.throat = Math.max(...Array.from({ length: Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))) }, (_, i) => skin.radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND)), this.size = { at: lead.width, speed: 0 };
     this.runs = [{ at: lead.x, speed: lead.vx }, { at: lead.y, speed: lead.vy }], this.times(), this.pitches.fill(lead.pitch), this.rounds.fill(Math.acos(clamp(lead.roll, -1, 1))), this.turning = { at: this.rounds[0]!, speed: 0 }, this.trails = { at: lead.pitch, speed: 0 }, this.trailing = { at: this.rounds[0]!, speed: 0 }, this.bending = bendingOf(skin);
     this.swims(lead, 0), this.frames();
     for (let i = 0; i < ALONG; i++) this.dye.set(dye, 3 * i);

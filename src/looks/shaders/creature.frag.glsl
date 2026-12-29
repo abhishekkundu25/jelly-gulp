@@ -93,7 +93,7 @@ vec3 traitsAt(vec3 n, vec3 sun, float turn) {
 #endif
 
 void main() {
-  float what = vFinish.y, size = vWay.z, tail = vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
+  float what = vFinish.y, size = vWay.z, tail = vLook.z < 0.0 ? -vLook.z * smoothstep(0.42, 0.24, vCalm) : vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
   float world = uView.y + vAt.y, scale = uDrift.y;
   vec2 at = patternAt(vAt);
   vec3 n = normalize(vNormal);
@@ -186,6 +186,12 @@ void main() {
   if (what > 3.2) {
     // A light under its skin: cold, and brighter when its heart is.
     vec3 dye = vDye * vDye;
+    // A bulb: it shines by itself, brightest in its middle, and has no edge.
+    if (vFinish.w > 1.5) {
+      float lit = 0.92 + 0.08 * sin(2.3 * uTime + TAU * vHeart.w);
+      show((dye * (0.55 + 0.75 * face) + vec3(1.0, 0.98, 0.90) * 0.95 * pow(face, 3.0)) * lit, alpha * smoothstep(0.0, 0.45, face) * (1.0 - 0.5 * vLook.w));
+      return;
+    }
     // In a row of them the light runs from the head to the tail.
     if (vFinish.w > 0.0) dye *= 0.45 + 2.4 * pow(0.5 + 0.5 * cos(TAU * (1.5 * vFinish.w - 0.42 * uTime)), 5.0);
     // Or it fills from the tail to the head as it winds up, so that one can read when it will rush.
@@ -329,7 +335,7 @@ void main() {
     lamp += max(0.80 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.12), vec3(1.15, 0.90, 0.50), 0.22 + 0.55 * tail) * (0.25 + 0.75 * face * face);
     light = mix(light, lamp, min(1.0, 1.4 * gold));
     // Where one can begin with somebody large, however dark it is: honey.
-    light = mix(light, vec3(1.42, 0.92, 0.08) * (0.34 + 0.40 * face + 0.55 * focus * focus) + 0.30 * sun * net, 0.88 * tail);
+    light = mix(light, vec3(1.42, 0.92, 0.08) * (0.34 + 0.40 * face + 0.55 * focus * focus) + 0.30 * sun * net, 0.88 * smoothstep(0.0, 0.55, tail));
   }
   // It is as large as you: as light as the water is there and nearly of its colour. Grey would be brown in a warm sea.
   if (dim > 0.0) { vec3 grey = mix(light, luminance(light) * water / max(around, 1e-3), 0.58); light = mix(light, mix(grey * (0.72 * around / max(luminance(grey), 1e-3)), behind * mix(vec3(1.0), mix(vec3(luminance(pale)), pale, 0.45), 0.6) * 0.80, 0.50), 0.92 * dim); }

@@ -25,4 +25,4 @@ function squid(): Form {
   draw(true), feeler(-0.14, 0.07, 2);
   return form.eye([0.110, 0.012, -0.100], 0.036, { lid: 0.30 }).eye([0.095, 0.010, 0.105], 0.046, { lid: 0.30 });
 }
-export const kind: Kind = { make: squid, tall: 0.50, shows: 0.30, keeps: 0.85, light: [0.22, 0.08, 0.60], heart: [0.50, 0, 0.16], arms: [-0.02, 0.45, 0.02] };
+export const kind: Kind = { make: squid, tall: 0.50, shows: 0.30, keeps: 0.85, light: [0.22, 0.08, 0.60], heart: [0.50, 0, 0.16], arms: [-0.02, 0.45, 0.02], spreads: 1.7 };

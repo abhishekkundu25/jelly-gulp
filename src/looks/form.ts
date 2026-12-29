@@ -192,7 +192,7 @@ export class Form {
     return this;
   }
 
-  /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. Below 0 to -1 the row fills with light as it winds up, from the smallest to the largest. */
+  /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. Below 0 to -1 the row fills with light as it winds up, from the smallest to the largest. 2: a bulb, which is bright by itself. */
   lamp(at: Point, size: number, dye: Dye, turn = 0): this {
     const from = this.place.length;
     this.bead(at, size, dye, 8, 12);

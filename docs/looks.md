@@ -84,3 +84,28 @@ Each is a file of its own in `src/looks/deep`, which exports `kind`, and a line 
 - `keeps` and `light` of a kind: how much of its own colours it keeps while it is larger than you.
 - Where one can begin with somebody large it is honey (`tail` in `creature.frag.glsl`), however dark it is otherwise. It must not become pale: pale and warm looks like skin.
 - `node scripts/board.mjs`: several of them on one picture. `node scripts/shadows.mjs`: as shadows. `node scripts/giants.mjs <swims|eaten|sock|hunts> <kind> <width>`: in the game. `node scripts/giants-cost.mjs`: what they cost.
+
+## The kinds of levels 8 to 11, and the kraken's arms
+Files of their own in `src/looks/deep`, each with a line in `LATER`. `node scripts/deep.mjs <name> <columns> <kind:land:width:sign:tall> ...` shows them in the light of their own level.
+
+| Kind | Level | Width | `half` | Its habit, and what is its own |
+|---|---|---|---|---|
+| `lantern` | 8, food | 0.45 to 0.6 | 0.6 | a bulb of light with wings; 1,700 corners |
+| `angler` | 8, first hunter | 1.1, `blows` 1.36 | 0.6 | `lure`: a lantern hangs on its rod. The picture draws a real one there, so nobody can tell it from the others. `bring` fetches that along |
+| `ribbon` | 8, great hunter | 2.45 | 2.5 | a crown of plumes, lights that run through it |
+| `tuna` | 9, food | 0.45 to 0.6 | 1.4 | shoals that hurry by; 2,000 corners |
+| `queen` | 9, first hunter | 1.1, `blows` 1.36 | 1.1 | `fans`: she opens her gown |
+| `orca` | 9, great hunter | 2.45 | 1.15 | blackcurrant and vanilla |
+| `squid`, young | 10, first hunter | 1.1, `blows` 1.36 | 2.0 | `spreads`: its arms open like a flower |
+| `ancient` | 10, great hunter | 2.45 | 1.1 | embers in its gills |
+| `glowworm` | 11, food | 0.45 to 0.6 | 0.9 | drops of light on threads; 2,400 corners |
+| `nautilus` | 11, first hunter | 1.1, `blows` 1.36 | 0.7 | `fans`: a hood and arms come out of its shell |
+| `dragon` | 11, great hunter | 2.45 | 1.8 | whiskers of light |
+| `arm` | 12 | 1.7, about 9.5 long | 2.8 | `rolls`: its tip rolls up by its mood |
+| `tip` | 12, the meal | 0.5 | 0.3 | what one has bitten off |
+
+- **`lamp` with a `turn` of 2** is a bulb: bright by itself, without an edge.
+- **An arm of the kraken** is a creature of its own, its nose is the tip. `winds`: it rolls up with `part`. `rushes`: it stretches out. `sleepy`: it lies there straight, and with `bitten: "ahead"` its tip is golden, only then. `arms: 0`: the same arm without its tip.
+- **The kraken** draws as many arms as `arms` says, 7 without it (`limbs`), and its ember is brighter with each that is gone. `bring(["kraken"])` fetches `arm` and `tip` too.
+- **A hunter never glows like honey**, or it looks like food.
+- No mouth opens wider than the head it is in (`throat` in `src/body/body.ts`).
