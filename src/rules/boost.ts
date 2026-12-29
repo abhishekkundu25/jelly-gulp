@@ -80,7 +80,7 @@ export function createBoost(world: World) {
         if (drags.delete(one) && one.mood === "sleepy" && time - dashed < BOOST.soon) one.left = BOOST.misses;
         continue;
       }
-      const { from, faster, longer, aside } = BOOST.wake, way = Math.atan2(you.y - one.y, you.x - one.x), isBehind = isOn && Math.abs(wrap(way - one.heading)) < aside && Math.abs(wrap(Math.atan2(you.vy, you.vx) - way)) < aside;
+      const { from, faster, longer, aside } = BOOST.wake, way = Math.atan2(you.y - one.y, you.x - one.x), isBehind = isOn && !one.isBitten && Math.abs(wrap(way - one.heading)) < aside && Math.abs(wrap(Math.atan2(you.vy, you.vx) - way)) < aside;
       const long = (drags.get(one) ?? 0) + (isBehind ? dt : 0);
       drags.set(one, long);
       if (!isBehind || long < from) continue;
