@@ -9,6 +9,8 @@ uniform float uPixel; // how wide a point of the picture is
 uniform vec3 uGroundAt; // where its waves are in the middle of the view, and how high it has grown in a new sea
 uniform vec2 uDrift; // where the pattern of the sea has come to in the middle of the view, and how large one unit of it is just now
 uniform vec3 uHigh, uMiddle, uLow, uGround, uLight; // the water, the sugar on the ground and the light, as light
+uniform vec3 uSky[3], uClouds[2]; // the sky just over the horizon, in the middle and high up, and its clouds in the sun and in the shade
+uniform float uFizz, uTerraces; // how much it is a soda, and how far its hills are terraces
 uniform sampler3D uNoise;
 // The light comes from the upper left and a little from the eye.
 const vec3 LIGHT = vec3(-0.444, 0.768, 0.462);
@@ -55,9 +57,18 @@ vec3 netAt(vec2 at) {
 vec4 glowAt(vec2 beside) { return textureLod(uGlow, beside / uView.zw + 0.5, 0.0); }
 #endif
 
+// How high the water stands beside the middle of the view: it swings a little.
+float surfaceAt(float beside) {
+  float x = uDrift.x + beside / uDrift.y;
+  return uTall + uDrift.y * (0.14 * sin(0.9 * x + 0.8 * uTime) + 0.08 * sin(2.1 * x - 1.1 * uTime + 1.0) + 0.03 * sin(5.3 * x + 1.9 * uTime));
+}
+// The sky without clouds, `over` the water in heights of the view.
+vec3 skyAt(float over) { return mix(mix(uSky[0], uSky[1], smoothstep(0.02, 0.34, over)), uSky[2], smoothstep(0.26, 0.95, over)); }
+
 // The water at a height: what one sees when nothing is there. It gets lighter up to the surface, and also up to the edge of what is
 // seen, so that one always knows where above is.
 vec3 waterAt(float high) {
+  if (high > uTall) return skyAt((high - uTall) / uView.w);
   float t = 0.42 * clamp(high / uTall, 0.0, 1.0) + 0.58 * clamp(0.5 + (high - uView.y) / uView.w, 0.0, 1.0);
   return mix(mix(uLow, uMiddle, smoothstep(0.0, 0.40, t)), uHigh, smoothstep(0.28, 0.80, t));
 }

@@ -11,6 +11,7 @@ out vec3 vNormal, vDye, vRest;
 out vec4 vFinish;
 out vec2 vAt;
 out float vCalm;
+flat out float vYou; // 1 for you
 flat out vec4 vLook, vHeart;
 out vec3 vWay; // where its head points, and how large it is
 uniform vec3 uKind; // of its kind: where its nose is, how long it is, and how much of its face it shows
@@ -41,7 +42,7 @@ void main() {
   at.xz = vec2(f.x * at.x - f.y * at.z, f.x * at.z + f.y * at.x), up.xz = vec2(f.x * up.x - f.y * up.z, f.x * up.z + f.y * up.x);
   mat2 way = mat2(eachWay.x, eachWay.y, -eachWay.y, eachWay.x);
   at.xy = way * at.xy, up.xy = way * up.xy;
-  vNormal = up, vDye = mix(paint.rgb, eachDye.rgb, paint.a), vFinish = isMeal ? vec4(mix(finish.x, 0.42, eachWay.z), finish.yzw) : finish, vLook = eachLook, vHeart = eachHeart, vWay = vec3(eachWay.xy, width), vCalm = calm, vRest = position;
+  vNormal = up, vDye = mix(paint.rgb, eachDye.rgb, paint.a), vFinish = isMeal ? vec4(mix(finish.x, 0.42, eachWay.z), finish.yzw) : finish, vLook = eachLook, vHeart = eachHeart, vWay = vec3(eachWay.xy, width), vCalm = calm, vRest = position, vYou = eachDye.a > 0.5 && eachDye.a < 1.5 ? 1.0 : 0.0;
   vAt = eachPlace.xy + width * at.xy;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
 }
