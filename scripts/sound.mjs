@@ -1,5 +1,4 @@
-// One minute of play, or --places for a quiet pass through each cue on its own.
-// Both leave the listening copy in .shots.
+// One minute of play, --places for the three beds, or --meals for the bites and jet.
 import { mkdirSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
@@ -8,9 +7,34 @@ import { createRules } from "../src/rules/index.ts";
 import { player, SKILLS } from "../tests/hands.ts";
 import * as browsers from "./silent.mjs";
 
-const seconds = 60, rate = 48000, frames = [], dt = 1 / 60;
+const meals = process.argv.includes("--meals");
+const seconds = meals ? 24 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
-if (places) {
+if (meals) {
+  const sea = { id: "tide-pool", giant: { width: 5 } }, view = { x: 0, wide: 15 };
+  for (let i = 0; i < seconds * 60; i++) {
+    const t = i / 60, elapsed = t - 20, breath = Math.max(0, 1 - elapsed / 1.7);
+    const dash = elapsed >= 0 && elapsed < 2 ? Math.min(1, (elapsed + dt) / .12, .05 + breath / .35) : 0;
+    const you = { x: 0, width: 1 + Math.min(1.75, t / 10), dash, breath: Math.min(1, breath) };
+    frames.push([{ phase: "running", sea, you, view, creatures: [], giant: {} }, []]);
+  }
+  const tell = (at, event) => frames[Math.round(at * 60)][1].push(event);
+  function bite(at, id, of, weight, row = 0) {
+    const meal = { row, colour: id % 5, weight, isFeast: row === 4 };
+    tell(at, { kind: "gulp", of, id, x: Math.sin(id) * 2, ...meal });
+    // Use distinct picture times, including a faster row, to catch a second delayed snap.
+    const snap = at + (row ? .10 : .15), pop = snap + (row ? .18 : .25);
+    tell(snap, { kind: "snap", ...meal });
+    tell(pop, { kind: "pop", ...meal });
+  }
+  tell(0, { kind: "start" });
+  for (let i = 0; i < 10; i++) bite(.5 + i * 1.25, i, ["bean", "shrimp", "gummy"][i % 3], [.21, .37, .69][i % 3]);
+  for (let i = 0; i < 8; i++) bite(13.25 + i * .105, 10 + i, "gummy", .51, i);
+  tell(14.55, { kind: "content", row: 7 });
+  bite(17, 18, "shark", .97);
+  tell(20, { kind: "dash", state: "begins", x: -1 });
+  tell(22, { kind: "dash", state: "empty", x: -1 });
+} else if (places) {
   const events = new Map([
     [0, [{ kind: "start" }]],
     [4, [{ kind: "seen", id: 8 }]],
@@ -47,7 +71,7 @@ if (places) {
       if (["seen", "swallowed", "burst", "sock", "pull", "arrived", "giant", "cross"].includes(e.kind)) console.log((i * dt).toFixed(2), e.kind, e.state ?? e.to ?? "");
     }
     frames.push([{
-      phase, place, sea: { id: sea.id, giant: sea.giant }, you: { x: you.x, width: you.width, sockOf: you.sockOf },
+      phase, place, sea: { id: sea.id, giant: sea.giant }, you: { x: you.x, width: you.width, sockOf: you.sockOf, dash: you.dash, breath: you.breath },
       inside: !!inside, view: { ...view }, giant: { id: giant.id, side: giant.side, of: giant.of },
       creatures: creatures.filter(c => c.mood === "winds" || c.mood === "rushes").map(({ id, kind, x, mood, part }) => ({ id, kind, x, mood, part })),
     }, events]);
@@ -68,10 +92,10 @@ try {
   await page.evaluate(data => { window.framesToPlay = data; }, frames);
   const session = name === "chromium" && await page.context().newCDPSession(page);
   if (session) await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  const stats = await page.evaluate(rate => {
+  const stats = await page.evaluate(({ rate, meals }) => {
     const frames = window.framesToPlay;
     const context = window.context = new OfflineAudioContext(2, frames.length * rate / 60, rate);
-    const music = window.sound.score(context);
+    const music = window.sound.score(context, meals);
     const times = [], busy = [], over = [];
     let total = 0;
     for (let i = 0; i < frames.length; i++) {
@@ -84,11 +108,11 @@ try {
       if (events.length) busy.push(ms);
     }
     busy.sort((a, b) => a - b);
-    return { voices: music.most, average: total / times.length, event95: busy[Math.floor(busy.length * .95)], peak: Math.max(...times), over };
-  }, rate);
+    return { voices: music.most, mealVoices: music.mostMeals, average: total / times.length, event95: busy[Math.floor(busy.length * .95)], peak: Math.max(...times), over };
+  }, { rate, meals });
   if (session) await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   console.log(session ? "4x slower" : "normal", stats);
-  assert(stats.voices <= 14 && stats.average < 1 && stats.event95 <= 1.01);
+  assert(stats.voices <= 14 && stats.mealVoices <= 3 && stats.average < 1 && stats.event95 <= 1.01);
   await page.evaluate(async () => { window.out = await window.context.startRendering(); });
   const data = [];
   for (let at = 0; at < seconds; at += 3) {
@@ -107,14 +131,40 @@ try {
     data.push(Buffer.from(pcm, "base64"));
   }
   const input = Buffer.concat(data);
-  const path = `.shots/jelly-gulp${places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
+  const path = `.shots/jelly-gulp${meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
   assert.equal(input.length, 8 * seconds * rate);
-  const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", "afade=t=out:st=59.4:d=0.6,ebur128=peak=true:framelog=verbose", "-c:a", "pcm_s16le", path], { input });
+  const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", `afade=t=out:st=${seconds - .6}:d=0.6,ebur128=peak=true:framelog=verbose`, "-c:a", "pcm_s16le", path], { input });
   assert.equal(file.status, 0, String(file.stderr));
   const summary = String(file.stderr).split("Summary:").at(-1);
   console.log(path, summary);
   const peak = Number(summary.match(/Peak:\s+([-\d.]+)/)?.[1]);
   assert(peak < -2);
+  if (meals) {
+    assert.equal(stats.mealVoices, 3);
+    // Eight at once. Give the picture a deliberately late snap and pop.
+    // A predator's snap, a timer, or an older mouthful must not steal either.
+    const check = await page.evaluate(async () => {
+      const ctx = new OfflineAudioContext(2, 48000, 48000), mix = window.sound.score(ctx, true);
+      const scene = { ...window.framesToPlay[0][0], phase: "waiting" };
+      const fish = Array.from({ length: 8 }, (_, row) => ({ kind: "gulp", of: "gummy", colour: 3, row, weight: .6, x: row === 7 ? 7 : -7 }));
+      mix.hear(0, scene, fish);
+      mix.hear(.18, scene, []);
+      mix.hear(.24, scene, [{ kind: "snap", by: 11, id: 12 }]);
+      mix.hear(.31, scene, [{ ...fish[7], kind: "snap" }]);
+      mix.hear(.36, scene, [{ ...fish[0], kind: "snap" }]);
+      mix.hear(.45, scene, []);
+      mix.hear(.65, scene, [{ ...fish[7], kind: "pop" }]);
+      const out = await ctx.startRendering();
+      const peak = (channel, start, end) => out.getChannelData(channel).subarray(start * 48000, end * 48000).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+      return [peak(1, .18, .30), peak(1, .31, .36), peak(0, .31, .39), peak(1, .5, .65), peak(1, .65, .73)];
+    });
+    const [early, snap, other, between, pop] = check;
+    assert(early < .001 && snap > .1 && other < snap / 3 && between < .001 && pop > .05, String(check));
+    for (const [label, start, end] of [["singles", 0, 13], ["shoal", 13, 16], ["hunter", 16.5, 19], ["dash", 19.7, 23]]) {
+      const section = spawnSync("ffmpeg", ["-y", "-hide_banner", "-ss", String(start), "-t", String(end - start), "-i", path, "-af", `afade=t=in:d=0.04,afade=t=out:st=${end - start - .08}:d=0.08`, path.replace("meals", label)]);
+      assert.equal(section.status, 0, String(section.stderr));
+    }
+  }
   if (places) {
     const levels = [14, 34, 54.4].map(at => {
       const result = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", String(at), "-t", "2", "-i", path, "-af", "ebur128=framelog=verbose", "-f", "null", "-"]);
