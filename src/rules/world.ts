@@ -10,6 +10,8 @@ export type Swimmer = Open<Creature> & {
   /** Seconds left of its mood, until it may hunt again, and how often it has rushed. */
   left: number; long: number; calm: number; rushes: number;
   readonly hunts: boolean; readonly flees: number;
+  /** You draw it round to your mouth just now. */
+  isDrawn: boolean;
   /** Seconds that it has been in the picture without a break. */
   shown: number;
   /** The first one of a life: it draws back for long and rushes slowly. */

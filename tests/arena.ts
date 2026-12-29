@@ -12,12 +12,14 @@ export interface Run {
   /** Mean of mouthfuls, dim ones and large ones on the screen, and the longest time without anything to eat there. */
   food: number; even: number; large: number; hunters: number; gap: number; empty: number;
   /** Turns by more than a right angle within 0.35 s, for each 10 s: what a trembling hand did not mean. */
-  turns: number; width: number[]; ended: boolean;
+  turns: number;
+  /** The longest time that something to eat touched you, or was as good as in the mouth, without going in. */
+  orbit: number; width: number[]; ended: boolean;
 }
 export function play(name: string | HandOf, seed: number, seconds = 300, runs = 9, step = 1 / 60): Run {
   const rules = createRules({ seed, runs, aspect: PAGE.width / PAGE.height }), by = typeof name === "string" ? HANDS[name]!(seed) : name, never = Infinity, { truth } = rules;
-  const run: Run = { long: 0, gulp: never, rush: never, sock: never, seen: never, giant: never, ready: never, first: never, gulps: 0, rushes: 0, socks: 0, lost: 0, caught: 0, burst: 0, spat: 0, bumps: 0, depth: 0, size: 0, unfair: 0, food: 0, even: 0, large: 0, hunters: 0, gap: 0, empty: 0, turns: 0, width: [], ended: false };
-  const since = new Map<number, number>(), drew = new Map<number, number>();
+  const run: Run = { long: 0, gulp: never, rush: never, sock: never, seen: never, giant: never, ready: never, first: never, gulps: 0, rushes: 0, socks: 0, lost: 0, caught: 0, burst: 0, spat: 0, bumps: 0, depth: 0, size: 0, unfair: 0, food: 0, even: 0, large: 0, hunters: 0, gap: 0, empty: 0, turns: 0, orbit: 0, width: [], ended: false };
+  const touches = new Map<number, number>(), since = new Map<number, number>(), drew = new Map<number, number>();
   let hungry = 0, count = 0, before = 0, turned = 0, past: number[] = [];
   for (let time = 0; time < seconds; time += step) {
     const events: readonly GameEvent[] = rules.step(step, by(rules, step)), { view, you, creatures } = truth, t = truth.time;
@@ -27,6 +29,11 @@ export function play(name: string | HandOf, seed: number, seconds = 300, runs = 
       if (!since.has(one.id)) since.set(one.id, t);
       if (one.mood === "winds") drew.set(one.id, t);
       if (one.width > 0.16 * you.width && one.id !== truth.giant.id) one.fit === "food" ? food++ : one.fit === "even" ? even++ : (one.mood === "hunts" || one.mood === "winds" || one.mood === "rushes" ? hunters++ : large++);
+    }
+    for (const one of creatures) {
+      const dx = one.x - you.x, dy = one.y - you.y, along = dx * Math.cos(you.heading) + dy * Math.sin(you.heading), aside = dy * Math.cos(you.heading) - dx * Math.sin(you.heading), rod = Math.max(-1.1 * you.width, Math.min(0.5 * you.width, along));
+      if (one.heldBy || one.fit !== "food" || truth.inside || you.sockOf || (truth.phase !== "running" && truth.phase !== "waiting") || Math.hypot(along - rod, aside) > 0.6 * you.width + 0.5 * one.width) { touches.delete(one.id); continue; }
+      touches.set(one.id, (touches.get(one.id) ?? 0) + step), (run.orbit = Math.max(run.orbit, touches.get(one.id)!));
     }
     if (truth.phase === "running" && !truth.inside) {
       count++, (run.food += food), (run.even += even), (run.large += large), (run.hunters += hunters), (hungry = food ? 0 : hungry + step), (run.gap = Math.max(run.gap, hungry)), (run.empty += food ? 0 : 1);
@@ -72,7 +79,7 @@ if (import.meta.filename === process.argv[1] && process.argv[2] === "life") {
       long: show(at((r) => r.long)), ended: `${list.filter((r) => r.ended).length}/${runs}`, "gulp1 (max)": `${show(at((r) => r.gulp), 1)} (${show(Math.max(...list.map((r) => r.gulp)), 1)})`, rush1: got((r) => r.rush), sock1: got((r) => r.sock), "rush|sock (max)": `${show(at((r) => Math.min(r.rush, r.sock)))} (${show(Math.max(...list.map((r) => Math.min(r.rush, r.sock))))})`,
       sees: got((r) => r.seen), caught1: got((r) => r.first), ready: got((r) => r.ready), giant: `${got((r) => r.giant)} ${list.filter((r) => r.giant < Infinity).length}x`,
       "gulps/min": show(of((r) => r.gulps) / minutes), "rush/min": show(of((r) => r.rushes) / minutes, 1), "sock/min": show(of((r) => r.socks) / minutes, 1), "caught/min": show(of((r) => r.caught) / minutes, 1), "burst:spat": `${show(of((r) => r.burst), 1)}:${show(of((r) => r.spat), 1)}`, unfair: show(of((r) => r.unfair), 2), "bumps/min": show(of((r) => r.bumps) / minutes, 1), "turns/10s": show(of((r) => r.turns), 1),
-      "food/even/large/hunt": [of((r) => r.food), of((r) => r.even), of((r) => r.large), of((r) => r.hunters)].map((x) => show(x, 1)).join("/"), "nothing %": show(100 * of((r) => r.empty)), gap: show(Math.max(...list.map((r) => r.gap)), 1),
+      "food/even/large/hunt": [of((r) => r.food), of((r) => r.even), of((r) => r.large), of((r) => r.hunters)].map((x) => show(x, 1)).join("/"), "touches": show(Math.max(...list.map((r) => r.orbit)), 2), "nothing %": show(100 * of((r) => r.empty)), gap: show(Math.max(...list.map((r) => r.gap)), 1),
     };
     widths[name] = Array.from({ length: 13 }, (_, i) => list.filter((r) => r.width.length > i).map((r) => r.width[i]!)).map((all) => (all.length ? show(middle(all), 1) : "-")).join("  ");
   }

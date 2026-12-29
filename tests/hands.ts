@@ -104,6 +104,35 @@ export function player(skill: Skill, seed: number): HandOf {
   };
 }
 
+/**
+ * Simple hands that never press to begin. They only show a direction to the nearest meal: a mouse that lies three tenths of the page
+ * away from the fish, or a finger that pushes and then rests where it is, and both notice late that they are past it.
+ */
+function pointer(isFinger: boolean, seed: number): HandOf {
+  const random = dice(seed + 5), hand = createHand();
+  let left = 0, x = PAGE.width / 2, y = PAGE.height / 2, toX = x, toY = y, isDown = false, tap = 0;
+  return (rules, dt) => {
+    const { truth } = rules, { you, view } = truth;
+    if (truth.inside || (truth.phase === "over" && truth.since > 0.8)) { if ((tap -= dt) < 0) rules.press(), (tap = 0.18); }
+    if ((left -= dt) < 0) {
+      left = 0.35 + 0.35 * random();
+      let least = Infinity, dx = 1, dy = 0;
+      for (const one of truth.creatures) {
+        const far = Math.hypot(one.x - you.x, one.y - you.y);
+        if (!one.heldBy && one.fit === "food" && far < least) (least = far), (dx = (one.x - you.x) / far), (dy = (one.y - you.y) / far);
+      }
+      const from = isFinger ? [PAGE.width / 2, PAGE.height / 2] : [((you.x - view.x) / view.wide + 0.5) * PAGE.width, (0.5 - (you.y - view.y) / view.tall) * PAGE.height], long = isFinger ? 60 : 0.3 * PAGE.height;
+      (toX = from[0]! + dx * long), (toY = from[1]! - dy * long);
+    }
+    const part = Math.min(1, 14 * dt);
+    (x += (toX - x) * part), (y += (toY - y) * part);
+    if (!isFinger) hand.mouse(x, y);
+    else if (!isDown) hand.touch("down", x, y), (isDown = true);
+    else hand.touch("move", x, y);
+    return hand.wish(dt, truth, toSea);
+  };
+}
+
 /** Lazy ones, who must not get far. */
 const LAZY: Record<string, (seed: number) => HandOf> = {
   still: () => ({ truth, press }) => (truth.phase === "waiting" && press(), truth.inside && Math.floor(5 * truth.since) !== Math.floor(5 * (truth.since - 1 / 60)) && press(), null),
@@ -112,4 +141,4 @@ const LAZY: Record<string, (seed: number) => HandOf> = {
   /** Holds one direction after the other. */
   mashes: (seed) => { const random = dice(seed); let a = 0, left = 0; return ({ truth, press }, dt) => (truth.phase === "waiting" && press(), truth.inside && Math.floor(5 * truth.since) !== Math.floor(5 * (truth.since - 1 / 60)) && press(), (left -= dt) < 0 && ((left = 0.3 + random()), (a = (Math.PI / 4) * Math.floor(8 * random()))), { x: Math.cos(a), y: Math.sin(a) }); },
 };
-export const HANDS: Readonly<Record<string, (seed: number) => HandOf>> = { ...Object.fromEntries(Object.entries(SKILLS).map(([name, skill]) => [name, (seed: number) => player(skill, seed)])), ...LAZY };
+export const HANDS: Readonly<Record<string, (seed: number) => HandOf>> = { ...Object.fromEntries(Object.entries(SKILLS).map(([name, skill]) => [name, (seed: number) => player(skill, seed)])), points: (seed) => pointer(false, seed), finger: (seed) => pointer(true, seed), ...LAZY };

@@ -33,6 +33,7 @@ const flow: [number, number] = [0, 0];
 export function think(world: World, one: Swimmer, dt: number): void {
   const { you, truth: { view, inside, sea } } = world, w = you.width, dx = you.x - one.x, dy = you.y - one.y, far = Math.hypot(dx, dy) || 1e-6;
   one.age += dt, one.left -= dt, one.calm -= dt;
+  if (one.isDrawn) return void (one.isDrawn = false);
   one.fit = fitOf(one.width / you.width, one.fit);
   const much = Math.min(1.25, world.much), isSeen = Math.abs(one.x - view.x) < 0.5 * view.wide + 0.2 * one.width && Math.abs(one.y - view.y) < 0.5 * view.tall + 0.2 * one.width, isHunter = one.hunts && (one.fit === "sock" || one.fit === "large");
   if (!isHunter && (one.mood === "hunts" || one.mood === "winds" || one.mood === "rushes")) one.mood = "swims", one.part = 0;

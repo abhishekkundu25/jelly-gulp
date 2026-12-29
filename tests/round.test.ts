@@ -34,3 +34,10 @@ it("teaches: most who have never seen it swallow the giant by their third run, f
 it("catches nobody who had not seen it for a while, or who had no way out", () => {
   for (const name of ["beginner", "clumsy", "greedy"]) for (const seed of [1, 2, 3]) for (const one of catches(name, seed, 90).caught) expect(one.seen, name).toBeGreaterThan(0.8), expect(one.drew, name).toBeGreaterThan(0.7), expect(one.ways, name).toBeGreaterThan(0);
 });
+it("swallows whatever touches you, wherever that is, and nobody has to press to begin", () => {
+  for (const name of ["points", "finger", "clumsy", "circles", "still"]) for (const seed of SEEDS) {
+    const run = play(name, seed, 60, 0);
+    expect(run.orbit, `${name} ${seed}`).toBeLessThan(0.35);
+    if (name === "points" || name === "finger") expect(run.gulps, `${name} ${seed}`).toBeGreaterThan(20);
+  }
+});
