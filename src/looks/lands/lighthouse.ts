@@ -11,10 +11,10 @@ export function tower(form: Form, x = 0, y = 0, size = 1): Form {
   glows(form, [x, y + size * 0.86, 0.1], [size * 0.072, size * 0.075, 0.03], [226, 238, 255]);
   return turned(form, (u) => [size * 0.115 * u ** 0.7, y + size * (1.04 - 0.11 * u)], { ...own, rows: 8, paint: () => ({ dye: [240, 92, 104], milk: 0.9 }) });
 }
-/** A lighthouse on a rock in the sea, no higher than you are now: the tower above the waves, 1 high, and its rock that goes down and down. */
+/** A lighthouse on the tip of a mountain in the sea, no higher than you are now: the tower above the waves, 1 high, and under it the mountain, down to where it is dark. */
 function lighthouse(): Form {
   const form = new Form();
-  form.skin(40, 20, (u, a) => { const y = 0.12 - 7 * u ** 1.4, out = 0.26 + 0.42 * Math.min(1, 6 * u) ** 0.6 + 0.10 * Math.sin(3.1 * y) + 0.05 * Math.sin(8.3 * y + 1), c = Math.cos(a); return [out * Math.sign(c) * Math.abs(c) ** 0.7 * Math.min(1, 30 * u + 0.1) * (1 - 0.92 * Math.max(0, u - 0.72) / 0.28), y, 0.2 * Math.sin(a)]; }, () => 0.2, () => STONE);
+  form.skin(70, 20, (u, a) => { const y = 0.12 - 34 * u ** 2, down = 0.12 - y, side = Math.cos(a) > 0 ? 1 : 0, out = 0.16 + 0.34 * Math.min(1, 9 * down) ** 0.6 + 0.30 * down ** 0.92 + 0.07 * Math.sin(2.3 * y + 2 * side) * Math.min(1, down) + 0.04 * Math.sin(6.1 * y + side), c = Math.cos(a); return [out * Math.sign(c) * Math.abs(c) ** 0.7, y, 0.2 * Math.sin(a)]; }, () => 0.2, () => STONE);
   return tower(form, 0, 0.08);
 }
 export const kind: Kind = { make: lighthouse, tall: 1, shows: 0 };

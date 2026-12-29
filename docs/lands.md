@@ -21,7 +21,7 @@ One `Stand` for each sort: `kind`, one may stand in each stretch of `each` units
 | `isEven` | One after the other in even steps, as the rooms of a ship are |
 | `shines` | Light that it throws into the water and on whoever is near (`Shine`), only from near ones. With `takes` the colour stays pure: without it warm light on cool water gets the colour of skin |
 | `drifts` | A far one that goes its way, so many units a second |
-| `lifts` | So high above the ground a far one swims |
+| `lifts` | So high above the ground it swims, or stands in a cave |
 
 They are drawn in the order in which they are told, so the large ones come first. All comes out of the place alone (`standsIn`), so it is there again when one comes back. `rise` is how high the hills stand, `sparks` how much glows by itself in the dark, `storm` high waves, rain and a soft lightning about every seven seconds, which one sees below too. `snow` is sugar that sinks through the water, `aurora` northern lights in it, and at `floor` 0 there is no ground to be seen, it only gets deeper. Where little light comes from above (`light` below about a third) your own shines wide around you (`nightNow` in draw.ts).
 

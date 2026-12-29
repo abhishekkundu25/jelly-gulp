@@ -3,15 +3,15 @@ import type { Kind } from "../shapes.ts";
 import { glows } from "./lathe.ts";
 
 const mix = (a: Dye, b: Dye, t: number): Dye => a.map((v, i) => Math.round(v + (b[i]! - v) * t)) as unknown as Dye;
-const ICE: Dye = [196, 232, 255], LILAC: Dye = [196, 156, 255], DAWN: Dye = [255, 178, 214], PEARL: Dye = [246, 250, 255];
+const ICE: Dye = [112, 176, 255], LILAC: Dye = [178, 170, 255], DAWN: Dye = [255, 226, 250], PEARL: Dye = [244, 252, 255];
 /** Where THE WHALE rests, and where its song comes from: a water lily as large as a house, open, its petals clear as glass, pale blue at their feet and like the dawn at their tips, with a bed of white marshmallow in it and lights like dew. 1 high at its middle petals would be 0.6 of it: they rise to 1.6, and it is five wide. */
 function lotus(): Form {
   const form = new Form(), square = (v: number, p: number): number => Math.sign(v) * Math.abs(v) ** p;
-  /** A petal from its foot: `way` to where it goes, 0 straight up, and it bows outwards the more the farther it is. */
-  const petal = (foot: Point, way: number, long: number, wide: number, bows: number, tip: Dye): Form => form.veil((s, t): Point => {
-    const turned = way + bows * t * t, x = foot[0] + long * t * Math.sin(way + 0.5 * bows * t), y = foot[1] + long * t * Math.cos(way + 0.6 * bows * t), half = wide * Math.sin(Math.PI * (0.10 + 0.90 * t) ** 1.15) ** 0.75 * (2 * s - 1);
-    return [x + half * Math.cos(turned), y - half * Math.sin(turned), foot[2] + 0.1 * (1 - (2 * s - 1) ** 2)];
-  }, { rays: 7, full: 5, rows: 22, steps: 18, hangs: 1, paint: (_, t): Paint => ({ dye: t < 0.55 ? mix(ICE, LILAC, t / 0.55) : mix(LILAC, tip, (t - 0.55) / 0.45), milk: 0 }) });
+  /** A petal from its foot: `way` to where it goes, 0 straight up, and it bows outwards the more the farther it is. Smooth and full, with a round tip. */
+  const petal = (foot: Point, way: number, long: number, wide: number, bows: number, tip: Dye): Form => form.skin(20, 18, (t, a): Point => {
+    const turned = way + bows * t * t, x = foot[0] + long * t * Math.sin(way + 0.5 * bows * t), y = foot[1] + long * t * Math.cos(way + 0.6 * bows * t), full = (0.32 + 0.68 * Math.sin(1.57 * Math.min(1, 1.55 * t))) * Math.max(0, 1 - t ** 4) ** 0.5, half = wide * full * Math.cos(a);
+    return [x + half * Math.cos(turned), y - half * Math.sin(turned), foot[2] + 0.10 * full * Math.sin(a)];
+  }, () => 0.06, (t, a): Paint => ({ dye: mix(t < 0.5 ? mix(ICE, LILAC, t / 0.5) : mix(LILAC, tip, (t - 0.5) / 0.5), PEARL, 0.35 * Math.max(0, Math.cos(6 * Math.cos(a))) ** 6), milk: 0.78 }));
   for (let i = -4; i <= 4; i++) petal([0.40 * i, 0.06, -0.4], 0.20 * i, 1.62 - 0.035 * i * i, 0.36, 0.10 * i, DAWN);
   for (let i = -4; i < 4; i++) petal([0.46 * (i + 0.5), 0.04, -0.3], 0.25 * (i + 0.5), 1.18 - 0.02 * i * i, 0.33, 0.14 * (i + 0.5), PEARL);
   // The bed: marshmallows close together, a little higher at both ends.
