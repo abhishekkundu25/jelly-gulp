@@ -40,7 +40,7 @@ const KINDS = {
 } satisfies Record<string, Kind>;
 /** Those of the later levels: each comes in a file of its own, while one still plays the level before. */
 const LATER = {
-  blue: () => import("./deep/blue.ts"), calf: () => import("./deep/calf.ts"), ship: () => import("./deep/ship.ts"), submarine: () => import("./deep/submarine.ts"),
+  flyer: () => import("./flyer.ts"), blue: () => import("./deep/blue.ts"), calf: () => import("./deep/calf.ts"), ship: () => import("./deep/ship.ts"), submarine: () => import("./deep/submarine.ts"),
   serpent: () => import("./deep/serpent.ts"), squid: () => import("./deep/squid.ts"), kraken: () => import("./deep/kraken.ts"),
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
   ice: () => import("./lands/ice.ts"), wreck: () => import("./lands/wreck.ts"), peak: () => import("./lands/peak.ts"), cliff: () => import("./lands/cliff.ts"),

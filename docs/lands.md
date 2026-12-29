@@ -19,7 +19,7 @@ One `Stand` for each sort: `kind`, one may stand in each stretch of `each` units
 | `sinks` | How much of its height lies in the ground, 0.03 as usual |
 | `clears` | Nothing else stands so near to it, in its heights |
 
-They are drawn in the order in which they are told, so the large ones come first. All comes out of the place alone (`standsIn`), so it is there again when one comes back. `rise` is how high the hills stand, `sparks` how much glows by itself in the dark.
+They are drawn in the order in which they are told, so the large ones come first. All comes out of the place alone (`standsIn`), so it is there again when one comes back. `rise` is how high the hills stand, `sparks` how much glows by itself in the dark, `storm` high waves, rain and a soft lightning about every seven seconds, which one sees below too.
 
 A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line in `LATER` in shapes.ts. It is fetched a sea ahead (`ahead` in main.ts, `kindsIn`), and until it is there nothing stands in its place.
 
@@ -40,3 +40,6 @@ The rules read just these (`roofsIn` in stands.ts), so what holds is what one se
 `node scripts/seen.mjs`, part of the check: you at the top, in the middle and at the ground of every place and every land, and how far your outline is from the water around it. At least 8; in the blue it was 7.4 when that was said to be good. `.shots/seen.jpg` shows them all. Two things make that: the water is never pale (its upper colour stays below about 0.8 in its brightest part), and in pale water there is a soft shade around you, not light (`paleAt` in draw.ts).
 
 `tests/solids.test.ts` holds what is solid and what is seen to the same outline.
+
+While you hide (`Truth.shade`) the light around you gets dim and green, in cast.ts.
+`node scripts/levelend.mjs 1` films how a hand of code swallows the great fish of a level at its bed.

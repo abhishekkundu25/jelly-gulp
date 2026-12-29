@@ -1,5 +1,6 @@
 import type { Scale, Sea } from "../contract.ts";
 import { great } from "./great.ts";
+import { LANDS } from "./lands.ts";
 
 const SCALE: Scale = { start: 0.09, end: 0.1674, grows: 1.95 };
 /**
@@ -24,20 +25,10 @@ export const kelpForest = (seed: number): Sea => ({
         { kind: "leopard", sizes: [2.4, 2.5], shoal: [1, 1], often: 2, hunts: true, half: 1.6, habit: "patrols", eats: ["corsair", "lionfish", "fringehead"] },
       ],
       ground: { weed: 0.3, blades: 6, high: 0.6, near: 0.1, stones: 0.3, rocks: 0.3, pairs: 0, corals: 0, groves: 1 },
-      look: { water: [[0.62, 0.62, 0.28], [0.26, 0.34, 0.14], [0.08, 0.15, 0.08]], beams: 2.6 },
+      look: LANDS.kelpwood,
     },
   ],
   scale: SCALE,
   giant: { kind: "turtle", name: "turtle", width: great(SCALE), half: 1.05 },
-  look: {
-    water: [[0.90, 0.80, 0.40], [0.46, 0.52, 0.18], [0.14, 0.26, 0.12]],
-    ground: [0.80, 0.70, 0.46],
-    light: [1.0, 0.90, 0.58],
-    hills: [[0.40, 0.56, 0.24], [0.56, 0.60, 0.24], [0.30, 0.50, 0.30], [0.60, 0.50, 0.22]],
-    sky: [[1.00, 0.95, 0.84], [0.66, 0.90, 0.94], [0.37, 0.72, 0.92]],
-    clouds: [[1.00, 0.98, 0.94], [0.79, 0.86, 0.95]],
-    fizz: 0, terraces: 0, beams: 2,
-    weed: [[0.46, 0.66, 0.18], [0.70, 0.62, 0.18]],
-    juices: [[1.0, 0.34, 0.42], [1.0, 0.66, 0.16], [1.0, 0.90, 0.24], [0.52, 0.88, 0.30], [0.36, 0.62, 1.0], [0.78, 0.45, 0.98]],
-  },
+  look: LANDS.kelp,
 });

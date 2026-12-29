@@ -302,6 +302,8 @@ export interface SeaLook {
   /** How high the hills stand, 1 as usual, 0 none at all, and how much glows by itself in the water, 0 to 1. */
   readonly rise?: number;
   readonly sparks?: number;
+  /** A storm above, 0 to 1: high waves, rain, and now and then lightning that one sees down below too. */
+  readonly storm?: number;
   /** What stands around, beside the weed and the stones of `Ground`. */
   readonly stands?: readonly Stand[];
   /** Two jellies that its weed is made of. */

@@ -96,8 +96,9 @@ vec3 aboveAt(vec2 shown, float over) {
   }
   vec3 light = skyAt(up + 0.02);
   // A soft sun in a wide haze, and round it a ring as fine sugar in the air makes it.
-  light += uLight * uSky[0] * (1.15 * exp(-6.0 * far) + 0.36 * exp(-1.8 * far) + 0.10 * exp(-pow((far - 0.27) / 0.035, 2.0)));
-  light = mix(light, uLight * mix(uSky[0], vec3(1.0), 0.55) * 1.7, 0.92 * smoothstep(0.100, 0.060, far));
+  light += (1.0 - 0.85 * uStorm) * uLight * uSky[0] * (1.15 * exp(-6.0 * far) + 0.36 * exp(-1.8 * far) + 0.10 * exp(-pow((far - 0.27) / 0.035, 2.0)));
+  light = mix(light, uLight * mix(uSky[0], vec3(1.0), 0.55) * 1.7, 0.92 * (1.0 - uStorm) * smoothstep(0.100, 0.060, far));
+  light *= 1.0 - 0.45 * uStorm;
   // Three rows of clouds, the farther ones low, small and pale.
   for (int i = 0; i < 3; i++) {
     float near = float(i), size = 13.0 - 3.6 * near;
@@ -108,7 +109,16 @@ vec3 aboveAt(vec2 shown, float over) {
     // Each heap is of two sugars, and where it is thin the sun shines through.
     vec3 other = mix(uSky[1], uSky[2], 0.45) * 1.25 + 0.12, own = mix(mix(uClouds[1], other, 0.55 * smoothstep(0.35, 0.8, floss.b)), uClouds[0], lit) * (0.80 + 0.36 * lit);
     own += uLight * uSky[0] * exp(-2.4 * far) * (0.24 * lit + 0.55 * (1.0 - floss.a));
-    light = mix(light, mix(light, own, 0.62 + 0.18 * near), floss.a);
+    light = mix(light, mix(light, own * (1.0 - 0.5 * uStorm), 0.62 + 0.18 * near), floss.a);
+  }
+  if (uStorm > 0.0) {
+    // A bolt that comes down out of the clouds with a few turns, and rain that slants.
+    vec2 bolt = boltAt();
+    float at = (bolt.y - 0.5) * wide + 0.10 * (texture(uNoise, vec3(1.3 * up, bolt.y, 0.3)).r - 0.5) + 0.05 * (texture(uNoise, vec3(5.0 * up, bolt.y, 0.7)).g - 0.5), off = abs(x - at);
+    light += bolt.x * vec3(0.80, 0.82, 1.0) * (0.45 + 2.4 * smoothstep(0.006, 0.0, off) + 0.5 * exp(-22.0 * off));
+    vec2 rain = vec2(x + 0.22 * up, up) * vec2(46.0, 3.2) + vec2(0.0, 5.5 * uTime), drop = floor(rain);
+    float own = hash12(vec2(drop.x, 1.0)), falls = fract(rain.y + 7.0 * own);
+    light += uStorm * 0.10 * step(0.55, own) * smoothstep(0.35, 0.0, falls) * smoothstep(0.5, 0.1, abs(fract(rain.x) - 0.5));
   }
   // The first stars.
   vec2 grid = vec2(x, up) * 26.0, cell = floor(grid);
@@ -139,6 +149,7 @@ void main() {
     light.rgb = mix(light.rgb, uHigh * 0.92 + uLight * 0.22 * there, 0.50 * there);
     light.rgb += uLight * net * there * (0.10 + 1.0 * exp(-2.4 * length(sun)));
   }
+  if (uStorm > 0.0) { vec2 bolt = boltAt(); light.rgb += bolt.x * vec3(0.62, 0.66, 0.95) * (0.08 + 0.40 * high * high) * exp(-1.4 * abs(shown.x + 0.5 - bolt.y)); }
   light = puddings(light, water, vec2(uDrift.x * 0.18 + vAt.x / uDrift.y, at.y - 0.4), 8.5, 8.2, 0.0);
   outColor = light;
 #else

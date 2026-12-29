@@ -74,6 +74,8 @@ void main() {
   // The far shapes of a land have no light of the waves on them.
   float above = what < 0.75 && vHeart.w >= 0.0 ? smoothstep(0.10, 1.0, n.y) : 0.0;
   vec3 deep_ = mix(water * vec3(0.30, 0.46, 0.58), water, vLook.w);
+  // Icing is seen far away too.
+  if (vHeart.w < 0.0 && vFinish.z > 0.97 && what < 0.75) deep_ = mix(water * 1.9 + 0.16 * sun, water, 0.6 * vLook.w);
   if (what < 2.5 && what > 0.75) deep_ *= 1.0 - 0.10 * smoothstep(0.1, 0.8, vFinish.w);
   deep_ += sun * above * (0.14 + 0.16 * netAt(0.08 * vec2(at.x + 0.3 * at.y, 0.3 * at.y + 2.0 * n.z))) + uLow * 0.10 * (1.0 - face_) * smoothstep(0.2, -0.8, n.y);
   show(deep_, edge_);
