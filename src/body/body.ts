@@ -233,6 +233,7 @@ export class Body {
     for (let i = 0; i < this.at.length; i++) this.at[i]! /= by;
     for (let i = 0; i < JOINTS; i++) this.deep[i]! /= by;
     for (const one of [this.size, ...this.runs, ...this.beside]) one.at /= by, one.speed /= by;
+    this.lipX /= by, this.lipY /= by;
   }
 
   private times(): void { this.clock = clockOf(this.width), this.slow = this.clock / 2.8; }

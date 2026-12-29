@@ -7,7 +7,7 @@ export interface Look {
   readonly name: string;
   /** The trunk: how high and how long beside the first one, and how much of it is before its back fin. */
   readonly high: number; readonly long: number; /** How far its fullness goes back: 1, and more for a strong one. */ readonly full: number;
-  readonly eyes: number;
+  readonly eyes: number; /** So long its fins are when it is young, beside those when it is grown up. */ readonly young?: number;
   /** Fins as petals, from the farthest to the nearest. `at` is where on the trunk its foot is. */
   readonly tail: readonly Part[]; readonly back: readonly Part[]; readonly belly: readonly Part[]; readonly far: readonly Part[]; readonly near: readonly Part[];
   /** Something firm that grows on it: a horn of sugar, or a crest that curls up as the tail of a seahorse does, so many radians. */
@@ -27,7 +27,7 @@ export const FAR: Part = { at: [0.18, -0.24, -0.34], way: -2.45, long: 0.36, spr
 
 /** What you have been until now and may become next. All after the first come with `loadForms`. */
 const forms: Look[] = [
-  { ...FRY, name: "Fry", high: 1.0, long: 0.62, eyes: 1.18,
+  { ...FRY, name: "Fry", high: 1.0, long: 0.62, eyes: 1.18, young: 0.56,
     tail: [{ at: [-0.83, 0, 0], way: Math.PI, long: 0.50, spread: 1.7, foot: 0.045, notch: 0.06, wave: 0.06, rays: 7, full: 3.4, rows: 40, steps: 10 }],
     back: [{ at: [-0.16, 0.31, 0], way: 2.0, long: 0.25, spread: 0.9, foot: 0.10, curl: 0.3, rays: 4 }], belly: [{ at: [-0.40, -0.21, 0], way: -2.3, long: 0.17, spread: 0.9, foot: 0.07 }],
     far: [{ ...FAR, long: 0.20 }], near: [{ ...SIDE, long: 0.27, spread: 1.6 }] },
@@ -45,8 +45,11 @@ export function made(all: readonly Grown[], whose: Grown): Form {
   const body: Surface = (u, a) => { const end = capped(u, 0.36, 0.06), low = Math.cos(a) < 0 ? 1.05 : 1; return [1 - 1.32 * u - back(long, grown) * Math.max(0, (u - 0.12) / 0.88) ** 1.25, high * HIGH(u ** full) * end * Math.cos(a) * low, high ** 0.6 * DEEP(u ** full) * end * Math.sin(a)]; };
   const form = new Form(), grow = (which: "tail" | "far" | "back" | "belly" | "near", hangs: 0 | 1 | 2): void => {
     for (const { look, there, grown } of all) for (const { at, ...part } of look[which]) {
-      const size = Math.max(1e-3, there * mix(0.72, 1, grown)), less = which === "tail" ? back(look.long, 1) - back(look.long, grown) : 0;
+      const size = Math.max(1e-3, there * mix(look.young ?? 0.72, 1, grown)), less = which === "tail" ? back(look.long, 1) - back(look.long, grown) : 0;
+      const from = form.loose.length;
       form.petal([at[0] + less, at[1], at[2]], { paint: { dye: look.fins }, rim: look.rims, hangs, ...part, long: part.long * size, foot: (part.foot ?? 0.03) * Math.min(1, 1.6 * size), wave: (part.wave ?? 0.03) * size, out: (part.out ?? 0) * size });
+      // One that is folded does not trail behind either, or it would be a hair.
+      for (let i = from; i < form.loose.length; i += 2) form.loose[i] = Math.max(0.01, there * form.loose[i]!);
     }
   };
   grow("tail", 0), grow("far", 2), grow("back", 1), grow("belly", 1);

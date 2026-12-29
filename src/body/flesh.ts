@@ -13,7 +13,7 @@ import { ALONG, AROUND, type Skin } from "./skin.ts";
 // and since thickness takes more of what is quicker, anything quicker is gone at once.
 
 /** Sizes of the lists in native/src/flesh.rs. */
-const SLICES = 12, PER = 25, NODES = SLICES * PER, POSE = 12, BODY = 52, PAIRS = 16, SHOWN = ALONG * (AROUND + 1), /** One more, on which a kind is measured. */ ALL = MOST_BODIES + 1;
+const SLICES = 12, PER = 25, NODES = SLICES * PER, POSE = 12, BODY = 52, PAIRS = 16, SHOWN = ALONG * (AROUND + 1), /** One more, on which a kind is measured. */ ALL = MOST_BODIES + 1, /** So many steps of measuring at a time. */ RUNS = 24;
 
 /** Everything that can be tuned: widths and seconds of a body that is 1 wide. */
 export const FLESH = {
@@ -121,11 +121,29 @@ export class Flesh {
     body[first + 48] = ends, body[first + 49] = Math.min(1, this.soft) * (of.over ? 0.35 : 1), body[first + 51] = of.isYours ? FLESH.yours : 1, body[first + 50] = FLESH.limit * mix(1, 2.2, clamp(this.soft - 1));
   }
 
-  /** Finds out once for each kind how its flesh lies by itself, on a straight one. That takes a few milliseconds, so it is best done before anybody plays. */
+  /** The one that is being measured, a little at a time. */
+  private open: { readonly skin: Skin; readonly goes: Iterator<void>; isOn: number } | null = null;
+  /** Finds out once for each kind how its flesh lies by itself, on a straight one. */
   measure(skin: Skin): Float32Array {
+    while (!this.measures(skin));
+    return this.cutOf(skin).still!;
+  }
+  /** Does a little of that, less than a millisecond, and tells whether it is done. */
+  measures(skin: Skin): boolean {
+    if (this.cutOf(skin).still) return true;
+    if (this.open?.skin !== skin) this.open = { skin, goes: this.measuring(skin), isOn: 0 };
+    // Nobody else moves meanwhile, nor this one later with the others.
+    const { isOn, open } = this, own = BODY * MOST_BODIES + 7, are = Array.from({ length: MOST_BODIES }, (_, slot) => isOn[BODY * slot + 7]!);
+    are.forEach((_, slot) => (isOn[BODY * slot + 7] = 0)), (isOn[own] = open.isOn);
+    const { done = false } = open.goes.next();
+    (open.isOn = isOn[own]!), (isOn[own] = 0), are.forEach((is, slot) => (isOn[BODY * slot + 7] = is));
+    if (done) this.open = null;
+    return done;
+  }
+  private *measuring(skin: Skin): Generator<void, void> {
     const cut = this.cutOf(skin);
-    if (cut.still) return cut.still;
-    // In the last rows, which are given back as they were.
+    let still: Float32Array;
+    cut.hard = 1;
     const slot = MOST_BODIES, of = new Body(skin, { x: this.fromX, y: this.fromY, vx: 0, vy: 0, pitch: 0, roll: 1, bend: 0, width: 1, mouth: 0, gape: 0.2, aims: 0, isLed: true }, [1, 1, 1]), { pose, body } = this, { ends, high, low, side } = cut, { long } = skin, first = BODY * slot;
     this.tell(slot, of);
     for (let i = 0; i < SLICES; i++) { const a = POSE * (SLICES * slot + i); pose.fill(0, a, a + POSE), (pose[a] = (-long * ends * i) / (SLICES - 1)), (pose[a + 1] = 0.5 * (high[i]! - low[i]!)), (pose[a + 6] = 0.5 * side[i]!), (pose[a + 9] = 0.25 * (high[i]! + low[i]!)); }
@@ -134,20 +152,21 @@ export class Flesh {
     const node = 4 * (NODES * slot + 4 * PER + 2), place = POSE * (SLICES * slot + 4) + 1, base = pose[place]! - 2 * pose[place + 8]!;
     for (let n = 0; n < 4; n++) {
       if (n) this.harden(slot, cut.hard);
-      this.isOn[first + 7] = 0, this.code.flesh_lay(slot, 1), (cut.still = this.still.slice(4 * NODES * slot, 4 * NODES * (slot + 1)));
-      const rest = base + cut.still[4 * (4 * PER + 2) + 1]! * pose[place + 8]!, dt = 1 / 480;
+      this.isOn[first + 7] = 0, this.code.flesh_lay(slot, 1), (still = this.still.slice(4 * NODES * slot, 4 * NODES * (slot + 1)));
+      const rest = base + still[4 * (4 * PER + 2) + 1]! * pose[place + 8]!, dt = 1 / 480;
       this.isOn[first + 7] = 1, this.code.flesh_lay(slot, 0), (this.kickOf[0] = slot), this.kicks.set([4, 3, 1, 0, 0, 0, 0], 1), this.code.flesh_kick();
-      let was = 0, crossed = -1, half = 0;
+      let was = 0, crossed = -1, half = 0, runs = 0;
       for (let t = 0; t < 1.5 && !half; t += dt) {
         this.code.flesh_run(1, dt, 0);
         const now = this.x[node + 1]! - rest;
         if (t > 0.02 && was * now < 0) crossed < 0 ? (crossed = t) : (half = t - crossed);
         was = now;
+        if (++runs % RUNS === 0) yield;
       }
       if (half) cut.hard *= ((FLESH.taller * clockOf(1) * 2 * half)) ** 2;
+      this.isOn[first + 7] = 0;
+      if (n === 3) cut.still = still;
     }
-    this.isOn[first + 7] = 0;
-    return cut.still!;
   }
 
   /** How hard the one is that is being measured. */
@@ -190,12 +209,12 @@ export class Flesh {
   parts(): void { this.pairs = 0; }
 
   /** All is so many times smaller. */
-  shrinks(by: number): void { this.code.flesh_scale(1 / by, 0, 0), (this.fromX /= by), (this.fromY /= by); }
+  shrinks(by: number): void { (this.open = null), this.code.flesh_scale(1 / by, 0, 0), (this.fromX /= by), (this.fromY /= by); }
 
   /** One step of the rules, when all spines have taken theirs. */
   step(dt: number, nearX: number, nearY: number): void {
     // Small numbers, or there would be noise in them after a long way.
-    if (Math.abs(nearX - this.fromX) + Math.abs(nearY - this.fromY) > 40) this.code.flesh_scale(1, this.fromX - nearX, this.fromY - nearY), (this.fromX = nearX), (this.fromY = nearY);
+    if (Math.abs(nearX - this.fromX) + Math.abs(nearY - this.fromY) > 40) (this.open = null), this.code.flesh_scale(1, this.fromX - nearX, this.fromY - nearY), (this.fromX = nearX), (this.fromY = nearY);
     for (const all of this.swells) { for (const one of all) one.age += dt / FLESH.swell.goes; if (all[0] && all[0].age > 1.4) all.shift(); }
     this.of.forEach((of, slot) => of && this.tell(slot, of)), this.code.flesh_run(FLESH.steps, dt / FLESH.steps, this.pairs);
   }

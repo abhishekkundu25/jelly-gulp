@@ -8,7 +8,7 @@ import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
 const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), seconds = Number(text("seconds", 150)), seed = Number(text("seed", 7)), only = text("size", "");
-const MOST = { kB: 150, script: 4, slow: 16, late: 8, ready: 1500, first: 50, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
+const MOST = { kB: 140, script: 4, slow: 16, late: 8, ready: 1500, first: 50, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
 const { output: [{ code }] } = await (await rolldown({ input: "tests/hands.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "hands" });
 const server = await serve(), browser = await browsers.chromium.launch();
 let isOver = false;
@@ -66,7 +66,9 @@ try {
   for (const [name, [width, height, ratio]] of Object.entries(SIZES)) {
     if (only && only !== name) continue;
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio });
-    await page.addInitScript(strange), await page.goto(`${server.url}?still&seed=${seed}`), await page.waitForFunction(() => window.gulp), await page.addScriptTag({ content: code });
+    server.sent = 0;
+    await page.addInitScript(strange), await page.goto(`${server.url}?still&first&seed=${seed}`), await page.waitForFunction(() => window.gulp);
+    tell(`${name}: first load, packed`, server.sent / 1000, MOST.kB, "kB"), await page.addScriptTag({ content: code });
     const { ready, most, when } = await page.evaluate(begin, seed);
     tell(`${name}, new player: all is there after`, ready, MOST.ready, "ms"), tell(`${name}, new player: longest picture, at ${when.toFixed(1)} s`, most, MOST.first, "ms");
     await page.close();
@@ -77,7 +79,7 @@ try {
     page.on("pageerror", (error) => (console.log(String(error)), (isOver = true)));
     server.sent = 0;
     await page.goto(`${server.url}?still&seed=${seed}`), await page.waitForFunction(() => window.gulp);
-    if (slow === 1) tell(`${name}: first load, packed`, server.sent / 1000, MOST.kB, "kB");
+    if (slow === 1) console.log(`     with all that comes while one plays: ${(server.sent / 1000).toFixed(1)} kB`);
     await page.addScriptTag({ content: code });
     if (slow > 1) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: slow });
     const told = await page.evaluate(play, [seconds, seed, slow === 1]), most = slow > 1 ? MOST.slow : MOST.late, whose = slow > 1 ? `${name}, ${slow} times slower` : name, [worst] = told.late;

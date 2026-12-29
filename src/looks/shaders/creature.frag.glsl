@@ -22,7 +22,7 @@ flat in vec2 vInner;
 flat in vec3 vTorn;
 #endif
 out vec4 outColor;
-uniform float uChange; // how far you have gone over into your next form: light runs out from your belly before it
+uniform vec2 uChange; // how far a light has run through you, and how strong that is
 uniform float uOwnFins; // how far your fins shine in their own colour: clear ones have that of the water, which would make rose grey and gold green
 uniform vec4 uShimmer, uTraits; // of yours: what shimmers in its back, and how much there is of shields, spots, a glow from within, and lamps along its side
 uniform vec4 uKeeps; // of a great fish: the light that is its own, and how much of its colour it keeps although it is larger than you
@@ -59,10 +59,11 @@ vec2 hexAt(vec2 p) {
   vec2 a = mod(p, r) - h, b = mod(p - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b;
   return vec2(0.5 - max(abs(g.x), dot(abs(g), 0.5 * r)), hash12(floor((p - g) * 4.0 + 0.5)));
 }
-// The light of the one that melts in your belly runs through all of you, softly, and what is new grows behind it.
-vec3 changesAt() {
-  float far = length(vRest.xy - vec2(0.10, -0.08)), front = 2.6 * uChange, d = (far - front) / 0.42;
-  return uShimmer.rgb * 0.95 * exp(-d * d) * smoothstep(0.0, 0.10, uChange) * smoothstep(1.0, 0.75, uChange);
+// What you have swallowed melts, and its light rises in you like a tide: out of the belly, through all of the body and into the fins, and there it sinks in.
+vec3 changed(vec3 light, float lit) {
+  float far = length(vRest.xy - vec2(0.10, -0.08)), front = 3.4 * uChange.x, d = (far - front) / 0.34, much = smoothstep(front, front - 0.55, far) * smoothstep(0.0, 0.06, uChange.x) * smoothstep(1.0, 0.60, uChange.x);
+  vec3 own = uShimmer.rgb * uShimmer.rgb;
+  return mix(light, own * (0.30 + 1.05 * luminance(light)), 0.72 * uChange.y * much) + own * lit * 0.55 * uChange.y * exp(-d * d) * smoothstep(0.0, 0.10, uChange.x) * smoothstep(1.0, 0.75, uChange.x);
 }
 // What you have taken from the great fish lies in your jelly as light.
 vec3 traitsAt(vec3 n, vec3 sun, float turn) {
@@ -157,8 +158,8 @@ void main() {
     light = mix(light, light * 0.42 + uKeeps.rgb * (0.50 + 0.75 * ray * (1.0 - 0.4 * out_) + 0.75 * edge) + COLD * 0.55 * larger * edge * edge * edge, 0.85 * step(1e-3, uKeeps.a) * (1.0 - 0.6 * dim));
     light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
     light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
-    if (vYou > 0.5) light += changesAt() * (0.6 + 0.4 * ray);
     if (vYou > 0.5) light = mix(light, light * 0.40 + vDye * vDye * (0.42 + 0.34 * ray * (1.0 - 0.4 * out_) + 0.55 * edge) * (0.55 + 0.45 * sun), uOwnFins);
+    if (vYou > 0.5) light = changed(light, 0.6 + 0.4 * ray);
     if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.62 * uMyRim * smoothstep(0.16, 0.03, rim));
 #ifdef SOLVED
     // Those beside a belly are no more than a veil while somebody sits in there.
@@ -292,7 +293,7 @@ void main() {
   light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));
   light += vHeart.rgb * (1.30 * heart * (1.0 + 0.3 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);
 
-  if (vYou > 0.5) light += traitsAt(n, sun, turn) + changesAt() * (0.35 + 0.65 * face);
+  if (vYou > 0.5) light = changed(light + traitsAt(n, sun, turn), 0.35 + 0.65 * face);
   // Yours is the brightest thing in you, through all of the juice.
   if (vYou > 0.5) { float ember = exp(-3.4 * dot(off, off)) * beats; light = mix(light, vec3(1.0, 0.125, 0.045) + vec3(0.30, 0.28, 0.08) * core * core, 0.96 * ember); }
 

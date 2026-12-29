@@ -343,15 +343,15 @@ export interface Bodies {
   readonly juice: { readonly map: Uint8Array; readonly bubbles: Float32Array; readonly up: readonly [number, number]; readonly fresh: number; /** Where its front is behind the nose, and whether it has drawn back from an open mouth. */ readonly front: readonly [number, number] };
   /** All that the solver does not move are jelly too: how much taller each is just now, as it trembles, below 0 flatter. */
   readonly trembles: ReadonlyMap<number, number>;
-  /** What you are: which form, from 0 on, how far grown up in it, 0 to 1, and how far gone over into the next one after a great fish. */
-  readonly self: { readonly form: number; readonly grown: number; readonly part: number };
+  /** What you are: which form, from 0 on, how far grown up in it, 0 to 1, and how far gone over into the next one after a great fish. `rises`: how far a light has run through you as you come into the next place. */
+  readonly self: { readonly form: number; readonly grown: number; readonly part: number; readonly rises: number };
   /** What a gulp does beside the rules, in this step: `snap`, `pop` and `content`. */
   readonly beats: readonly GameEvent[];
   /** How near those are to going into your mouth who are just about to, 0 to 1. */
   readonly startled: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
-  /** Measures the skin and the flesh of these kinds, one in each call, before anybody plays. True when all are done. */
+  /** Measures the skin and the flesh of these kinds, a little in each call. True when all are done. */
   prepare(kinds: readonly KindId[]): boolean;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }
@@ -361,7 +361,9 @@ export interface Weed { readonly x: number; readonly y: number; readonly high: n
 
 /** How the water moves, and all that floats in it or stands in it: clouds of juice, bubbles, sand, weed. Only for the eye, but for the current of the giant, which the rules make themselves. */
 export interface Water {
-  /** Before the first picture: rehearses a little of what comes later. Tells whether that is done. */
+  /** Fetches what nobody needs in the first seconds. */
+  load(): Promise<void>;
+  /** Rehearses a little of that, before one sees it. Tells whether that is done. */
   prepare(): boolean;
   /** Units a second at a place, written into `out`. */
   flow(x: number, y: number, out: [number, number]): void;

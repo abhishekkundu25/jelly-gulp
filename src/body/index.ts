@@ -83,13 +83,16 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   let isFull = false, isReady = false;
   /** How hard the last meals have kicked its belly, as far as that still swings. */
   let kicked = 0;
-  /** Kinds whose skin and flesh are still to be measured, one for each call: that takes some milliseconds each. */
+  /** Kinds whose skin and flesh are still to be measured, a little in each call. */
   const later: string[] = [];
+  let shaped: Shape | null = null;
   return {
     prepare(kinds: readonly string[]): boolean {
       if (!later.length) later.push(...kinds);
-      const kind = later.shift();
-      if (kind) flesh.measure(skinOf(shape(kind)));
+      const skin = later[0] && shape(later[0]);
+      // Its shape and its skin take a while too, so each of them is a step.
+      if (!skin || skin === shaped && flesh.measures(skinOf(skin))) later.shift();
+      shaped = skin || null;
       return later.length === 0;
     },
     solved, rows, floating, torn, flesh, juice, trembles: tremble.out, self: mine.self, startled: mine.startled, beats: mine.beats,
@@ -124,7 +127,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         if (part > 0 && part < 1) { const skin = between(now, skinOf(shape(youOf(form + 1))), smooth(0.1, 0.9, part)); flesh.goesOver(skin, now), (me.body.skin = skin); }
         else { const skin = part === 1 ? skinOf(shape(youOf(form + 1))) : now; if (me.body.skin !== skin) (me.body.skin = skin), flesh.becomes(me.solved.row); }
         // It is measured long before.
-        if (!isReady && grown > 0.5) (isReady = true), flesh.measure(skinOf(shape(youOf(form + 1))));
+        if (!isReady && grown > 0.5) isReady = flesh.measures(skinOf(shape(youOf(form + 1))));
         if (events.some(({ kind }) => kind === "arrived" || kind === "start")) isReady = false;
       }
       if (!isFull || events.some(({ kind }) => kind === "start")) juice.fill(me.body), (isFull = true);

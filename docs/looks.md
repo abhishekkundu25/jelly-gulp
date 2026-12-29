@@ -16,10 +16,15 @@
 - **Red is never a smoke.** Juice in the water has a skin and three colours or more, or a burst looks like blood.
 
 ## What you are
-You are the same fish in thirteen forms: plain, and one more after each great fish. A form is a record of numbers (`Look` in `src/looks/forms.ts`, those after the second in `later.ts`, which is fetched while the first sea is played): the trunk, its fins as petals, what grows on it, its light and its patterns.
+You are the same fish in thirteen forms: plain, and one more after each great fish. A form is a record of numbers (`Look` in `src/looks/forms.ts`, those after the first in `later.ts`, which is fetched while one plays): the trunk, its fins as petals, what grows on it, its light and its patterns.
 
 - **A great form has a light of its own**: Fry lilac, Veil rose, Moon silver blue, King violet, all with gold from the first great fish on. The body stays clear, since the juice in it tells what you have eaten. No form has less than the one before it.
 - **`Bodies.self`** tells which form, how far grown up in it, and how far gone over into the next. A young one has shorter fins, larger eyes and a shorter trunk.
 - **`self.ts`** makes the shape: two of them with the same points, and between them each point goes at its own time. From a form to the next both shapes have the fins of both, folded into their feet or open. They are made long before, one at a time.
-- **The solver** keeps one trunk and one length for all that share a great form (`you` in `shapes.ts`).
+- **The change** (`EVOLVES` in `src/body/face.ts`): the light of what you have swallowed rises out of your belly like a tide, through your body and into your fins, while you are still large on the page. The new fins are half open before the old ones begin to fold.
+- **A new place** is a step of growing up, as much as all the meals in it, and a weaker light runs through you.
+- **The solver** has a skin for each form, and goes over from one to the other (`between` in `src/body/skin.ts`).
 - To look at them: `node scripts/still.mjs forms desk forms`, and `formsFlat`, `formsYoung`, `formsBeside`.
+
+## What comes when
+The page waits only for what the first place needs. All other kinds come while one plays, one sea ahead (`loadKinds` in `src/looks/shapes.ts`): `ahead.ts` has whoever comes later in the first sea and in the second one, `far.ts` the rest. **Whoever adds a kind puts it into one of these two**, and into a new one for the seas beyond. Each is measured and drawn once where nobody sees it, about a millisecond with each picture (`fresh` in `src/main.ts`). Whoever is not there yet looks like a gummy fish. The juice that flies about when somebody bursts comes the same way.

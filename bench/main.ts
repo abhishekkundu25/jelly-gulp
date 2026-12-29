@@ -120,6 +120,7 @@ function rules(): GameEvent[] {
 }
 
 const bodies = createBodies(), water = createWater(), picture = createPicture(canvas);
+await water.load();
 function resize(): void {
   const high = { many: 12, hand: 11, giant: 21, belly: 6.5, turn: 2.6, bump: 3.4, stop: 2.2, gulp: 2.6, mouth: 1.75, leap: 10, soda: 11 }[play] ?? 5.2;
   picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)), picture.setPace(false);

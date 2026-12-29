@@ -75,23 +75,27 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
-/** What is still to be done once for whoever has been fetched while one plays: measured, and drawn where nobody sees it. One thing at a time, so many milliseconds apart. */
-const fresh: (() => void)[] = [], APART = 160;
+/** What is still to be done once for whoever has been fetched while one plays: measured, and drawn where nobody sees it. A little with each picture, for so many milliseconds. */
+const fresh: (() => void)[] = [], MUCH = 1;
 async function fetchKinds(depth = rules.truth.depth): Promise<void> {
-  for (const kind of await loadKinds(depth)) fresh.push(() => void bodies.prepare([kind]), () => picture.meets(kind));
+  for (const kind of await loadKinds(depth)) { const measures = (): void => { if (!bodies.prepare([kind])) fresh.unshift(measures); }; fresh.push(measures, () => picture.meets(kind)); }
   areHere = true;
+}
+async function fetchWater(): Promise<void> {
+  const rehearses = (): void => { if (!water.prepare()) fresh.push(rehearses); };
+  await water.load().then(() => fresh.push(rehearses), () => { /* Then whoever bursts leaves only drops. */ });
 }
 /** Makes a little more of all that is needed once: shaders, shapes, and what the solver has to know of them. Tells how much of that is there, up to 1. */
 function prepare(): number {
   const start = performance.now();
   if (ready < 1) ready = picture.prepare();
   // While the chip still compiles, the processor has nothing else to do.
-  while (!isRehearsed && performance.now() - start < 5) if (!isMeasured) isMeasured = bodies.prepare(LOOKS); else isRehearsed = water.prepare();
-  if (!isRehearsed || ready < 1 || !areHere) return Math.min(ready, 0.99);
+  while (!isMeasured && performance.now() - start < 5) isMeasured = bodies.prepare(LOOKS);
+  if (!isMeasured || ready < 1 || !areHere) return Math.min(ready, 0.99);
   while (fresh.length && performance.now() - start < 5) fresh.shift()!();
   return fresh.length ? 0.99 : 1;
 }
-let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false, isRehearsed = false, met = 0;
+let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false;
 /** Whoever goes on farther out needs more than the first place has, and only that one waits for it. */
 let areHere = !rules.truth.depth && !rules.truth.place;
 if (!areHere) void fetchKinds();
@@ -101,7 +105,7 @@ function open(): void {
   window.loading?.at(part);
   if (part < 1) return;
   draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
-  sound.load(page), void fetchKinds();
+  sound.load(page), void fetchKinds(), void fetchWater();
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
   if (told?.isPressed) rules.press();
@@ -117,11 +121,11 @@ function frame(now: number): void {
   last = now;
   // A picture that stands is drawn once.
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
-  if (fresh.length && now - met > APART && phase !== "pulling" && !rules.truth.inside) (met = now), fresh.shift()!();
+  if (phase !== "pulling" && !rules.truth.inside) for (const start = performance.now(); fresh.length && performance.now() - start < MUCH; ) fresh.shift()!();
   if (dt > 0) draw(dt, step(dt));
 }
 declare global { interface Window { gulp: unknown } }
 const tools = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };
-// A script finds everybody there at once.
-if (query.has("still")) void fetchKinds(9).then(() => { (isOpen = true), sound.load(page), window.loading?.done(), (window.gulp = tools); });
+// A script finds all of it there at once, and with ?first no more than somebody waits for who comes for the first time.
+if (query.has("still")) void Promise.all(query.has("first") ? [] : [fetchKinds(9), fetchWater(), sound.load(page)]).then(() => { (isOpen = true), window.loading?.done(), (window.gulp = tools); });
 else (window.gulp = tools), requestAnimationFrame(frame);

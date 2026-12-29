@@ -71,9 +71,10 @@ export default defineConfig({
   plugins: [shaders, inside, styles, offline],
   test: { dir: "tests", testTimeout: 60000 },
   build: {
+    modulePreload: { polyfill: false },
     target: "es2023",
     chunkSizeWarningLimit: 700,
     // Three files that arrive one after the other on a slow line. Each is something to eat (src/page/loading).
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "looks", test: FIRST }, { name: "bodies", test: /src\/(body|water)\// }] } } },
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "looks", test: FIRST }, { name: "bodies", test: /src\/(body\/|water\/(?!juice))/ }] } } },
   },
 });

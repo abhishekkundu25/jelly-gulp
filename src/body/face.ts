@@ -18,10 +18,10 @@ export const GULP = { snap: 0.155, down: 0.23, each: 0.05, least: 0.66 } as cons
 const LEAST = 0.08, MOST = 0.24, FAR = 2.6, SHOAL = 5, OVER = 0.42;
 
 /** Seconds after a great fish is in you: it melts, and then you go over into your next form for so long, and look at yourself. */
-export const EVOLVES = { melts: 0.3, begins: 0.45, goes: 1.55, looks: 1.3 } as const;
+export const EVOLVES = { melts: 0.15, begins: 0.2, goes: 1.45, looks: 1.4 } as const;
 
 /** So far gone over it begins to look at itself. And so much of growing up are the places, the rest is how wide you are. */
-const ADMIRES = 0.7, STEPS = 0.5;
+const ADMIRES = 0.7, STEPS = 0.5, /** Seconds. */ RISES = 1.3;
 
 export interface Gulp { readonly event: Extract<GameEvent, { kind: "gulp" }>; /** As wide as it is, in widths of the body. */ readonly size: number; readonly snap: number; readonly pop: number; /** How it lay. */ readonly turn: number; age: number; hasSnapped: boolean; hasPopped: boolean }
 
@@ -36,7 +36,7 @@ export class Mine {
   /** The true beats, for whoever makes sound or bubbles of them. */
   readonly beats: GameEvent[] = [];
   /** What you are. See `Bodies.self`. */
-  readonly self = { form: 0, grown: 0, part: 0 };
+  readonly self = { form: 0, grown: 0, part: 0, rises: 0 };
   /** Seconds since it has begun to look at what it has become. */
   private seen = 9;
   /** How far its head nods, in radians: up for what comes, down as it swallows. */
@@ -110,7 +110,8 @@ export class Mine {
     // Little by little with each meal, and a good step with each place.
     const { length } = sea.places, wide = clamp((you.width - 1) / (sea.giant.width / FIT.sock - 1)), grown = length > 1 ? mix(wide, place / (length - 1), STEPS) : wide;
     if (phase === "running") self.grown += (grown - self.grown) * (1 - Math.exp(-dt / 0.45));
-    for (const { kind } of events) if (kind === "arrived" || kind === "start") self.grown = grown; else if (kind === "cross") this.joy = 1.6;
+    for (const { kind } of events) if (kind === "arrived" || kind === "start") self.grown = grown; else if (kind === "cross") this.joy = 1.6, self.rises = dt;
+    if (self.rises && (self.rises += dt / RISES) >= 1) self.rises = 0;
     if (was < 1 && self.part === 1) beats.push({ kind: "evolved", form: self.form + 1 }), (this.joy = 1.6);
     if (was < ADMIRES && self.part >= ADMIRES) this.seen = 0; else this.seen += dt;
     const admires = smooth(0, 0.3, this.seen) * smooth(EVOLVES.looks, EVOLVES.looks - 0.3, this.seen) * (1 - danger);
