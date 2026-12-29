@@ -4,17 +4,9 @@ import { clamp, dice, smooth } from "../core.ts";
 import { FIT, GIANT, SOCK } from "../rules/numbers.ts";
 import { beds, seas } from "./beds.ts";
 import { calls } from "./calls.ts";
-import { details, type Detail } from "./details.ts";
+import { details } from "./details.ts";
 import { meals } from "./meals.ts";
 import { voices } from "./voices.ts";
-
-type Scene = Omit<Truth, "phase"> & {
-  phase: Truth["phase"] | "rests" | "won";
-  carried?: number;
-  songs?: readonly { x: number; y: number; since: number }[];
-};
-
-type Cue = GameEvent | Detail | { kind: "song"; x: number; y: number } | { kind: "won" };
 
 export function score(ctx: BaseAudioContext, hasBeats = false) {
   const band = voices(ctx), { tone, noise, plop } = band, random = dice(9102);
@@ -57,19 +49,19 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   // The body supplies the final beat when the fins finish opening.
   function open(at: number) {
     const wide = great(form), x = (.15 + .15 * note) * (wide ? 1.18 : .87) * (note % 2 ? -1 : 1);
-    const hz = pitch(chord[note]!), level = (wide ? .14 : .118) * (1 - .083 * note);
+    const hz = pitch(chord[note]!), level = (won ? .069 : wide ? .14 : .118) * (1 - .083 * note);
     tone(at, x, hz, level, .34, .76, hz * .94, .105);
     tone(at + .058, -x, hz * 1.003, level * .72, .38, .67, hz * 1.035, .12);
-    if (wide && note === 0) tone(at, 0, root / 2, .167, .91, 1.03, root * .4, .29);
+    if (wide && note === 0) tone(at, 0, root / 2, won ? .081 : .167, .91, 1.03, root * .4, .29);
     note++;
   }
 
   function opened(at: number, to: number) {
-    const level = great(to) ? .142 : .1;
+    const level = won ? .072 : great(to) ? .142 : .1;
     tone(at, 0, root, level, .19, .72);
     tone(at, -.81, pitch(3), level * .73, .18, .69);
     tone(at + .055, .81, pitch(5), level * .69, .21, .73);
-    if (to === 12) tone(at + .29, -.37, pitch(13), .052, .12, .96);
+    if (to === 12) tone(at + .29, -.37, pitch(13), won ? .028 : .052, .12, .96);
     reveal = -1;
   }
 
@@ -124,14 +116,14 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     }
   }
 
-  function hear(at: number, truth: Scene, events: readonly Cue[]) {
+  function hear(at: number, truth: Truth, events: readonly GameEvent[]) {
     band.trim(at);
     const { you, view, giant, creatures, phase } = truth;
     const growth = clamp((you.width - 1) / Math.max(1, truth.sea.giant.width / FIT.sock - 1));
     const pan = (x: number) => clamp(1.6 * (x - view.x) / view.wide, -.82, .82);
     const song = events.find(e => e.kind === "song");
-    const quiet = phase === "won" || phase === "rests";
-    const level = quiet || (won && phase !== "pulling") ? 12 : truth.depth % 12;
+    const quiet = phase === "rests";
+    const level = quiet || won ? 12 : truth.depth % 12;
     [root, scale] = seas[level];
     for (const e of events) {
       switch (e.kind) {
@@ -169,7 +161,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "hint":
         case "light":
         case "sip":
-          small.cue(at, e, "x" in e && e.x !== undefined ? pan(e.x) : 0);
+          small.cue(at, e, "x" in e ? pan(e.x) : 0);
           break;
         case "rush":
           noise(at, 0, 290, 1300, .31, .2, .4);
@@ -180,8 +172,9 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           bump(at, pan(e.x), you.width, e.kind === "bump" ? e.speed : 7);
           break;
         case "seen": {
+          const one = creatures.find(c => c.id === e.id);
+          if (one?.kind === "arm") break;
           hunter = e.id;
-          const one = creatures.find(c => c.id === hunter);
           const side = one ? Math.sign(one.x - you.x) * .75 : 0;
           puffer = one?.kind === "puffer";
           if (one?.kind === "angler" && events.some(c => c.kind === "bait" && c.id === hunter)) {
@@ -259,13 +252,18 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "pull":
           eating.clear();
           holding = false;
+          if (won) break;
           plop(at + .15, 0, .46, .171);
           tone(at, 0, root / 2, .214, .31, .51, root * .37, .115);
           break;
         case "won":
           won = true;
           giants.clear();
-          bed.begin(at + .69);
+          small.clear();
+          spray = answer = hunter = 0;
+          band.fade(at);
+          noise(at + .23, 0, 168, 920, .157, .8, .67);
+          bed.begin(at + 1.12);
           break;
         case "over":
           tone(at + .13, 0, root, .155, .16, .57);
@@ -297,7 +295,10 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     }
     eating.step(at);
     if (answer && at - crossed >= .04) answerCross(Math.max(at, crossed + .086));
-    if (quiet || (won && phase !== "pulling")) { bed.play(at, 12, 0); return; }
+    if (quiet || won) {
+      bed.play(at, 12, 0);
+      if (phase !== "pulling") return;
+    }
     if ((holding || you.dash > .1) && !inside && phase === "running") jet(at, you.dash, you.breath);
     if (phase === "running" && !inside && !you.sockOf) {
       const ring = song ?? truth.songs?.[0];
@@ -321,7 +322,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
       bed.play(at, level, mood(at));
     }
     if (reveal >= 0 && phase === "pulling") {
-      if (note < chord.length && at - reveal >= when[note]!) open(at);
+      if (note < chord.length && at - reveal >= (won ? .29 + .84 * when[note]! : when[note]!)) open(at);
       if (!hasBeats && at - reveal >= 1.65) opened(at, form);
     }
   }

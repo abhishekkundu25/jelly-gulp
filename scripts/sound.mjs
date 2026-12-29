@@ -4,7 +4,8 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { rolldown } from "rolldown";
 import { createRules } from "../src/rules/index.ts";
-import { player, SKILLS } from "../tests/hands.ts";
+import { keptAt } from "../tests/kraken.ts";
+import { HANDS, player, SKILLS } from "../tests/hands.ts";
 import * as browsers from "./silent.mjs";
 
 const meals = process.argv.includes("--meals");
@@ -15,7 +16,8 @@ const beds = process.argv.includes("--beds");
 const details = process.argv.includes("--details");
 const fight = process.argv.includes("--fight");
 const road = process.argv.includes("--road");
-const seconds = road ? 45 : fight ? 30 : details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
+const kraken = process.argv.includes("--kraken");
+const seconds = kraken ? 90 : road ? 45 : fight ? 30 : details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
 if (road) {
   const view = { x: 0, y: 5, wide: 15, tall: 10 }, you = { x: 0, y: 5, width: 1 };
@@ -43,7 +45,7 @@ if (road) {
   const view = { x: 0, y: 5, wide: 15, tall: 10 }, you = { x: 0, y: 5, width: 1 };
   for (let i = 0; i < seconds * 60; i++) {
     const t = i / 60, depth = t < 4 ? 0 : t < 14 ? 8 : t < 24.6 ? 11 : 12;
-    const phase = t < 22 ? "running" : t < 24.6 ? "pulling" : "won";
+    const phase = t < 22 ? "running" : t < 24.6 ? "pulling" : "rests";
     const sea = { giant: { kind: fish[depth], width: 4 } };
     const giant = { state: "far", side: 1, of: fish[depth] };
     frames.push([{ phase, depth, sea, you, view, inside: t < 2.8, creatures: [], giant }, []]);
@@ -57,14 +59,16 @@ if (road) {
   tell(9.25, { kind: "song", x: 20, y: 6 });
   tell(14, { kind: "arrived" });
   for (const [t, x, end] of [[15, -5, "misses"], [18.5, 5, "bitten"]]) {
-    tell(t, { kind: "arm", state: "winds", x });
-    tell(t + .85, { kind: "arm", state: "reaches", x });
-    tell(t + 1.36, { kind: "arm", state: end, x });
+    tell(t, { kind: "arm", state: "winds", x, y: 5, left: 5 });
+    for (let i = 0; i < 51; i++) frames[t * 60 + i][0].creatures.push({ kind: "arm", mood: "winds", part: i / 51 });
+    tell(t + .85, { kind: "arm", state: "reaches", x, y: 5, left: 5 });
+    tell(t + 1.36, { kind: "arm", state: end, x, y: 5, left: end === "bitten" ? 4 : 5 });
   }
+  tell(22, { kind: "won" });
   tell(22, { kind: "pull" });
   tell(22, { kind: "evolve", to: 12 });
   tell(23.65, { kind: "evolved", form: 12 });
-  tell(24.6, { kind: "won" });
+  tell(24.6, { kind: "arrived" });
 } else if (details) {
   const view = { x: 0, y: 5, wide: 15, tall: 10 };
   for (let i = 0; i < seconds * 60; i++) {
@@ -115,6 +119,7 @@ if (road) {
     for (let i = 0; i < (to === 12 ? 360 : 240); i++) {
       const sea = { giant: { width: 4 } };
       const events = i === 0 ? [{ kind: "start" }] : [];
+      if (to === 12 && i === 12) events.push({ kind: "won" });
       if (i === 12) events.push(...(to ? [{ kind: "pull" }, { kind: "evolve", to }] : [{ kind: "cross", to: 2 }]));
       if (to && i === 111) events.push({ kind: "evolved", form: to });
       const phase = to && i >= 12 && i < 168 ? "pulling" : to === 12 && i >= 168 ? "rests" : "running";
@@ -172,14 +177,16 @@ if (road) {
     frames.push([{ phase, depth: t < 58.8 ? 0 : 1, place: here, sea, you, giant, creatures, view: { x: 0, wide: 15 } }, events.get(t) ?? []]);
   }
 } else {
-  const seed = 2, rules = createRules({ seed, runs: 5, width: 2, aspect: 1.6 });
-  const hand = player({ ...SKILLS.greedy, taps: 8 }, seed), counts = {};
+  const seed = kraken ? 55 : 1, counts = {};
+  const rules = createRules(kraken ? { seed, runs: 9, aspect: 1.6, kept: keptAt(seed) } : { seed, runs: 5, width: 2, aspect: 1.6 });
+  const hand = kraken ? HANDS.middle(seed) : player({ ...SKILLS.greedy, taps: 8 }, seed);
+  if (kraken) rules.press();
   for (let i = 0; i < seconds * 60; i++) {
     const events = rules.step(dt, hand(rules, dt));
     const { phase, place, sea, you, inside, view, giant, creatures } = rules.truth;
     for (const e of events) {
       counts[e.kind] = (counts[e.kind] ?? 0) + 1;
-      if (["seen", "swallowed", "burst", "sock", "pull", "arrived", "giant", "cross"].includes(e.kind)) console.log((i * dt).toFixed(2), e.kind, e.state ?? e.to ?? "");
+      if (["seen", "swallowed", "burst", "sock", "pull", "arrived", "giant", "cross", "arm", "won"].includes(e.kind)) console.log((i * dt).toFixed(2), e.kind, e.state ?? e.to ?? "");
     }
     frames.push([{
       phase, place, depth: rules.truth.depth, since: rules.truth.since, sea: { id: sea.id, giant: sea.giant }, you: { x: you.x, width: you.width, sockOf: you.sockOf, dash: you.dash, breath: you.breath },
@@ -188,8 +195,16 @@ if (road) {
     }, events]);
   }
   console.log(counts);
-  for (const cue of ["gulp", "bump", "seen", "swallowed", "press", "burst", "sock", "pull", "arrived"]) assert(counts[cue], cue);
-  assert(frames.some(([, events]) => events.filter(e => e.kind === "gulp").length > 1), "shoal");
+  if (kraken) {
+    const arms = frames.flatMap(([, events]) => events.filter(e => e.kind === "arm"));
+    assert.deepEqual(arms.filter(e => e.state === "bitten").map(e => e.left), [4, 3, 2, 1, 0]);
+    for (const state of ["comes", "winds", "reaches", "misses", "holds", "ends"]) assert(arms.some(e => e.state === state), state);
+    assert.equal(counts.won, 1);
+    assert.equal(counts.evolve, 1);
+  } else {
+    for (const cue of ["gulp", "bump", "seen", "swallowed", "press", "burst", "sock", "pull", "arrived"]) assert(counts[cue], cue);
+    assert(frames.some(([, events]) => events.filter(e => e.kind === "gulp").length > 1), "shoal");
+  }
 }
 const bundle = await rolldown({ input: "src/sound/sea.ts", platform: "browser" });
 const { output: [{ code }] } = await bundle.generate({ format: "iife", name: "sound", minify: true });
@@ -242,7 +257,7 @@ try {
     data.push(Buffer.from(pcm, "base64"));
   }
   const input = Buffer.concat(data);
-  const path = `.shots/jelly-gulp${road ? "-road" : fight ? "-fight" : details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
+  const path = `.shots/jelly-gulp${kraken ? "-kraken" : road ? "-road" : fight ? "-fight" : details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
   assert.equal(input.length, 8 * seconds * rate);
   const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", `afade=t=out:st=${seconds - .6}:d=0.6,ebur128=peak=true:framelog=verbose`, "-c:a", "pcm_s16le", path], { input });
   assert.equal(file.status, 0, String(file.stderr));
@@ -333,10 +348,34 @@ try {
     const result = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", String(at), "-t", String(seconds), "-i", path, "-af", "ebur128=framelog=verbose", "-f", "null", "-"]);
     return Number(String(result.stderr).match(/I:\s+([-\d.]+) LUFS/)?.[1]);
   }
+  if (kraken) {
+    // Check each rising note in the mix with its simultaneous tip gulp.
+    function strength(at, hz) {
+      let a = 0, b = 0;
+      for (let i = Math.round((at + .135) * rate); i < (at + .345) * rate; i++) {
+        const v = input.readFloatLE(i * 8) + input.readFloatLE(i * 8 + 4), phase = 2 * Math.PI * i * hz / rate;
+        a += v * Math.sin(phase);
+        b += v * Math.cos(phase);
+      }
+      return Math.hypot(a, b);
+    }
+    for (const [i, [, events]] of frames.entries()) {
+      const bite = events.find(e => e.kind === "arm" && e.state === "bitten");
+      if (!bite) continue;
+      const hz = 196 * 2 ** ([17, 15, 12, 10, 7][bite.left] / 12), t = i / 60;
+      assert(strength(t, hz) > 2 * Math.max(strength(t, .94 * hz), strength(t, 1.06 * hz)), String(hz));
+    }
+    const win = frames.findIndex(([, events]) => events.some(e => e.kind === "won")) / 60;
+    const level = (t, length) => 10 * Math.log10((energy(t, length, 0) + energy(t, length, 1)) / (2 * length * rate));
+    const gap = level(win + .135, .08), breath = level(win + .32, .18);
+    console.log("Storm break, breath in dBFS", gap, breath, "crown, evening in LUFS", loudness(win, 2.6), loudness(win + 5, 5));
+    assert(gap < -65 && breath > gap && loudness(win + 5, 5) < -32);
+  }
   if (evolve) {
     const levels = Array.from({ length: 13 }, (_, to) => loudness(4 * to + .2, 2.6));
     console.log("Crossing and all twelve forms in LUFS", levels);
-    const great = [4, 7, 10, 12], small = levels.filter((_, i) => i && !great.includes(i));
+    const great = [4, 7, 10], small = levels.filter((_, i) => i && i < 12 && !great.includes(i));
+    assert(levels[12] < -21 && levels[12] > -26);
     assert(small.every(n => Math.abs(n + 19) < .8));
     assert(great.every(i => Math.abs(levels[i] + 17) < .8));
     assert(levels[0] + 3 < Math.min(...small));
