@@ -296,7 +296,9 @@ export interface Sea {
 }
 /** Colours are red, green and blue from 0 to 1, as they are seen. */
 /** A sort of thing that stands around. One may stand in each stretch `each` units long, as often as `often` says (0 to 1), `high` units high. */
-export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number; /** The great fish of the sea lies down here as soon as it fits. */ readonly isEven?: boolean; /** So one after the other in even steps, as the rooms of a ship are. */ readonly isBed?: boolean; /** How much of its height lies in the ground, 0.03 as usual. */ readonly sinks?: number }
+/** Light that a thing throws into the water and on whoever is near: where and how large, in its heights, how it lies, in which light and how much of that. */
+export interface Shine { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly way?: number; readonly light: Colour; readonly much: number; /** How much of the water's own colour goes for it, 0 to 1. */ readonly takes?: number }
+export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number; /** The great fish of the sea lies down here as soon as it fits. */ readonly isEven?: boolean; /** So one after the other in even steps, as the rooms of a ship are. */ readonly isBed?: boolean; /** How much of its height lies in the ground, 0.03 as usual. */ readonly sinks?: number; /** What it throws around it, as long as it is near. */ readonly shines?: readonly Shine[]; /** A far one that goes its way, so many units a second to the right. */ readonly drifts?: number }
 
 export type Colour = readonly [number, number, number];
 export interface SeaLook {
@@ -320,6 +322,10 @@ export interface SeaLook {
   readonly sparks?: number;
   /** A storm above, 0 to 1: high waves, rain, and now and then lightning that one sees down below too. */
   readonly storm?: number;
+  /** How much sugar snow sinks through the water, how strong northern lights move in it, and how far its ground is there, 1 as usual: at 0 it only gets deeper. */
+  readonly snow?: number;
+  readonly aurora?: number;
+  readonly floor?: number;
   /** What stands around, beside the weed and the stones of `Ground`. */
   readonly stands?: readonly Stand[];
   /** Two jellies that its weed is made of. */
