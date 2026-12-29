@@ -51,12 +51,15 @@ vec3 behindAt(vec2 at) {
 float burns = 0.0;
 void show(vec3 light, float alpha) {
 #ifdef FAR
+  // What goes back into the water is gone at last, also where the dark makes it darker than that.
+  if (vHeart.w < 0.0) alpha *= smoothstep(1.0, 0.76, vLook.w);
   if (uDark > 0.0) light = mix(light, max(0.6 * light, 1.6 * shadeAt(uView.y + vAt.y)), uDark);
   outColor = vec4(light * alpha, alpha);
 #else
   // Plants stand in the sugar of the ground.
   if (vHeart.w < 0.0) alpha *= smoothstep(-0.65, -0.05, (uView.y + vAt.y - duneAt(vAt.x)) / uDrift.y);
   // Water lies before what stands there, and the more the deeper a rock goes down.
+  if (vHeart.w < 0.0) alpha *= smoothstep(1.0, 0.90, vLook.w);
   if (vHeart.w < 0.0) light = mix(light, waterAt(uView.y + vAt.y), vFinish.y < 0.1 && vFinish.x > 1.5 ? max(vLook.w, vFinish.x - 2.0) : vLook.w);
   outColor = vec4(developed(inDark(light, vAt, burns)) * alpha, alpha);
 #endif
