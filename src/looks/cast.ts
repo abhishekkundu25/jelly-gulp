@@ -8,6 +8,8 @@ import { lookOf } from "./shapes.ts";
 const CLEAR: Colour = [0.90, 0.985, 0.99], HEART: Colour = [1.25, 0.27, 0.12];
 /** So many seconds until one sign has become another one, and so many seconds the shadow of the giant takes across the picture. */
 const TURNS = 0.16, GLIDES = 5.6;
+/** So much of its size a meal has in the belly, which leaves room for the heart. */
+const INSIDE = 0.68;
 
 const some = (n: number): number => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
 
@@ -51,7 +53,7 @@ export function createCast() {
       const it = seen(one);
       (it.row === undefined ? loose : one.width > you.width ? larger : smaller).push(it);
     }
-    const bySize = (a: Drawn, b: Drawn): number => b.width - a.width, meals: Drawn[] = floating.map(({ kind, x, y, width, turn, melted, seed, colour, round, glow }) => ({ kind: lookOf(kind), x: x - view.x, y: y - view.y, width, heading: turn, roll: 1, bend: round, beat: 0, dye: juices[colour]!, seed: 2 + seed, far: melted, ...SIGNS.none, gold: 0.55 + 0.45 * glow }));
+    const bySize = (a: Drawn, b: Drawn): number => b.width - a.width, meals: Drawn[] = floating.map(({ kind, x, y, width, turn, melted, seed, colour, round, glow }) => ({ kind: lookOf(kind), x: x - view.x, y: y - view.y, width: width * mix(1, INSIDE, round), heading: turn, roll: 1, bend: round, beat: 0, dye: juices[colour]!, seed: 2 + seed, far: melted, ...SIGNS.none, gold: mix(1, 0.55 + 0.45 * glow, round) }));
     const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize), seen(you), ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
     if (host) all.push(seen(host));
     for (const { row, kind, colour } of torn) all.push({ kind: lookOf(kind), x: 0, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: juices[colour]!, far: 0, row, own: juices[colour]!, ...SIGNS.none });
@@ -63,7 +65,7 @@ export function createCast() {
       const width = Math.min(0.52 * view.tall, 0.75 * large), part = gone / GLIDES;
       far.push({ kind: lookOf(giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? 0.04 : Math.PI - 0.04, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
-    const size = 0.34 * you.width;
+    const size = 0.46 * you.width;
     return { far, stones: stones(view, grown), all, ...(!host && !you.sockOf && { heart: { x: you.x - view.x + 0.20 * you.width * Math.cos(you.heading), y: you.y - view.y + 0.20 * you.width * Math.sin(you.heading), size } }) };
   };
 }
