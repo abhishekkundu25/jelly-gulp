@@ -52,6 +52,10 @@ export interface Creature {
   readonly held: number;
   /** How far its mouth is open, 0 to 1. */
   readonly mouth: number;
+  /** Where it can be bitten when that is not at its tail: its tip is golden then. An arm of the kraken. */
+  readonly bitten?: "ahead";
+  /** How many arms it still has, of a kraken in a fight. Only those are drawn, and with each that it has lost the ember in it is brighter. Without it: all. */
+  readonly arms?: number;
   /** A number for its own small differences. */
   readonly seed: number;
   /** It is at home behind the stones just now. */
