@@ -95,10 +95,12 @@ export function voices(ctx: BaseAudioContext) {
     return voice;
   }
 
-  function tone(at: number, x: number, hz: number, level: number, attack: number, decay: number, from = hz, glide = .018) {
+  function tone(at: number, x: number, hz: number, level: number, attack: number, decay: number, from = hz, glide = .018, range?: number) {
     const osc = new OscillatorNode(ctx, { periodicWave: round, frequency: from });
     if (from !== hz) osc.frequency.setTargetAtTime(hz, at, glide);
-    return place(osc, osc, at, x, level, attack, decay);
+    const volume = range === undefined ? undefined : new GainNode(ctx, { gain: range });
+    const voice = place(osc, volume ? osc.connect(volume) : osc, at, x, level, attack, decay);
+    if (voice) return Object.assign(voice, { volume });
   }
 
   function noise(at: number, x: number, from: number, to: number, level: number, attack: number, decay: number, part?: Part) {

@@ -1,4 +1,4 @@
-// One minute of play, or an offline reel of meals, places, evolution, calls, beds, details or the fight.
+// One minute of play, or an offline reel of meals, places, evolution, calls, beds, details, the fight or the whale road.
 import { mkdirSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
@@ -14,9 +14,32 @@ const calls = process.argv.includes("--calls");
 const beds = process.argv.includes("--beds");
 const details = process.argv.includes("--details");
 const fight = process.argv.includes("--fight");
-const seconds = fight ? 30 : details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
+const road = process.argv.includes("--road");
+const seconds = road ? 45 : fight ? 30 : details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
-if (fight) {
+if (road) {
+  const view = { x: 0, y: 5, wide: 15, tall: 10 }, you = { x: 0, y: 5, width: 1 };
+  for (let i = 0; i < seconds * 60; i++) {
+    const t = i / 60, depth = t < 4 ? 7 : 8, of = fish[depth];
+    const sea = { giant: { kind: of, width: 4 } }, giant = { state: "far", side: 1, of };
+    const events = [], songs = [], creatures = [];
+    if (i === 0 || i === 240) events.push({ kind: "arrived" });
+    if (i === 30) events.push({ kind: "light", of: "angler", x: -3 });
+    if (i === 43) events.push({ kind: "seen", id: 1 }, { kind: "bait", id: 1, x: -3, y: 5 });
+    if (i >= 43 && i < 84) creatures.push({ kind: "angler", id: 1, x: -3, mood: i < 76 ? "winds" : "rushes", part: (i - 43) / 33 });
+    for (const [start, from] of [[5, -110], [22, 7], [39, -80]]) {
+      const since = t - start, x = start === 39 ? Math.min(8, from + 38 * since) : from;
+      if (since === 0) events.push({ kind: "song", x, y: 5 });
+      if (since >= 0 && since < 5) songs.push({ x, y: 5, since });
+    }
+    let carried = 0;
+    for (const [from, to] of [[11, 17], [18, 19.5], [28, 29], [30, 32], [33, 34], [35, 37]]) {
+      if (t === from || t === to) events.push({ kind: "ride", state: t === from ? "begins" : "ends", x: 0, y: 5 });
+      if (t >= from && t < to) carried = .46 + .54 * Math.sin(Math.PI * (t - from) / (to - from));
+    }
+    frames.push([{ phase: "running", depth, sea, you, view, creatures, giant, songs, carried }, events]);
+  }
+} else if (fight) {
   const view = { x: 0, y: 5, wide: 15, tall: 10 }, you = { x: 0, y: 5, width: 1 };
   for (let i = 0; i < seconds * 60; i++) {
     const t = i / 60, depth = t < 4 ? 0 : t < 14 ? 8 : t < 24.6 ? 11 : 12;
@@ -219,7 +242,7 @@ try {
     data.push(Buffer.from(pcm, "base64"));
   }
   const input = Buffer.concat(data);
-  const path = `.shots/jelly-gulp${fight ? "-fight" : details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
+  const path = `.shots/jelly-gulp${road ? "-road" : fight ? "-fight" : details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
   assert.equal(input.length, 8 * seconds * rate);
   const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", `afade=t=out:st=${seconds - .6}:d=0.6,ebur128=peak=true:framelog=verbose`, "-c:a", "pcm_s16le", path], { input });
   assert.equal(file.status, 0, String(file.stderr));
@@ -257,6 +280,13 @@ try {
     let power = 0;
     for (let i = Math.round(at * rate); i < Math.round((at + duration) * rate); i++) power += input.readFloatLE(i * 8 + 4 * side) ** 2;
     return power;
+  }
+  if (road) {
+    const side = t => 10 * Math.log10(energy(t, 1, 0) / energy(t, 1, 1));
+    const power = t => energy(t, 2, 0) + energy(t, 2, 1);
+    const fuller = 10 * Math.log10(power(23) / power(6));
+    console.log("Near over far in dB", fuller, "left minus right in dB", [6, 23, 40, 42].map(side));
+    assert(fuller > 3 && side(6) > 6 && side(23) < -6 && side(40) > 4 && side(42) < -4);
   }
   if (fight) {
     const power = t => energy(t, .05, 0) + energy(t, .05, 1);

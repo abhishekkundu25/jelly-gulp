@@ -18,11 +18,11 @@ const songs: Record<string, number[]> = {
 };
 
 export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => number) {
-  const singing: StereoPannerNode[] = [];
+  const singing: { pan: StereoPannerNode; volume?: GainNode; floor: number }[] = [];
   let next = 0, steer = 0, until = 0;
   let echoes: ((now: number) => void) | undefined;
 
-  function sing(at: number, of: string, side: number, rests: boolean, fixed = false) {
+  function sing(at: number, of: string, side: number, rests: boolean, near?: number) {
     if (!songs[of]) return;
     const [step, octave, ...notes] = songs[of], whale = of === "blue";
     const length = step * (notes.length - 1), level = (rests ? .54 : 1) * (octave === 4 ? .27 : octave === 1 ? .135 : .19);
@@ -31,7 +31,10 @@ export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => num
     until = at + length + 1.4;
     function breath(start: number, ratio: number, strength: number) {
       const hz = (n: number) => pitch(n) / octave * ratio;
-      const voice = band.tone(start, side, hz(notes[0]), level * strength, length * .51, length * .49);
+      // A far song keeps its main line. Bass and glints come into focus on approach.
+      const floor = ratio === 1 ? .54 : .13;
+      const range = near === undefined ? undefined : floor + (1 - floor) * near;
+      const voice = band.tone(start, side, hz(notes[0]), level * strength, length * .51, length * .49, undefined, undefined, range);
       if (!voice) return;
       const contour = new Float32Array(6 * (notes.length - 1) + 1);
       contour[0] = hz(notes[0]);
@@ -41,8 +44,8 @@ export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => num
         contour[begin + 6] = to * (i % 2 ? 1.012 : .988);
       }
       voice.source.frequency.setValueCurveAtTime(contour, start, length);
-      if (rests) singing.push(voice.pan);
-      else if (!fixed) voice.pan.pan.setValueAtTime(side, start).linearRampToValueAtTime(-side, start + length + .4);
+      if (rests || near !== undefined) singing.push({ pan: voice.pan, volume: voice.volume, floor });
+      else voice.pan.pan.setValueAtTime(side, start).linearRampToValueAtTime(-side, start + length + .4);
     }
     breath(at, 1, 1);
     // Start the breath and the two later overtones in separate pictures.
@@ -62,10 +65,13 @@ export function calls(band: ReturnType<typeof voices>, pitch: (n: number) => num
     };
   }
 
-  function guide(at: number, of: string, x: number) {
-    if (at >= next) sing(at, of, x, true);
+  function guide(at: number, of: string, x: number, near?: number) {
+    if (near === undefined && at >= next) sing(at, of, x, true);
     if (at < until && at >= steer) {
-      for (const node of singing) node.pan.setTargetAtTime(x, at, .082);
+      for (const { pan, volume, floor } of singing) {
+        pan.pan.setTargetAtTime(x, at, .082);
+        if (volume && near !== undefined) volume.gain.setTargetAtTime(floor + (1 - floor) * near, at, .18);
+      }
       steer = at + .09;
     }
   }

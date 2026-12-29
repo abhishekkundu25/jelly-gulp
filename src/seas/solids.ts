@@ -19,8 +19,12 @@ export const SOLIDS: Readonly<Record<KindId, readonly Bar[]>> = {
   hollow: [{ from: -1.02, to: 1.02, y: 0.74, half: 0.26, shelters: true }],
   // Ice on the water, a fifth of it above that. One slides along its smooth lower side.
   floe: [{ from: -2.45, to: 2.45, y: -0.30, half: 0.50 }],
+  // A wall of the trench from the ground to the surface, with two caves through it.
+  wall: [{ from: -0.25, to: 0.25, y: 0.08, half: 0.08 }, { from: -0.25, to: 0.25, y: 0.44, half: 0.12 }, { from: -0.25, to: 0.25, y: 0.86, half: 0.14 }],
   // A room of the wreck, twice as long as high: a middle deck with a hatch, a broken upper one, and ends with windows.
   cabin: [...ends, deck(-0.97, -0.24, 0.48), deck(0.24, 0.97, 0.48), deck(-0.97, -0.42, 0.985), deck(0.08, 0.97, 0.985)],
 };
+/** Walls with caves through them: for whoever hunts, and for the great, they are shut. */
+export const WALLS: ReadonlySet<KindId> = new Set(["wall"]);
 /** How much room there is under the roof of one that is so high. */
 export const roomUnder = (kind: KindId, high: number): number => { const bar = SOLIDS[kind]?.find(({ shelters }) => shelters); return bar ? high * (bar.y - bar.half) : Infinity; };
