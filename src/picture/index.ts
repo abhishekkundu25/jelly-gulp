@@ -4,7 +4,7 @@ import { clamp, mix } from "../core.ts";
 import { createCreatures } from "../looks/index.ts";
 import { createGpu, type Uniforms } from "./gl.ts";
 import { pace } from "./pace.ts";
-import { createWaterLayer } from "../water/layer.ts";
+import { createWaterLayer, createWeedLayer } from "../water/layer.ts";
 import develop from "./shaders/develop.frag.glsl?raw";
 import full from "./shaders/full.vert.glsl?raw";
 import water from "./shaders/water.frag.glsl?raw";
@@ -20,7 +20,7 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
     uSea: { value: [1, 1] }, uView: { value: [0, 0, 1, 1] }, uTime: { value: 0 }, uTall: { value: 1 },
     uHigh: { value: [1, 1, 1] }, uMiddle: { value: [1, 1, 1] }, uLow: { value: [1, 1, 1] }, uGround: { value: [1, 1, 1] }, uLight: { value: [1, 1, 1] }, uScene: { value: scene.texture },
   };
-  const back = gpu.pass({ vertex: full, fragment: water, uniforms: shared }), out = gpu.pass({ vertex: full, fragment: develop, uniforms: shared }), creatures = createCreatures(gpu, shared), floats = createWaterLayer(gpu, shared);
+  const back = gpu.pass({ vertex: full, fragment: water, uniforms: shared }), out = gpu.pass({ vertex: full, fragment: develop, uniforms: shared }), creatures = createCreatures(gpu, shared), floats = createWaterLayer(gpu, shared), weedBehind = createWeedLayer(gpu, shared, false), weedBefore = createWeedLayer(gpu, shared, true);
   let width = 1, height = 1, ratio = 1, time = 0;
   function size(): void {
     canvas.width = Math.max(1, Math.round(width * ratio * quick.share)), canvas.height = Math.max(1, Math.round(height * ratio * quick.share));
@@ -39,7 +39,7 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
       const { look } = sea, to = next?.look;
       (["uHigh", "uMiddle", "uLow"] as const).forEach((name, i) => (shared[name]!.value = dye(look.water[i]!, to?.water[i])));
       (shared["uGround"]!.value = dye(look.ground, to?.ground)), (shared["uLight"]!.value = dye(look.light, to?.light));
-      gpu.into(scene), gpu.draw(back, 3), creatures.draw(now), floats.draw(now);
+      gpu.into(scene), gpu.draw(back, 3), weedBehind.draw(now), creatures.draw(now), weedBefore.draw(now), floats.draw(now);
       gpu.into(null, { keep: true }), gpu.draw(out, 3);
     },
     toSea: (x: number, y: number, { view }: Truth) => [view.x + (x / width - 0.5) * view.wide, view.y + (0.5 - y / height) * view.tall],

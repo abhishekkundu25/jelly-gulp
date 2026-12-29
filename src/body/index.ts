@@ -79,6 +79,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies {
       const mine = kept.get(you.id)!;
       for (const event of events) {
         if (event.kind === "gulp") mine.body.gulp(0.5 * event.width, juices[event.colour]!), mine.belly!.take({ ...event, kind: event.of }, you);
+        else if (event.kind === "bump") { const much = clamp(event.speed / (7 * you.width), 0.25, 1); mine.body.bump(event.x, event.y, much), kept.get(event.id)?.body.bump(event.x, event.y, 0.8 * much); }
         else if (event.kind === "start") mine.body.gulp(0, juices[you.colour]!);
       }
       // In somebody's belly: one fills it, and every press is a push against its skin, now here, now there.

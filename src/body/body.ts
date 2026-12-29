@@ -134,6 +134,13 @@ export class Body {
     this.pokes.push({ s, k: (turn / 6.2832) * AROUND, much, age: 0 }), this.flat.speed += 1.1 * Math.cos(2 * turn) * much, this.stretch.speed -= 0.5 * much;
     if (this.pokes.length > 6) this.pokes.shift();
   }
+  /** Something has run into it from a place in the sea: it is pressed in there, and swings after. */
+  bump(x: number, y: number, much: number): void {
+    const [mx, my] = this.place(0.35), [ox, oy, ax, ay] = this.turns(0.35), dx = x - mx, dy = y - my, up = (dx * ox + dy * oy) * Math.cos(this.roll[2]!), ahead = dx * ax + dy * ay, s = clamp(0.35 - ahead / this.long, 0.06, 0.8);
+    for (let i = 0; i < ALONG; i++) for (let k = 0; k < AROUND; k++) { const away = ((i / (ALONG - 1) - s) * this.skin.long) / 0.42; this.speed[AROUND * i + k]! -= 9 * much * Math.exp(-away * away) * Math.max(0, 0.35 + 0.65 * COS[k]! * Math.sign(up || 1)); }
+    if (Math.abs(up) > Math.abs(ahead) * 0.7) this.flat.speed -= 5.5 * much;
+    else this.stretch.speed -= 4.5 * much, this.flat.speed += 3 * much;
+  }
   /** Its skin tears all over and flies apart. */
   burst(): void {
     this.bursts = 0, this.within = null;

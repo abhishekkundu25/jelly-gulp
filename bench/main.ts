@@ -32,6 +32,7 @@ if (play === "sock") creatures.push(fresh({ x: 3.4, y: 0.1, width: 1.7, colour: 
 if (play === "many") for (let i = 0; i < 7; i++) creatures.push(fresh({ x: -4 + 1.4 * i, y: 1.6 * Math.sin(2 * i), width: 0.9 + 0.12 * i, colour: i % 6, vx: 1, speed: 1, mood: "hunts" }));
 if (["gulp", "grow", "hand"].includes(play)) for (let i = 0; i < 24; i++) creatures.push(fresh({ kind: "bean", x: 2.4 * (i + 1), y: play === "hand" ? 2.6 * Math.sin(2.3 * i) : 0.22 * Math.sin(2.1 * i), width: 0.32 + 0.12 * (i % 3), colour: [0, 3, 4, 5][i % 4]! }));
 if (play === "giant") creatures.push(fresh({ x: 9, y: 0.5, width: 10, colour: 4, vx: 3, speed: 3, fit: "sock" })), Object.assign(you, { x: -14, width: 6 });
+if (play === "bump") creatures.push(fresh({ x: 2.6, y: 0.1, width: 1.25, colour: 5, fit: "even", heading: Math.PI, roll: -1 }));
 if (play === "belly") creatures.push(fresh({ x: 0, y: 0, width: 2.3, colour: 4, vx: 0.6, speed: 0.6, fit: "large" })), Object.assign(you, { heldBy: creatures[0]!.id, held: 1, width: 0.95 }), ((truth as { inside: unknown }).inside = { by: creatures[0]!.id, presses: 0, needs: 9, left: 3 });
 let pointer: readonly [number, number] | null = null;
 addEventListener("pointermove", ({ clientX, clientY }) => (pointer = [view.x + (clientX / innerWidth - 0.5) * view.wide, view.y + (0.5 - clientY / innerHeight) * view.tall]));
@@ -42,6 +43,7 @@ function wishes(): { x: number; y: number } | null {
   if (play === "giant") return { x: 0.62, y: 0.02 };
   if (play === "sock") return time < 1.2 ? { x: 0.75, y: 0.02 } : { x: 0.35, y: 0.1 * Math.sin(2 * time) };
   if (play === "many") return { x: 0.4 * Math.cos(time), y: 0.4 * Math.sin(time) };
+  if (play === "bump") return time < 0.5 ? { x: 0.2, y: 0 } : { x: 1, y: 0.03 };
   if (play === "belly") return { x: 0.15, y: 0.1 };
   if (play !== "hand") return { x: 0.42, y: 0.05 * Math.sin(3 * time) };
   if (!pointer) return null;
@@ -75,8 +77,12 @@ function rules(): GameEvent[] {
       if (far < 0.62 * you.width + 0.28 * one.width) creatures.splice(i, 1), (you.width *= play === "grow" ? 1.14 : 1.012), events.push({ kind: "gulp", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width, row: 0 });
       continue;
     }
-    const way = play === "many" ? 0.6 * time + one.seed * 9 : 0.12 * Math.sin(1.7 * time), fast = (play === "many" ? 1.6 : play === "giant" ? 0.25 : prey ? 0.8 : 1.3) * one.width;
+    const way = play === "many" ? 0.6 * time + one.seed * 9 : 0.12 * Math.sin(1.7 * time), fast = (play === "bump" ? 0 : play === "many" ? 1.6 : play === "giant" ? 0.25 : prey ? 0.8 : 1.3) * one.width;
     one.vx += (fast * Math.cos(way) - one.vx) * 0.02, one.vy += (fast * Math.sin(way) - one.vy) * 0.02, one.x += one.vx * TICK, one.y += one.vy * TICK, turn(one, TICK, 0.15);
+    if (play === "bump" && far < 0.52 * (you.width + one.width) + 0.12) {
+      const x = dx / far, y = dy / far, hits = (you.vx - one.vx) * x + (you.vy - one.vy) * y;
+      if (hits > 0) (you.vx -= 1.5 * hits * x), (you.vy -= 1.5 * hits * y), (one.vx += 1.1 * hits * x), (one.vy += 1.1 * hits * y), hits > 1.5 && events.push({ kind: "bump", id: one.id, x: you.x + 0.5 * you.width * x, y: you.y + 0.5 * you.width * y, speed: hits });
+    }
     if (play !== "sock" && play !== "giant") continue;
     // From behind, over its tail.
     const tail = Math.hypot(one.x - 1.2 * one.width * Math.cos(one.heading) - (you.x + 0.70 * you.width * Math.cos(you.heading)), one.y - 1.2 * one.width * Math.sin(one.heading) - (you.y + 0.70 * you.width * Math.sin(you.heading)));

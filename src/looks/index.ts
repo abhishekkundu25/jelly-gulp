@@ -39,7 +39,7 @@ export function createCreatures(gpu: Gpu, shared: Uniforms): Layer {
   /** Tail beats so far, by the number of the creature. */
   const beats = new Map<number, number>();
   return {
-    draw({ dt, truth, bodies: { solved, rows: now, floating, torn } }: Scene) {
+    draw({ dt, truth, water, bodies: { solved, rows: now, floating, torn } }: Scene) {
       const { view, sea: { look: { juices } }, you } = truth;
       for (const kind of kinds.values()) kind.count = 0;
       for (const one of [...truth.creatures, you]) {
@@ -53,7 +53,7 @@ export function createCreatures(gpu: Gpu, shared: Uniforms): Layer {
         const isIn = one.heldBy === you.id, part = Math.min(1, one.held), size = one.width * (isIn ? 1 - 0.55 * Math.max(0, one.held - 1) : 1);
         const x = isIn ? you.x + (one.x - you.x) * (1 - part) - part * 0.15 * you.width * Math.cos(you.heading) + 0.18 * you.width * Math.sin(2 * beat) * part : one.x, y = isIn ? you.y + (one.y - you.y) * (1 - part) : one.y;
         kind.place.set([x - view.x, y - view.y, size, one.roll], i);
-        kind.way.set([Math.cos(one.heading), Math.sin(one.heading), one.bend, beat], i);
+        kind.way.set([Math.cos(one.heading + (water.tumbles.get(one.id) ?? 0)), Math.sin(one.heading + (water.tumbles.get(one.id) ?? 0)), one.bend, beat], i);
         kind.look.set([one.fit === "food" && !isIn ? 1 : 0, one.mouth, isIn ? one.held : 0, one.seed], i);
         kind.dye.set([...juices[one.colour]!, one.kind === "you" ? 1 : 0], i);
       }
