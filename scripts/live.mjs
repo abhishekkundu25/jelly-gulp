@@ -79,7 +79,9 @@ try {
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: kind === "chromium", deviceScaleFactor: 2 });
     watch(phone), await phone.goto(`${server.url}?seed=5`), await phone.waitForFunction(() => window.gulp), await wait(300);
     const finger = (type, x, y) => phone.evaluate(([type, x, y]) => dispatchEvent(new PointerEvent(type, { pointerType: "touch", pointerId: 3, clientX: x, clientY: y, bubbles: true, cancelable: true })), [type, x, y]);
-    await finger("pointerdown", 200, 600), await wait(60), await finger("pointermove", 200, 540), await wait(800);
+    await finger("pointerdown", 200, 600), await wait(60), await finger("pointermove", 200, 540);
+    // By the time of the game: on a busy machine few pictures come in a second.
+    const begun = await phone.evaluate(() => window.gulp.rules.truth.time); await phone.waitForFunction((begun) => window.gulp.rules.truth.time > begun + 0.7, begun);
     const from = await state(phone);
     check("a finger pushes, wherever it lies", from.phase === "running" && from.y > 11, `y ${from.y.toFixed(1)}`), await finger("pointerup", 200, 540);
   }
