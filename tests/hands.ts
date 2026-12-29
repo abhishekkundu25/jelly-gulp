@@ -1,5 +1,5 @@
 import type { Creature, Rules, Truth, Wish } from "../src/contract.ts";
-import { clamp, dice, smooth } from "../src/core.ts";
+import { clamp, dice, noseX, noseY, smooth } from "../src/core.ts";
 import { createHand } from "../src/hand/index.ts";
 
 /** A hand of code: what it wishes now. It presses by itself. */
@@ -84,9 +84,9 @@ export function player(skill: Skill, seed: number): HandOf {
           if (skill.sorts && one.colour === you.colour && you.row > 1 && you.rush <= 0) worth += 0.7 * you.row;
         } else if (isTail) {
           // From behind: first to a place behind its tail, then in.
-          const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, isIn = behind < -0.7 * one.width && aside < 0.9 + 0.3 * far, back = isIn ? 0.75 : 1.9;
+          const isUpright = one.pitch > 1.1, cos = isUpright ? noseX(one) : Math.cos(one.heading), sin = isUpright ? noseY(one) : Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, isIn = behind < -0.7 * one.width && aside < 0.9 + 0.3 * far, back = isIn ? 0.75 : 1.9;
           (atX = one.x - back * one.width * cos), (atY = one.y - back * one.width * sin);
-          if (!isIn && aside < 1.2 * one.width) atY += 1.6 * one.width * (dy > 0 ? -1 : 1);
+          if (!isIn && aside < 1.2 * one.width) isUpright ? (atX += 1.6 * one.width * (dx > 0 ? -1 : 1) * Number(dy < 0)) : (atY += 1.6 * one.width * (dy > 0 ? -1 : 1));
           const way = Math.hypot(atX - you.x, atY - you.y) / w;
           worth = way < skill.dares || truth.giant.id === one.id ? 6.5 - 0.8 * way + (truth.giant.id === one.id ? 20 : 0) : -Infinity;
         }
