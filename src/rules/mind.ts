@@ -1,3 +1,5 @@
+import { carry, feels } from "./currents.ts";
+import { lures } from "./dark.ts";
 import { clamp, ease, mix, wrap } from "../core.ts";
 import { chases, fear, fears, flight, flightSpeed, floats, go, hangs, hops, leads, looksRound, peeks } from "./habits.ts";
 import { BUMP, CHAIN, HUNT, quick } from "./numbers.ts";
@@ -31,7 +33,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
   one.age += dt, one.left -= dt, one.calm -= dt;
   if (one.isDrawn) return void (one.isDrawn = false);
   // One blows itself up for a rush, and also when you come near it and are as large already: it must never look like food before it is.
-  const isBlown = one.mood === "rushes" || inside?.by === one.id || (one.hunts && w > HUNT.shy * one.rests && far < HUNT.bristles + 0.5 * w && !inside), wide = one.rests * (isBlown ? one.blows : one.mood === "winds" ? mix(1, one.blows, Math.min(1, 1.4 * one.part)) : 1);
+  const isBlown = one.mood === "rushes" || inside?.by === one.id || (one.hunts && one.habit !== "lures" && w > HUNT.shy * one.rests && far < HUNT.bristles + 0.5 * w && !inside), wide = one.rests * (isBlown ? one.blows : one.mood === "winds" ? mix(1, one.blows, Math.min(1, 1.4 * one.part)) : 1);
   if (one.width !== wide) one.width += (wide - one.width) * ease(dt, 0.16);
   if (one.blows > 1) one.blown = clamp((one.width / one.rests - 1) / (one.blows - 1));
   one.fit = fitTo(world, one.kind, one.width, one.fit), one.heavy = heavyOf(one.width, one.half);
@@ -69,6 +71,10 @@ export function think(world: World, one: Swimmer, dt: number): void {
     face(one, aim(one, you), dt, (mix(HUNT.bends[0], HUNT.bends[1], much) * HUNT.usual) / one.heavy), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
     one.part = clamp(1 - one.left / HUNT.long), mouth = 1;
     if (one.left < 0) one.mood = "sleepy", one.left = HUNT.tired, one.part = 0;
+  } else if (one.habit === "lures" && isHunter) {
+    lures(world, one, dt, !inside && !world.isHidden && world.rest <= 0 && one.calm < 0 && you.safe <= 0 && one.shown > HUNT.shown && !world.creatures.some(({ mood }) => mood === "winds" || mood === "rushes"));
+    // It moves by itself there.
+    mouth = 0;
   } else if (one.habit === "floats") return floats(world, one, dt);
   else if (one.habit === "hangs") return hangs(one, dt);
   else if (one.home) peeks(world, one, dt);
@@ -106,5 +112,6 @@ function ends(world: World, one: Swimmer, w: number, dt: number, mouth: number):
   // The small ones are carried along by the giant, the larger the less.
   world.flow(one.x, one.y, flow);
   const light = 1 / (1 + one.width / w);
+  if (world.truth.currents?.length) carry(one, world.truth.currents, dt, feels(one.width / w));
   one.x += (one.vx + flow[0] * light) * dt, one.y = clamp(one.y + (one.vy + flow[1] * light) * dt, 0.5 * one.width, world.truth.tall - 0.4 * one.width);
 }

@@ -1,4 +1,5 @@
 import { clamp } from "../core.ts";
+import { CURRENTS, driftAt, lineAt } from "./currents.ts";
 import { groundAt, homesIn } from "../seas/ground.ts";
 import { solidsIn } from "../seas/stands.ts";
 import type { Habit, Lives } from "../contract.ts";
@@ -13,7 +14,8 @@ const TAUGHT = 1;
 /** `past`: the one that you have just outgrown. */
 type Role = "food" | "even" | "large" | "hunter" | "past";
 /** How fast a shoal goes about, by what it does all day. */
-const GOES: Readonly<Record<Habit, number>> = { drifts: 0.28, hops: 0.7, schools: 1.5, peeks: 0, lurks: 0.6, patrols: 1.9, glides: 1.1, floats: 0.9, hangs: 0 };
+const moves: [number, number] = [0, 0];
+const GOES: Readonly<Record<Habit, number>> = { drifts: 0.28, hops: 0.7, schools: 1.5, peeks: 0, lurks: 0.6, lures: 0.3, patrols: 1.9, glides: 1.1, floats: 0.9, hangs: 0 };
 const middle = ({ sizes }: Lives): number => 0.5 * (sizes[0] + sizes[1]);
 
 /** Sees to it that there is always something, and never a crowd: shoals with quiet water between. Everybody is as large as its kind is; which kinds come follows how large you are. */
@@ -52,9 +54,11 @@ export function createCrowd(world: World) {
       const atX = isAcross ? view.x + side * (wide + room) : view.x + (2 * random() - 1) * wide, atY = isAcross ? view.y + (2 * random() - 1) * 0.85 * tall : view.y + side * (tall + room);
       if (isLow ? !isAcross : habit === "lurks" && atY > 10) continue;
       if (!isLow && atY < 0.7 * size + 0.3 * room || atY > truth.tall - 0.7 * size - 0.3 * room) continue;
-      let free = 30;
-      for (const one of creatures) if (one.id !== world.truth.giant.id) free = Math.min(free, Math.hypot(one.x - atX, one.y - atY) - one.width);
-      if (free > best) best = free, x = atX, y = isLow ? groundAt(atX) + 0.5 * size : atY;
+      let free = 30, y_ = atY;
+      // Many come with a current that leads to where food is.
+      if (role === "food" && truth.currents?.length && random() < 0.6) { const by = truth.currents.find((one) => one.leads === "food" && atX > one.from && atX < one.to); if (by) y_ = lineAt(by, atX)[0]; }
+      for (const one of creatures) if (one.id !== world.truth.giant.id) free = Math.min(free, Math.hypot(one.x - atX, one.y - y_) - one.width);
+      if (free > best) best = free, x = atX, y = isLow ? groundAt(atX) + 0.5 * size : y_;
     }
     const goes = you.vx < -0.5 ? -1 : you.vx > 0.5 ? 1 : Math.sign(Math.cos(you.heading)) || 1;
     // For the first run of a life: where you swim to, on your way.
@@ -71,7 +75,7 @@ export function createCrowd(world: World) {
       const width = between(random, lives.sizes), a = 2.4 * i + random(), out = (many > 1 ? (habit === "schools" ? 0.85 : 0.95) : 0) * Math.sqrt(i + 0.3) * 1.5 * size;
       // Along the ground they sit beside each other.
       const offX = isLow ? 1.7 * size * (i - 0.5 * (many - 1)) + 0.6 * random() : 1.25 * out * Math.cos(a), offY = isLow ? 0 : 0.8 * out * Math.sin(a);
-      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.sign(Math.cos(heading)), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, ...ways(lives), hunts: !!lives.hunts, isPast: !!lives.wasFeared, flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitTo(world, lives.kind, width, "food"), calm: habit && !how ? 2 + 3 * random() : 0.5 });
+      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.sign(Math.cos(heading)), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, ...ways(lives), ...(habit === "lures" && { lit: 0 }), hunts: !!lives.hunts, isPast: !!lives.wasFeared, flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitTo(world, lives.kind, width, "food"), calm: habit && !how ? 2 + 3 * random() : 0.5 });
       creatures.push(one), first ||= one.id;
     }
     return first;
@@ -131,7 +135,11 @@ export function createCrowd(world: World) {
     /** `only`: in a lesson nobody else comes but food. */
     step(dt: number, isCalm: boolean, only: Lesson): void {
       const { truth, truth: { view, sea, time, depth }, you, creatures, random } = world, w = you.width, wide = 0.5 * view.wide, tall = 0.5 * view.tall;
-      for (const shoal of shoals) wander(shoal, truth.tall, 1, random, dt);
+      for (const shoal of shoals) {
+        wander(shoal, truth.tall, 1, random, dt);
+        // The middle of a shoal goes with the water as they do, or they would swim back all the time.
+        if (truth.currents?.length && driftAt(truth.currents, shoal.x, shoal.y, w, moves)) shoal.x += CURRENTS.others * moves[0] * dt, shoal.y += CURRENTS.others * moves[1] * dt;
+      }
       if ((looks -= dt) < 0) looks = 0.4, settle();
       for (const role of ["food", "even", "large", "hunter"] as const) since[role] += dt;
       const count = { food: 0, even: 0, large: 0, hunter: 0 };

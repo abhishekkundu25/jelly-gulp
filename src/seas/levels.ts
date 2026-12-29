@@ -30,15 +30,15 @@ const openBlue = sea("open-blue", "The Open Blue", pair(
 
 /** Night. Only what glows is seen. */
 const midnight = sea("midnight", "Midnight", pair(
-  { id: "dusk", tall: 40, fears: "angler", lives: [food("lantern", 0.50, [7, 10], { habit: "drifts", flees: 0.1 }), first("angler", ["lantern"], { half: 0.8 })] },
+  { id: "dusk", tall: 40, fears: "angler", lives: [food("lantern", 0.50, [7, 10], { habit: "drifts", flees: 0.1 }), first("angler", ["lantern"], { half: 0.8, habit: "lures", blows: 1.4 })] },
   { id: "night", tall: 60, fears: "ribbon", lives: [food("lantern", 0.70, [6, 9], { habit: "drifts", flees: 0.15 }), second("ribbon", ["angler"], { half: 2.5, thick: 0.3 })] }, "sunfish"),
-  { kind: "sunfish", name: "sunfish", half: 0.85 }, LANDS.midnight);
+  { kind: "sunfish", name: "sunfish", half: 0.85 }, LANDS.midnight, { dark: 0.9 });
 
 /** Currents that carry one, and a song from far away. */
 const whaleRoad = sea("whale-road", "The Whale Road", pair(
   { id: "coast", tall: 40, fears: "queen", lives: [food("tuna", 0.62, [6, 9]), first("queen", ["tuna"], { half: 1.1 })] },
   { id: "road", tall: 70, fears: "orca", lives: [food("tuna", 0.85, [6, 9]), second("orca", ["queen", "tuna"], { half: 1.1 })] }, "blue"),
-  { kind: "blue", name: "whale", half: 2.1 }, LANDS.road);
+  { kind: "blue", name: "whale", half: 2.1 }, LANDS.road, { currents: true });
 
 /** The high sea in the evening: ships above, whales all about. */
 const greatDeep = sea("great-deep", "The Great Deep", pair(
@@ -50,7 +50,7 @@ const greatDeep = sea("great-deep", "The Great Deep", pair(
 const darkTrench = sea("dark-trench", "The Dark Trench", pair(
   { id: "ledge", tall: 60, fears: "nautilus", lives: [food("glowworm", 0.52, [5, 8], { habit: "drifts", flees: 0.1 }), first("nautilus", ["glowworm"], { half: 0.75 })] },
   { id: "abyss", tall: 90, fears: "dragon", lives: [food("glowworm", 0.72, [5, 8], { habit: "drifts", flees: 0.1 }), second("dragon", ["nautilus"], { half: 1.8, thick: 0.3 })] }, "giantsquid"),
-  { kind: "giantsquid", name: "great squid", half: 2.0 }, LANDS.trench);
+  { kind: "giantsquid", name: "great squid", half: 2.0 }, LANDS.trench, { dark: 0.6 });
 
 /** Storm over the last sea. It hunts you itself. */
 const theKraken = sea("the-kraken", "The Kraken", pair(
