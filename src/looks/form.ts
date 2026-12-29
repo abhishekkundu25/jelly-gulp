@@ -30,7 +30,7 @@ export interface Leaf {
 
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** What stands upright on a triangle. */
-function across(p: Point, q: Point, s: Point): Point {
+export function across(p: Point, q: Point, s: Point): Point {
   const u = sub(q, p), v = sub(s, p);
   return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 }
@@ -130,11 +130,15 @@ export class Form {
 
   /** A thin fin like a petal: from its foot it spreads around `way`, an angle, and its rim is round. Rays of light run outwards in it. */
   petal(foot: Point, { way, long, spread, foot: wide = 0.03, out = 0, notch = 0, curl = 0, wave = 0.03, rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, tongues = 0, lean = 0, isLeaf = false }: Petal): this {
-    const first = this.position.length / 3, e = 1e-3;
-    const at = (s: number, t: number): Point => {
+    return this.veil((s, t) => {
       const k = 2 * s - 1, reach = long * Math.max(1e-3, 1 - Math.abs(k) ** full) ** 0.5 * (1 - notch * Math.exp(-((k / 0.42) ** 2))) * (1 + lean * k) * (tongues ? 0.80 + 0.20 * Math.abs(Math.cos(Math.PI * tongues * s)) ** 0.7 : 1), turned = way + 0.5 * spread * k + curl * t;
       return [foot[0] - Math.sin(way) * wide * k + Math.cos(turned) * reach * t, foot[1] + Math.cos(way) * wide * k + Math.sin(turned) * reach * t, foot[2] + out * t + wave * t * Math.sin(4.2 * k + 2.6 * t)];
-    };
+    }, { rays, full, paint, rows, steps, hangs, isLeaf });
+  }
+
+  /** The same thin skin of light over any place: `at` is asked with how far it is along its foot and how far out, both 0 to 1. */
+  veil(at: (along: number, out: number) => Point, { rays = 5, full = 2.4, paint = {}, rows = 20, steps = 8, hangs = 1, isLeaf = false }: Pick<Petal, "rays" | "full" | "paint" | "rows" | "steps" | "hangs" | "isLeaf"> = {}): this {
+    const first = this.position.length / 3, e = 1e-3;
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= steps; i++) {
       const s = 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), t = i / steps, n = across([0, 0, 0], sub(at(Math.min(1, s + e), t), at(Math.max(0, s - e), t)), sub(at(s, Math.min(1, t + e)), at(s, Math.max(0, t - e)))), size = Math.hypot(...n) || 1;
       this.point(at(s, t), [n[0] / size, n[1] / size, n[2] / size], { ...paint, sugar: isLeaf ? t * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5 : t }, rays * s, FIN + Math.min(1 - t, 0.5 * Math.max(0, 1 - Math.abs(2 * s - 1) ** full) ** 0.5), Math.max(t, 0.01), hangs);
@@ -211,3 +215,4 @@ export const hill = (x: number, wide: number): number => Math.exp(-((x / wide) *
 export const capped = (u: number, front: number, back = 0): number => Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - u / front) ** 2)) * (back ? Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - (1 - u) / back) ** 2)) : 1);
 /** A mouth: a line across the front of a skin, whose ends go up its sides. */
 export const smile = (at: Surface, along: number, wide: number, up: number) => (t: number): Point => { const k = 2 * t - 1; return at(along + up * k * k, Math.PI + wide * k); };
+export const mixed = (a: Dye, b: Dye, part: number): Dye => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, a[2] + (b[2] - a[2]) * part];

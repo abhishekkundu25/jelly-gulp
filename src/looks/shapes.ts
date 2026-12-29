@@ -16,6 +16,7 @@ import { shrimp } from "./shrimp.ts";
 import { star } from "./star.ts";
 import { whale } from "./whale.ts";
 import { you } from "./you.ts";
+import { DEEP } from "./deep/index.ts";
 
 /** How a kind is made, how high its body is there, and how far it turns its face to whoever looks, as an angle. */
 export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
@@ -25,7 +26,7 @@ const KINDS = {
   corsair: { make: corsair, tall: 0.60, shows: 0.34, heart: [0.36, -0.02, 0.20] }, eel: { make: eel, tall: 0.36, shows: 0.30, isWavy: true }, 
   pearl: { make: pearl, tall: 2.0, shows: 0.30 }, ring: { make: ring, tall: 1.96, shows: 0.34 }, bottle: { make: bottle, tall: 0.92, shows: 0.34, heart: [0.35, 0, 0.32] }, parasol: { make: parasol, tall: 1.34, shows: 0.30 }, star: { make: star, tall: 1.8, shows: 0.22 },
   croc: { make: croc, tall: 0.42, shows: 0.34, heart: [0.02, 0, 0.17] }, lochie: { make: lochie, tall: 0.52, shows: 0.24, heart: [-0.10, 0, 0.20] },
-  candy: { make: candy, tall: 1.6, shows: 0 },
+  candy: { make: candy, tall: 1.6, shows: 0 }, ...DEEP,
 } satisfies Record<string, Kind>;
 export type LookId = keyof typeof KINDS;
 /** Whoever has no looks of its own is a gummy fish. */
