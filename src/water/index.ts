@@ -131,10 +131,12 @@ export function createWater(): Clouds {
       // They run after you for a moment and stay behind then.
       for (silver += dt * 46 * you.dash; silver > 1; silver--) { const back = random() * dt * you.speed, aside = 1.5 * (random() - 0.5); add(bubbles, x - back * cos - aside * off * sin, y - back * sin + aside * off * cos, 0.35 * you.speed * cos, 0.35 * you.speed * sin, you.width * (0.012 + 0.035 * random() ** 2), 0.5 + 0.8 * random(), [1, 1, 1]); }
     }
-    ribbons.much = passed.length > 2 ? Math.max(...passed.map(({ much }) => much)) : 0;
+    // Once no more is added it fades as a whole, before it is too short to be a ribbon.
+    ribbons.much = passed.length > 5 ? Math.max(...passed.map(({ much }) => much)) * clamp(1 - passed[0]!.age / (0.6 * RIBBON.lasts)) : 0;
     if (!ribbons.much) return;
     // As many points as are asked for, evenly in time.
-    const { joints, lasts, wide } = RIBBON, long = Math.min(lasts, passed.at(-1)!.age), at = (age: number, side: number): readonly [number, number] => {
+    const { joints, lasts, wide } = RIBBON, from = passed[0]!.age, long = Math.min(lasts, passed.at(-1)!.age) - from, at = (since: number, side: number): readonly [number, number] => {
+      const age = from + since;
       let i = 0;
       while (i < passed.length - 2 && passed[i + 1]!.age < age) i++;
       const a = passed[i]!, b = passed[i + 1]!, t = clamp((age - a.age) / Math.max(1e-6, b.age - a.age)), aside = side * closing(age);

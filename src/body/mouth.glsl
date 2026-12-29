@@ -54,9 +54,12 @@ void faces(inout vec3 at, inout vec3 up, Mouth m) {
   up = normalize(mix(up, normalize(m.to - out_ * (k * rim.y + less * (rim.x - high)) - (1.0 - k) * was), smoothstep(0.2, 0.95, k)));
 }
 // Glad, the lower lip goes down and one sees in, and the corners go up.
-void smiles(inout vec3 p, vec4 finish, float round_, float beam) {
-  float a = 6.2831853 * round_, k = finish.y > 5.5 ? finish.x : 1.0, c = cos(a) * k;
-  p.y += beam * (0.035 * c * c - 0.070 * (1.0 - c * c) * max(-sin(a), 0.0) * k), p.x += 0.02 * beam;
+// Shut it is turned a little round the head to whoever looks, or one would see no more than its end. `finish.z` is where the middle of that round front is.
+void smiles(inout vec3 p, inout vec3 normal, vec4 finish, float round_, float beam, float turned) {
+  float a = 6.2831853 * round_, k = finish.y > 5.5 ? finish.x : 1.0, c = cos(a) * k, to = 0.50 * turned;
+  p.y += beam * (0.035 * c * c - 0.070 * (1.0 - c * c) * max(-sin(a), 0.0) * k), p.x += 0.02 * beam - finish.z;
+  mat2 aside = mat2(cos(to), sin(to), -sin(to), cos(to));
+  p.xz = aside * p.xz, normal.xz = aside * normal.xz, p.x += finish.z;
 }
 // `near` is how far that place of the lips is before whatever goes in, -1 to 1, and `fades` how much of it there is: at its outer edge it goes over into the head.
 void opens(inout vec3 at, inout vec3 up, vec4 finish, float round_, Mouth m, out float near, out float fades) {

@@ -34,7 +34,7 @@ export function createPlaces(world: World, crowd: ReturnType<typeof createCrowd>
       if (!next || !isFree || you.full < next.from) return;
       const of = hereOf(world).fears ?? "";
       truth.borders = [...truth.borders, [view.x - reach, view.x + reach]], truth.place++;
-      you.full *= PLACES.grows, you.swell = PLACES.swells, world.rest = Math.max(world.rest, PLACES.rests);
+      you.full *= PLACES.grows, you.swell = PLACES.swells, world.rest = Math.max(world.rest, PLACES.rests), crowd.meets();
       // The first one is a treat: close by, and slower than usual. Who is in the picture already startles before.
       let treat: Swimmer | null = null, least = Infinity;
       for (const one of creatures) if (one.kind === of && !one.heldBy) {

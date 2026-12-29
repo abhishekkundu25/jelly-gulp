@@ -15,7 +15,7 @@
 | Check | What it says |
 |---|---|
 | `node scripts/calm.mjs` | How much of each sort of body swings how quickly, in pixels, and how far a place jumps in one picture. Part of `npm run check` |
-| `node scripts/shape.mjs` | Whether it still looks like a fish while it swims, turns and eats: longer than high, no corners, and how far its outline swings. Part of `npm run check` |
+| `node scripts/shape.mjs` | Whether it still looks like a fish while it swims, turns and eats: longer than high, no corners, and how far its outline swings. Each scene has a page of its own and runs three times, since the swing also goes by where the tail is in its beat. What is not measured is red. Part of `npm run check` |
 | `tests/jelly.test.ts` | After a gulp and a bump it does swing: by its clock, far enough, two or three times |
 | `node bench/swings.ts shark 5` | One body struck, without a page |
 | `node bench/spine.ts you 1 3` | One spine that swims, without a page |

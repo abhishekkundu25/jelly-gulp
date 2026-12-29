@@ -92,15 +92,15 @@ export const BELLY = {
   rest: [9, 16],
 } as const;
 export const GIANT = {
-  /** Seconds until the first shadow of a sea, from then on between two visits, and when it can be had. */
-  first: 9, between: [22, 32], ready: [3, 5],
-  /** Whoever has missed it finds it again soon, and each time it is so much slower. */
-  soon: 1.4, waits: 0.18,
+  /** Seconds until the first shadow of a sea, and from then on between two visits. */
+  first: 9, between: [22, 32],
   shadow: 3, current: 2.4, passes: 5.6,
-  /** It crosses the picture in so many seconds, slower when it can be had. */
-  crosses: 9, slowly: 15,
+  /** It crosses the picture in so many seconds. */
+  crosses: 9,
   /** Free water between you and it, in your widths. */
   beside: 1.6,
+  /** As soon as it fits it rests: so far beyond the edge of the picture, over the ground (in its widths), and never farther from you than `most`. It glides there so fast, and nobody hunts you as near as `calm`. */
+  off: 1.7, over: 0.62, most: 75, settles: 4.5, calm: 11,
   stretch: 2.4,
 } as const;
 /** What your size and the sea make of the level: 0 at first, 0.5 at the end of the first sea, and so much more in each. */
@@ -114,11 +114,11 @@ export const LEVEL = {
 /** Whoever is about as large as you is a toy: so fast it flies off, for so many seconds, and whoever it hits is dazed for so long. When somebody large lies roughly in its way (radians), at most so far off, it flies there. */
 export const BUMP = { flies: 5.5, more: 0.75, long: 1.1, daze: 2.4, keeps: 0.85, helps: 1, far: 7 } as const;
 /** From one place of a sea to the next: you swell once by so much, the water rises so fast, what was in the picture stays and so much more beside it, and for a while nobody hunts you. */
-export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 12, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
+export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 7, /** So many times shorter a hunter waits between two rushes, where a place is short. */ calm: 0.55, /** At least so much of a picture is water, and so much more. */ sees: 0.84, over: 3.6, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
 /** Who startles, and how. `past`: from so much farther off whoever you once feared keeps away from you. `looks`: so long somebody looks round at you. */
 export const SCARE = { past: 2.6, looks: 0.42, keeps: 0.7 } as const;
 /** Hunters go for others too: from so far off, but for nobody so near to you, and never when there are fewer than `many` of them. So often it gets one, and then it is full for a while. */
-export const CHAIN = { sees: 11, off: 3.2, many: 3, lucky: 0.45, long: 7, comes: 3.2, dart: 7.4, darts: 2, again: [7, 12], full: 14 } as const;
+export const CHAIN = { sees: 11, off: 2.6, many: 3, lucky: 0.45, long: 7, comes: 3.2, dart: 7.4, darts: 2, again: [4, 8], full: 9, /** Whoever hunts you leaves the others alone when you are so near. */ you: 11 } as const;
 /** How somebody goes along the ground in leaps. */
 export const HOPS = { far: 1.5, high: 2.7, falls: 5.5, sinks: 1.9, rests: [0.7, 2.2] } as const;
 /** So far it looks out, in its widths, so near you may come, and so long it stays in. */
@@ -130,6 +130,10 @@ export const CROWD = {
   dares: 2.65,
   /** So long there may be nothing to eat in sight. */
   hungry: 1.2,
+  /** Where a hunter is, whatever it eats comes so much rather when there is none. */
+  lures: 4,
+  /** And so many seconds after some came for it no others do. */
+  baits: 9,
   /** Who hops comes only when the picture reaches down so far, and never more of all together than so many come only for hunger. */
   low: 0.6, full: 34,
   /** Seconds from the beginning of a run until the first of them, and between two that come. */

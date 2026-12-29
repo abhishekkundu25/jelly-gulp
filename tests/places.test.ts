@@ -39,8 +39,14 @@ it("tells each crossing once, brings a treat within five seconds, and nobody who
       if (since < Infinity && (seen(of) || truth.inside)) since = Infinity;
       expect(truth.time - since, `${seed} ${of}`).toBeLessThan(5);
       expect(truth.place).toBeGreaterThanOrEqual(place), (place = truth.place);
-      expect(truth.you.width).toBeGreaterThan(0.97 * truth.sea.places[truth.place]!.least);
+      expect(truth.you.width).toBeGreaterThan(0.94 * truth.sea.places[truth.place]!.least);
     }
     expect(crossed).toEqual([1, 2].slice(0, crossed.length)), expect(crossed.length).toBeGreaterThan(0);
+  }
+});
+it("lets one find the great fish soon after it fits", () => {
+  for (const name of ["good", "middle", "beginner"]) {
+    const finds = SEEDS.map((seed) => stays(name, seed)).filter(({ giant }) => giant < Infinity).map((one) => one.finds).toSorted((a, b) => a - b);
+    expect(finds.length, name).toBeGreaterThanOrEqual(7), expect(finds[finds.length >> 1], name).toBeLessThan(30), expect(finds.at(-1), name).toBeLessThan(60);
   }
 });

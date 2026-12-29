@@ -22,7 +22,7 @@ const pointsOf = (kind) => {
   return { points: out, long, ends: ends / 31, shows: kindOf(kind).shows };
 };
 const KINDS = Object.fromEntries(["you", "gummy", "shark", "corsair", "eel", "bean"].map((kind) => [kind, pointsOf(kind)]));
-const OTHERS = { "a gummy": { kind: "gummy", width: 1.17, seconds: 7 }, "a bumped gummy": { kind: "gummy", width: 1, seconds: 5, bumped: true }, "a bean": { kind: "bean", width: 0.5, seconds: 5 }, "a shark": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 10 }, "the corsair": { kind: "corsair", half: 1.65, width: 3.5, hunts: true, seconds: 10 }, "an eel": { kind: "eel", width: 1.5, half: 2.7, seconds: 7 } };
+const OTHERS = { "a gummy": { kind: "gummy", width: 1.17, seconds: 7 }, "a bumped gummy": { kind: "gummy", width: 1, seconds: 5, bumped: true }, "a bean": { kind: "bean", width: 0.95, seconds: 7 }, "a shark": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 10 }, "the corsair": { kind: "corsair", half: 1.65, width: 3.5, hunts: true, seconds: 10 }, "an eel": { kind: "eel", width: 1.9, half: 2.7, seconds: 8 } };
 /** Goes into the page: `outline(one)` tells its shape in this picture. */
 const drawing = (KINDS) => {
   const { bodies, rules: { truth } } = window.gulp;
@@ -65,11 +65,12 @@ let isBad = false;
 /** What a row of pictures says: null where there is nothing to be seen. */
 function judge(name, list, LIMITS) {
   const aside = list.filter((one) => one?.isAside), low = (limit) => { let run = 0, most = 0; for (const one of list) { run = one?.isAside && one.ratio < limit ? run + 1 : 0; most = Math.max(most, run); } return most / 60; };
-  if (aside.length < 10) return;
+  if (aside.length < 10) return (isBad = true), console.log(`BAD  ${name.padEnd(30)} not measured: seen from the side in ${aside.length} pictures only`);
   const sorted = (key) => aside.map((one) => one[key]).sort((a, b) => a - b), at = (all, part) => all[Math.floor(part * (all.length - 1))], ratio = sorted("ratio"), radius = sorted("radius"), share = ratio.filter((v) => v < LIMITS.least).length / ratio.length, long = low(LIMITS.least);
-  // How far its height goes to and fro beside its mean over about a second.
-  const swings = []; for (let i = 30; i < list.length - 30; i++) { const w = list.slice(i - 30, i + 31); if (w.every((one) => one?.isAside)) swings.push((list[i].height - w.reduce((sum, one) => sum + one.height, 0) / 61) ** 2); }
-  const swing = Math.sqrt(swings.reduce((a, b) => a + b, 0) / (swings.length || 1)), wrong = [!Number.isFinite(at(ratio, 0.5) + swing) && "is nowhere", at(ratio, 0.5) < LIMITS.calm && "too short", (share > LIMITS.share || long > LIMITS.seconds) && "too short for too long", at(radius, 0.02) < LIMITS.radius && "corners", swing > LIMITS.swing && "swings too much"].filter(Boolean);
+  // How far its height goes to and fro beside its mean over about a second. Of that second one may miss the half in which it turns past whoever looks.
+  const swings = [];
+  for (let i = 30; i < list.length - 30; i++) { const w = list.slice(i - 30, i + 31).filter((one) => one?.isAside); if (list[i]?.isAside && w.length > 30) swings.push((list[i].height - w.reduce((sum, one) => sum + one.height, 0) / w.length) ** 2); }
+  const swing = Math.sqrt(swings.reduce((a, b) => a + b, 0) / (swings.length || 1)), wrong = [swings.length < 30 && "not measured", !Number.isFinite(at(ratio, 0.5) + swing) && "is nowhere", at(ratio, 0.5) < LIMITS.calm && "too short", (share > LIMITS.share || long > LIMITS.seconds) && "too short for too long", at(radius, 0.02) < LIMITS.radius && "corners", swing > LIMITS.swing && "swings too much"].filter(Boolean);
   isBad ||= wrong.length > 0;
   console.log(`${wrong.length ? "BAD " : "ok  "} ${name.padEnd(30)} long/high ${at(ratio, 0.5).toFixed(2)} least ${ratio[0].toFixed(2)}  below ${LIMITS.least}: ${(100 * share).toFixed(0).padStart(3)} %, ${long.toFixed(2)} s at once  radius ${at(radius, 0.5).toFixed(2)} least ${at(radius, 0.02).toFixed(2)}  swing ${swing.toFixed(3)}  ${wrong.join(", ")}`);
 }
@@ -82,9 +83,9 @@ try {
     return page;
   };
   const yours = Promise.all([1, 2, 2.86].map(async (width) => {
-    const told = [], page = await open(width);
-    for (const [name, scene] of Object.entries(SCENES)) told.push([`you ${width}, ${name}`, await page.evaluate((scene) => { const all = window.scene(scene), out = []; while (!all.next().done) out.push(window.outline(window.gulp.rules.truth.you)); return out; }, scene)]);
-    await page.close();
+    // Each scene on a page of its own, or what is left of one would change the next. And three times: how far it swings also goes by where its tail is in its beat just then.
+    const told = Object.keys(SCENES).map((name) => [`you ${width}, ${name}`]), jobs = Object.values(SCENES).map((scene, i) => async (page) => told[i].push(await page.evaluate((scene) => { const out = []; for (let n = 0; n < 3; n++) { const all = window.scene(scene); while (!all.next().done) out.push(window.outline(window.gulp.rules.truth.you)); out.push(null); } return out; }, scene)));
+    await Promise.all(Array.from({ length: 3 }, async () => { for (let job; (job = jobs.shift()); ) { const page = await open(width); await job(page), await page.close(); } }));
     return told;
   }));
   // The others, while you weave past them and they hunt you or are bumped: each on a page of its own.

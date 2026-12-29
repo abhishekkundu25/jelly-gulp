@@ -1,6 +1,6 @@
 import { clamp, ease, mix, wrap } from "../core.ts";
 import { chases, fear, fears, flight, flightSpeed, go, hops, leads, looksRound, peeks } from "./habits.ts";
-import { BUMP, HUNT, quick } from "./numbers.ts";
+import { BUMP, CHAIN, HUNT, PLACES, quick } from "./numbers.ts";
 import { face, heavyOf, lies, turn } from "./swim.ts";
 import { fitTo } from "./places.ts";
 import { between, type Shoal, type Swimmer, type World } from "./world.ts";
@@ -54,7 +54,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
     if (one.left < 0) one.pitch = wrap(one.pitch), one.mood = "swims", one.shoal!.x = one.x - one.offX, one.shoal!.y = one.y - one.offY;
   } else if (one.mood === "sleepy") {
     go(one, 0, 0, 0.45, dt), one.speed = Math.hypot(one.vx, one.vy), lies(one, 0, 0, dt);
-    if (one.left < 0) one.mood = "swims", one.calm = Math.max(one.calm, between(world.random, HUNT.calm) * (1 - HUNT.sooner * much));
+    if (one.left < 0) one.mood = "swims", one.calm = Math.max(one.calm, between(world.random, HUNT.calm) * (1 - HUNT.sooner * much) * (world.truth.sea.places.length > 1 ? PLACES.calm : 1));
   } else if (one.mood === "winds") {
     // It looks for you softly, and in the last part it sets its way and keeps to it: from then on one can get out of that.
     if (one.part < HUNT.sets) one.aims = wrap(one.aims + wrap(aim(one, you) - one.aims) * ease(dt, HUNT.looks));
@@ -68,7 +68,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
     one.part = clamp(1 - one.left / HUNT.long), mouth = 1;
     if (one.left < 0) one.mood = "sleepy", one.left = HUNT.tired, one.part = 0;
   } else if (one.home) peeks(world, one, dt);
-  else if (one.eats.length && !one.isPast && (bites = chases(world, one, dt)) >= 0) mouth = bites;
+  else if (one.eats.length && !one.isPast && (one.prey || one.habit === "lurks" || !(isHunter && !inside && world.rest <= 0 && one.calm < 0 && far < CHAIN.you)) && (bites = chases(world, one, dt)) >= 0) mouth = bites;
   else if (isHunter && !inside && world.rest <= 0 && one.calm < 0 && one.rushes < HUNT.rushes) {
     // It comes nearer, and only where one sees it does it draw back for a rush. One at a time.
     one.mood = "hunts";

@@ -20,7 +20,7 @@ export const BOOST = {
    * Its breath is over after so many seconds, and back after so many without holding. Whoever holds on has only so much of the jet from then on: whoever holds
    * by habit still gets on.
    */
-  breath: 1.7, fills: 2.2, weak: 0.05,
+  breath: 1.7, fills: 2.2, weak: 0.02,
   /** So much of what it costs hangs in the water, for so many seconds, one pearl in each of so many. After so many seconds one can have them, from so far off, in your widths. */
   worth: 0.5, stays: 6, every: 0.044, fresh: 0.5, near: 0.85, drawn: 1.6,
   /** At most so many pearls. */
@@ -120,6 +120,8 @@ export function createBoost(world: World) {
         }
       }
       hangs(dt), others(dt);
+      // As wide as others take you for: at once when you grow, but late when a dash makes you smaller, so that what is food does not change with every one.
+      you.like = time - dashed < BOOST.stays && you.width < you.like ? Math.min(1.1 * you.width, you.like + (you.width - you.like) * ease(dt, 4)) : you.width;
     },
     /** Moves you as long as it drives you: straight on when nothing else is wished. Tells whether it did. */
     swims(wish: Wish | null, dt: number, usual: number): boolean {
@@ -133,5 +135,3 @@ export function createBoost(world: World) {
     },
   };
 }
-/** As wide as others take you for: at once when you grow, but late when you get smaller, so that what is food does not change with every dash. */
-export const looksLike = (was: number, width: number, dt: number): number => (width > was ? width : Math.min(1.1 * width, was + (width - was) * ease(dt, 4)));

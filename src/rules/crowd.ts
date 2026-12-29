@@ -19,7 +19,7 @@ const middle = ({ sizes }: Lives): number => 0.5 * (sizes[0] + sizes[1]);
 export function createCrowd(world: World) {
   let shoals: Shoal[] = [];
   const since: Record<Role, number> = { food: 9, even: 9, large: 9, hunter: 9, past: 9 };
-  let looks = 0, hungry = 0;
+  let looks = 0, hungry = 0, baits = 0;
   /** The kinds of the place of your size that are that to you just now. Who hops comes only where one sees the ground, and who is at home somewhere comes by itself. */
   function kindsOf(role: Role, isTaught: boolean): { readonly one: Lives; readonly ratio: number }[] {
     const { truth: { view }, you: { width } } = world;
@@ -31,13 +31,13 @@ export function createCrowd(world: World) {
   }
   /** One of them. Rather one that is worth something: the small ones stay, but come less often. */
   function kindOf(role: Role, isTaught: boolean): Lives | null {
-    const some = kindsOf(role, isTaught), worth = ({ one, ratio }: (typeof some)[number]): number => one.often * (role === "food" ? 0.25 + ratio : 1);
+    const some = kindsOf(role, isTaught), hunters = world.creatures.filter((one) => one.eats.length && !one.isPast), worth = ({ one, ratio }: (typeof some)[number]): number => one.often * (role === "food" ? 0.25 + ratio : 1) * (role === "food" && hunters.some(({ eats }) => eats.includes(one.kind)) && !world.creatures.some(({ kind }) => kind === one.kind) ? CROWD.lures : 1);
     let at = world.random() * some.reduce((sum, one) => sum + worth(one), 0);
     return (some.find((one) => (at -= worth(one)) < 0) ?? some[0])?.one ?? null;
   }
   /** Brings some in just outside of the picture, rather from where you swim to. */
-  function come(role: Role, how: "" | "ahead" | "slow" = ""): number {
-    const { truth, truth: { view, sea }, you, random, creatures } = world, wide = 0.5 * view.wide, tall = 0.5 * view.tall, lives = kindOf(role, !!how);
+  function come(role: Role, how: "" | "ahead" | "slow" = "", bait?: { readonly lives: Lives; readonly side: number }): number {
+    const { truth, truth: { view, sea }, you, random, creatures } = world, wide = 0.5 * view.wide, tall = 0.5 * view.tall, lives = bait?.lives ?? kindOf(role, !!how);
     if (!lives) return 0;
     // The more of them the larger you are: later one goes through a shoal and takes many at once.
     const { habit } = lives, isLow = habit === "hops", size = middle(lives), many = role === "food" ? Math.round(between(random, lives.shoal) * clamp(0.55 / (size / you.width), 1, 1.8)) : role === "even" && !how && !habit && random() < 0.4 ? 2 : role === "large" ? between(random, lives.shoal) : 1, room = role === "food" ? 0.8 + 1.2 * size * Math.sqrt(many) : Math.max(1.6, (lives.half ?? HALF) + 0.3) * size;
@@ -55,6 +55,7 @@ export function createCrowd(world: World) {
     const goes = you.vx < -0.5 ? -1 : you.vx > 0.5 ? 1 : Math.sign(Math.cos(you.heading)) || 1;
     // For the first run of a life: where you swim to, on your way.
     if (how) best = 9, x = view.x + goes * (wide + room), y = clamp(you.y + (role === "large" ? 0.2 : role === "hunter" ? 2.5 : role === "past" ? 1.2 : 0.4), 1.5 * size, truth.tall - 2 * size);
+    if (bait) best = 9, x = view.x + bait.side * (wide + room), y = groundAt(x) + 0.5 * size;
     if (best < 1.5) return 0;
     // Across the picture, not at you.
     const isOn = how === "ahead" && role === "large", heading = isOn ? (goes > 0 ? 0 : Math.PI) : x > view.x + 0.6 * wide ? Math.PI : x < view.x - 0.6 * wide ? 0 : random() < 0.5 ? 0 : Math.PI, colours = sea.look.juices.length, colour = how && role === "food" ? TAUGHT : Math.floor(random() * colours), other = Math.floor(random() * colours);
@@ -66,7 +67,7 @@ export function createCrowd(world: World) {
       const width = between(random, lives.sizes), a = 2.4 * i + random(), out = (many > 1 ? (habit === "schools" ? 0.85 : 0.95) : 0) * Math.sqrt(i + 0.3) * 1.5 * size;
       // Along the ground they sit beside each other.
       const offX = isLow ? 1.7 * size * (i - 0.5 * (many - 1)) + 0.6 * random() : 1.25 * out * Math.cos(a), offY = isLow ? 0 : 0.8 * out * Math.sin(a);
-      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.sign(Math.cos(heading)), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, ...ways(lives), hunts: !!lives.hunts, isPast: !!lives.wasFeared, flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitTo(world, lives.kind, width, "food"), calm: habit && !how ? 3 + 5 * random() : 0.5 });
+      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.sign(Math.cos(heading)), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, ...ways(lives), hunts: !!lives.hunts, isPast: !!lives.wasFeared, flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitTo(world, lives.kind, width, "food"), calm: habit && !how ? 2 + 3 * random() : 0.5 });
       creatures.push(one), first ||= one.id;
     }
     return first;
@@ -85,6 +86,8 @@ export function createCrowd(world: World) {
   return {
     /** Whether anybody lives here who is that to you now. */
     has: (role: Role): boolean => kindsOf(role, true).length > 0,
+    /** In a new place its hunter is soon there. */
+    meets(): void { since.hunter = CROWD.gap.hunter; },
     clear(): void { shoals = [], since.food = since.even = since.large = since.hunter = 9, looks = 0; },
     /** All is so many times smaller from now on. */
     shrink(by: number): void { for (const shoal of shoals) shoal.x /= by, shoal.y /= by, shoal.speed /= by ** 0.2, shoal.low /= by, shoal.high /= by; since.food = since.even = since.large = 99, since.hunter = 0; },
@@ -124,11 +127,17 @@ export function createCrowd(world: World) {
       hungry = seen ? 0 : hungry + dt;
       if (hungry > CROWD.hungry && since.food > CROWD.hungry && creatures.length < CROWD.full) come("food");
       const isFirst = depth === 0 && sea.places.length === 1, { from, gap } = CROWD, late = (role: Exclude<Role, "food" | "past">): boolean => isFirst ? time > from[role] : depth > 0 || time > CROWD.meets;
+      // Whoever lurks here is to be seen at its own hunt: when there is nobody for it some hop in on its side.
+      if ((baits -= dt) < 0) {
+        baits = 1;
+        const lurks = creatures.find((one) => one.habit === "lurks" && one.hunts && one.shown > 0.5 && !one.prey), lives = lurks && kindsOf("food", true).find(({ one }) => lurks.eats.includes(one.kind))?.one;
+        if (lurks && lives && !creatures.some((one) => one.kind === lives.kind && one.shown)) come("food", "", { lives, side: Math.sign(lurks.x - view.x) || 1 }), baits = CROWD.baits, lurks.meal = 0;
+      }
       if (since.food > gap.food && time > (isFirst ? 1.2 : 0) && (count.food < CROWD.food || (seen < 4 && count.food < CROWD.most))) come("food");
       if (only) return;
       if (since.even > gap.even && late("even") && count.even < (sea.places.length > 1 ? 1 : CROWD.even)) come("even");
       if (since.large > (depth ? gap.past : gap.large) && late("large") && count.large < (depth ? CROWD.past : CROWD.large)) come("large");
-      if (since.hunter > gap.hunter - CROWD.sooner * Math.min(1.5, world.much) && late("hunter") && count.hunter < (world.much > CROWD.second && sea.places.length === 1 ? 2 : 1)) come("hunter");
+      if (since.hunter > gap.hunter - CROWD.sooner * Math.min(1.5, world.much) && late("hunter") && count.hunter < (world.much > CROWD.second && sea.places.length === 1 ? 2 : hereOf(world).hunters)) come("hunter");
     },
   };
 }

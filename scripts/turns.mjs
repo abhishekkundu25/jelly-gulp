@@ -15,7 +15,7 @@ const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 19 };
  * The others, while you weave past closely from side to side. The heavier somebody is, the slower: `heavy` is how much slower than a small fish (src/rules/swim.ts).
  * `jolt`: how much its speed changes at most from one picture to the next, in its widths a second.
  */
-const OTHERS = { "a hunter": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 14 }, "a hunter from afar": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 5, far: true }, "the crocodile": { kind: "croc", half: 2.3, width: 3.5, hunts: true, seconds: 14 }, "the corsair": { kind: "corsair", half: 1.65, width: 3.5, hunts: true, seconds: 14 }, "a large gummy": { kind: "gummy", width: 1.17, seconds: 7 }, "an eel": { kind: "eel", width: 1.5, half: 2.7, seconds: 7 }, "a bumped one": { kind: "gummy", width: 1, seconds: 5, bumped: true }, "a small one": { kind: "gummy", width: 0.6, seconds: 5, stays: true }, "the giant": { giant: true, seconds: 9 } };
+const OTHERS = { "a hunter": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 14 }, "a hunter from afar": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 5, far: true }, "the crocodile": { kind: "croc", half: 2.3, width: 3.5, hunts: true, seconds: 14 }, "the corsair": { kind: "corsair", half: 1.65, width: 3.5, hunts: true, seconds: 14 }, "a large gummy": { kind: "gummy", width: 1.17, seconds: 7 }, "an eel": { kind: "eel", width: 1.9, half: 2.7, seconds: 8 }, "a bumped one": { kind: "gummy", width: 1, seconds: 5, bumped: true }, "a small one": { kind: "gummy", width: 0.6, seconds: 5, stays: true }, "the giant": { giant: true, seconds: 9 } };
 let isBad = false;
 try {
   const open = async (width = 1) => {

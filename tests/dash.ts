@@ -55,6 +55,11 @@ export function dash(skill: string, habit: string, seed: number, seconds: number
   const run = play((rules, dt) => { const { dash, full = 1 } = rules.truth.you as unknown as { dash: number; full: number }, wish = by(rules, dt); (lost += dash > 0.01 && full < was ? 1 - full / was : 0), (was = full), (drove += dash > 0.5 ? dt : 0); return wish; }, seed, seconds);
   return { run, lost, drove };
 }
+/** Some runs of a hand with a habit: how wide it is after a minute in the middle, how often it is caught a minute, and how many runs end. */
+export function dashes(skill: string, habit: string, runs: number, seconds: number): { readonly width: number; readonly caught: number; readonly ended: number } {
+  const all = Array.from({ length: runs }, (_, i) => dash(skill, habit, 300 + i, seconds).run);
+  return { width: all.map(({ width }) => width[4] ?? 0).sort((a, b) => a - b)[runs >> 1]!, caught: (60 * all.reduce((sum, { caught }) => sum + caught, 0)) / all.reduce((sum, { long }) => sum + long, 0), ended: all.filter(({ ended }) => ended).length };
+}
 if (import.meta.filename === process.argv[1]) {
   const [seeds = "24", habits = Object.keys(HABITS).join(), skill = "middle", seconds = "300"] = process.argv.slice(2), mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length, at = (list: number[], part: number): number => list.toSorted((a, b) => a - b)[Math.floor(part * (list.length - 1))]!;
   for (const habit of habits.split(",")) {

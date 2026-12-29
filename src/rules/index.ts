@@ -2,7 +2,7 @@ import { FORMS, PULL } from "../contract.ts";
 import type { GameEvent, Kept, Rules, Sea, Truth, Wish, You } from "../contract.ts";
 import { clamp, dice, ease, mix, noseX, noseY, smooth, TICK, wrap } from "../core.ts";
 import { seaOf } from "../seas/index.ts";
-import { createBoost, looksLike } from "./boost.ts";
+import { createBoost } from "./boost.ts";
 import { createCrowd } from "./crowd.ts";
 import { createGiant } from "./giant.ts";
 import { createLesson } from "./lesson.ts";
@@ -292,7 +292,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     const full = you.full * (1 + (you.swell > 0 ? PLACES.bulge * Math.sin((Math.PI * you.swell) / PLACES.swells) ** 2 : 0));
     you.swell -= h, you.width += (full - you.width) * ease(h, full > you.width ? EAT.swells : you.swell > 0 ? 0.2 : EAT.settles), you.rush = Math.max(0, you.rush - h), you.safe = Math.max(0, you.safe - h);
     if (truth.phase === "over") wish = null;
-    you.like = looksLike(you.like, you.width, h), boost.step(wish, h, isRunning && !truth.inside && !you.sockOf);
+    boost.step(wish, h, isRunning && !truth.inside && !you.sockOf);
     if (truth.inside) inBelly(wish, h);
     else if (you.sockOf) stretch(h);
     else {

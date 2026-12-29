@@ -18,5 +18,5 @@ export const puffer = (): Form => new Form()
   .petal([0.34, -0.06, -0.56], { way: -2.9, long: 0.22, spread: 1.5, foot: 0.03, out: -0.18, hangs: 2, rays: 4 })
   .skin(76, 80, skin, (u) => HALF * Math.sin(Math.PI * u), (u, a) => ({ dye: PALE, share: 1 - 0.92 * belly(a) - 0.62 * freckle(u, a) * (1 - belly(a)), milk: 0.55 * belly(a) + 0.30 * freckle(u, a) * (1 - belly(a)) }))
   .petal([0.26, -0.08, 0.60], { way: -2.95, long: 0.27, spread: 1.9, foot: 0.02, out: 0.16, hangs: 2, rays: 4, isLeaf: true, rows: 26, steps: 8 })
-  .mouth(skin, { along: 0.125, wide: 0.92, up: -0.030, thin: 0.019, thick: 0.036, rises: 0.45, dye: [196, 176, 255] })
-  .eye([0.745, 0.235, -0.330], 0.118, { lid: 0.48 }).eye([0.660, 0.225, 0.455], 0.134, { lid: 0.48 });
+  .mouth(skin, { cap: 0.42, wide: 0.36, low: 0.14, up: -0.16, along: 0.125, thin: 0.026, thick: 0.036, rises: 0.45, dye: [196, 176, 255] })
+  .eye([0.715, 0.235, -0.410], 0.120, { lid: 0.48 }).eye([0.715, 0.235, 0.410], 0.120, { lid: 0.48 });
