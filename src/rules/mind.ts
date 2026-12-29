@@ -1,5 +1,5 @@
 import { clamp, ease, mix, wrap } from "../core.ts";
-import { HUNT } from "./numbers.ts";
+import { BUMP, HUNT } from "./numbers.ts";
 import { SWIM, turn } from "./swim.ts";
 import { between, fitOf, type Shoal, type Swimmer, type World } from "./world.ts";
 
@@ -45,6 +45,10 @@ export function think(world: World, one: Swimmer, dt: number): void {
     // With you in its belly it glides along, level and pleased.
     const side = Math.cos(one.heading) >= 0 ? 1 : -1;
     go(one, side * 1.6 * w, one.y < 1.5 * one.width ? 0.6 * w : one.y > sea.tall - 2.4 * one.width ? -1.6 * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, 2.2, dt);
+  } else if (one.mood === "flies") {
+    // It turns over and over and slows down in the water.
+    one.vx *= 1 - ease(dt, 0.55), one.vy *= 1 - ease(dt, 0.55), one.heading = wrap(one.heading + 9 * one.left * (one.seed < 0.5 ? -1 : 1) * dt), one.speed = Math.hypot(one.vx, one.vy), one.part = clamp(1 - one.left / BUMP.long);
+    if (one.left < 0) one.mood = "swims", one.shoal!.x = one.x - one.offX, one.shoal!.y = one.y - one.offY;
   } else if (one.mood === "sleepy") {
     go(one, 0, 0, 0.45, dt), one.speed = Math.hypot(one.vx, one.vy), one.bend *= 1 - ease(dt, 0.2);
     if (one.left < 0) one.mood = "swims", one.calm = Math.max(one.calm, between(world.random, HUNT.calm) * (1 - HUNT.sooner * much));
@@ -74,7 +78,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
     }
     // Whoever is about as large as you steps aside a little.
     const close = one.fit === "even" ? clamp(1 - (far - 1.1 * w) / (1.1 * w)) : 0;
-    if (close) x -= (dx / far) * 2.6 * close * w, y -= (dy / far) * 2.6 * close * w, takes = 0.25;
+    if (close) x -= (dx / far) * 0.9 * close * w, y -= (dy / far) * 0.9 * close * w, takes = 0.25;
     go(one, x, y, takes, dt), turn(one, dt, 0.16, 7);
   }
   if (one.mood === "swims") one.part = 0;

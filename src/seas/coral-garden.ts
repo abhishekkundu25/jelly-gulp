@@ -4,9 +4,9 @@ import type { Sea } from "../contract.ts";
 export const coralGarden = (seed: number): Sea => ({
   id: "coral-garden", name: "Coral Garden", seed, tall: 115,
   lives: [
-    { kind: "bean", sizes: [0.05, 1.6], shoal: [5, 8], often: 5, flees: 0.25 },
-    { kind: "shrimp", sizes: [0.4, 3.2], shoal: [4, 6], often: 3, flees: 0.7 },
-    { kind: "gummy", sizes: [0.7, 12], shoal: [3, 5], often: 3, flees: 0.5 },
+    { kind: "bean", sizes: [0.05, 1.6], shoal: [3, 5], often: 5, flees: 0.25 },
+    { kind: "shrimp", sizes: [0.4, 3.2], shoal: [3, 4], often: 3, flees: 0.7 },
+    { kind: "gummy", sizes: [0.7, 12], shoal: [2, 4], often: 3, flees: 0.5 },
     { kind: "shark", sizes: [1.2, 16], shoal: [1, 1], often: 1, hunts: true },
     { kind: "eel", sizes: [1.2, 14], shoal: [1, 1], often: 6, half: 2.7, isLong: true },
   ],

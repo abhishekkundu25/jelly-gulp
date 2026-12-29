@@ -3,7 +3,7 @@ import type { createCrowd } from "./crowd.ts";
 import type { World } from "./world.ts";
 
 /** The first run of a life teaches by doing: one new thing at a time, each waits until the one before is done, or until so many seconds have passed. */
-const STEPS = ["beans", "shoal", "even", "hunter", "sock"] as const, LONGEST = { beans: 12, shoal: 11, even: 9, hunter: 16, sock: 22 } as const;
+const STEPS = ["beans", "shoal", "even", "hunter", "sock"] as const, LONGEST = { beans: 10, shoal: 7, even: 9, hunter: 16, sock: 22 } as const;
 export type Lesson = (typeof STEPS)[number] | null;
 
 export function createLesson(world: World, crowd: ReturnType<typeof createCrowd>) {
@@ -23,7 +23,7 @@ export function createLesson(world: World, crowd: ReturnType<typeof createCrowd>
       if (inside) return;
       since += dt, isDone ||= since > LONGEST[step];
       if (step === "beans") isDone ||= eaten >= 3;
-      else if (step === "shoal") { if (!pupil) pupil = crowd.come("food", "ahead"); isDone ||= eaten >= 8; }
+      else if (step === "shoal") { if (!pupil) pupil = crowd.come("food", "ahead"); isDone ||= eaten >= 6; }
       else if (step === "even") {
         // The great one passes in peace first.
         if (!pupil) { if (giant.state !== "far") return void (since = 0); pupil = crowd.come("even", "ahead"); }
