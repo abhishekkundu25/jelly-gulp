@@ -135,6 +135,8 @@ void main() {
   // The light that is its own, as a colour alone.
   float brightest = max(vHeart.r, max(vHeart.g, vHeart.b));
   vec3 own = brightest > 1e-3 ? max(vHeart.rgb, 0.0) / brightest : vec3(0.46, 0.10, 1.0);
+  // Whoever has no heart that shines glows in the light of its fins, softly, and in lilac where that has hardly a colour.
+  if (brightest <= 1e-3 && uKeeps.a > 0.0) { own = sqrt(uKeeps.rgb / max(max(uKeeps.r, uKeeps.g), max(uKeeps.b, 1e-3))); own = mix(vec3(0.62, 0.45, 1.0), own, smoothstep(0.10, 0.35, 1.0 - min(own.r, min(own.g, own.b)))); }
 #ifdef SOLVED
   if (what > 5.5) {
     // One looks into a hollow, through its clear jelly, which bends the light inwards: from the opening on to its far wall. It glows from its depth, and at its edge there is a breath of rose.

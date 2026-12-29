@@ -22,7 +22,7 @@ const angler = (): Form => {
   form.skin(76, 72, skin, (u) => HALF * Math.sin(Math.PI * u), (_, a) => { const belly = smooth(-0.10, -0.75, Math.cos(a)); return { dye: mixed(NIGHT, PLUM, belly), share: 0.10, milk: 0.06 + 0.36 * belly }; });
   for (const [u, turn, size] of [[0.50, 1.10, 0.030], [0.60, 1.38, 0.025], [0.70, 1.14, 0.021], [0.62, 0.86, 0.018], [0.78, 1.42, 0.016]] as const) form.lamp(skin(u, turn), size, SPOT);
   return form.petal([0.16, -0.12, 0.56], { way: -2.85, long: 0.30, spread: 1.7, foot: 0.03, out: 0.15, hangs: 2, rays: 5, tongues: 3, isLeaf: true, paint: { dye: PLUM, share: 0.10 }, rows: 28, steps: 8 })
-    .mouth(skin, { cap: 0.40, wide: 0.86, low: 0.40, up: 0.10, along: 0.150, thin: 0.030, thick: 0.040, rises: 0.35, dye: [190, 160, 255] })
+    .mouth(skin, { fits: true, cap: 0.40, wide: 0.86, low: 0.40, up: 0.10, along: 0.22, thin: 0.030, thick: 0.03, rises: 0.04, dye: [190, 160, 255] })
     .eye([0.700, 0.230, -0.385], 0.112, { lid: 0.46 }).eye([0.700, 0.230, 0.385], 0.112, { lid: 0.50 });
 };
 export const kind: Kind = { make: angler, tall: 1.22, shows: 0.38, puffs: 1.40, lure: [1.02, 0.90, 0.56], heart: [0.20, -0.04, 0.24] };

@@ -536,8 +536,8 @@ export class Body {
     to[a + 36] = this.lipX - fromX, to[a + 37] = this.lipY - fromY, to[a + 38] = z + w * lips[1] * oz + dz, to[a + 39] = w;
     // A ball bulges out before its own lips where they look (mouth.glsl), and there they have to be.
     if (ball) {
-      const [mx, my, mz] = this.place(ball.middle), [hx, hy] = this.place(0), [bx, by] = this.place(3 / (ALONG - 1)), up = this.frame(1 / (ALONG - 1)), ahead = Math.hypot(hx - bx, hy - by) || 1, far = w * mix(ball.small, ball.large, this.puff.at);
-      const tx = (0.90 * (hx - bx)) / ahead - 0.16 * up.ox, ty = (0.90 * (hy - by)) / ahead - 0.16 * up.oy, tz = 0.44 - 0.16 * up.oz, size = far / Math.hypot(tx, ty, tz);
+      const [mx, my, mz] = this.place(ball.middle), [hx, hy] = this.place(0), [bx, by] = this.place(3 / (ALONG - 1)), up = this.frame(1 / (ALONG - 1)), ahead = Math.hypot(hx - bx, hy - by) || 1, far = w * mix(ball.small, ball.large, this.puff.at), low = Math.max(0.16, (-0.9 * lips[1]) / ball.small - 0.2);
+      const tx = (0.90 * (hx - bx)) / ahead - low * up.ox, ty = (0.90 * (hy - by)) / ahead - low * up.oy, tz = 0.44 - low * up.oz, size = far / Math.hypot(tx, ty, tz);
       this.lipX = mx + tx * size, this.lipY = my + ty * size, to[a + 36] = this.lipX - fromX, to[a + 37] = this.lipY - fromY, to[a + 38] = mz + tz * size;
     }
   }

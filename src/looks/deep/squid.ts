@@ -23,6 +23,7 @@ function squid(): Form {
   fin(form, -1, 0.10);
   for (let i = 0; i < 12; i++) { const [x, y, z] = skin(0.16 + 0.046 * i, 1.25 + 0.012 * i); form.lamp([x, y, z], 0.0135, LAMPS, (i + 1) / 12); }
   draw(true), feeler(-0.14, 0.07, 2);
+  form.mouth(skin, { fits: true, cap: 0.075, wide: 0.80, low: 0.42, up: 0.16, along: 0.072, thin: 0.009, thick: 0.013, rises: 0.15, dye: [255, 176, 214] });
   return form.eye([0.110, 0.012, -0.100], 0.036, { lid: 0.30 }).eye([0.095, 0.010, 0.105], 0.046, { lid: 0.30 });
 }
 export const kind: Kind = { make: squid, tall: 0.50, shows: 0.30, keeps: 0.85, light: [0.22, 0.08, 0.60], heart: [0.50, 0, 0.16], arms: [-0.02, 0.45, 0.02], spreads: 1.7 };
