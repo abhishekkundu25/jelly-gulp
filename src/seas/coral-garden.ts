@@ -13,7 +13,7 @@ export const coralGarden = (seed: number): Sea => ({
     { kind: "shark", sizes: [1.85, 1.97], shoal: [1, 2], often: 2, hunts: true, flees: 0.3, half: 1.45 },
     // A stand-in, until there is one of its own for here.
     { kind: "croc", sizes: [3.4, 3.6], shoal: [1, 1], often: 2, hunts: true, half: 2.3 },
-  ], "whale"),
+  ], "whale", "croc"),
   giant: { kind: "whale", width: 5 },
   look: {
     water: [[1.0, 0.86, 0.80], [0.98, 0.60, 0.62], [0.62, 0.30, 0.55]],

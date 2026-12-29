@@ -26,7 +26,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   const make = (more: Partial<Swimmer>): Swimmer => ({
     pitch: 0, side: Math.cos(more.heading ?? 0) < 0 ? -1 : 1, turning: 9, heavy: 1, tipping: 0, pushX: 0, pushY: 0, aims: 0, isSet: false,
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
-    rests: more.width ?? 1, blows: 1, shrinks: 1, habit: undefined, eats: [], prey: 0, isLucky: false, meal: 2 + 4 * world.random(), isPast: false, isOutgrown: false, shock: 0, hop: 0, cover: null, hasLooked: false, looks: 0, isBehind: false, blown: 0, home: null,
+    rests: more.width ?? 1, blows: 1, habit: undefined, eats: [], prey: 0, isLucky: false, meal: 2 + 4 * world.random(), isPast: false, shock: 0, hop: 0, cover: null, hasLooked: false, looks: 0, isBehind: false, blown: 0, home: null,
     vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, shown: 0, isSlow: false, isDrawn: false, ...more,
   });
   const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1, of: "" }, best, view: lens.view, creatures } as unknown as Open<Truth>;

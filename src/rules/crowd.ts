@@ -4,7 +4,7 @@ import type { Habit, Lives } from "../contract.ts";
 import type { Lesson } from "./lesson.ts";
 import { CROWD, FIT, HALF, quick, short } from "./numbers.ts";
 import { wander } from "./mind.ts";
-import { fitTo, hereOf, isPast } from "./places.ts";
+import { fitTo, hereOf } from "./places.ts";
 import { between, type Shoal, type World } from "./world.ts";
 
 /** The first beans and the first shoal of a life have one colour, so the first row of five comes by itself. */
@@ -22,10 +22,10 @@ export function createCrowd(world: World) {
   let looks = 0, hungry = 0;
   /** The kinds of the place of your size that are that to you just now. Who hops comes only where one sees the ground, and who is at home somewhere comes by itself. */
   function kindsOf(role: Role, isTaught: boolean): { readonly one: Lives; readonly ratio: number }[] {
-    const { truth: { view, sea, place }, you: { width } } = world;
-    if (role === "past") { const before = sea.places[place - 1]; return (before?.lives ?? []).filter(({ kind }) => kind === before!.fears).map((one) => ({ one, ratio: 1 })); }
+    const { truth: { view }, you: { width } } = world;
+    if (role === "past") return hereOf(world).lives.filter(({ wasFeared }) => wasFeared).map((one) => ({ one, ratio: 1 }));
     return hereOf(world).lives.filter(({ habit }) => habit !== "peeks" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
-      const fit = fitTo(world, one.kind, middle(one) * (isPast(world, one.kind) ? one.shrinks ?? 1 : 1), "even"), isLarge = fit === "large" || fit === "sock";
+      const fit = fitTo(world, one.kind, middle(one), "food"), isLarge = fit === "large" || fit === "sock";
       return role === "hunter" ? !!one.hunts && isLarge && ratio <= CROWD.dares : role === "large" ? !one.hunts && isLarge && (!isTaught || ratio <= FIT.sock) : fit === role;
     });
   }
@@ -65,14 +65,13 @@ export function createCrowd(world: World) {
       // On rings, so that nobody lies on somebody else.
       const width = between(random, lives.sizes), a = 2.4 * i + random(), out = (many > 1 ? (habit === "schools" ? 0.85 : 0.95) : 0) * Math.sqrt(i + 0.3) * 1.5 * size;
       // Along the ground they sit beside each other.
-      const offX = isLow ? 1.7 * size * (i - 0.5 * (many - 1)) + 0.6 * random() : 1.25 * out * Math.cos(a), offY = isLow ? 0 : 0.8 * out * Math.sin(a), isOver = isPast(world, lives.kind);
-      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.sign(Math.cos(heading)), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, ...ways(lives), hunts: !!lives.hunts && !isOver, isPast: isOver, isOutgrown: isOver && role !== "past", flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitTo(world, lives.kind, width, "even"), calm: habit && !how ? 3 + 5 * random() : 0.5 });
-      if (isOver && role !== "past") one.width *= one.shrinks;
+      const offX = isLow ? 1.7 * size * (i - 0.5 * (many - 1)) + 0.6 * random() : 1.25 * out * Math.cos(a), offY = isLow ? 0 : 0.8 * out * Math.sin(a);
+      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.sign(Math.cos(heading)), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, ...ways(lives), hunts: !!lives.hunts, isPast: !!lives.wasFeared, flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitTo(world, lives.kind, width, "food"), calm: habit && !how ? 3 + 5 * random() : 0.5 });
       creatures.push(one), first ||= one.id;
     }
     return first;
   }
-  const ways = ({ habit, eats = [], blows = 1, shrinks = 1 }: Lives) => ({ habit, eats, blows, shrinks });
+  const ways = ({ habit, eats = [], blows = 1 }: Lives) => ({ habit, eats, blows });
   /** Whoever is at home between two stones is there before one sees them. */
   function settle(): void {
     const { truth, creatures, random } = world, { view, sea } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "peeks");

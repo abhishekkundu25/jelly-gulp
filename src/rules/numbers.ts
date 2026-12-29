@@ -55,6 +55,10 @@ export const SOCK = {
 export const HUNT = {
   /** It comes nearer until it is so far off, draws back for a while, which gets shorter (`hard`), and rushes. */
   near: 5.6, comes: 4.3, winds: [1.15, 0.76], back: 1.3, rush: 9.4, long: 0.85, bends: [1.3, 1.75], usual: 1.58,
+  /** The hunter of a place dares only as long as it is, blown up, so many times as wide as you. */
+  over: 1.09,
+  /** From so much of its own width on it blows itself up when you come so near. */
+  shy: 0.92, bristles: 4.5,
   /** While it draws back it looks for you as softly as this, in seconds, and after so much of that time it sets its way. */
   looks: 0.4, sets: 0.6,
   /** It rushes to where you are going to be, for so much of the way that it takes. */
@@ -110,7 +114,7 @@ export const LEVEL = {
 /** Whoever is about as large as you is a toy: so fast it flies off, for so many seconds, and whoever it hits is dazed for so long. When somebody large lies roughly in its way (radians), at most so far off, it flies there. */
 export const BUMP = { flies: 5.5, more: 0.75, long: 1.1, daze: 2.4, keeps: 0.85, helps: 1, far: 7 } as const;
 /** From one place of a sea to the next: you swell once by so much, the water rises so fast, what was in the picture stays and so much more beside it, and for a while nobody hunts you. */
-export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 12, /** Somebody whom you have just outgrown comes only when it is this long that nobody was there, and is off after so long. */ startles: 2.6 } as const;
+export const PLACES = { grows: 1.06, swells: 0.9, bulge: 0.13, rises: 2.5, beyond: 9, rests: 12, /** Whom you have just outgrown makes off for so long, and the first one of them flees only so quickly. */ startles: 1.6, treat: 0.3 } as const;
 /** Who startles, and how. `past`: from so much farther off whoever you once feared keeps away from you. `looks`: so long somebody looks round at you. */
 export const SCARE = { past: 2.6, looks: 0.42, keeps: 0.7 } as const;
 /** Hunters go for others too: from so far off, but for nobody so near to you, and never when there are fewer than `many` of them. So often it gets one, and then it is full for a while. */

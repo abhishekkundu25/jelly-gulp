@@ -59,7 +59,7 @@ export interface Creature {
   /** How far it has blown itself up, 0 to 1. Its `width` has that already. */
   readonly blown?: number;
   /** You have feared it once, and now it fears you. */
-  readonly isOutgrown?: boolean;
+  readonly isPast?: boolean;
 }
 
 export interface You extends Creature {
@@ -197,7 +197,7 @@ export interface Rules {
 }
 
 /** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
-export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean; /** What it does all day. */ readonly habit?: Habit; /** Whom it goes for besides you. */ readonly eats?: readonly KindId[]; /** It blows itself up when it rushes: so many times as wide. */ readonly blows?: number; /** So much of its width is left when it fears you. */ readonly shrinks?: number }
+export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean; /** What it does all day. */ readonly habit?: Habit; /** Whom it goes for besides you. */ readonly eats?: readonly KindId[]; /** It blows itself up when it rushes: so many times as wide. */ readonly blows?: number; /** It hunted you in an earlier place or sea. */ readonly wasFeared?: boolean; /** What is otherwise about it when it is food in the next place. */ readonly later?: Partial<Lives> }
 /**
  * drifts: hangs in a cloud and lets the water carry it. hops: along the ground, and into the weed when it startles. schools: close together, all one way, and
  * apart when somebody comes. peeks: looks out from between two stones and draws back. lurks: alone and slow. patrols: along its way and back again.

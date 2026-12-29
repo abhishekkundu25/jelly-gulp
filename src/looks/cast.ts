@@ -9,8 +9,6 @@ import { lookOf } from "./shapes.ts";
 
 /** Your own light, in every sea: a coral heart in a body as clear as water. */
 const CLEAR: Colour = [0.90, 0.985, 0.99], HEART: Colour = [1.25, 0.27, 0.12];
-/** Whom you once feared is gold all over, most of all its tail: it can be had from behind. */
-const OUTGROWN: Sign = { gold: 0.55, cold: 0, tail: 1 };
 /** So many seconds until one sign has become another one, and so many seconds the shadow of the giant takes across the picture. */
 const TURNS = 0.16, GLIDES = 5.6;
 /** So much of its size a meal has in the belly, which leaves room for the heart. */
@@ -39,7 +37,7 @@ export function createCast() {
     const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, trembles, rows } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     const seen = (one: Creature): Drawn => {
-      const isYou = one === you, want: Sign = isYou || (one.heldBy && one.heldBy !== you.id) ? SIGNS.none : one.isOutgrown && one.fit === "sock" ? OUTGROWN : SIGNS[one.fit];
+      const isYou = one === you, want: Sign = isYou || (one.heldBy && one.heldBy !== you.id) ? SIGNS.none : SIGNS[one.fit];
       let is = known.get(one.id);
       if (!is) known.set(one.id, (is = { ...want, beat: 6.28 * one.seed, seen: turn }));
       const part = ease(dt, TURNS);

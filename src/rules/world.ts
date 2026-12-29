@@ -13,14 +13,14 @@ export type Swimmer = Open<Creature> & {
   shoal: Shoal | null; offX: number; offY: number;
   /** Seconds left of its mood, until it may hunt again, and how often it has rushed. */
   left: number; long: number; calm: number; rushes: number;
-  hunts: boolean; readonly flees: number;
-  readonly habit: Habit | undefined; readonly eats: readonly KindId[];
-  /** As wide as it is at rest, and how much of that it is when it blows itself up and when it is afraid of you. */
-  readonly rests: number; readonly blows: number; readonly shrinks: number;
+  hunts: boolean; flees: number;
+  readonly habit: Habit | undefined; eats: readonly KindId[];
+  /** As wide as it is at rest, and how much more when it blows itself up. */
+  readonly rests: number; readonly blows: number;
   /** Whom it goes for, whether it is going to get that, and seconds until it wants the next one. */
   prey: number; isLucky: boolean; meal: number;
-  /** You have outgrown it, whether it knows that already (`isOutgrown`), and how long it still makes off from the shock. */
-  isPast: boolean; isOutgrown: boolean; shock: number;
+  /** You have outgrown it, and how long it still makes off from the shock. */
+  isPast: boolean; shock: number;
   /** Seconds until its next leap or look, where it hides, whether it has looked round at you and for how long it still does. */
   hop: number; cover: number | null; hasLooked: boolean; looks: number;
   isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
