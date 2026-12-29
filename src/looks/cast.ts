@@ -5,7 +5,9 @@ import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Patch, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
 import { light } from "./light.ts";
-import { standing } from "./stands.ts";
+import { driftAt } from "../rules/currents.ts";
+import { lightAt } from "../rules/dark.ts";
+import { standing, type Around } from "./stands.ts";
 import { createThick } from "./thick.ts";
 import { isHere, lookOf } from "./shapes.ts";
 
@@ -20,6 +22,8 @@ const TURNS = 0.16, GLIDES = 5.6;
 const SHADES = { grove: { wide: 15, takes: 0.85, much: 0.12 }, roof: { wide: 9.5, takes: 0.50, much: 0.42 } } as const;
 /** The sugars of the vents that bubbles come out of. */
 const VENTS: readonly Colour[] = [[1.0, 0.62, 0.74], [0.80, 0.66, 1.0], [1.0, 0.72, 0.56]];
+/** So far a current leans what sways in it, as an angle. */
+const LEANS = -0.45, flow: [number, number] = [0, 0];
 /** So many seconds the far shapes of a place take to come out of the water. */
 const COMES = 1.2;
 /** So much of its size a meal has in the belly, which leaves room for the heart. */
@@ -50,8 +54,9 @@ export function createCast() {
   function stand({ dt, truth }: Scene, grown: number, time: number): { readonly far: Drawn[]; readonly near: Drawn[]; readonly shines: Patch[] } {
     const far: Drawn[] = [], near: Drawn[] = [], shines: ReturnType<typeof standing>["shines"] = [], now = placeAt(truth, truth.view.x);
     if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
+    const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined };
     for (const i of truth.sea.places.keys()) {
-      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown, truth.cracks);
+      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown, around);
       if (much > 0.01) for (const one of all.far) far.push(much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
       near.push(...all.near), shines.push(...all.shines);
     }
