@@ -168,7 +168,7 @@ void main() {
     light = mix(light, vec3(1.42, 0.92, 0.08) * (0.30 + 0.34 * ray + 0.55 * edge), 0.86 * tail);
     if (vYou > 0.5) light = mix(light, light * 0.40 + vDye * vDye * (0.42 + 0.34 * ray * (1.0 - 0.4 * out_) + 0.55 * edge) * (0.55 + 0.45 * sun), uOwnFins);
     if (vYou > 0.5) light = changed(light, 0.6 + 0.4 * ray);
-    if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.62 * uMyRim * smoothstep(0.16, 0.03, rim));
+    if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.84 * uMyRim * smoothstep(0.22, 0.03, rim));
 #ifdef SOLVED
     // Those beside a belly are no more than a veil while somebody sits in there.
     sharp *= 1.0 - 0.85 * vMouth.y * smoothstep(0.12, 0.30, abs(vRest.z));
