@@ -1,9 +1,11 @@
-// One minute of play, or an offline reel of meals, places, evolution, calls, beds, details, the fight or the whale road.
+// One minute of play, or an offline reel of meals, places, evolution, calls, beds, details, the fight, the whale road or all 24 finds.
 import { mkdirSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { rolldown } from "rolldown";
 import { createRules } from "../src/rules/index.ts";
+import { LIST } from "../src/finds/list.ts";
+import { chords } from "../src/sound/finds.ts";
 import { keptAt } from "../tests/kraken.ts";
 import { HANDS, player, SKILLS } from "../tests/hands.ts";
 import * as browsers from "./silent.mjs";
@@ -17,9 +19,23 @@ const details = process.argv.includes("--details");
 const fight = process.argv.includes("--fight");
 const road = process.argv.includes("--road");
 const kraken = process.argv.includes("--kraken");
-const seconds = kraken ? 90 : road ? 45 : fight ? 30 : details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
+const finds = process.argv.includes("--finds");
+const seconds = finds ? 72 : kraken ? 90 : road ? 45 : fight ? 30 : details ? 36 : beds ? 234 : calls ? 108 : meals ? 24 : evolve ? 54 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
-if (road) {
+if (finds) {
+  assert.equal(LIST.length, 24);
+  assert.deepEqual(Object.keys(chords).sort(), LIST.map(entry => entry.id).sort());
+  assert.equal(new Set(Object.values(chords).map(notes => [...notes].sort().join())).size, LIST.length);
+  const view = { x: 0, wide: 15 }, you = { x: 0, width: 1 };
+  for (const [n, { id, name, level }] of LIST.entries()) {
+    const sea = { giant: { kind: fish[level], width: 4 } };
+    for (let i = 0; i < 180; i++) {
+      const events = i === 0 ? [{ kind: "arrived" }] : [];
+      if (i === 0 || i === 18) events.push({ kind: "find", state: i ? "found" : "comes", id, name, many: n + Number(i > 0), x: n % 2 ? 2 : -2, y: 5 });
+      frames.push([{ phase: "running", depth: level, sea, view, you, creatures: [], giant: {} }, events]);
+    }
+  }
+} else if (road) {
   const view = { x: 0, y: 5, wide: 15, tall: 10 }, you = { x: 0, y: 5, width: 1 };
   for (let i = 0; i < seconds * 60; i++) {
     const t = i / 60, depth = t < 4 ? 7 : 8, of = fish[depth];
@@ -257,7 +273,7 @@ try {
     data.push(Buffer.from(pcm, "base64"));
   }
   const input = Buffer.concat(data);
-  const path = `.shots/jelly-gulp${kraken ? "-kraken" : road ? "-road" : fight ? "-fight" : details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
+  const path = `.shots/jelly-gulp${finds ? "-finds" : kraken ? "-kraken" : road ? "-road" : fight ? "-fight" : details ? "-details" : beds ? "-beds" : calls ? "-calls" : evolve ? "-evolve" : meals ? "-meals" : places ? "-places" : ""}${name === "chromium" ? "" : "-" + name}.wav`;
   assert.equal(input.length, 8 * seconds * rate);
   const file = spawnSync("ffmpeg", ["-y", "-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", `afade=t=out:st=${seconds - .6}:d=0.6,ebur128=peak=true:framelog=verbose`, "-c:a", "pcm_s16le", path], { input });
   assert.equal(file.status, 0, String(file.stderr));
@@ -295,6 +311,16 @@ try {
     let power = 0;
     for (let i = Math.round(at * rate); i < Math.round((at + duration) * rate); i++) power += input.readFloatLE(i * 8 + 4 * side) ** 2;
     return power;
+  }
+  if (finds) {
+    assert.equal(energy(0, .15, 0) + energy(0, .15, 1), 0);
+    const levels = LIST.map((_, i) => {
+      const t = 3 * i + .3;
+      return 10 * Math.log10((energy(t, 1, 0) + energy(t, 1, 1)) / (2 * rate));
+    });
+    console.log("24 finds, first second in dBFS", levels.map(n => n.toFixed(1)));
+    assert(Math.min(...levels) > -36 && Math.max(...levels) < -24);
+    assert(Math.max(...levels) - Math.min(...levels) < 5);
   }
   if (road) {
     const side = t => 10 * Math.log10(energy(t, 1, 0) / energy(t, 1, 1));

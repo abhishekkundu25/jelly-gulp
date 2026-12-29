@@ -5,6 +5,7 @@ import { FIT, GIANT, SOCK } from "../rules/numbers.ts";
 import { beds, seas } from "./beds.ts";
 import { calls } from "./calls.ts";
 import { details } from "./details.ts";
+import { finds } from "./finds.ts";
 import { meals } from "./meals.ts";
 import { voices } from "./voices.ts";
 
@@ -23,7 +24,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
 
   const eating = meals(band, pitch, hasBeats), giants = calls(band, pitch), bed = beds(band, pitch);
 
-  const small = details(band, pitch);
+  const small = details(band, pitch), shelf = finds(band, pitch);
   const mood = (at: number) => from + (place - from) * smooth(0, 6, at - crossed);
   function cross(at: number, to: 1 | 2) {
     from = mood(at);
@@ -131,6 +132,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "arrived":
           giants.clear();
           small.clear();
+          shelf.clear();
           eating.clear();
           holding = false;
           won = false;
@@ -153,6 +155,12 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           break;
         case "dash":
           dash(at, pan(e.x), e.state, growth);
+          break;
+        case "find":
+          if (e.state === "found") {
+            bed.hush(at);
+            shelf.found(at, e.id, pan(e.x));
+          }
           break;
         case "bait":
         case "ride":
@@ -260,6 +268,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           won = true;
           giants.clear();
           small.clear();
+          shelf.clear();
           spray = answer = hunter = 0;
           band.fade(at);
           noise(at + .23, 0, 168, 920, .157, .8, .67);
@@ -294,6 +303,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
       spray = 0;
     }
     eating.step(at);
+    shelf.step(at);
     if (answer && at - crossed >= .04) answerCross(Math.max(at, crossed + .086));
     if (quiet || won) {
       bed.play(at, 12, 0);
@@ -330,6 +340,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   function rest(at: number) {
     band.clear(at);
     small.clear();
+    shelf.clear();
     giants.clear();
     inside = false;
     eating.clear();
