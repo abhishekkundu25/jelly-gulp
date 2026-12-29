@@ -28,3 +28,6 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 #page.paused .pause { opacity: 1 }
 .first button { margin-top: 1.4em; padding: .5em 1.6em; border: 0; border-radius: 99px; font: inherit; color: #fff; background: #0b5a7a55; cursor: pointer; pointer-events: none }
 #page[data-phase="waiting"] .first button { pointer-events: auto }
+/* With a button below it the words begin higher, so that nothing lies on you. */
+#page .first:has(button) { top: 7% }
+.first:has(button) h1 { font-size: clamp(40px, 7vw, 72px) }

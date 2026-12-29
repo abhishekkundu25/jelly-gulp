@@ -49,7 +49,7 @@ export function createCast() {
       is.gold = mix(is.gold, want.gold, part), is.cold = mix(is.cold, want.cold, part), is.tail = mix(is.tail, want.tail, part), is.seen = turn;
       is.beat = (is.beat + dt * (2.4 + (3.0 * one.speed) / one.width)) % 6283.1853;
       const row = solved.get(one.id)?.row, own = juices[one.colour]!;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.heading, tumbled: row === undefined ? tumbles.get(one.id) : 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, seed: one.seed, far: row === undefined ? trembles.get(one.id) ?? 0 : 0, gold: is.gold, cold: is.cold, tail: is.tail, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: row === undefined ? tumbles.get(one.id) : 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, seed: one.seed, far: row === undefined ? trembles.get(one.id) ?? 0 : 0, gold: is.gold, cold: is.cold, tail: is.tail, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
     };
     const host = inside && creatures.find(({ id }) => id === inside.by), larger: Drawn[] = [], loose: Drawn[] = [], smaller: Drawn[] = [];
     for (const one of creatures) {
@@ -58,7 +58,10 @@ export function createCast() {
       (it.row === undefined ? loose : one.width > you.width ? larger : smaller).push(it);
     }
     const bySize = (a: Drawn, b: Drawn): number => b.width - a.width, meals: Drawn[] = floating.map(({ kind, x, y, width, turn, melted, seed, colour, round, glow }) => ({ kind: lookOf(kind), x: x - view.x, y: y - view.y, width: width * mix(1, INSIDE, round), heading: turn, bend: round, beat: 0, dye: juices[colour]!, roll: Math.cos(turn) < 0 && round < 0.06 ? -1 : 1, seed: 2 + seed, far: melted, ...SIGNS.none, gold: mix(1, 0.55 + 0.45 * glow, round) }));
-    const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], self = [seen(you), ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
+    const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], me = seen(you), self = [me, ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
+    // What goes in goes through the ring of your lips, and nothing ever lies before your eyes.
+    if (me.row !== undefined && rows[4 * 32 * (BODY_ROWS * me.row + 3)]! > 0.03) self.push({ ...me, part: 1 });
+    if (me.row !== undefined && meals.length) self.push({ ...me, part: 2 });
     if (host) self.push(seen(host));
     for (const { row, kind, colour } of torn) all.push({ kind: lookOf(kind), x: 0, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: juices[colour]!, far: 0, row, own: juices[colour]!, ...SIGNS.none });
     if (turn % 300 === 0) for (const [id, { seen }] of known) if (seen < turn - 2) known.delete(id);

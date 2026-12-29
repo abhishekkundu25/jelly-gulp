@@ -1,5 +1,5 @@
 import type { Colour, Creature, GameEvent, Spring, Truth, Water } from "../contract.ts";
-import { clamp, dice, ease } from "../core.ts";
+import { clamp, dice, ease, noseX, noseY } from "../core.ts";
 import { BURST, Juice } from "./juice.ts";
 import { createWeeds, groundAt } from "./weed.ts";
 
@@ -105,11 +105,11 @@ export function createWater(): Clouds {
     rippled.forEach((one, i) => { one.age += dt; const { x, strong, size, age } = one; waves.set([x, size * (0.42 + 0.5 * age), size * 0.62 * strong * Math.exp(-1.5 * age) * clamp(9 * age), size * 5.2 * age], 12 + 4 * i); });
     while (rippled[0] && rippled[0].age > 3) rippled.shift();
   }
-  const nose = (one: Creature): readonly [number, number] => [one.x + 0.65 * one.width * Math.cos(one.heading), one.y + 0.65 * one.width * Math.sin(one.heading)];
+  const nose = (one: Creature): readonly [number, number] => [one.x + 0.65 * one.width * noseX(one), one.y + 0.65 * one.width * noseY(one)];
 
   /** A small puff behind you as you shoot off. */
-  function puff({ x, y, heading, width }: Creature): void {
-    const cos = Math.cos(heading), sin = Math.sin(heading), tx = x - 0.95 * width * cos, ty = y - 0.95 * width * sin;
+  function puff(one: Creature): void {
+    const { x, y, width } = one, cos = noseX(one), sin = noseY(one), tx = x - 0.95 * width * cos, ty = y - 0.95 * width * sin;
     pushes.push({ x: tx, y: ty, strong: 3.2 * width, wide: 0.45 * width, age: 0 });
     for (let i = 0; i < 9; i++) { const a = 1.5 * (random() - 0.5), fast = width * (2.2 + 3.5 * random()), c = cos * Math.cos(a) - sin * Math.sin(a), s = sin * Math.cos(a) + cos * Math.sin(a); cloud(tx, ty, -c * fast, -s * fast, width * (0.10 + 0.10 * random()), 0.45 + 0.35 * random(), FOAM); }
     for (let i = 0; i < 4; i++) bubble(tx, ty, width * (0.03 + 0.05 * random()));
@@ -187,7 +187,7 @@ export function createWater(): Clouds {
       for (let n = dt * (isJet ? 26 * gathers + 60 * blows : 16); n > random(); n--) if (high > low) bubble(x + wide * (random() + random() - 1) * (isJet ? 0.45 : 0.5), low + (high - low) * (isJet && blows ? random() : 0.35 * random()), unit * (isJet ? 0.03 + 0.10 * random() ** 2 : 0.05 + 0.16 * random() ** 3));
       if (isJet && blows > 0.1 && view.y + 0.6 * view.tall > tall) for (let n = dt * 120 * blows; n > random(); n--) { const off = random() + random() - 1; add(spray, x + 0.4 * wide * off, tall + 0.2 * unit, unit * (5.5 * off + 1.4 * (random() - 0.5)), unit * (5 + 9 * blows * random()), unit * (0.05 + 0.10 * random() ** 2), 3, tint); }
     }
-    if (you.y > tall) for (let n = dt * 46; n > random(); n--) add(spray, you.x - 0.9 * you.width * Math.cos(you.heading) * random(), you.y - 0.9 * you.width * Math.sin(you.heading) * random() - 0.3 * you.width, 0.55 * you.speed * Math.cos(you.heading) + unit * (random() - 0.5), 0.55 * you.speed * Math.sin(you.heading) + unit * (random() - 0.5), unit * (0.02 + 0.06 * random() ** 2), 3, tint);
+    if (you.y > tall) for (let n = dt * 46; n > random(); n--) add(spray, you.x - 0.9 * you.width * noseX(you) * random(), you.y - 0.9 * you.width * noseY(you) * random() - 0.3 * you.width, 0.55 * you.speed * Math.cos(you.heading) + unit * (random() - 0.5), 0.55 * you.speed * Math.sin(you.heading) + unit * (random() - 0.5), unit * (0.02 + 0.06 * random() ** 2), 3, tint);
   }
 
   return {
@@ -226,7 +226,7 @@ export function createWater(): Clouds {
       while (pushes[0] && pushes[0].age > 1.6) pushes.shift();
       // A few small ones behind whoever swims fast.
       trail += dt * clamp(you.speed / you.width - 4.5, 0, 6) * (you.rush > 0 ? 3.5 : 0.8);
-      for (; trail > 1; trail--) bubble(you.x - 0.9 * you.width * Math.cos(you.heading), you.y - 0.9 * you.width * Math.sin(you.heading), you.width * (0.02 + 0.045 * random()));
+      for (; trail > 1; trail--) bubble(you.x - 0.9 * you.width * noseX(you), you.y - 0.9 * you.width * noseY(you), you.width * (0.02 + 0.045 * random()));
       move(clouds, dt, 0.16, 0.05), move(drops, dt, 0.24, -0.25), move(bubbles, dt, 0.20, 1.3), rains(dt), surface(dt, springs.filter(({ x }) => Math.abs(x - truth.view.x) < 0.8 * truth.view.wide)), wets(dt, truth), move(grains, dt, 0.10, -0.10), move(rings, dt, 0.5, 0);
       juice.step(dt, view, flow, swimmers.map((one) => ({ ...one, radius: 0.5 * one.width, joined: false })));
       weed.step(dt, truth, swimmers), tumble(truth, dt);

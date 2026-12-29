@@ -2,7 +2,9 @@ import { createBodies } from "./body/index.ts";
 import { LOOKS } from "./looks/shapes.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import { createHand } from "./hand/index.ts";
-import { createSigns, load, save } from "./page/signs.ts";
+import { firstWords, load, save } from "./page/keep.ts";
+import type {} from "./page/loading/index.ts";
+import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { createRules } from "./rules/index.ts";
 import { createWater } from "./water/index.ts";
@@ -15,6 +17,7 @@ const kept = load(), page = document.getElementById("page")!, random = (): numbe
 if (query.has("new")) (kept.runs = 0), (kept.run = null), (kept.knows = []);
 if (query.has("still") || query.has("seed") || query.has("width")) kept.run = null;
 const rules = createRules({ best: kept.best, runs: Number(query.get("runs") ?? (query.has("still") ? 9 : kept.runs)), kept: kept.run, seed: Number(query.get("seed") ?? random()), aspect: innerWidth / innerHeight, width: Number(query.get("width") ?? 1) }), picture = createPicture(canvas), bodies = createBodies(), water = createWater(), hand = createHand(), signs = createSigns(page, kept);
+page.querySelector(".first")!.innerHTML = firstWords(kept.run);
 
 function resize(): void { rules.shape(innerWidth / innerHeight), picture.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); }
 addEventListener("resize", resize), resize();
@@ -23,7 +26,7 @@ addEventListener("resize", resize), resize();
 const calm = (event: Event): void => void (event.cancelable && event.preventDefault());
 let touched = 0, isPaused = false;
 /** Whatever a press means now: go on, begin, or push from inside. */
-function press(): void { isPaused ? pause(false) : rules.press(); }
+function press(): void { if (isOpen) isPaused ? pause(false) : rules.press(); }
 for (const name of ["pointerdown", "pointermove", "keydown"]) addEventListener(name, ({ timeStamp }) => (touched = timeStamp), { capture: true });
 addEventListener("pointermove", (event) => (event.pointerType === "touch" ? hand.touch("move", event.clientX, event.clientY) : hand.mouse(event.clientX, event.clientY)));
 addEventListener("pointerdown", (event) => {
@@ -69,10 +72,21 @@ function prepare(): number {
   while (!isRehearsed && performance.now() - start < 5) if (!isMeasured) isMeasured = bodies.prepare(LOOKS); else isRehearsed = water.prepare();
   return isRehearsed ? ready : Math.min(ready, 0.99);
 }
-let last = -1, isStale = true, ready = 0, isMeasured = false, isRehearsed = false;
+let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false, isRehearsed = false;
+/** All of that behind the loading screen, and then the first picture. */
+function open(): void {
+  const part = prepare();
+  window.loading?.at(part);
+  if (part < 1) return;
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
+  const told = window.loading?.done();
+  if (told?.at) hand.mouse(...told.at);
+  if (told?.isPressed) rules.press();
+  if (import.meta.env.PROD) void navigator.serviceWorker?.register("./sw.js").catch(() => { /* Then it can only be played with a net. */ });
+}
 function frame(now: number): void {
   requestAnimationFrame(frame);
-  if (!(ready === 1 && isRehearsed) && prepare() < 1) return;
+  if (!isOpen) return open();
   const { phase } = rules.truth, rests = !isPaused && phase !== "running" && phase !== "pulling" && now - touched > AWAKE;
   if (rests && last >= 0 && now - last < RESTS) return;
   picture.setPace(!rests && !isPaused);
@@ -82,6 +96,7 @@ function frame(now: number): void {
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
   if (dt > 0) draw(dt, step(dt));
 }
-if (!query.has("still")) requestAnimationFrame(frame);
+if (query.has("still")) isOpen = true, window.loading?.done();
+else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
 window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };
