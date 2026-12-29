@@ -58,7 +58,7 @@ export async function bring(kinds: readonly string[]): Promise<readonly LookId[]
 }
 export const isHere = (kind: string): boolean => here.has(kind);
 /** Who stands in for whom, until that one is made. */
-const STANDS: Readonly<Record<string, LookId>> = { coral: "candy" };
+const STANDS: Readonly<Record<string, LookId>> = { coral: "candy", lionfish: "sunfish", barracuda: "narwhal" };
 /** Whoever has no looks of its own is a gummy fish. */
 export const lookOf = (kind: string): LookId => (here.has(kind) ? (kind as LookId) : STANDS[kind] ?? "gummy");
 /** All that are here. */

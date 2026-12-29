@@ -23,7 +23,7 @@ export function createCrowd(world: World) {
   /** The kinds of the place of your size that are that to you just now. Who hops comes only where one sees the ground, and who is at home somewhere comes by itself. */
   function kindsOf(role: Role, isTaught: boolean): { readonly one: Lives; readonly ratio: number }[] {
     const { truth: { view }, you: { width } } = world;
-    if (role === "past") return hereOf(world).lives.filter(({ wasFeared }) => wasFeared).map((one) => ({ one, ratio: 1 }));
+    if (role === "past") { const { sea, place } = world.truth; return hereOf(world).lives.filter(({ kind }) => kind === sea.places[place - 1]?.fears).map((one) => ({ one, ratio: 1 })); }
     return hereOf(world).lives.filter(({ habit }) => habit !== "peeks" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
       const fit = fitTo(world, one.kind, middle(one), "food"), isLarge = fit === "large" || fit === "sock";
       return role === "hunter" ? !!one.hunts && isLarge && ratio <= CROWD.dares : role === "large" ? !one.hunts && isLarge && (!isTaught || ratio <= FIT.sock) : fit === role;
@@ -72,7 +72,7 @@ export function createCrowd(world: World) {
     }
     return first;
   }
-  const ways = ({ habit, eats = [], blows = 1 }: Lives) => ({ habit, eats, blows });
+  const ways = ({ habit, eats = [], blows = 1, stands = 0 }: Lives) => ({ habit, eats, blows, stands });
   /** Whoever is at home between two stones is there before one sees them. */
   function settle(): void {
     const { truth, creatures, random } = world, { view, sea } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "peeks");

@@ -1,4 +1,4 @@
-import { PULL } from "../src/contract.ts";
+import { seaOf } from "../src/seas/index.ts";
 import { expect, it } from "vitest";
 import type { Rules } from "../src/contract.ts";
 import { TICK } from "../src/core.ts";
@@ -27,7 +27,7 @@ it("goes back threefold after a giant, in small steps, and nobody sees the numbe
     last = now;
     if (isThere) break;
   }
-  expect(isThere).toBe(true), expect(last[0]! / first[0]!).toBeCloseTo(PULL, 1);
+  expect(isThere).toBe(true), expect(last[0]! / first[0]!).toBeCloseTo((seaOf(0, 3).scale.grows * seaOf(0, 3).scale.start) / seaOf(1, 3).scale.start, 1);
   expect(rules.truth.you.width).toBeCloseTo(1, 5), expect(rules.truth.depth).toBe(1);
 });
 it("goes on with a run that was left", () => {

@@ -1,11 +1,11 @@
-// The places of the first sea by hands of code: node tests/places.ts [runs] [names,...] . Who is on the screen in each, how long one is there, what one finds to eat, how often one is caught.
+// The places of a sea by hands of code: node tests/places.ts [runs] [names,...], and DEPTH=1 for the second sea. Who is on the screen in each, how long one is there, what one finds to eat, how often one is caught.
 import { createRules } from "../src/rules/index.ts";
 import { HANDS, learner, PAGE, player } from "./hands.ts";
 
 export interface Stay { readonly id: string; seconds: number; caught: number; early: number; gap: number; snaps: number; rushes: number; chases: number; food: number; kinds: Map<string, number>; past: number; reached: number }
 /** One run through the first sea: how long somebody was at each place and what was there. */
-export function stays(name: string, seed: number, seconds = 400): { readonly places: Stay[]; readonly giant: number; /** Seconds from the moment at which the great fish fits until it is swallowed. */ readonly finds: number; readonly ended: boolean } {
-  const rules = createRules({ seed, runs: name === "first" ? 0 : 9, aspect: PAGE.width / PAGE.height }), by = name === "first" ? player(learner(0), seed) : HANDS[name]!(seed), { truth } = rules, step = 1 / 60;
+export function stays(name: string, seed: number, seconds = 400, depth = 0): { readonly places: Stay[]; readonly giant: number; /** Seconds from the moment at which the great fish fits until it is swallowed. */ readonly finds: number; readonly ended: boolean } {
+  const rules = createRules({ seed, runs: name === "first" ? 0 : 9, aspect: PAGE.width / PAGE.height, ...(depth && { kept: { seed, depth, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }) }), by = name === "first" ? player(learner(0), seed) : HANDS[name]!(seed), { truth } = rules, step = 1 / 60;
   const places = truth.sea.places.map(({ id }): Stay => ({ id, seconds: 0, caught: 0, early: 0, gap: 0, snaps: 0, rushes: 0, chases: 0, food: 0, kinds: new Map(), past: 0, reached: Infinity }));
   let hungry = 0, ready = Infinity, giant = Infinity, isOver = false;
   places[0]!.reached = 0;
@@ -36,7 +36,7 @@ export function stays(name: string, seed: number, seconds = 400): { readonly pla
 if (import.meta.filename === process.argv[1]) {
   const [runs = "12", names = "good,middle,beginner,first"] = process.argv.slice(2), middle = (all: number[]): number => all.toSorted((a, b) => a - b)[all.length >> 1]!;
   for (const name of names.split(",")) {
-    const all = Array.from({ length: Number(runs) }, (_, i) => stays(name, 100 + i));
+    const all = Array.from({ length: Number(runs) }, (_, i) => stays(name, 100 + i, 400, Number(process.env["DEPTH"] ?? 0)));
     console.log(`\n${name}: giant after ${middle(all.map(({ giant }) => giant)).toFixed(0)} s (from "it fits" ${middle(all.map(({ finds }) => finds)).toFixed(0)}, at most ${Math.max(...all.filter(({ giant }) => giant < Infinity).map(({ finds }) => finds)).toFixed(0)}), ${all.filter(({ giant }) => giant < Infinity).length} of ${runs}, ${all.filter(({ ended }) => ended).length} over before`);
     for (const [n, { id }] of all[0]!.places.entries()) {
       const list = all.map(({ places }) => places[n]!).filter(({ seconds }) => seconds > 0), sum = (pick: (one: Stay) => number): number => list.reduce((s, one) => s + pick(one), 0), seconds = sum((one) => one.seconds), kinds = new Map<string, number>();

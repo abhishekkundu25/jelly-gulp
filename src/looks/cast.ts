@@ -90,8 +90,8 @@ export function createCast() {
     // Before the giant comes, its shadow glides over the sea, far behind the hills and the way that it is going to swim.
     const stood = stand(scene, grown, time), far = stood.far, gone = giant.state === "shadow" ? giant.since : giant.state === "current" ? 3 + giant.since : -1;
     if (gone >= 0) {
-      const isGiant = giant.of === giantKind, width = isGiant ? Math.min(0.52 * view.tall, 0.75 * large) : 0.2 * view.tall, part = gone / GLIDES;
-      far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? 0.04 : Math.PI - 0.04, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
+      const isGiant = giant.of === giantKind, up = (isGiant && truth.sea.giant.stands) || 0.04, width = isGiant ? Math.min(0.52 * view.tall, 0.75 * large) : 0.2 * view.tall, part = gone / GLIDES;
+      far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? up : Math.PI - up, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
     return { far, stones: [...stones(truth, grown), ...stood.near], under, all, self, clouds: thick(scene), flashes: flashes(scene) };
   };
