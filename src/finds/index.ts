@@ -1,9 +1,9 @@
-import type { GameEvent, Rules, Scene, Truth } from "../contract.ts";
+import type { Colour, GameEvent, Glow, Rules, Scene, Truth } from "../contract.ts";
 import type { Shown } from "../looks/draw.ts";
 import type { Form } from "../looks/form.ts";
 import { shapeOf, take } from "../looks/shapes.ts";
 import { shownOf } from "./draw.ts";
-import type { Find } from "./find.ts";
+import { FEAST, type Find } from "./find.ts";
 import { load, save } from "./keep.ts";
 import { LEVELS, LIST } from "./list.ts";
 import { createShelf } from "./shelf.ts";
@@ -44,7 +44,11 @@ export function createFinds({ page, rules, isFirst, meets }: { readonly page: HT
       time += dt;
       if (truth.phase !== "pulling" && jobs.length && --rests < 0) rests = SELDOM, jobs.shift()!();
       if (events.some(({ kind }) => kind === "start" || kind === "arrived")) void near(truth.depth);
-      const told = watch.step(dt, truth, events);
+      const told = watch.step(dt, truth, events), { dark } = truth;
+      // In a dark sea a find is seen by its own light. The rules make that list anew in each step.
+      if (dark && watch.now) for (const { x, y, size, much, light = SOFT } of watch.now.play.shines?.(time, watch.now.since) ?? []) (dark.glows as Glow[]).push({ of: "light", x, y, reach: 1.1 * size, much: Math.min(1, 1.9 * much), light });
+      // The sprinkles of its moment have none of their own.
+      if (dark && watch.now && watch.now.since >= 0) (dark.glows as Glow[]).push({ of: "light", x: truth.you.x, y: truth.you.y, reach: 4 * truth.you.width, much: 0.5 * Math.sin(Math.PI * Math.min(1, watch.now.since / FEAST)), light: SOFT });
       if (told.length) shelf.tells();
       return told;
     },
@@ -57,4 +61,6 @@ export function createFinds({ page, rules, isFirst, meets }: { readonly page: HT
     },
   };
 }
+/** The light of a find that has no colour of its own. */
+const SOFT: Colour = [1, 0.9, 0.75];
 export type Finds = ReturnType<typeof createFinds>;

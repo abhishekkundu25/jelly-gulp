@@ -14,6 +14,8 @@ function board(): Form {
 }
 export const SWEETS: Readonly<Record<string, Kind>> = {
   sprinkle: { make: () => new Form().ball([0, 0, 0], [1, 1, 1], { milk: 0.75, sugar: 0.3 }, 10, 14), tall: 2, shows: 0 },
+  /** The same in a dark sea: small lights. */
+  sparkle: { make: () => { const form = new Form().ball([0, 0, 0], [1, 1, 0.3], {}, 7, 14); for (let i = 1; i < form.place.length; i += 4) form.place[i] = 3.3; return form; }, tall: 2, shows: 0 },
   /** What one sees of a level where one has never been. */
   bubble: { make: () => new Form().skin(26, 36, (u, a) => { const r = Math.sin(Math.PI * u); return [Math.cos(Math.PI * u), r * Math.cos(a), r * Math.sin(a)]; }, () => 0.05, () => ({ dye: [240, 252, 255], share: 0 })), tall: 2, shows: 0 },
   board: { make: board, tall: 1, shows: 0 },

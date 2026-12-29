@@ -20,7 +20,7 @@ export interface Now { readonly entry: Entry; readonly find: Find; readonly play
 /** Sees to it that finds come into a level, one at a time, and tells when one is found. It knows nothing of pictures and runs in Node. */
 export function createWatch({ kept, rules, get, isFirst = false, changed = () => {} }: { readonly kept: Finds; readonly rules: Pick<Rules, "find">; /** Those that have been fetched. */ readonly get: (id: string) => Find | undefined; /** The first run of a life teaches how to play: finds come later. */ readonly isFirst?: boolean; readonly changed?: () => void }) {
   let now: Now | null = null, waiting: Entry[] = [], next = 0, random = dice(1), level = -1, runs = isFirst ? 0 : 1, times = new Map<string, number>(), met = new Set<string>();
-  const does: Does = { calm: (seconds) => rules.find({ calm: seconds }), push: (x, y) => rules.find({ push: [x, y] }) }, between = ([low, high]: readonly [number, number]): number => low + (high - low) * random();
+  const does: Does = { calm: (seconds) => rules.find({ calm: seconds }), push: (x, y) => rules.find({ push: [x, y] }), looks: (y) => rules.find({ looks: y }) }, between = ([low, high]: readonly [number, number]): number => low + (high - low) * random();
   function begin({ depth, sea }: Truth): void {
     level = depth, now = null, times = new Map(), met = new Set(), random = dice(sea.seed + 97 * depth + 3);
     const here = LIST.filter((one) => one.level === depth % LEVELS && one.load), ids = meets(kept, visitOf(sea.seed, depth), here, random);
@@ -31,7 +31,7 @@ export function createWatch({ kept, rules, get, isFirst = false, changed = () =>
   /** Not while somebody hunts you, nor at the bed of the great fish: that is the moment of something else. */
   const isQuiet = ({ inside, you, giant, creatures }: Truth): boolean => !inside && !you.sockOf && giant.state !== "rests" && !creatures.some(({ mood }) => mood === "winds" || mood === "rushes");
   function comes(truth: Truth): void {
-    const { view, you, place } = truth, isLow = view.y - 0.5 * view.tall < LOW, isHigh = view.y + 0.5 * view.tall > truth.tall - 0.3, at = waiting.findIndex((one) => get(one.id) && (!one.isLow || isLow) && (!one.isHigh || isHigh) && place >= (one.from ?? 0));
+    const { view, you, place } = truth, isLow = view.y - 0.5 * view.tall < LOW, isHigh = view.y + 0.5 * view.tall > truth.tall - 2, at = waiting.findIndex((one) => get(one.id) && (!one.isLow || isLow) && (!one.isHigh || isHigh) && place >= (one.from ?? 0));
     if (at < 0) return void (next = 1);
     const [entry] = waiting.splice(at, 1) as [Entry], find = get(entry.id)!, ahead = you.vx < -1 ? -1 : 1, side = random() < 0.75 ? ahead : ahead > 0 ? -1 : 1;
     const play = find.begins({ truth, random, side }) ?? find.begins({ truth, random, side: side > 0 ? -1 : 1 });

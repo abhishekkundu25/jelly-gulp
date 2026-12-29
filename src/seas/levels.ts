@@ -26,7 +26,7 @@ const theWreck = sea("the-wreck", "The Wreck", pair(
 const openBlue = sea("open-blue", "The Open Blue", pair(
   { id: "sunlit", feeds: 0.29, tall: 24, fears: "sailfish", lives: [food("flyer", 0.45, [5, 7]), food("flyer", 0.45, [30, 30], { habit: "swarms" }), first("sailfish", ["flyer"], { half: 1.2 })] },
   { id: "wide", calm: 2, feeds: 0.35, tall: 20, fears: "hammerhead", lives: [food("flyer", 0.62, [5, 7]), food("flyer", 0.55, [30, 30], { habit: "swarms" }), second("hammerhead", ["sailfish", "flyer"], { half: 1.7, thick: 0.30 })], look: LANDS.bluedeep }, "lochie"),
-  { kind: "lochie", name: "lake monster", half: 1.9 }, LANDS.blue);
+  { kind: "lochie", name: "lake monster", half: 1.9 }, LANDS.blue, { isOpen: true });
 
 /** Night. Only what glows is seen. */
 const midnight = sea("midnight", "Midnight", pair(

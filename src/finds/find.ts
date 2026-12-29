@@ -21,6 +21,8 @@ export interface Does {
   /** Nobody begins to hunt you for so many seconds. Only while somebody is really at it, or it would be a place to hide for ever. */
   calm(seconds: number): void;
   push(x: number, y: number): void;
+  /** Up to there the picture is to reach just now, for what is above the water. */
+  looks(y: number): void;
 }
 /** One that is about just now. Its own rules know nothing of pictures and run in Node. */
 export interface Play {
@@ -33,7 +35,7 @@ export interface Play {
   /** `since`: seconds since it was found, below 0 before that. */
   step(dt: number, truth: Truth, events: readonly GameEvent[], does: Does, since: number): void;
   pieces(time: number, since: number): readonly Piece[];
-  /** What glints, seen from the corner of the eye. */
+  /** What glints, seen from the corner of the eye. In a dark sea it is the light by which one sees it. */
   shines?(time: number, since: number): readonly Shine[];
 }
 export interface Where { readonly truth: Truth; readonly random: () => number; /** To which side of the picture it comes, 1 right, -1 left. */ readonly side: 1 | -1 }

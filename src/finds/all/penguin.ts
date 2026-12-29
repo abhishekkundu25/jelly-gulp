@@ -5,7 +5,7 @@ import { solidsIn, type Solid } from "../../seas/stands.ts";
 import { dances, glad, type Find, type Piece, type Play, type Where } from "../find.ts";
 
 /** How long it is, how fast it slides by itself and with you beside it (`quick`), how near you have to be, and how far it goes with you. */
-const PENGUIN = { wide: 0.95, slow: 2.6, fast: 7.4, near: 4.2, slides: 26, stays: 26 } as const;
+const PENGUIN = { wide: 1.15, slow: 2.6, fast: 7.4, near: 4.2, slides: 26, stays: 26 } as const;
 const NIGHT: Dye = [70, 92, 176], SNOW: Dye = [255, 255, 255], APRICOT: Dye = [255, 156, 84], LIGHT = [0.74, 0.92, 1.0] as const;
 /** Of sugar, lying on its belly: blueberry on its back, white below, with its flippers spread and its feet behind. */
 function penguin(): Form {
@@ -19,6 +19,19 @@ function penguin(): Form {
   form.skin(12, 16, (u, a) => { const r = 0.085 * (1 - u) ** 0.7; return [0.68 + 0.24 * u, 0.055 + 0.75 * r * Math.cos(a), 0.10 + r * Math.sin(a)]; }, () => 0.04, () => ({ dye: APRICOT, milk: 0.8 }));
   form.leaf([0.20, -0.06, 0.34], { way: 3.35, long: 0.54, wide: 0.13, out: 0.12, curl: -0.25, paint: { dye: NIGHT, milk: 0.6 } });
   return form.eye([0.70, 0.145, 0.03], 0.052).eye([0.535, 0.150, 0.315], 0.062);
+}
+/** The same one on its feet, looking at whoever looks: as an egg, blueberry with a white bib, and with its flippers out. */
+function upright(waves: boolean): Form {
+  const form = new Form(), out = (u: number): number => 0.34 * Math.sin(Math.PI * Math.min(1, 0.985 * u)) ** 0.58 * (1 - 0.20 * soft(0.45, 0.10, u));
+  for (const side of [-1, 1]) form.ball([0.15 * side, -0.475, 0.16], [0.135, 0.050, 0.13], { dye: APRICOT, milk: 0.95 }, 9, 14);
+  for (const side of [-1, 1]) form.leaf([0.25 * side, 0.10, 0.04], { way: side > 0 ? (waves ? 0.75 : -0.85) : Math.PI + 0.80, long: 0.40, wide: 0.085, thick: 0.4, paint: { dye: NIGHT, milk: 0.85 } });
+  form.skin(44, 44, (u, a): Point => [out(u) * Math.sin(a), 0.50 - 0.98 * u, 0.85 * out(u) * Math.cos(a)], () => 0.3, (u, a) => {
+    // White on its breast, and two round cheeks that meet over its beak in a point.
+    const x = Math.sin(a), y = 0.50 - 0.98 * u, front = Math.cos(a) > 0, bib = 1 - soft(0.80, 0.92, Math.hypot(x / 0.92, (y + 0.17) / 0.34)), cheek = Math.max(0, 1 - soft(0.80, 0.98, Math.hypot((Math.abs(x) - 0.34) / 0.40, (y - 0.235) / 0.135))), w = front ? Math.max(bib, cheek) : 0;
+    return { dye: [NIGHT[0] + (SNOW[0] - NIGHT[0]) * w, NIGHT[1] + (SNOW[1] - NIGHT[1]) * w, NIGHT[2] + (SNOW[2] - NIGHT[2]) * w], milk: 0.85 + 0.12 * w, sugar: 0.4 * w };
+  });
+  form.skin(12, 18, (u, a): Point => { const r = 0.075 * (1 - u) ** 0.6; return [1.25 * r * Math.cos(a), 0.165 - 0.05 * u + 0.62 * r * Math.sin(a), 0.235 + 0.16 * u]; }, () => 0.04, () => ({ dye: APRICOT, milk: 0.95 }));
+  return form.eye([-0.105, 0.245, 0.225], 0.046).eye([0.105, 0.245, 0.225], 0.046);
 }
 function begins({ truth, side }: Where): Play | null {
   const goes = -side;
@@ -55,13 +68,16 @@ function begins({ truth, side }: Where): Play | null {
     pieces(time, since): Piece[] {
       return [
         ...wake.map(({ x, y, age }, i) => ({ kind: "bubble", x: x + 0.06 * Math.sin(9 * age + i), y, width: 0.16 * (1 - age) + 0.02, isFirm: true })),
-        { kind: "penguin", x, y, width: PENGUIN.wide * glad(since), pitch: pitch * roll + 0.03 * Math.sin(7 * time), roll, isFirm: true, isBefore: since >= 0 && y < truth.you.y },
+        // Found, it gets up on its feet and waves.
+        since < 0.15 ? { kind: "penguin", x, y, width: PENGUIN.wide, pitch: pitch * roll + 0.03 * Math.sin(7 * time), roll, isFirm: true }
+          : { kind: Math.sin(11 * since) > 0 ? "penguin-waves" : "penguin-stands", x, y, width: 1.35 * PENGUIN.wide * glad(since), pitch: 0.13 * Math.sin(5.5 * since), isFirm: true, isBefore: y < truth.you.y },
       ];
     },
     shines: (time) => [{ x, y, size: 3, much: 0.34 + 0.08 * Math.sin(3 * time) + 0.25 * part, light: LIGHT }],
   };
 }
+const kind = (make: () => Form) => ({ make, tall: 1, shows: 0 });
 export const find: Find = {
-  kinds: { penguin: { make: penguin, tall: 1, shows: 0 } }, begins,
-  sits: (time) => [{ kind: "penguin", x: 0.02 + 0.05 * Math.sin(0.9 * time), y: -0.16, width: 0.80, pitch: 0.04 * Math.sin(1.8 * time), isFirm: true }],
+  kinds: { penguin: kind(penguin), "penguin-stands": kind(() => upright(false)), "penguin-waves": kind(() => upright(true)) }, begins,
+  sits: (time) => [{ kind: time % 4 > 3.1 && Math.sin(11 * time) > 0 ? "penguin-waves" : "penguin-stands", x: 0, y: 0.01, width: 0.96, pitch: 0.05 * Math.sin(1.7 * time), isFirm: true }],
 };
