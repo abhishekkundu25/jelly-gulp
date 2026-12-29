@@ -18,7 +18,7 @@ export const EAT = {
   /** Whoever touches you is eaten: your body goes from the tail to the head and is so thick, and what comes so near to it, before you or anywhere, is drawn round to the mouth, so quickly. The head does not turn to it. */
   tail: -1.1, head: 0.5, thick: 0.4, before: 0.5, around: 0.33, sucks: 10,
   /** So much of a meal you become, by area, and how quickly you swell. */
-  grows: 0.096, swells: 0.16, settles: 0.7,
+  grows: 0.102, swells: 0.16, settles: 0.7,
   /** A sea is too small for more than so many times the width at which its giant fits: from there on you grow no more. */
   full: 1.22,
   /** Seconds to the belly, and there until it is molten. */
@@ -42,7 +42,9 @@ export const SOCK = {
 } as const;
 export const HUNT = {
   /** It comes nearer until it is so far off, draws back for a while, which gets shorter (`hard`), and rushes. */
-  near: 4.6, comes: 4.3 * PACE, winds: [1.3, 0.84], back: 1.3 * PACE, rush: 9.4 * PACE, long: 0.85, bends: [1.3, 1.75],
+  near: 4.6, comes: 4.3 * PACE, winds: [1.15, 0.76], back: 1.3 * PACE, rush: 9.4 * PACE, long: 0.85, bends: [1.3, 1.75], usual: 1.58,
+  /** While it draws back it looks for you as softly as this, in seconds, and after so much of that time it sets its way. */
+  looks: 0.4, sets: 0.6,
   /** It rushes to where you are going to be, for so much of the way that it takes. */
   leads: 0.65,
   /** Then it is out of breath, and leaves you alone for a while. After so many rushes it goes. The pause is so much shorter when it is hard. */
@@ -50,7 +52,7 @@ export const HUNT = {
   shown: 0.4, stays: 1, slow: { winds: 2, rush: 7 * PACE, shown: 2.2 },
   /** Whoever swims towards it is met sooner: so many seconds of how fast they come together. */
   meets: 0.75,
-  tired: 1.5, calm: [8, 14], sooner: 0.45, rushes: 3,
+  tired: 1.5, calm: [5.5, 10], sooner: 0.45, rushes: 3,
   /** Its mouth is so far before its middle and catches your middle in so much of its width and of yours. */
   mouth: 0.6, catches: 0.36, wider: 0.42,
 } as const;

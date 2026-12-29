@@ -23,35 +23,49 @@ export const SWIM = {
   tips: 0.09, tipsMost: 7,
 } as const;
 
-type Swims = { -readonly [K in "x" | "y" | "heading" | "pitch" | "roll" | "speed" | "bend" | "width"]: Creature[K] } & { vx: number; vy: number; /** To which side it looks or is turning, 1 or -1, and seconds since that began. */ side: number; turning: number };
+/**
+ * The larger somebody is, the heavier: all turning takes so many times as long as for a small fish. That is the one rule for everybody, nobody passes numbers
+ * of their own. What counts is how large it is in the picture, so a hunter stays as quick beside you while both of you grow. You are as light as the smallest.
+ */
+export const HEAVY = { /** As wide as this beside you one is light. */ light: 0.6, grows: 0.5, /** So softly a heavy one begins and ends to tip its nose, for each time that it is heavier. */ softly: 0.06 } as const;
+export const heavyOf = (width: number, yours: number): number => Math.max(1, width / (HEAVY.light * yours ** 0.8)) ** HEAVY.grows;
+
+type Swims = { -readonly [K in "x" | "y" | "heading" | "pitch" | "roll" | "speed" | "bend" | "width"]: Creature[K] } & { vx: number; vy: number; /** To which side it looks or is turning, 1 or -1, and seconds since that began. */ side: number; turning: number; /** How heavy it is, see HEAVY, and how fast its nose goes up just now. */ heavy: number; tipping: number };
 
 /** How it lies: its nose goes towards `x`, `y`, and to the other side it turns in one soft movement. Without a way it hangs level. */
-export function lies(one: Swims, x: number, y: number, dt: number, most = SWIM.tipsMost as number): void {
-  const far = Math.hypot(x, y), before = one.pitch;
+export function lies(one: Swims, x: number, y: number, dt: number): void {
+  const far = Math.hypot(x, y), before = one.pitch, { heavy } = one;
   one.turning += dt;
   if (far > 1e-6) {
     const side = Math.abs(x) > SWIM.sides * far ? Math.sign(x) : one.side;
-    if (side !== one.side && one.turning > SWIM.again) (one.side = side), (one.turning = 0);
+    if (side !== one.side && one.turning > SWIM.again * heavy) (one.side = side), (one.turning = 0);
   }
   const to = far > 1e-6 ? Math.asin(clamp(y / far, -0.98, 0.98)) : 0;
-  one.pitch += clamp((to - one.pitch) * ease(dt, far > 1e-6 ? SWIM.tips : SWIM.levels), -most * dt, most * dt);
-  one.roll = -one.side * Math.cos(Math.PI * smooth(0, SWIM.through, one.turning));
+  const wanted = clamp(((to - one.pitch) * ease(dt, far > 1e-6 ? SWIM.tips * heavy : SWIM.levels)) / dt, -SWIM.tipsMost / heavy, SWIM.tipsMost / heavy);
+  one.tipping += (wanted - one.tipping) * ease(dt, HEAVY.softly * (heavy - 1) + 1e-6), one.pitch += one.tipping * dt;
+  one.roll = -one.side * Math.cos(Math.PI * smooth(0, SWIM.through * heavy, one.turning));
   one.bend += ((one.side * (one.pitch - before)) / dt - one.bend) * ease(dt, 0.05);
 }
 
 /** Its head goes to where it swims, softly. What one sees of that is how it lies. */
-export function turn(one: Swims, dt: number, round = SWIM.round as number, most = SWIM.most as number): void {
-  const speed = Math.hypot(one.vx, one.vy), isMoving = speed > SWIM.level * one.width;
+export function turn(one: Swims, dt: number): void {
+  const speed = Math.hypot(one.vx, one.vy), isMoving = speed > SWIM.level * one.width, most = SWIM.most / one.heavy;
   if (isMoving) {
     const off = wrap(Math.atan2(one.vy, one.vx) - one.heading);
-    one.heading = wrap(one.heading + clamp(off * ease(dt, round), -most * dt, most * dt));
+    one.heading = wrap(one.heading + clamp(off * ease(dt, SWIM.round * one.heavy), -most * dt, most * dt));
   } else {
     // At rest it hangs level, looking to the side that it came from.
     const level = Math.cos(one.heading) >= 0 ? 0 : Math.PI;
     one.heading = wrap(one.heading + wrap(level - one.heading) * ease(dt, SWIM.levels));
   }
   one.speed = speed;
-  lies(one, isMoving ? one.vx : 0, isMoving ? one.vy : 0, dt, Math.min(most, SWIM.tipsMost));
+  lies(one, isMoving ? one.vx : 0, isMoving ? one.vy : 0, dt);
+}
+
+/** Turns the head to a way, wherever it swims to. */
+export function face(one: Swims, angle: number, dt: number, most = SWIM.most / one.heavy): void {
+  one.heading = wrap(one.heading + clamp(wrap(angle - one.heading) * ease(dt, SWIM.round * one.heavy), -most * dt, most * dt)), one.speed = Math.hypot(one.vx, one.vy);
+  lies(one, Math.cos(one.heading), Math.sin(one.heading), dt);
 }
 
 /** Moves you as somebody wishes. */

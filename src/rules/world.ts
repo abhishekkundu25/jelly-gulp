@@ -5,7 +5,11 @@ export type Open<T> = { -readonly [K in keyof T]: T[K] };
 /** Some that swim together: they keep to places around a middle that wanders. */
 export interface Shoal { x: number; y: number; heading: number; toHeading: number; speed: number; next: number }
 export type Swimmer = Open<Creature> & {
-  vx: number; vy: number; age: number; side: number; turning: number;
+  vx: number; vy: number; age: number; side: number; turning: number; heavy: number; tipping: number;
+  /** A push that it has not taken up yet: a heavy one does that slowly. */
+  pushX: number; pushY: number;
+  /** Where it is going to rush, and whether that is set. */
+  aims: number; isSet: boolean;
   shoal: Shoal | null; offX: number; offY: number;
   /** Seconds left of its mood, until it may hunt again, and how often it has rushed. */
   left: number; long: number; calm: number; rushes: number;

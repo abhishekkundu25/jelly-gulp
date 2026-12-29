@@ -1,6 +1,6 @@
 import { clamp, ease } from "../core.ts";
 import { FIT, GIANT, PACE } from "./numbers.ts";
-import { turn } from "./swim.ts";
+import { heavyOf, turn } from "./swim.ts";
 import { between, type Swimmer, type World } from "./world.ts";
 
 /** The one that is always larger: its shadow, the water that it moves, itself. And again after a while, until it fits. */
@@ -34,7 +34,7 @@ export function createGiant(world: World) {
       } else if (body && you.sockOf !== body.id) {
         const speed = (view.wide + 2.6 * large) / (isReady ? GIANT.slowly : GIANT.crosses);
         body.age += dt, body.vx += (side * speed - body.vx) * ease(dt, 0.6), body.vy = 0.12 * speed * Math.sin(0.9 * body.age);
-        body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, sea.tall - 0.45 * large), turn(body, dt, 0.5, 1);
+        body.x += body.vx * dt, body.y = clamp(body.y + body.vy * dt, 0.52 * large, sea.tall - 0.45 * large), (body.heavy = heavyOf(large, you.width)), turn(body, dt);
         // It has passed, or somebody has swum so far ahead that it would never come: then it comes again soon.
         const ahead = side * (body.x - view.x), isLeft = ahead < -(1.1 * view.wide + 1.6 * large) || Math.abs(body.y - view.y) > 1.2 * view.tall + 1.5 * large;
         if (isLeft || ahead > 0.5 * view.wide + 1.5 * large) {

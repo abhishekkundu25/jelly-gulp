@@ -23,7 +23,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   const lens = createView(), flow: [number, number] = [0, 0];
   const world = { creatures: [], random: dice(seed), told: [] as GameEvent[] } as unknown as World;
   const make = (more: Partial<Swimmer>): Swimmer => ({
-    pitch: 0, side: Math.cos(more.heading ?? 0) < 0 ? -1 : 1, turning: 9,
+    pitch: 0, side: Math.cos(more.heading ?? 0) < 0 ? -1 : 1, turning: 9, heavy: 1, tipping: 0, pushX: 0, pushY: 0, aims: 0, isSet: false,
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
     vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, shown: 0, isSlow: false, isDrawn: false, ...more,
   });
@@ -117,13 +117,13 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     // Two bodies, each a short rod with a round skin: they push each other away softly.
     const along = clamp(-dx * noseX(one) - dy * noseY(one), (0.43 - one.half) * one.width, (one.half - 0.55) * one.width), gapX = -dx - along * noseX(one), gapY = -dy - along * noseY(one), gap = Math.hypot(gapX, gapY) || 1e-6, deep = 0.42 * w + 0.44 * one.width - gap;
     if (deep > 0) {
-      const share = one.width ** 2 / (one.width ** 2 + w ** 2), x = gapX / gap, y = gapY / gap, hits = (one.vx - you.vx) * x + (one.vy - you.vy) * y, by = Math.min(deep, 6 * w * dt);
-      you.x += x * by * share, you.y += y * by * share, one.x -= x * by * (1 - share), one.y -= y * by * (1 - share);
+      const share = one.width ** 2 / (one.width ** 2 + w ** 2), x = gapX / gap, y = gapY / gap, hits = (one.vx - you.vx) * x + (one.vy - you.vy) * y, by = Math.min(deep * ease(dt, 0.05), 6 * w * dt), gives = Math.min(by * (1 - share), 0.7 * w * dt);
+      you.x += x * by * share, you.y += y * by * share, one.x -= x * gives, one.y -= y * gives;
       if (hits > 0 && one.fit === "even" && one.mood !== "flies") {
         // A toy: it flies off, and you hardly feel it.
         const off = BUMP.flies * w + BUMP.more * hits;
         you.vx += x * hits * (1 - BUMP.keeps), you.vy += y * hits * (1 - BUMP.keeps), one.vx = -x * off, one.vy = -y * off, one.mood = "flies", helps(one, off), one.left = BUMP.long, one.part = 0;
-      } else if (hits > 0) you.vx += x * hits * share, you.vy += y * hits * share, one.vx -= x * hits * (1 - share), one.vy -= y * hits * (1 - share);
+      } else if (hits > 0) you.vx += x * hits * share, you.vy += y * hits * share, one.pushX -= x * hits * (1 - share), one.pushY -= y * hits * (1 - share);
       if (hits > 1.5 * PACE * w && truth.time - bumped > 0.35) bumped = truth.time, tell({ kind: "bump", id: one.id, x: you.x - x * 0.42 * w, y: you.y - y * 0.42 * w, speed: hits });
     }
     return open;
@@ -136,7 +136,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     you.sock = Math.min(1, you.sock + dt / (isGiant ? GIANT.stretch : SOCK.long));
     const part = smooth(0, 1, you.sock), slow = SOCK.slow * you.width * (isGiant ? 0.3 : 1);
     one.mood = "sleepy", one.left = 1, one.part = you.sock;
-    one.vx = Math.cos(one.heading) * slow, one.vy = Math.sin(one.heading) * slow, one.x += one.vx * dt, one.y += one.vy * dt, one.speed = slow;
+    one.vx += (Math.cos(one.heading) * slow - one.vx) * ease(dt, 0.12), one.vy += (Math.sin(one.heading) * slow - one.vy) * ease(dt, 0.12), one.x += one.vx * dt, one.y += one.vy * dt, one.speed = Math.hypot(one.vx, one.vy);
     you.heading = wrap(you.heading + wrap(one.heading - you.heading) * ease(dt, 0.09)), lies(you, noseX(one), noseY(one), dt);
     you.x = one.x + fromX * (1 - part), you.y = one.y + fromY * (1 - part), you.vx = one.vx, you.vy = one.vy, you.speed = slow, you.mouth = 1;
     if (you.sock < 1) return;
@@ -170,7 +170,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     const inside = truth.inside!, one = creatures.find(({ id }) => id === inside.by)!;
     you.held = Math.min(1, you.held + dt / 0.18), you.mouth *= 1 - ease(dt, 0.1);
     const part = ease(dt, 0.06), x = one.x + 0.12 * one.width * (wish?.x ?? 0), y = one.y + 0.1 * one.width * (wish?.y ?? 0);
-    you.x += (x - you.x) * part, you.y += (y - you.y) * part, you.vx = one.vx, you.vy = one.vy, turn(you, dt, 0.2, 5);
+    you.x += (x - you.x) * part, you.y += (y - you.y) * part, you.vx = one.vx, you.vy = one.vy, turn(you, dt);
     if (isPressed) (truth.inside = { ...inside, presses: inside.presses + 1, left: inside.left - dt }), tell({ kind: "press", part: Math.min(1, (inside.presses + 1) / inside.needs) });
     else truth.inside = { ...inside, left: inside.left - dt };
     isPressed = false;
@@ -231,7 +231,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
         if (other === one || other.heldBy || other === giant.body || other.width < 1.2 * you.width || other.id === you.sockOf || other.id === truth.inside?.by) continue;
         const dx = one.x - other.x, dy = one.y - other.y, cos = noseX(other), sin = noseY(other), at = clamp(dx * cos + dy * sin, (0.5 - other.half) * other.width, 0.6 * other.width), x = dx - at * cos, y = dy - at * sin, far = Math.hypot(x, y) || 1e-6;
         if (far > 0.5 * (one.width + other.width) || one.vx * x + one.vy * y > 0) continue;
-        one.vx = (x / far) * 0.6 * goes, one.vy = (y / far) * 0.6 * goes, other.vx -= (x / far) * 0.3 * goes, other.vy -= (y / far) * 0.3 * goes;
+        one.vx = (x / far) * 0.6 * goes, one.vy = (y / far) * 0.6 * goes, other.pushX -= (x / far) * 0.3 * goes, other.pushY -= (y / far) * 0.3 * goes;
         other.mood = "sleepy", other.left = BUMP.daze, other.part = 0;
         tell({ kind: "knock", id: one.id, on: other.id, x: one.x - 0.5 * one.width * (x / far), y: one.y - 0.5 * one.width * (y / far) });
         break;
@@ -256,7 +256,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     for (let i = 0; i < large.length; i++) for (let j = i + 1; j < large.length; j++) {
       const a = large[i]!, b = large[j]!, dx = b.x - a.x, dy = (b.y - a.y) * 1.7, far = Math.hypot(dx, dy) || 1e-6, deep = 1.05 * (a.width + b.width) - far;
       if (deep <= 0) continue;
-      const share = b.width ** 2 / (a.width ** 2 + b.width ** 2), by = Math.min(deep, 2.4 * you.width * dt), x = (dx / far) * by, y = (dy / far) * by;
+      const share = b.width ** 2 / (a.width ** 2 + b.width ** 2), by = Math.min(deep * ease(dt, 0.3), 2.4 * you.width * dt), x = (dx / far) * by, y = (dy / far) * by;
       a.x -= x * share, a.y -= y * share, b.x += x * (1 - share), b.y += y * (1 - share);
     }
   }

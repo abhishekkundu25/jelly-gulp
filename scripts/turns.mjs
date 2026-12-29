@@ -8,6 +8,7 @@ import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), film = args.includes("--film") ? args[args.indexOf("--film") + 1] : "", server = url ? null : await serve(), browser = await chromium.launch();
 const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 26 };
+// Then the others by their weight, from small ones to the giant, while one weaves past them closely.
 /** Where the pointer goes, in widths beside the fish: x, y, and seconds it stays; and what there is to eat, where. */
 const SCENES = {
   "long ways": { way: [[6, 0, 1.2], [-6, 1, 1.2], [5, 3, 1.2], [-4, -2, 1.2]] },
@@ -18,6 +19,11 @@ const SCENES = {
   "eats behind": { food: [[-2.2, 0.1]], way: [[-2.2, 0.1, 1.6]] }, "eats close behind": { food: [[-1.25, -0.2]], way: [[-1.25, -0.2, 1.4]] }, "swims past one": { food: [[1.8, 0.75]], way: [[4.5, 0, 1.4]] },
   "eats a shoal": { food: [[2, 0.5], [2.6, -0.4], [3.1, 0.6], [2.4, 1.3]], way: [[2, 0.5, 0.35], [2.6, -0.4, 0.35], [3.1, 0.6, 0.35], [2.4, 1.3, 1]] }, "two at once": { food: [[1.5, 0.1], [-1.5, 0.1]], way: [[1.5, 0.1, 0.45], [-1.5, 0.1, 1.4]] },
 };
+/**
+ * The others, while you weave past closely from side to side. The heavier somebody is, the slower: `heavy` is how much slower than a small fish (src/rules/swim.ts).
+ * `jolt`: how much its speed changes at most from one picture to the next, in its widths a second.
+ */
+const OTHERS = { "a hunter": { kind: "shark", width: 1.6, hunts: true, seconds: 14 }, "a hunter from afar": { kind: "shark", width: 1.6, hunts: true, seconds: 5, far: true }, "a large hunter": { kind: "shark", width: 2.3, hunts: true, seconds: 14 }, "a large gummy": { kind: "gummy", width: 1.55, seconds: 7 }, "an eel": { kind: "eel", width: 1.5, half: 2.7, seconds: 7 }, "a bumped one": { kind: "gummy", width: 1, seconds: 5, bumped: true }, "a small one": { kind: "gummy", width: 0.6, seconds: 5, stays: true }, "the giant": { giant: true, seconds: 9 } };
 let isBad = false;
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 750 } });
@@ -58,6 +64,39 @@ try {
       if (circle) yield* go(0, 0, circle, true);
       return told;
     };
+    window.past = ({ kind, width, hunts = false, half = 1.05, seconds, bumped = false, stays = false, giant = false, far = false }, seed) => {
+      rules.restart(seed), rules.press();
+      const { you } = rules.truth, moods = {};
+      let one = null, was = null;
+      const alone = () => { for (const other of truth.creatures) if (other !== one && !other.heldBy && other.id !== truth.giant.id) other.x = truth.you.x + 1e4; };
+      for (let i = 0; i < 110; i++) truth.you.y += (30 - truth.you.y) * 0.06, (truth.you.vy = 0), point(truth.you.x + 0.1, truth.you.y), step(dt);
+      for (let n = 0; n < 1500 && !(giant ? truth.giant.state === "body" : (one = truth.creatures.find((other) => !other.heldBy && other.shoal) ?? null)); n++) point(truth.you.x + 0.1, truth.you.y), (truth.you.safe = 9), step(dt), giant && alone();
+      if (giant) one = truth.creatures.find(({ id }) => id === truth.giant.id);
+      const me = truth.you, w = me.width;
+      if (!giant) Object.assign(one, { kind, half, hunts, flees: 0, width: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99 }, offX: 0, offY: 0 });
+      for (let i = 0; i < 40; i++) alone(), point(me.x, me.y), (me.safe = 9), step(dt);
+      for (let i = 0; i < seconds * 60; i++) {
+        alone(), (me.safe = 9), (me.pearls = 3);
+        if (hunts) one.rushes = Math.min(one.rushes, 1), one.mood === "swims" && (one.calm = -1);
+        // Close past its nose, from side to side, over and under.
+        const t = i * dt, reach = 1.3 * w + (giant ? 0.5 : 0.7) * one.width;
+        if (far && one.mood === "hunts" && Math.hypot(one.x - me.x, one.y - me.y) < 6.5 * w) one.x += Math.sign(one.x - me.x) * 0.02 * w;
+        far ? point(me.x + 2 * w * Math.sin(3.1 * t), me.y + 2 * w * Math.sin(2.3 * t)) : bumped && t < 0.8 ? point(one.x, one.y) : point(one.x + reach * Math.sin(3.1 * t), one.y + 0.8 * reach * Math.sin(2.3 * t + 1));
+        const at = [one.x, one.y];
+        step(dt);
+        if (!truth.creatures.includes(one) || truth.inside || one.heldBy) break;
+        const row = bodies.solved.get(one.id)?.row, places = [];
+        if (row !== undefined) for (let k = 0, first = row * (bodies.rows.length / 8); k < 32; k += 2) places.push([(bodies.rows[first + 4 * k] + truth.view.x - one.x) / one.width, (bodies.rows[first + 4 * k + 1] + truth.view.y - one.y) / one.width]);
+        const now = { h: one.heading, p: one.pitch, r: one.roll, vx: (one.x - at[0]) / dt / one.width, vy: (one.y - at[1]) / dt / one.width, places };
+        if (was) {
+          const mood = (moods[one.mood] ??= { nose: 0, side: 0, body: 0, jolt: 0, heavy: one.heavy ?? 0, time: 0 }), set = (key, much) => (mood[key] = Math.max(mood[key], much));
+          mood.time += dt, set("nose", Math.abs(wrap(now.p - was.p)) / dt), set("side", Math.abs(now.r - was.r) / dt), set("jolt", Math.hypot(now.vx - was.vx, now.vy - was.vy));
+          if (places.length && was.places.length) places.forEach(([x, y], k) => set("body", Math.hypot(x - was.places[k][0], y - was.places[k][1]) / dt));
+        }
+        was = now;
+      }
+      return moods;
+    };
     window.runs = (scene) => { const all = window.scene(scene); for (;;) { const { done, value } = all.next(); if (done) return value; } };
     window.shoot = (scene) => { window.now = window.scene(scene); };
     window.more = () => { const { done } = window.now.next(); draw(dt); return !done; };
@@ -76,6 +115,17 @@ try {
       const wrong = [turn > LIMITS.turn && "turns too fast", roll > LIMITS.roll && "goes round too fast", !scene.food && name !== "left right quick" && a > LIMITS.changes && "changes its mind", body > LIMITS.body && "its body jumps", wants && gulps < (name === "swims past one" ? 0 : wants) && "did not eat"].filter(Boolean);
       isBad ||= wrong.length > 0;
       console.log(`${wrong.length ? "BAD " : "ok  "} ${name.padEnd(18)} turn ${turn.toFixed(1).padStart(5)}  side ${roll.toFixed(1).padStart(5)}  changes ${changes}  body ${body.toFixed(1).padStart(5)}  ${wants ? `ate ${gulps} of ${wants}` : ""}  ${wrong.join(", ")}`);
+    }
+    for (const [name, asked] of Object.entries(OTHERS)) {
+      // Three different runs, and the worst of each mood.
+      const moods = {};
+      for (const seed of [3, 8, 21]) for (const [mood, told] of Object.entries(await page.evaluate(([asked, seed]) => window.past(asked, seed), [asked, seed]))) { const all = (moods[mood] ??= { time: 0 }); for (const key of Object.keys(told)) all[key] = key === "time" ? all.time + told.time : Math.max(all[key] ?? 0, told[key]); }
+      for (const [mood, { nose, side, body, jolt, heavy, time }] of Object.entries(moods)) {
+        // The heavier the slower. One that you have bumped is a toy: it may start at once and turn over.
+        const isToy = asked.bumped || asked.stays, most = { nose: 7.7 / heavy + (mood === "flies" ? 2 : 0), side: 12.6 / heavy, body: isToy ? 26 : 26 / heavy, jolt: isToy ? 8 : 1.8 / heavy }, told = { nose, side, body, jolt }, wrong = Object.keys(most).filter((key) => told[key] > most[key]);
+        isBad ||= wrong.length > 0;
+        console.log(`${wrong.length ? "BAD " : "ok  "} ${name.padEnd(18)} ${mood.padEnd(7)} ${time.toFixed(1).padStart(5)} s  heavy ${heavy.toFixed(2)}  nose ${nose.toFixed(1).padStart(5)}  side ${side.toFixed(1).padStart(5)}  body ${body.toFixed(1).padStart(5)}  jolt ${jolt.toFixed(2)}${wrong.length ? `  too much: ${wrong.join(", ")}` : ""}`);
+      }
     }
   }
 } finally { await browser.close(), server?.close(); }
