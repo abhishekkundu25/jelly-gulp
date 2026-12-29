@@ -100,11 +100,11 @@ Files of their own in `src/looks/deep`, each with a line in `LATER`. `node scrip
 | `glowworm` | 11, food | 0.45 to 0.6 | 0.9 | drops of light on threads; 2,400 corners |
 | `nautilus` | 11, first hunter | 1.1, `blows` 1.36 | 0.7 | `fans`: a hood and arms come out of its shell |
 | `dragon` | 11, great hunter | 2.45 | 1.8 | whiskers of light |
-| `arm` | 12 | 1.7, about 9.5 long | 2.8 | `rolls`: its tip rolls up by its mood |
+| `arm` | 12 | 1.9, about 21 long | 5.6 | `rolls`: its tip rolls up by its mood. Its root is always beyond the picture |
 | `tip` | 12, the meal | 0.5 | 0.3 | what one has bitten off |
 
 - **`lamp` with a `turn` of 2** is a bulb: bright by itself, without an edge.
-- **An arm of the kraken** is a creature of its own, its nose is the tip. `winds`: it rolls up with `part`. `rushes`: it stretches out. `sleepy`: it lies there straight, and with `bitten: "ahead"` its tip is golden, only then. `arms: 0`: the same arm without its tip.
+- **An arm of the kraken** is a creature of its own, its nose is the tip. The same wine-black liquorice as the kraken, always in soft bends, with a row of ember lights that fills towards the tip as it winds up. `winds`: it rolls up with `part`. `rushes`: it stretches out. `sleepy`: it lies there with only its tip curled, and with `bitten: "ahead"` that tip is golden, only then. `arms: 0`: the same arm without its tip. How the fight goes: [kraken.md](kraken.md).
 - **The kraken** draws as many arms as `arms` says, 7 without it (`limbs`), and its ember is brighter with each that is gone. `bring(["kraken"])` fetches `arm` and `tip` too.
 - **A hunter never glows like honey**, or it looks like food.
 - No mouth opens wider than the head it is in (`throat` in `src/body/body.ts`).

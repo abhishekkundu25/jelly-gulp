@@ -1,5 +1,5 @@
 import type { Creature, Rules, Truth, Wish } from "../src/contract.ts";
-import { clamp, dice, smooth } from "../src/core.ts";
+import { clamp, dice, noseX, smooth } from "../src/core.ts";
 import { createHand } from "../src/hand/index.ts";
 
 /** A hand of code: what it wishes now. It presses by itself. */
@@ -93,7 +93,7 @@ export function player(skill: Skill, seed: number): HandOf {
           if (skill.sorts && one.colour === you.colour && you.row > 1 && you.rush <= 0) worth += 0.7 * you.row;
         } else if (isTail) {
           // From behind: first to a place behind its tail, then in.
-          const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, long = Math.max(0, ((one as { half?: number }).half ?? 1.4) - 1.6), /** There, but looking away from it: out again, and once more. */ isWrong = truth.giant.id === one.id && Math.cos(you.heading - one.heading) < 0.4 && Math.hypot(dx, dy) < 1.7 * one.width, isIn = !isWrong && behind < -(0.7 + long) * one.width && aside < 0.9 + 0.3 * far, back = (isIn ? 0.75 : 1.9) + long;
+          const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, long = Math.max(0, ((one as { half?: number }).half ?? 1.4) - 1.6), /** There, but looking away from it: out again, and once more. */ isWrong = truth.giant.id === one.id && noseX(you) * cos < 0.4 && Math.hypot(dx, dy) < 1.7 * one.width, isIn = !isWrong && behind < -(0.7 + long) * one.width && aside < 0.9 + 0.3 * far, back = (isIn ? 0.75 : 1.9) + long;
           (atX = one.x - back * one.width * cos), (atY = one.y - back * one.width * sin);
           if (!isIn && aside < 1.2 * one.width) atY += 1.6 * one.width * (dy > 0 ? -1 : 1);
           const way = Math.hypot(atX - you.x, atY - you.y) / w;
