@@ -73,6 +73,7 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
       gpu.mark();
       return Math.min(made, 0.99);
     },
+    meets: looks.meets,
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },
     setPace(isOn) { if (isOn !== isPaced) (isPaced = isOn), quick.rest(); },
     draw(now: Scene) {

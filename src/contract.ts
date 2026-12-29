@@ -385,6 +385,8 @@ export interface Layer {
 export interface Picture {
   /** Before the first picture: makes a little more of what will be needed, and tells how much of it is there, up to 1. Whatever is made only when it is seen comes late. */
   prepare(): number;
+  /** Somebody has come who was not there at the beginning: the chip gets its shape before anyone sees it. */
+  meets(kind: KindId): void;
   /** Off while pictures come seldom on purpose, which says nothing about the device. */
   setPace(isOn: boolean): void;
   resize(width: number, height: number, ratio: number): void;

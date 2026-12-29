@@ -1,9 +1,9 @@
 // A bench for looks alone, without any rules: scripts/still.mjs, sign.mjs and looks-cost.mjs draw with `window.bench`. Needs `npx vite --port 5293 --strictPort`.
-import type { Colour, Scene, Weed } from "../src/contract.ts";
+import type { Colour, Scene, Sea, Weed } from "../src/contract.ts";
 import { createLooks, madeShown, SIGNS, weedShown, type Drawn } from "../src/looks/draw.ts";
 import { numbersOf, SEA_NUMBERS } from "../src/looks/light.ts";
 import { noise } from "../src/looks/noise.ts";
-import type { LookId } from "../src/looks/shapes.ts";
+import { bring, kindOf, shapeOf, type LookId } from "../src/looks/shapes.ts";
 import { BYTES, createGpu, type Uniforms } from "../src/picture/gl.ts";
 import { coralGarden } from "../src/seas/coral-garden.ts";
 import { sodaSprings } from "../src/seas/soda-springs.ts";
@@ -12,7 +12,9 @@ import floats from "../src/water/float.frag.glsl?raw";
 import { EACH } from "../src/water/index.ts";
 import { createWaterLayer, createWeedLayer } from "../src/water/layer.ts";
 
-const canvas = document.querySelector("canvas")!, gpu = createGpu(canvas), SEAS = [tidePool(7), coralGarden(7), sodaSprings(7)];
+/** Blue and deep, until the places of the last levels have a look of their own. */
+const deep: Sea = { ...tidePool(7), id: "deep", look: { ...tidePool(7).look, water: [[0.42, 0.80, 0.95], [0.12, 0.48, 0.80], [0.04, 0.22, 0.52]], light: [0.90, 0.98, 1.0], ground: [0.80, 0.86, 0.94], hills: [[0.34, 0.50, 0.98], [0.30, 0.70, 0.95], [0.46, 0.44, 0.96], [0.30, 0.62, 1.00]] } };
+const canvas = document.querySelector("canvas")!, gpu = createGpu(canvas), SEAS = [tidePool(7), coralGarden(7), sodaSprings(7), deep];
 const uniforms: Uniforms = {
   uView: { value: [0, 0, 1, 1] }, uSea: { value: [1, 1] }, uDrift: { value: [0, 1] }, uGroundAt: { value: [0, 0, 1] }, uGrown: { value: 1 }, uTime: { value: 0 }, uTall: { value: 90 }, uPixel: { value: 0.01 }, uWaves: { value: new Float32Array(24) },
   ...Object.fromEntries(SEA_NUMBERS.map((name) => [name, { value: [] }])),
@@ -37,4 +39,5 @@ function draw({ x, y, tall, time = 0, far = [], stones = [], weeds = [], all, se
   const you = all.find(({ kind }) => kind === "you"), self = all.filter((one) => one === you || (one.seed ?? 0) > 1);
   looks.draw({ far: put(far, at), stones: put(stones, at), all: put(all.filter((one) => !self.includes(one)), at), self: put(self, at), ...(you && juice && { inside: { level: [you.x - x + 0.1 * you.width * Math.cos(you.heading ?? 0), you.y - y + 0.1 * you.width * Math.sin(you.heading ?? 0), you.width, juice.level], slosh: juice.slosh, blobs: juice.blobs, dyes: juice.dyes } }), clouds: { count: clouds.length, place: Float32Array.from(clouds.flatMap(([cx, cy, size], i) => [cx! - x, cy! - y, size!, (0.37 * i) % 1])), dye: Float32Array.from(clouds.flatMap(([, , , r, g, b, much]) => [r!, g!, b!, much!])) } }, pixel, undefined, (isBefore) => (isBefore ? before : behind).draw(scene), () => floating.draw(scene));
 }
-Object.assign(window, { bench: { draw, finish: gpu.finish, uniforms, JUICES } });
+await bring(["blue", "calf", "ship", "submarine", "serpent", "squid", "kraken"]);
+Object.assign(window, { bench: { shapeOf, kindOf, draw, finish: gpu.finish, uniforms, JUICES } });
