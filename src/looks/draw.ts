@@ -71,6 +71,8 @@ export interface Shown {
   /** What stands on the ground and does not bend. */
   readonly stones: readonly Drawn[];
   readonly all: readonly Drawn[];
+  /** Your heart, which shines through whatever floats before it. */
+  readonly heart?: { readonly x: number; readonly y: number; readonly size: number };
 }
 
 /** What goes before a fragment shader that draws light, which is made ready for the screen where it is drawn. */
@@ -93,6 +95,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   const near = gpu.pass({ vertex: text(creatureVertex), fragment: text(creatureFragment, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(creatureVertex), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
   const solved = gpu.pass({ vertex: text(`${bodied}\n${solvedVertex}`), fragment: text(`${cracks}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
   const glowPass = gpu.pass({ vertex: text(glowVertex), fragment: text(glowFragment), uniforms: shared, adds: true, side: "both" });
+  const heartPass = gpu.pass({ vertex: text(glowVertex), fragment: text(glowFragment), uniforms: shared, ...over });
   const many = new Map<LookId, Many>(), patches = new Many();
   patches.mesh.send("position", Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3).send("index", Uint32Array.of(0, 1, 2, 0, 2, 3), 1);
   const manyOf = (kind: LookId): Many => {
@@ -109,11 +112,11 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   /** Those of a kind that follow each other go in one go, but for those that are solved. */
   function draw(all: readonly Drawn[], pass: typeof near): void {
     for (let i = 0; i < all.length; ) {
-      const { kind, row, own } = all[i]!, { tall, shows, heart: place } = kindOf(kind), [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind);
+      const { kind, row, own } = all[i]!, { tall, shows, isWavy = false, heart: place } = kindOf(kind), isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = manyOf(kind);
       some.count = 0;
       do {
         const { x, y, width, heading, roll, bend, beat, dye, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, VIOLET, 0.34 * cold) : DARK } = all[i]!;
-        some.add({ place: [x, y, width, roll], way: [Math.cos(heading), Math.sin(heading), bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, 0], heart: [...heart, seed] });
+        some.add({ place: [x, y, width, roll], way: [Math.cos(heading), Math.sin(heading), bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...dye, isWavy ? 2 : isMe ? 1 : 0], heart: [...heart, seed] });
       } while (++i < all.length && row === undefined && all[i]!.kind === kind && all[i]!.row === undefined);
       shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0];
       if (row !== undefined) shared["uBody"]!.value = row, shared["uOwn"]!.value = own ?? DARK;
@@ -135,17 +138,21 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     for (const { x, y, wide, high, way, much, light, takes = 0 } of all) patches.add({ place: [x, y, wide, high], way: [Math.cos(way), Math.sin(way), much, takes], look: NOTHING, dye: [...light, 0], heart: NOTHING });
     gpu.copies(glowPass, patches.send(), patches.count);
   }
+  function drawHeart({ x, y, size }: { readonly x: number; readonly y: number; readonly size: number }): void {
+    patches.count = 0, patches.add({ place: [x, y, size, size], way: [1, 0, 0.62 + 0.10 * Math.sin(1.9 * (shared["uTime"]!.value as number)), 0.52], look: NOTHING, dye: [1.0, 0.44, 0.27, 0], heart: NOTHING });
+    gpu.copies(heartPass, patches.send(), 1);
+  }
   return {
     /** What a pass has to be told that draws among all this. */
     shared,
     resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, 4], [glow, 8]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
     /** `now` are the rows of the solver. `weed` draws what stands behind all creatures or before them, and `juice` what floats before them. */
-    draw({ far, stones, all }: Shown, pixel: number, now?: Float32Array, weed?: (isBefore: boolean) => void, juice?: () => void): void {
+    draw({ far, stones, all, heart }: Shown, pixel: number, now?: Float32Array, weed?: (isBefore: boolean) => void, juice?: () => void): void {
       if (now) rows.set(now), gpu.refill(bodies);
       gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow(around(all, pixel));
       gpu.into(behind, { keep: true }), gpu.draw(water, 3), draw(far, distant), gpu.draw(ground, 3);
       gpu.into(rays, { keep: true }), gpu.draw(raysPass, 3);
-      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(stones, near), draw(all, near), weed?.(true), juice?.(), gpu.draw(lay, 3);
+      gpu.into(null, { keep: true }), gpu.draw(show, 3), weed?.(false), draw(stones, near), draw(all, near), heart && drawHeart(heart), weed?.(true), juice?.(), gpu.draw(lay, 3);
     },
   };
 }

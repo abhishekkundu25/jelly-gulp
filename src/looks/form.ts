@@ -5,6 +5,8 @@ export type Dye = readonly [red: number, green: number, blue: number];
 export interface Paint {
   /** As bytes. Without it the skin has the dye that each one of its kind is given. */
   readonly dye?: Dye;
+  /** How much of the dye that is given comes instead of it all the same, 0 to 1. */
+  readonly share?: number;
   /** How much it is pudding and not clear jelly, and how much sugar lies on it, 0 to 1. A fin has there how far out it is. */
   readonly milk?: number;
   readonly sugar?: number;
@@ -43,17 +45,17 @@ export class Form {
   readonly loose: number[] = [];
   readonly index: number[] = [];
 
-  private point([x, y, z]: Point, [a, b, c]: Point, { dye, milk = 0, sugar = 0 }: Paint, deep: number, what: number, out = 0, which = 0): void {
+  private point([x, y, z]: Point, [a, b, c]: Point, { dye, share = 0, milk = 0, sugar = 0 }: Paint, deep: number, what: number, out = 0, which = 0): void {
     this.position.push(x, y, z), this.normal.push(a, b, c);
-    this.colour.push(...(dye ?? [255, 255, 255]), dye ? 0 : 255), this.place.push(deep, what, milk, sugar), this.loose.push(out, which);
+    this.colour.push(...(dye ?? [255, 255, 255]), dye ? Math.round(255 * share) : 255), this.place.push(deep, what, milk, sugar), this.loose.push(out, which);
   }
 
   /**
    * A closed skin of rings from the nose to the tail. `at` is asked with how far along it is, 0 to 1, and how far round, as an
    * angle from the top; `deep` is half of how thick it is in its middle, for the light that goes through it. The rings lie closer
-   * towards both ends, so that these are round. A ring at an end may be a point or a flat edge.
+   * towards both ends, so that these are round. A ring at an end may be a point or a flat edge. What `hangs` loose is no part of the body itself: see `Petal`.
    */
-  skin(rows: number, round: number, at: Surface, deep: (along: number) => number, paint: (along: number, angle: number) => Paint = () => ({})): this {
+  skin(rows: number, round: number, at: Surface, deep: (along: number) => number, paint: (along: number, angle: number) => Paint = () => ({}), hangs?: 0 | 1 | 2): this {
     const first = this.position.length / 3, wide = round + 1, all = (rows + 1) * wide, places: Point[] = [], alongAt = (r: number): number => 0.5 - 0.5 * Math.cos((Math.PI * r) / rows), angleAt = (i: number): number => (2 * Math.PI * (i % round)) / round;
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= round; i++) places.push(at(alongAt(r), angleAt(i)));
     const isPoint = (r: number): boolean => { const [x, y, z] = places[r * wide]!; return places.slice(r * wide, (r + 1) * wide).every(([a, b, c]) => Math.hypot(a - x, b - y, c - z) < 1e-6); }, starts = isPoint(0), ends = isPoint(rows);
@@ -81,7 +83,7 @@ export class Form {
       const n = [0, 0, 0], along = alongAt(Math.floor(k / wide));
       for (const j of alike(k)) for (let d = 0; d < 3; d++) n[d]! += sum[3 * j + d]!;
       const long = (Math.hypot(...n) || 1) * out;
-      this.point(places[k]!, [n[0]! / long, n[1]! / long, n[2]! / long], paint(along, angleAt(k % wide)), deep(along), BODY);
+      this.point(places[k]!, [n[0]! / long, n[1]! / long, n[2]! / long], paint(along, angleAt(k % wide)), deep(along), BODY, hangs === undefined ? 0 : Math.max(along, 0.01), hangs);
     }
     for (const corner of corners) this.index.push(first + corner);
     return this;

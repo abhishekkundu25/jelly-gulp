@@ -76,7 +76,7 @@ void main() {
   if (what > 0.75 && what < 2.5) {
     // A fin: a thin clear veil. Light runs out in it along its rays, and it is brightest at its rim.
     float rim = what - 1.0, out_ = vFinish.w, ray = pow(0.5 + 0.5 * cos(TAU * vFinish.x), 4.0), fine = 0.5 + 0.5 * cos(3.0 * TAU * vFinish.x), sharp = clamp(rim / max(fwidth(rim), 1e-4), 0.0, 1.0), edge = smoothstep(0.30, 0.02, rim), lit = 0.65 + 0.35 * abs(dot(n, LIGHT));
-    takes = mix(takes, 0.35 * takes + vec3(1.9, 2.8, 0.8), cold);
+    takes = mix(takes, 0.30 * vec3(takes.rg, min(takes.b, 1.0)) + vec3(1.9, 2.8, 0.8), cold);
     vec3 own = exp(-takes * 0.34), pale = exp(-takes * 0.12), sheen = 0.5 + 0.5 * cos(TAU * (0.55 * out_ + 0.8 * n.x + 0.3 * vFinish.x + vec3(0.0, 0.33, 0.67)));
     vec3 light = behindAt(vAt - 0.35 * size * n.xy - 0.05 * size * vec2(ray)) * own * 0.95;
     light += sun * lit * (own * (0.16 + 0.10 * fine) + pale * (0.34 * ray * (1.0 - 0.5 * out_) + 0.62 * edge)) + sun * 0.13 * sheen * out_ + near.rgb * own * 0.5;
@@ -107,7 +107,7 @@ void main() {
 
   float deep = vFinish.x, thick = 2.0 * deep * face, turn = 1.0 - face, points = size / uPixel;
   // What is larger is as dark as blackberries.
-  takes = mix(takes, 0.55 * takes + vec3(3.3, 4.6, 2.1), cold);
+  takes = mix(takes, 0.45 * vec3(takes.rg, min(takes.b, 1.0)) + vec3(3.3, 4.6, 2.1), cold);
   // It is poured, so it is not the same all the way through.
   vec3 stir = texture(uNoise, 0.42 * vRest + vec3(0.0, 0.02 * uTime, 7.0 * vHeart.w)).rgb - 0.5;
   vec3 dense = takes * (1.35 - 0.45 * max(gold, dim) + 0.9 * stir.x) + 0.08;
@@ -127,7 +127,7 @@ void main() {
   // Clear jelly catches hardly any of it.
   caught *= sun * (1.0 - exp(-1.5 * thick)) / 3.0 * clamp(0.35 * max(takes.r, max(takes.g, takes.b)), 0.10, 1.0);
   float focus = max(dot(vec3(n.xy, -face), -LIGHT), 0.0), gathers = (0.55 * pow(focus, 3.0) + 1.5 * pow(focus, 16.0)) * (1.0 - exp(-6.0 * thick));
-  vec3 left = exp(-dense * (0.06 + 0.80 * thick * thick)), pale = exp(-dense * (0.26 + 0.30 * thick)), net = netAt(0.13 * vec2(at.x + SLANT * at.y, 0.4 * at.y + 1.6 * size / scale * n.z)) * smoothstep(0.0, 0.8, n.y);
+  vec3 left = exp(-dense * mix(0.06 + 0.80 * thick * thick, 0.30 + 0.90 * thick, cold)), pale = exp(-dense * (0.26 + 0.30 * thick)), net = netAt(0.13 * vec2(at.x + SLANT * at.y, 0.4 * at.y + 1.6 * size / scale * n.z)) * smoothstep(0.0, 0.8, n.y);
   vec3 light = 0.95 * behind * left + 0.42 * caught + sun * pale * (0.80 * gathers + 0.34 * net) + near.rgb * pale * (0.35 + 0.65 * turn);
   light = mix(light, exp(-takes * 0.30) * (sun * (0.20 + 0.50 * max(dot(n, LIGHT), 0.0) + 0.4 * net) + 0.35 * water), 0.8 * vFinish.z);
 

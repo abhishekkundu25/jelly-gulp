@@ -1,6 +1,7 @@
 import type { Shape } from "../contract.ts";
 import { bean } from "./bean.ts";
 import type { Form } from "./form.ts";
+import { eel } from "./eel.ts";
 import { gummy } from "./gummy.ts";
 import { candy } from "./plants.ts";
 import { shark } from "./shark.ts";
@@ -9,11 +10,11 @@ import { whale } from "./whale.ts";
 import { you } from "./you.ts";
 
 /** How a kind is made, how high its body is there, and how far it turns its face to whoever looks, as an angle. */
-export interface Kind { readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
+export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
 const KINDS = {
   bean: { make: bean, tall: 1.0, shows: 0.42 }, shrimp: { make: shrimp, tall: 1.05, shows: 0.30 }, gummy: { make: gummy, tall: 0.94, shows: 0.30, heart: [0.36, 0, 0.30] },
   shark: { make: shark, tall: 0.66, shows: 0.34, heart: [0.40, -0.02, 0.24] }, whale: { make: whale, tall: 0.67, shows: 0.22, heart: [0.42, 0, 0.30] }, you: { make: you, tall: 1.08, shows: 0.46, heart: [0.28, -0.03, 0.35] },
-  candy: { make: candy, tall: 1.6, shows: 0 },
+  eel: { make: eel, tall: 0.36, shows: 0.30, isWavy: true }, candy: { make: candy, tall: 1.6, shows: 0 },
 } satisfies Record<string, Kind>;
 export type LookId = keyof typeof KINDS;
 /** Whoever has no looks of its own is a gummy fish. */

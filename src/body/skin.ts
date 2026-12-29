@@ -24,7 +24,7 @@ export function skinOf(shape: Shape): Skin {
   if (skin) return skin;
   const { position, paint, loose } = shape, radius = new Float32Array(ALONG * AROUND);
   let nose = -9, tail = 9;
-  const isBody = (i: number): boolean => paint[4 * i + 3]! > 127 && !(loose && (loose[2 * i + 1]! > 0.5 || loose[2 * i]! > 0));
+  const isBody = (i: number): boolean => (loose || paint[4 * i + 3]! > 127) && !(loose && (loose[2 * i + 1]! > 0.5 || loose[2 * i]! > 0));
   // A veil that hangs on as a tail is no part of the skin, but the body goes on to its end.
   const isLong = (i: number): boolean => isBody(i) || (loose !== undefined && loose[2 * i + 1]! < 0.5);
   for (let i = 0; i < position.length / 3; i++) if (isLong(i)) nose = Math.max(nose, position[3 * i]!), tail = Math.min(tail, position[3 * i]!);
