@@ -13,6 +13,9 @@ in vec3 vWay;
 #ifdef SOLVED
 in vec3 vMouth;
 in float vGlow;
+in float vNear;
+in float vEnd;
+uniform int uPart; // 0 all of it, 1 only the near half of the lips, which lies before what goes in, 2 only its eyes, which lie before everything
 flat in vec2 vInner;
 flat in vec3 vTorn;
 #endif
@@ -55,7 +58,7 @@ void main() {
 #ifdef SOLVED
   // Only where one is going to see them.
   vec2 torn = (what < 0.75 ? n.z > 0.0 : vTorn.z > 0.0) ? cracksAt(vRest, vTorn.y, vTorn.z) : vec2(0.0, 1.0);
-  if (torn.y < 0.0) discard;
+  if (torn.y < 0.0 || (uPart == 1 && (vMouth.x < 0.02 || vNear < -0.06 || what > 0.2)) || (uPart == 2 && what < 2.5)) discard;
 #endif
 #ifdef FAR
   // Somebody large far away: only as dark as the water between lets it be, with light along the back.
@@ -168,16 +171,12 @@ void main() {
     // It has a light of its own, most where something fresh has just come in.
     inside += clearIn * clearIn * (0.14 + 0.90 * dyed.a) * (0.35 + 0.65 * half_);
     // Its surface: a bright line where it meets the skin before one, behind that the surface itself, and the line at the far side.
-    float level = looksUp(inIt), under = smoothstep(point, -point, above), top = (1.0 - under) * smoothstep(point, -point, behindIt);
+    float level = looksUp(inIt), under = smoothstep(point, -point, above), top = (1.0 - under) * smoothstep(0.022 + point, -0.022 - point, behindIt);
     inside *= 1.0 - 0.22 * level * smoothstep(-0.075, -0.012, above);
     inside += (sun * clearIn * 1.1 + 0.25 * uLight) * level * smoothstep(0.026 + point, 0.008, abs(above + 0.012));
-    vec3 surface = sun * clearIn * (0.80 + 0.75 * netAt(0.5 * vRest.xy + 0.05 * at).g) + 0.30 * uHigh + uLight * 0.55 * smoothstep(0.020 + point, 0.006, abs(behindIt));
-    // Fizz along the line.
-    vec2 cells = vec2(dot(inIt, vec2(uUp.y, -uUp.x)), above + 0.02) * 17.0, cell = floor(cells);
-    float fizz = hash12(cell + floor(1.3 * uTime + 7.0 * hash12(cell))), bead = length(cells - cell - 0.5) / (0.18 + 0.28 * fizz);
+    vec3 surface = sun * clearIn * (0.80 + 0.75 * netAt(0.5 * vRest.xy + 0.05 * at).g) + 0.30 * uHigh ;
     full = room * under;
-    light = mix(light, inside, full), light = mix(light, surface, room * top * 0.86);
-    if (points > 40.0) light += room * level * uLight * 0.40 * step(0.62, fizz) * step(abs(cells.y), 1.1) * smoothstep(1.15, 0.85, bead) * smoothstep(0.35, 0.95, bead);
+    light = mix(light, inside, full), light = mix(light, surface, room * top * 0.62);
     light = airIn(light, inIt, sun, room);
     // The skin in which it lies: a fine dark line, and a bright one.
     light *= 1.0 - 0.26 * smoothstep(0.90, 0.985, nearest) * smoothstep(1.06, 1.0, nearest) * full;
@@ -247,9 +246,14 @@ void main() {
   light += rim * (COLD * 0.72 * cold + GOLD * 0.45 * gold + (sun * 0.55 + vHeart.rgb * 0.5) * step(1e-3, luminance(vHeart.rgb)) * (1.0 - cold));
   if (vYou > 0.5) light = mix(light, vec3(0.055, 0.035, 0.16), 0.80 * uMyRim * smoothstep(0.62, 0.90, turn));
 #ifdef SOLVED
-  // The lips of an open mouth are a clear thick ring, brighter than the rest.
-  light += sun * pale * (0.10 + 0.30 * inner) * vMouth.x;
-  alpha *= 1.0 - 0.45 * clamp(vMouth.z, 0.0, 1.0) * smoothstep(0.50, 0.15, uKind.x - vRest.x) * (1.0 - edge);
+  // The lips of an open mouth are the same clear skin, only thicker: light gathers along the inner side of the ring, and its edges are wet.
+  float lip = vMouth.x * smoothstep(0.03, 0.25, vMouth.z) * smoothstep(-0.10, 0.16, vNear), wet = smoothstep(0.50, 0.80, turn) * smoothstep(1.0, 0.90, turn), glint = smoothstep(0.90, 0.97, dot(n, normalize(vec3(-0.30, 0.60, 0.74))));
+  light += lip * (1.0 - 0.7 * cold) * (sun * pale * (0.10 + 0.30 * gathers + 0.42 * wet) + uLight * 0.60 * glint);
+  alpha *= 1.0 - 0.45 * clamp(vMouth.z, 0.0, 1.0) * smoothstep(0.50, 0.15, uKind.x - vRest.x) * (1.0 - edge) * (1.0 - 0.5 * lip);
+  // The end of the skin that has rolled in is nothing one sees, or it would stand there as a thin point.
+  alpha *= mix(1.0, smoothstep(0.22, 0.60, vEnd), smoothstep(0.03, 0.15, vMouth.z));
+  // Before what goes in only that is drawn of them which is not simply clear.
+  if (uPart == 1) alpha *= lip * clamp(0.13 + 0.62 * wet + 0.75 * glint, 0.0, 1.0);
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
   light += (1.0 - vYou) * vGlow * (0.45 * pale + 0.12);
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));
