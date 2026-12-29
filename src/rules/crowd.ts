@@ -40,7 +40,7 @@ export function createCrowd(world: World) {
       // On rings, so that nobody lies on somebody else.
       const width = role === "food" ? size * (0.85 + 0.3 * random()) : size * (0.96 + 0.08 * random()), a = 2.4 * i + random(), out = (many > 1 ? 0.95 : 0) * Math.sqrt(i + 0.3) * 1.5 * size;
       const offX = 1.25 * out * Math.cos(a), offY = 0.8 * out * Math.sin(a);
-      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.cos(heading), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, hunts: role === "hunter", flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitOf(width / w, "even"), calm: 0.5 });
+      const one = world.make({ kind: lives.kind, x: x + offX, y: y + offY, heading, roll: Math.sign(Math.cos(heading)), width, colour: role === "food" && !how && random() < 0.12 ? other : colour, isSlow: how === "slow", vx: Math.cos(heading) * shoal.speed, shoal, offX, offY, hunts: role === "hunter", flees: lives.flees ?? 0, half: lives.half ?? HALF, fit: fitOf(width / w, "even"), calm: 0.5 });
       creatures.push(one), first ||= one.id;
     }
     return first;

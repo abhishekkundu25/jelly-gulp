@@ -1,5 +1,6 @@
 // Many runs by hands of code: node tests/arena.ts [runs] [names,...|all] [seconds]
 import type { GameEvent } from "../src/contract.ts";
+import { noseX, noseY } from "../src/core.ts";
 import { createRules } from "../src/rules/index.ts";
 import { HANDS, learner, PAGE, player, type HandOf } from "./hands.ts";
 
@@ -31,7 +32,7 @@ export function play(name: string | HandOf, seed: number, seconds = 300, runs = 
       if (one.width > 0.16 * you.width && one.id !== truth.giant.id) one.fit === "food" ? food++ : one.fit === "even" ? even++ : (one.mood === "hunts" || one.mood === "winds" || one.mood === "rushes" ? hunters++ : large++);
     }
     for (const one of creatures) {
-      const dx = one.x - you.x, dy = one.y - you.y, along = dx * Math.cos(you.heading) + dy * Math.sin(you.heading), aside = dy * Math.cos(you.heading) - dx * Math.sin(you.heading), rod = Math.max(-1.1 * you.width, Math.min(0.5 * you.width, along));
+      const dx = one.x - you.x, dy = one.y - you.y, along = dx * noseX(you) + dy * noseY(you), aside = dy * noseX(you) - dx * noseY(you), rod = Math.max(-1.1 * you.width, Math.min(0.5 * you.width, along));
       if (one.heldBy || one.fit !== "food" || truth.inside || you.sockOf || (truth.phase !== "running" && truth.phase !== "waiting") || Math.hypot(along - rod, aside) > 0.6 * you.width + 0.5 * one.width) { touches.delete(one.id); continue; }
       touches.set(one.id, (touches.get(one.id) ?? 0) + step * truth.pace), (run.orbit = Math.max(run.orbit, touches.get(one.id)!));
     }
