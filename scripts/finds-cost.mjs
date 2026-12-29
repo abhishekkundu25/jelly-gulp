@@ -27,9 +27,9 @@ try {
         for (let i = 0; i < 90; i++) shelf(), wait();
         return { is, without, withIt, shelf: weigh(shelf) };
       };
-      // A run in which it is found soon.
+      // A run in which it is found soon. The bear lies in the second place of its level only.
       let told = null;
-      for (let seed = 3; !told && seed < 10; seed++) await page.goto(`${server.url}?still&seed=${seed}&depth=${depth}`), await page.waitForFunction(() => window.gulp?.finds), await page.addScriptTag({ content: code }), (told = await page.evaluate(weighs, id));
+      for (let seed = 3; !told && seed < 10; seed++) await page.goto(`${server.url}?still&seed=${seed}&depth=${depth}${id === "krakens-bear" ? "&width=1.4" : ""}`), await page.waitForFunction(() => window.gulp?.finds), await page.addScriptTag({ content: code }), (told = await page.evaluate(weighs, id));
       if (!told) { console.log(`     ${id} was not found in any of these runs`); continue; }
       tell(`${name}: ${id}, 0.9 s into its moment`, told.withIt - told.without, 0), console.log(`     the whole picture ${told.withIt.toFixed(2)}, without it ${told.without.toFixed(2)} ms`);
       // Weighed beside a usual picture of the game, since a busy machine makes both dearer.
