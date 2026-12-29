@@ -33,14 +33,14 @@ export const HUNT = {
   /** It rushes to where you are going to be, for so much of the way that it takes. */
   leads: 0.65,
   /** Then it is out of breath, and leaves you alone for a while. After so many rushes it goes. */
-  tired: 1.5, calm: [6, 11], rushes: 3,
+  tired: 1.5, calm: [8, 14], rushes: 3,
   /** Its mouth is so far before its middle and catches your middle in so much of its width and of yours. */
   mouth: 0.6, catches: 0.36, wider: 0.42,
 } as const;
 export const BELLY = {
   long: 3.5,
-  /** Presses for one that is just larger, and for each width more. */
-  least: 9, more: 4.5, most: 18,
+  /** Presses for one that is just larger, for each width more, and for each sea. */
+  least: 9, more: 4.5, deeper: 1.2, most: 18,
   /** So many more when you were in a belly a short while ago, and how long that counts. */
   again: 2.5, forgets: 25,
   /** Two presses count when there is so much between them. */
@@ -51,6 +51,8 @@ export const BELLY = {
   spat: 2 / 3, small: 0.62,
   /** You shoot out so fast and cannot be caught for a while. */
   shoots: 13, safe: 1.8,
+  /** Nobody hunts you for so long after you got out by yourself, and after you were spat out. */
+  rest: [4, 9],
 } as const;
 export const GIANT = {
   /** Seconds until the first shadow of a sea, from then on between two visits, and when it can be had. */
