@@ -149,7 +149,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     // You are where it was and as wide as your skin is over it. From there you settle.
     const was = you.width;
     you.x = one.x, you.y = one.y, you.heading = one.heading, you.pitch = one.pitch, you.width = SOCK.over * one.width;
-    level.learns(LEVEL.sock), hold(EAT.greatHolds), tell({ kind: "sock", id: one.id, state: "done" });
+    level.learns(LEVEL.sock), !isGiant && hold(EAT.greatHolds), tell({ kind: "sock", id: one.id, state: "done" });
     if (isGiant) return pull(was);
     grow(Math.sqrt(you.full ** 2 + SOCK.gives * one.width ** 2)), you.colour = one.colour;
   }
@@ -201,11 +201,13 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     tell({ kind: "pull", sea: truth.next });
   }
   function pulling(): void {
-    const { since } = truth;
-    you.width = you.full = before * (after / before) ** smooth(0, VIEW.swells, since), you.mouth *= 0.97;
-    swim(you, null, h), others(h, 0.3);
+    const { since } = truth, way = since / VIEW.pulls;
+    you.width = you.full = before * (after / before) ** smooth(0, VIEW.swells, way), you.mouth *= 1 - ease(h, 0.27);
+    // So large it needs water below it.
+    you.y += Math.max(0, 0.85 * you.width - you.y) * ease(h, 0.2);
+    slowly += (0.3 - slowly) * ease(h, 0.12), swim(you, null, h), others(h, slowly);
     truth.size = Math.max(truth.size, you.width * truth.unit);
-    truth.pull = lens.pull(smooth(0.6 * VIEW.swells, VIEW.pulls, since), you, after, truth.sea.tall);
+    truth.pull = lens.pull(way, you, after, truth.sea.tall);
     if (since < VIEW.pulls) return;
     // One is there: all numbers become small again, and the picture stays.
     const by = you.width;

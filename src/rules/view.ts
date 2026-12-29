@@ -1,4 +1,4 @@
-import { clamp, ease, mix } from "../core.ts";
+import { clamp, ease, smooth } from "../core.ts";
 import { short } from "./numbers.ts";
 
 export const VIEW = {
@@ -6,8 +6,11 @@ export const VIEW = {
   long: 1.5,
   /** So far ahead of you it looks, in seconds of your way, and how softly it comes along: a calm point, not your head. */
   ahead: 0.42, soft: 0.34,
-  /** How long it is on its way to the next sea, and how much of that you swell before it goes. */
-  pulls: 4.4, swells: 0.8,
+  /**
+   * How long it is on its way to the next sea. You swell in the first part of that, while it goes back all the time: one movement, in which you get a little larger
+   * on the screen and then tiny, and never fill more than two thirds of its height. Meanwhile you come to its middle.
+   */
+  pulls: 4.4, swells: 0.61, there: 0.95, centres: 0.4,
   /** Never more than this part of the picture is ground. */
   ground: 0.16,
 } as const;
@@ -15,7 +18,7 @@ export const VIEW = {
 /** What one sees. It follows you softly, and is as high all through a sea: only a swallowed giant pulls it back. */
 export function createView() {
   const view = { x: 0, y: 0, wide: 1, tall: 1 };
-  let aspect = 1.6, leadX = 0, leadY = 0, starts = 0;
+  let aspect = 1.6, leadX = 0, leadY = 0, starts = 0, offX = 0, offY = 0;
   const high = (): number => { const ratio = Math.max(aspect, 1 / aspect), least = Math.max(short(), (VIEW.long * short()) / ratio); return aspect > 1 ? least : least * ratio; };
   function lay(y: number, tall: number, seen = high()): void {
     view.tall = seen, view.wide = view.tall * aspect;
@@ -27,12 +30,12 @@ export function createView() {
     shape(to: number): void { aspect = clamp(to, 0.4, 3.4); },
     /** At once, without going there. */
     put(x: number, y: number, tall: number): void { starts = leadX = leadY = 0, view.x = x, lay(y, tall); },
-    /** From what one saw to what one sees at the start of a sea in which you, `to` wide, are 1. Gives how large the old one still is. */
-    pull(part: number, you: { readonly x: number; readonly y: number }, to: number, tall: number): number {
-      const before = (starts ||= view.tall), seen = before * ((to * high()) / before) ** part;
-      leadX *= 1 - part, leadY *= 1 - part, view.x = mix(view.x, you.x, part);
-      lay(mix(view.y, you.y, part), Math.max(tall, 3 * seen * part), seen);
-      return before / seen;
+    /** `way`, 0 to 1, from what one saw to what one sees at the start of a sea in which you, `to` wide, are 1. Gives how large the old one still is. */
+    pull(way: number, you: { readonly x: number; readonly y: number }, to: number, tall: number): number {
+      if (!starts) (starts = view.tall), (offX = (view.x - you.x) / view.wide), (offY = (view.y - you.y) / view.tall), (leadX = leadY = 0);
+      const part = smooth(0, VIEW.there, way), seen = starts * ((to * high()) / starts) ** part, aside = 1 - smooth(0, VIEW.centres, way);
+      view.x = you.x + offX * aside * seen * aspect, lay(you.y + offY * aside * seen, Math.max(tall, 3 * seen * part), seen);
+      return starts / seen;
     },
     /** All is so many times smaller from now on. */
     shrink(by: number): void { starts = leadX = leadY = 0, view.x /= by, view.y /= by, view.wide /= by, view.tall /= by; },
