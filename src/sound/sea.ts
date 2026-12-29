@@ -34,7 +34,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     place = to;
     crossed = at;
     bed.cross(at);
-    const level = to === 1 ? .093 : .132, spread = to === 1 ? .58 : .84;
+    const level = to === 1 ? .074 : .104, spread = to === 1 ? .58 : .84;
     const low = to === 1 ? pitch(3) / 2 : root / 2;
     tone(at, 0, low, 1.8 * level, .115, .38, low * 1.36, .058);
     tone(at + .025, -spread, root, level, .31, .53, root * .96, .115);
@@ -42,30 +42,30 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   }
 
   function answerCross(at: number) {
-    const to = answer, level = to === 1 ? .093 : .132;
+    const to = answer, level = to === 1 ? .074 : .104;
     tone(at, to === 1 ? .58 : .84, pitch(3), level, .32, .55);
     tone(at + .069, -.28, pitch(to === 1 ? 5 : 7), level * .73, .29, .48);
-    if (to === 2) tone(at + .124, .45, pitch(5), .082, .32, .65);
+    if (to === 2) tone(at + .124, .45, pitch(5), .065, .32, .65);
     answer = 0;
   }
 
   // The colour travels from the belly out to both fin tips.
   // The body supplies the final beat when the fins finish opening.
   function open(at: number) {
-    const wide = great(form), x = (.15 + .15 * note) * (note % 2 ? -1 : 1);
-    const hz = pitch(chord[note]!), level = (wide ? .29 : .21) * (1 - .083 * note);
-    tone(at, x, hz, level, .29, .76, hz * .94, .105);
-    tone(at + .058, -x, hz * 1.003, level * .72, .32, .67, hz * 1.035, .12);
-    if (wide && note === 0) tone(at, 0, root / 2, .29, .91, 1.03, root * .4, .29);
+    const wide = great(form), x = (.15 + .15 * note) * (wide ? 1.18 : .87) * (note % 2 ? -1 : 1);
+    const hz = pitch(chord[note]!), level = (wide ? .14 : .118) * (1 - .083 * note);
+    tone(at, x, hz, level, .34, .76, hz * .94, .105);
+    tone(at + .058, -x, hz * 1.003, level * .72, .38, .67, hz * 1.035, .12);
+    if (wide && note === 0) tone(at, 0, root / 2, .167, .91, 1.03, root * .4, .29);
     note++;
   }
 
   function opened(at: number, to: number) {
-    const level = great(to) ? .29 : .18;
-    tone(at, 0, root, level, .09, .72);
+    const level = great(to) ? .142 : .1;
+    tone(at, 0, root, level, .19, .72);
     tone(at, -.81, pitch(3), level * .73, .18, .69);
     tone(at + .055, .81, pitch(5), level * .69, .21, .73);
-    if (to === 12) tone(at + .29, -.37, pitch(13), .107, .12, .96);
+    if (to === 12) tone(at + .29, -.37, pitch(13), .052, .12, .96);
     reveal = -1;
   }
 
@@ -249,8 +249,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "pull":
           eating.clear();
           holding = false;
-          plop(at + .072, 0, .46, .81);
-          tone(at + .087, 0, root / 3, .54, .045, .51, 257, .041);
+          plop(at + .15, 0, .46, .171);
+          tone(at, 0, root / 2, .214, .31, .51, root * .37, .115);
           break;
         case "won":
           won = true;
