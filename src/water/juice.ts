@@ -23,6 +23,8 @@ const LEAST = 0.05, LARGEST = 0.22;
 const BEYOND = 1.25, TURNS = 4;
 /** How wide a spot is, in gaps between two drops, and how thick. */
 const SPOT = { wide: 3.3, much: 0.26 } as const;
+/** Hidden steps before the first picture, two at a time. */
+const REHEARSALS = 14;
 /** Drops in a usual burst, and in the greatest. */
 export const BURST = { usual: 400, greatest: 1000 } as const;
 
@@ -30,6 +32,7 @@ interface Exports {
   readonly memory: WebAssembly.Memory;
   prepare(): void; clear(): void; flying(): number; address(of: number): number;
   throw(colour: number, mass: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, lasts: number): void;
+  burst(count: number, colours: number, x: number, y: number, a: number, b: number, cos: number, sin: number, vx: number, vy: number, fast: number, lasts: number): void;
   change(x: number, y: number, by: number): void;
   step(dt: number, balls: number, x: number, y: number, apart: number): void;
   spots(x: number, y: number, unit: number, wide: number, much: number, farX: number, farY: number): number;
@@ -53,20 +56,34 @@ export interface Spots { count: number; readonly place: Float32Array; readonly d
 
 export class Juice {
   private readonly code: Exports;
-  private readonly balls: Float32Array; private readonly flow: Float32Array; private readonly palette: Float32Array;
+  private readonly balls: Float32Array; private readonly flow: Float32Array; private readonly palette: Float32Array; private readonly row: Uint32Array;
   private readonly shown: Spots;
   private readonly random = dice(31);
   private readonly speed: [number, number] = [0, 0];
   private turn = 0;
+  private rehearsed = 0;
   /** The place of the sea beside which all numbers in there are, and how much of the sea one is. */
   private x = 0; private y = 0; private unit = 0;
 
   constructor() {
     const code = (this.code = new WebAssembly.Instance(new WebAssembly.Module(unpack())).exports as unknown as Exports), floats = (of: number, length: number): Float32Array => new Float32Array(code.memory.buffer, code.address(of), length);
     code.prepare();
-    this.balls = floats(0, BALL * MOST_BALLS), this.flow = floats(1, 2 * NX * NY), this.palette = floats(2, 32), this.shown = { count: 0, place: floats(3, 4 * MOST), dye: floats(4, 4 * MOST) };
+    this.balls = floats(0, BALL * MOST_BALLS), this.flow = floats(1, 2 * NX * NY), this.palette = floats(2, 32), this.row = new Uint32Array(code.memory.buffer, code.address(5), 8), this.shown = { count: 0, place: floats(3, 4 * MOST), dye: floats(4, 4 * MOST) };
   }
 
+  /**
+   * A few steps of a hidden burst, before anybody plays: the browser compiles what it runs for the first time, and that would be in the midst of
+   * the first real one. Tells whether that is done.
+   */
+  prepare(): boolean {
+    const view: View = { x: 0, y: 0, wide: 28, tall: 17 }, still = (_x: number, _y: number, out: [number, number]): void => void (out[0] = out[1] = 0);
+    if (!this.rehearsed) this.burst({ x: 0, y: 0, width: 3, colours: [0, 1, 2], drops: 300 }, view), this.jet(0, 0, 0, 1, 9, 0.2, 0, 10, view);
+    for (let i = 0; i < 2; i++) this.step(1 / 60, view, still, [{ x: 1, y: 0, radius: 0.5, vx: 0, vy: 0, joined: false }]);
+    this.spots(view);
+    if (++this.rehearsed < REHEARSALS) return false;
+    this.clear();
+    return true;
+  }
   /** The colours of the sea, up to eight. */
   wear(colours: readonly Colour[]): void { colours.slice(0, 8).forEach((colour, i) => this.palette.set(colour, 4 * i)); }
   get drops(): number { return this.code.flying(); }
@@ -88,18 +105,11 @@ export class Juice {
   burst({ x, y, width, long = 1.6 * width, heading = 0, colours, drops = BURST.usual, vx = 0, vy = 0, fast = 4.2, lasts = 2.4 }: Burst, view: View): void {
     const volume = FILLS * 0.524 * long * width * width;
     this.look(view, Math.cbrt(volume / drops) / GAP);
-    const { random, unit, code } = this, size = Math.cbrt(FILLS), a = (0.5 * size * long) / unit, b = (0.5 * size * width) / unit, cos = Math.cos(heading), sin = Math.sin(heading);
+    const { unit, code } = this, size = Math.cbrt(FILLS), a = (0.5 * size * long) / unit, b = (0.5 * size * width) / unit;
     // They lie as close as in liquid. A small one in the midst of a large one has fewer.
-    const count = Math.min(drops, Math.max(12, Math.round(volume / (unit * GAP) ** 3))), speed = (fast * width) / unit;
-    // In some directions it goes much farther than between them.
-    const fingers = 5 + Math.floor(4 * random()), first = 6.283 * random(), wave = 6.283 * random();
-    for (let i = 0; i < count; i++) {
-      const way = 2.39996 * i, up = 1 - (2 * (i + 0.5)) / count, ring = Math.sqrt(1 - up * up), out = Math.cbrt(random()), u = out * ring * Math.cos(way), v = out * ring * Math.sin(way), w = out * up;
-      const finger = 0.45 + 1.1 * Math.max(0, Math.cos(0.5 * fingers * Math.atan2(v, u) + first)) ** 4, go = speed * out * finger * (0.8 + 0.4 * random()), px = u * a, py = v * b;
-      // Colours lie side by side along the body, with a border that winds.
-      const part = 0.5 + 0.5 * u + 0.12 * Math.sin(5 * v + wave) + 0.05 * (random() - 0.5), colour = colours[Math.max(0, Math.min(colours.length - 1, Math.floor(part * colours.length)))]!;
-      code.throw(colour, 0.85 + 0.3 * random(), (x - this.x) / unit + cos * px - sin * py, (y - this.y) / unit + sin * px + cos * py, 0.7 * w * b, vx / unit + go * (cos * u - sin * v), vy / unit + go * (sin * u + cos * v), 0.4 * go * w, lasts * (0.6 + 0.8 * random()));
-    }
+    const count = Math.min(drops, Math.max(12, Math.round(volume / (unit * GAP) ** 3)));
+    this.row.set(colours);
+    code.burst(count, colours.length, (x - this.x) / unit, (y - this.y) / unit, a, b, Math.cos(heading), Math.sin(heading), vx / unit, vy / unit, (fast * width) / unit, lasts);
   }
   /** Some juice shoots out of a place. `way` is an angle, `wide` how far it spreads, `fast` units a second, and `size` how wide the hole is. */
   jet(x: number, y: number, way: number, wide: number, fast: number, size: number, colour: number, drops: number, view: View, lasts = 1.2): void {

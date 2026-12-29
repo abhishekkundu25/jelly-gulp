@@ -61,11 +61,18 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
-let last = -1, isStale = true, ready = 0, isMeasured = false;
+/** Makes a little more of all that is needed once: shaders, shapes, and what the solver has to know of them. Tells how much of that is there, up to 1. */
+function prepare(): number {
+  const start = performance.now();
+  if (ready < 1) ready = picture.prepare();
+  // While the chip still compiles, the processor has nothing else to do.
+  while (!isRehearsed && performance.now() - start < 5) if (!isMeasured) isMeasured = bodies.prepare(LOOKS); else isRehearsed = water.prepare();
+  return isRehearsed ? ready : Math.min(ready, 0.99);
+}
+let last = -1, isStale = true, ready = 0, isMeasured = false, isRehearsed = false;
 function frame(now: number): void {
   requestAnimationFrame(frame);
-  if (ready < 1 && (ready = picture.prepare()) < 1) return;
-  if (!isMeasured && !(isMeasured = bodies.prepare(LOOKS))) return;
+  if (!(ready === 1 && isRehearsed) && prepare() < 1) return;
   const { phase } = rules.truth, rests = !isPaused && phase !== "running" && phase !== "pulling" && now - touched > AWAKE;
   if (rests && last >= 0 && now - last < RESTS) return;
   picture.setPace(!rests && !isPaused);
@@ -77,4 +84,4 @@ function frame(now: number): void {
 }
 if (!query.has("still")) requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
-window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, step, draw };
+window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };

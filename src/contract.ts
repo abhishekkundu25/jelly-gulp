@@ -265,6 +265,8 @@ export interface Weed { readonly x: number; readonly y: number; readonly high: n
 
 /** How the water moves, and all that floats in it or stands in it: clouds of juice, bubbles, sand, weed. Only for the eye, but for the current of the giant, which the rules make themselves. */
 export interface Water {
+  /** Before the first picture: rehearses a little of what comes later. Tells whether that is done. */
+  prepare(): boolean;
   /** Units a second at a place, written into `out`. */
   flow(x: number, y: number, out: [number, number]): void;
   /** All blades that one can see. */
