@@ -1,9 +1,10 @@
 import { BODY_ROWS } from "../body/rows.ts";
 import type { Colour, Creature, Scene } from "../contract.ts";
 import { ease, mix, smooth } from "../core.ts";
-import { groundAt, stonesIn } from "../seas/ground.ts";
+import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
+import { standing } from "./stands.ts";
 import { createThick } from "./thick.ts";
 import { lookOf } from "./shapes.ts";
 
@@ -11,6 +12,8 @@ import { lookOf } from "./shapes.ts";
 const CLEAR: Colour = [0.90, 0.985, 0.99], HEART: Colour = [1.25, 0.27, 0.12];
 /** So many seconds until one sign has become another one, and so many seconds the shadow of the giant takes across the picture. */
 const TURNS = 0.16, GLIDES = 5.6;
+/** So many seconds the far shapes of a place take to come out of the water. */
+const COMES = 1.2;
 /** So much of its size a meal has in the belly, which leaves room for the heart. */
 const INSIDE = 0.68;
 
@@ -31,6 +34,26 @@ export function createCast() {
       const width = rests * grown;
       return { kind: lookOf(of), x: at - x, y: grown * groundAt(at) - 0.12 * width - y, width, heading: 0.12 * lean, roll: 1, bend: 0, beat: 0, dye: CLEAR, seed: -1, far: 0, ...SIGNS.none };
     });
+  }
+
+  /** How far each place of the sea is there with its far shapes, 0 to 1: they come out of the water and go back into it as one swims from one to the next. */
+  let there: number[] = [], sea = "";
+  const came = new Map<string, number>();
+  function stand({ dt, truth }: Scene, grown: number, time: number): { readonly far: Drawn[]; readonly near: Drawn[] } {
+    const far: Drawn[] = [], near: Drawn[] = [], now = placeAt(truth, truth.view.x);
+    if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
+    for (const i of truth.sea.places.keys()) {
+      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown);
+      if (much > 0.01) for (const one of all.far) far.push(much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
+      near.push(...all.near);
+    }
+    // Whatever has only just been fetched grows out of the ground.
+    for (const list of [far, near]) for (const [i, one] of list.entries()) {
+      if (!came.has(one.kind)) came.set(one.kind, time);
+      const part = smooth(0, 0.7, time - came.get(one.kind)!);
+      if (part < 1) list[i] = { ...one, width: Math.max(1e-3, part * one.width) };
+    }
+    return { far, near };
   }
 
   return (scene: Scene, grown: number, time: number): Shown => {
@@ -65,11 +88,11 @@ export function createCast() {
     if (turn % 300 === 0) for (const [id, { seen }] of known) if (seen < turn - 2) known.delete(id);
 
     // Before the giant comes, its shadow glides over the sea, far behind the hills and the way that it is going to swim.
-    const far: Drawn[] = [], gone = giant.state === "shadow" ? giant.since : giant.state === "current" ? 3 + giant.since : -1;
+    const stood = stand(scene, grown, time), far = stood.far, gone = giant.state === "shadow" ? giant.since : giant.state === "current" ? 3 + giant.since : -1;
     if (gone >= 0) {
       const isGiant = giant.of === giantKind, width = isGiant ? Math.min(0.52 * view.tall, 0.75 * large) : 0.2 * view.tall, part = gone / GLIDES;
       far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? 0.04 : Math.PI - 0.04, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
-    return { far, stones: stones(truth, grown), under, all, self, clouds: thick(scene), flashes: flashes(scene) };
+    return { far, stones: [...stones(truth, grown), ...stood.near], under, all, self, clouds: thick(scene), flashes: flashes(scene) };
   };
 }

@@ -257,7 +257,7 @@ export interface Sea {
 }
 /** Colours are red, green and blue from 0 to 1, as they are seen. */
 /** A sort of thing that stands around. One may stand in each stretch `each` units long, as often as `often` says (0 to 1), `high` units high. */
-export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number }
+export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number }
 
 export type Colour = readonly [number, number, number];
 export interface SeaLook {

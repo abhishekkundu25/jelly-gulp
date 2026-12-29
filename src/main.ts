@@ -9,6 +9,8 @@ import { createPicture } from "./picture/index.ts";
 import { SCALE } from "./rules/numbers.ts";
 import { PULL } from "./contract.ts";
 import { createRules, SMALL } from "./rules/index.ts";
+import { kindsIn } from "./seas/stands.ts";
+import { seaOf } from "./seas/index.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
@@ -67,6 +69,7 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
   // What the bodies told the last time goes to the water.
   water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
+  if (events.some(({ kind }) => kind === "arrived" || kind === "start")) ahead();
   const all = [...events, ...bodies.beats];
   sound.hear(truth, all), signs.show(dt, truth, all);
   return all;
@@ -86,13 +89,15 @@ function prepare(): number {
 const coming: (() => void)[] = [];
 /** Fetches who lives in the next level and makes them ready while one plays: their shape, how their body moves, and then the chip gets them. */
 async function expect(kinds: readonly string[]): Promise<void> { for (const kind of await bring(kinds)) coming.push(() => shapeOf(kind), () => bodies.prepare([kind]), () => picture.meets(kind)); }
+/** This sea and the next one. */
+const ahead = (): void => { const { sea, depth } = rules.truth; void expect(kindsIn(sea)).then(() => expect(kindsIn(seaOf(depth + 1, sea.seed)))); };
 let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false, isRehearsed = false;
 /** All of that behind the loading screen, and then the first picture. */
 function open(): void {
   const part = prepare();
   window.loading?.at(part);
   if (part < 1) return;
-  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), ahead();
   sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);

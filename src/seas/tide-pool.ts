@@ -1,4 +1,5 @@
 import type { Sea } from "../contract.ts";
+import { LANDS } from "./lands.ts";
 
 /** Morning light through shallow water, then stones and shoals, then the deep. */
 export const tidePool = (seed: number): Sea => ({
@@ -51,7 +52,7 @@ export const tidePool = (seed: number): Sea => ({
     hills: [[1.00, 0.44, 0.68], [0.50, 0.90, 0.60], [0.60, 0.53, 1.00], [0.36, 0.78, 1.00]],
     sky: [[1.00, 0.95, 0.84], [0.66, 0.90, 0.94], [0.37, 0.72, 0.92]],
     clouds: [[1.00, 0.98, 0.94], [0.79, 0.86, 0.95]],
-    fizz: 0, terraces: 0, beams: 1,
+    fizz: 0, terraces: 0, beams: 1, stands: LANDS.tide.stands,
     weed: [[0.36, 0.84, 0.52], [0.62, 0.92, 0.28]],
     juices: [[1.0, 0.34, 0.42], [1.0, 0.66, 0.16], [1.0, 0.90, 0.24], [0.52, 0.88, 0.30], [0.36, 0.62, 1.0], [0.78, 0.45, 0.98]],
   },

@@ -44,6 +44,8 @@ const LATER = {
   serpent: () => import("./deep/serpent.ts"), squid: () => import("./deep/squid.ts"), kraken: () => import("./deep/kraken.ts"),
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
   ice: () => import("./lands/ice.ts"), wreck: () => import("./lands/wreck.ts"), peak: () => import("./lands/peak.ts"), cliff: () => import("./lands/cliff.ts"),
+  anemone: () => import("./lands/anemone.ts"), table: () => import("./lands/table.ts"), hollow: () => import("./lands/hollow.ts"), throne: () => import("./lands/throne.ts"),
+  snail: () => import("./lands/snail.ts"), clam: () => import("./lands/clam.ts"), lostring: () => import("./lands/lostring.ts"), flask: () => import("./lands/flask.ts"),
 } satisfies Record<string, () => Promise<{ readonly kind: Kind }>>;
 export type LookId = keyof typeof KINDS | keyof typeof LATER;
 const here = new Map<string, Kind>(Object.entries(KINDS));
@@ -54,6 +56,7 @@ export async function bring(kinds: readonly string[]): Promise<readonly LookId[]
   LOOKS.push(...come);
   return come;
 }
+export const isHere = (kind: string): boolean => here.has(kind);
 /** Who stands in for whom, until that one is made. */
 const STANDS: Readonly<Record<string, LookId>> = { coral: "candy" };
 /** Whoever has no looks of its own is a gummy fish. */

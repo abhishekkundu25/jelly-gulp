@@ -1,0 +1,36 @@
+# The places and what stands in them
+`src/seas/lands.ts` holds how each of the twelve levels looks, `LANDS`, as a `SeaLook`: colours, light and `stands`. A sea or a place takes one as its `look`. `node scripts/moods.mjs` draws all of them on one sheet, in colour and in grey; `node scripts/moods.mjs 2 reef` only that one, larger.
+
+## Rules
+- No two neighbours alike: not in colour, not in how light they are, not in what one sees standing there. A child tells them apart in half a second, also in grey.
+- You stand out in each. In warm and in pale water your rim gets dark (`isWarm`, `isPale` in draw.ts).
+- Gold is for food alone. Nothing yellow or golden stands around, and no round golden lights.
+- Large soft things are never rose or red: they look like a mouth or like skin. Rose is for small ones and for fans.
+
+## What stands around
+One `Stand` for each sort: `kind`, one may stand in each stretch of `each` units, as often as `often`, `high` units high, in one of `dyes`.
+
+| Field | What it says |
+|---|---|
+| `far` | Only a shape in the water behind the near hills, 0 to 1: the more the farther, and the slower it goes by |
+| `sways` | How far the water moves it, as a part of its height |
+| `hangs` | From the surface down |
+| `haze` | How much of the water lies before it |
+| `clears` | Nothing else stands so near to it, in its heights |
+
+They are drawn in the order in which they are told, so the large ones come first. All comes out of the place alone (`standsIn`), so it is there again when one comes back. `rise` is how high the hills stand, `sparks` how much glows by itself in the dark.
+
+A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line in `LATER` in shapes.ts. It is fetched a sea ahead (`ahead` in main.ts, `kindsIn`), and until it is there nothing stands in its place.
+
+## Solid, and room for the small
+`SOLIDS` in `src/seas/solids.ts` tells what nobody gets through: bars along the ground, in heights of the thing. Two have a roof, and one sees at once who fits under it:
+- `table`: a flat plate on one foot, room below it for 0.76 of its height, 1.9 heights wide
+- `hollow`: a rock of round corals with a dark hollow, room for 0.44 of its height, 1.9 heights wide
+
+`roomUnder(kind, high)` gives that in units. Feet, fans, arches and all else stand behind everybody. `nearest(look, "throne", x)` tells where the resting place of the Royal Seahorse is: two tall fans, and between them a stalk with a loop for its tail, at 0.37 of its height.
+
+## Finds that tell how small one is
+1: an empty snail shell, a shell with a pearl. 2: a lost ring, a bottle with a letter in it, longer than four of you. They are never golden.
+
+## To look at it
+`node scripts/lands.mjs 1 16 9`: the second sea in the game itself, a picture every 16 units. `node scripts/lands-cost.mjs coral reef`: what it costs.

@@ -65,7 +65,7 @@ void main() {
 #endif
 #ifdef FAR
   // Somebody large far away: only as dark as the water between lets it be, with light along the back.
-  float face_ = what < 0.75 ? max(n.z, 0.0) : 1.0, edge_ = what < 0.75 ? smoothstep(0.0, 0.30, face_) : smoothstep(0.0, 0.30, what - 1.0) * smoothstep(0.0, 0.35, vFinish.w);
+  float face_ = what < 0.75 ? max(n.z, 0.0) : 1.0, edge_ = what < 0.75 ? smoothstep(0.0, 0.30, face_) : smoothstep(0.0, vHeart.w < 0.0 ? 0.05 : 0.30, what - 1.0) * smoothstep(0.0, vHeart.w < 0.0 ? 0.02 : 0.35, vFinish.w);
   if (what > 4.5) discard;
   if (what > 3.2 && what < 3.5) { show(vDye * vDye * (0.70 + 0.80 * n.z) * (1.0 - 0.5 * vLook.w), smoothstep(0.0, 0.25, n.z)); return; }
   if (what > 2.5) { show(mix(water, sun, 0.55 * smoothstep(0.80, 0.95, dot(n, normalize(vec3(-0.4, 0.5, 0.76))))), 0.50 * edge_); return; }
@@ -112,7 +112,9 @@ void main() {
     vec3 own = exp(-takes * 0.34), pale = exp(-takes * 0.12), sheen = 0.5 + 0.5 * cos(TAU * (0.55 * out_ + 0.8 * n.x + 0.3 * vFinish.x + vec3(0.0, 0.33, 0.67)));
     vec3 light = behindAt(vAt - 0.35 * size * n.xy - 0.05 * size * vec2(ray)) * own * 0.95;
     light += sun * lit * (own * (0.16 + 0.10 * fine) + pale * (0.34 * ray * (1.0 - 0.5 * out_) + 0.62 * edge)) + sun * 0.13 * sheen * out_ + near.rgb * own * 0.5;
-    light += vHeart.rgb * pale * (0.75 * (1.0 - out_) * (0.4 + 0.6 * ray));
+    // A fan coral has a light of its own.
+    if (vHeart.w < 0.0) light = mix(light, sun * exp(-takes * 0.26) * (0.42 + 0.30 * ray + 0.18 * fine + 0.45 * edge) + 0.16 * water, 0.62);
+    light += max(vHeart.rgb, 0.0) * pale * (0.75 * (1.0 - out_) * (0.4 + 0.6 * ray));
     vec3 night = behindAt(vAt - 0.35 * size * n.xy) * exp(-takes * 0.9) * 0.55 + sun * exp(-takes * 0.8) * (0.06 + 0.12 * fine * out_ + 0.16 * ray) + vHeart.rgb * (0.10 + 0.75 * (1.0 - out_) * (0.4 + ray)) + COLD * 0.50 * edge * edge * edge;
     light = mix(light, night, cold);
     // Of a great fish it shines by itself, or the water behind it would take its colour.
@@ -209,7 +211,7 @@ void main() {
   vec3 light = 0.95 * behind * left + 0.42 * caught + sun * pale * (0.80 * gathers + 0.34 * net) + near.rgb * pale * (0.35 + 0.65 * turn);
   light = mix(light, exp(-takes * 0.30) * (sun * (0.20 + 0.50 * max(dot(n, LIGHT), 0.0) + 0.4 * net) + 0.35 * water), 0.8 * vFinish.z);
   // A coral has a light of its own, or it would be only grey in blue water.
-  if (vHeart.w < 0.0) light += vFinish.z * exp(-takes * 0.24) * sun * (0.16 + 0.34 * face);
+  if (vHeart.w < 0.0) light += vFinish.z * exp(-takes * 0.40) * sun * (0.22 + 0.42 * face);
   light += uKeeps.rgb * (1.0 - 0.8 * dim) * (0.10 + 0.95 * vFinish.z) * (0.45 + 0.55 * face);
 
   float full = 0.0; // how far one looks into juice here
