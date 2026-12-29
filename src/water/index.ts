@@ -105,7 +105,6 @@ export function createWater(): Clouds {
     rippled.forEach((one, i) => { one.age += dt; const { x, strong, size, age } = one; waves.set([x, size * (0.42 + 0.5 * age), size * 0.62 * strong * Math.exp(-1.5 * age) * clamp(9 * age), size * 5.2 * age], 12 + 4 * i); });
     while (rippled[0] && rippled[0].age > 3) rippled.shift();
   }
-  const gulps: { in: number; readonly width: number; readonly dye: Colour }[] = [];
   const nose = (one: Creature): readonly [number, number] => [one.x + 0.65 * one.width * noseX(one), one.y + 0.65 * one.width * noseY(one)];
 
   /** A small puff behind you as you shoot off. */
@@ -119,18 +118,14 @@ export function createWater(): Clouds {
   const ring = (x: number, y: number, size: number, life: number): void => add(rings, x, y, 0, 0, size, life, FOAM);
   const grain = (x: number, y: number, vx: number, vy: number, size: number, life: number, dye: Colour): void => add(grains, x, y, vx, vy, size, life, dye);
 
-  /** The lips have closed over a meal: a puff of its colour and a few small bubbles get out between them. */
-  function pops(dt: number, you: Truth["you"]): void {
-    for (const one of gulps) if ((one.in -= dt) <= 0) {
-      const { width, dye } = one, [x, y] = nose(you), cos = noseX(you), sin = noseY(you);
-      for (let i = 0; i < 4; i++) cloud(x, y, you.speed * cos + width * (random() - 0.5) * 3, you.speed * sin + width * (random() - 0.5) * 3, width * 0.22, 0.5 + 0.4 * random(), dye);
-      for (let i = 0, many = gulps.length > 2 ? 1 : 2 + Math.round(random()); i < many; i++) bubble(x + 0.30 * you.width * cos, y + 0.30 * you.width * sin - 0.1 * you.width, you.width * (0.035 + 0.045 * random()));
-    }
-    while (gulps[0] && gulps[0].in <= 0) gulps.shift();
-  }
   function happens(event: GameEvent, { view, you, creatures, inside, sea: { look: { juices } } }: Truth): void {
-    if (event.kind === "gulp") {
-      gulps.push({ in: 0.26, width: event.width, dye: juices[event.colour]! });
+    if (event.kind === "snap") {
+      // A bubble or two get out between the lips as they close.
+      const [x, y] = nose(you), cos = noseX(you), sin = noseY(you);
+      for (let i = Math.round(random() + event.weight); i > 0; i--) bubble(x + 0.35 * you.width * cos, y + 0.35 * you.width * sin - 0.1 * you.width, you.width * (0.03 + 0.04 * random()));
+    } else if (event.kind === "content") {
+      const [x, y] = nose(you);
+      for (let i = 0; i < 7; i++) bubble(x + 0.35 * you.width * noseX(you), y + 0.35 * you.width * noseY(you) - 0.1 * you.width, you.width * (0.03 + 0.06 * random()));
     } else if (event.kind === "leap") crown(event.x, event.width, 0.55 * event.speed, you.speed * Math.cos(you.heading)), foam(event.x, event.y - event.width, event.width, 0.5 * event.speed, 0);
     else if (event.kind === "splash") crown(event.x, event.width, event.speed, you.speed * Math.cos(you.heading)), foam(event.x, event.y, event.width, event.speed, you.speed * Math.cos(you.heading));
     else if (event.kind === "burst") burst(event.x, event.y, event.width, event.colour, you.heading, juices, view);
@@ -213,7 +208,6 @@ export function createWater(): Clouds {
       time += dt, unit = you.width;
       springs = truth.springs ?? [], tall = truth.sea.tall, tint = truth.sea.look.water[0].map((v) => 0.45 * v + 0.55) as unknown as Colour;
       for (const event of events) happens(event, truth);
-      pops(dt, you);
       const { giant, view, creatures } = truth, body = creatures.find(({ id }) => id === giant.id && giant.id > 0);
       draw.side = giant.side, draw.much += ((giant.state === "current" ? 1 : 0) - draw.much) * ease(dt, giant.state === "current" ? 0.7 : 1.1);
       large.width = body && !body.heldBy ? body.width : 0;

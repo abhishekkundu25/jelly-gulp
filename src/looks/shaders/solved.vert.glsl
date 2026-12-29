@@ -27,7 +27,7 @@ void main() {
   float near = 0.0, fades = 1.0;
   Mouth mouth = mouthOf(uBody);
   if (isMouth) smiles(rest, finish, place.x, mouth.beam);
-  else if (finish.y < 0.2) cheeks(rest, out_, mouth.cheeks);
+  else if (finish.y < 0.2) bulges(rest, out_, uBody);
   Bent b = bent(rest, out_, isMouth ? vec2(0.0, 0.6) : place, uBody);
   vec3 ahead = -b.frame[0] / max(length(b.frame[0]), 1e-5), at = b.at, up = b.normal;
   // It shows a little of its face, less while it rolls over.

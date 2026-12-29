@@ -39,5 +39,16 @@ Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
   float round_ = uKind.z + acos(clamp(roll, -1.0, 1.0)) * (1.0 - 2.0 * uKind.z / 3.14159265);
   vec2 f = vec2(cos(round_), sin(round_));
   at.xz = vec2(f.x * at.x - f.y * at.z, f.x * at.z + f.y * at.x), up.xz = vec2(f.x * up.x - f.y * up.z, f.x * up.z + f.y * up.x);
+  // What is sucked in gets long like a noodle, and thinner towards the lips. Its eyes stay round.
+  float long_ = isMeal ? length(eachHeart.xy) : 0.0;
+  if (long_ > 0.01) {
+    bool isEye = finish.y > 2.5 && finish.y < 3.2;
+    if (isEye) at -= 0.09 * up;
+    vec2 d = eachHeart.xy / long_, across = vec2(-d.y, d.x);
+    float a = dot(at.xy, d), b = dot(at.xy, across), thin = 1.0 - 0.40 * clamp(long_ - 1.0, 0.0, 1.0) * smoothstep(-0.2, 0.7, a);
+    at = vec3(d * a * long_ + across * b * thin, at.z * thin);
+    if (isEye) at += 0.09 * up;
+    else up.xy = d * dot(up.xy, d) / long_ + across * dot(up.xy, across) / thin, up = normalize(up);
+  }
   return Swum(at, up, calm);
 }
