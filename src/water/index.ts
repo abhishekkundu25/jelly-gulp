@@ -38,7 +38,7 @@ export function createWater(): Clouds {
   const random = dice(97), of = (most: number): Floats => ({ data: new Float32Array(EACH * most), count: 0 }), clouds = of(MOST.clouds), drops = of(MOST.drops), spray = of(MOST.spray), bubbles = of(MOST.bubbles), grains = of(MOST.grains), rings = of(MOST.rings);
   /** Water that was pushed away from somewhere, and somebody that drags it along. */
   const pushes: { x: number; y: number; strong: number; wide: number; age: number }[] = [], swimmers: { x: number; y: number; vx: number; vy: number; width: number }[] = [];
-  let juice: Juice | null = null;
+  let juice: Juice | null = null, rehearsing: Juice | null = null;
   /** Rings that run over the surface from where somebody went through it, and what stands out of it (`Water.waves`). */
   const rippled: { x: number; strong: number; size: number; age: number }[] = [], waves = new Float32Array(24);
   let springs: readonly Spring[] = [], tall = 1e9, tint: Colour = FOAM;
@@ -231,8 +231,9 @@ export function createWater(): Clouds {
   }
 
   return {
-    async load() { const { Juice } = await import("./juice.ts"); juice ??= new Juice(); },
-    prepare: () => juice?.prepare() ?? true,
+    async load() { const { Juice } = await import("./juice.ts"); if (!juice) rehearsing ??= new Juice(); },
+    // Nobody sees it, and the game does not move it, until its rehearsal is over.
+    prepare() { if (rehearsing?.prepare()) (juice = rehearsing), (rehearsing = null); return !rehearsing; },
     get juice() { return juice; },
     ribbons, clouds, drops, spray, waves, bubbles, flow, grains, rings, weeds: weed.shown, tumbles,
     step(dt, truth, events) {

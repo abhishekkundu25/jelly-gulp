@@ -43,6 +43,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
   watch(page), await page.goto(`${server.url}?seed=5`), await page.waitForFunction(() => window.gulp && !document.querySelector("#wake")), await wait(300);
   check("waits with the line", (await state(page)).phase === "waiting");
+  // What is made ready while one plays is nothing to be seen: once a rehearsed burst stood in the water like a black stone.
+  let shown = 0;
+  for (let i = 0; i < 20; i++) shown = Math.max(shown, await page.evaluate(() => window.gulp.water.juice?.drops ?? 0)), await wait(100);
+  check("no juice before anybody bursts", shown === 0 && (await page.evaluate(() => !!window.gulp.water.juice)), `${shown} drops`);
   await page.mouse.move(700, 380), await page.mouse.move(1000, 380), await wait(1900);
   let now = await state(page);
   check("moving the mouse begins, without a press", now.phase === "running" && now.x > 1.5, `x ${now.x.toFixed(1)}`), check("the line is gone", Number(now.shown) < 0.1, now.shown);

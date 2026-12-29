@@ -91,8 +91,8 @@ async function expect(kinds: readonly string[]): Promise<void> {
 const ahead = (): Promise<void> => { const { sea, depth } = rules.truth; return Promise.all([loadForms(), expect(kindsIn(sea))]).then(() => expect(kindsIn(seaOf(depth + 1, sea.seed)))).catch(() => { /* Without a net. */ }); };
 /** The juice that flies about when somebody bursts, and nobody does in the first seconds. */
 async function fetchWater(): Promise<void> {
-  const rehearses = (): void => { if (!water.prepare()) coming.push(rehearses); };
-  await water.load().then(() => coming.push(rehearses), () => { /* Then whoever bursts leaves only drops. */ });
+  const rehearses = (): void => { if (!water.prepare()) coming.unshift(rehearses); };
+  await water.load().then(() => coming.unshift(rehearses), () => { /* Then whoever bursts leaves only drops. */ });
 }
 /** Makes a little more of all that is needed once: shaders, shapes, and what the solver has to know of them. Tells how much of that is there, up to 1. */
 function prepare(): number {
@@ -127,8 +127,10 @@ function frame(now: number): void {
   last = now;
   // A picture that stands is drawn once.
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
+  if (dt <= 0) return;
+  draw(dt, step(dt));
+  // After the picture, so that nothing of it can be on it.
   if (phase !== "pulling" && !rules.truth.inside) makes(MUCH);
-  if (dt > 0) draw(dt, step(dt));
 }
 // A run that goes on in a later sea begins as what one is there, with those who live there.
 if (rules.truth.depth) await Promise.all([loadForms(), expect(kindsIn(rules.truth.sea))]).catch(() => { /* Without a net. */ });
