@@ -47,8 +47,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
     const all: [number, Creature][] = [];
     for (const one of [you, ...creatures]) { const much = worth(one); if (much > 0) all.push([much, one]); }
     all.sort((a, b) => b[0] - a[0]);
-    // One row stays free for whoever is on its way out.
-    for (const [much, one] of all.slice(0, MOST_BODIES)) if (wanted.length < MOST_BODIES - 1 || much >= 1e7) wanted.push(one);
+    // One row stays free for whoever is on its way out, and one more when the giant is about to come.
+    for (const [much, one] of all.slice(0, MOST_BODIES)) if (wanted.length < MOST_BODIES - (giant.state === "current" ? 2 : 1) || much >= 1e7) wanted.push(one);
     for (const [id, its] of kept) its.isWanted = wanted.some((one) => one.id === id);
     // Those go on being solved until they have faded out, as long as they are there.
     for (const one of creatures) { const its = kept.get(one.id); if (its && !its.isWanted && !one.heldBy && its.solved.shows > 0 && wanted.length < MOST_BODIES) wanted.push(one); }

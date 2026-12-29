@@ -19,6 +19,8 @@ export const FIT = {
   food: 0.8, even: 1.25, sock: 1.7,
   /** What somebody was stays that until it is so much past the border. */
   sticks: 0.02,
+  /** And so much when you get narrower: what was gold stays gold until it is clearly too large. */
+  keeps: 0.06,
 } as const;
 export const EAT = {
   /** The mouth is so far before your middle, and gets hold of whatever comes nearer to it than this and half of its own width. */
@@ -78,8 +80,8 @@ export const BELLY = {
   gives: 0.05, mostly: 1.10,
   /** Its juice hangs there for so many seconds, so many times as wide as it was, and gives so much more to whoever swims in it, within so many seconds. */
   juice: { long: 7, wide: 1.25, gives: 0.07, takes: 2.2 },
-  /** Spat out you are so much of what you were, never less than `small`. */
-  spat: 0.84, small: 0.9,
+  /** Spat out you are so much of what you were, never less than the place has as its least. */
+  spat: 0.84,
   /** You shoot out so fast and cannot be caught for a while. */
   shoots: 13, safe: 1.8,
   /** Nobody hunts you for so long after you got out by yourself, and after you were spat out. */

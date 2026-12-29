@@ -52,7 +52,7 @@ export interface World {
 
 /** What one that is `ratio` times as wide as you is to you. */
 export function fitOf(ratio: number, was: Fit): Fit {
-  const sticks = (fit: Fit, border: number): number => border * (1 + (was === fit ? FIT.sticks : -FIT.sticks));
+  const sticks = (fit: Fit, border: number): number => border * (1 + (was === fit ? FIT.keeps : -FIT.sticks));
   return ratio <= sticks("food", FIT.food) ? "food" : ratio <= sticks("even", FIT.even) ? "even" : ratio <= sticks("sock", FIT.sock) ? "sock" : "large";
 }
 export const between = (random: () => number, [low, high]: readonly [number, number] | readonly number[]): number => low! + random() * (high! - low!);

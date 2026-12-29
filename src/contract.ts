@@ -210,6 +210,8 @@ export interface Place {
   readonly id: string;
   /** From this width on. The first one begins with 0. */
   readonly from: number;
+  /** You never get narrower than this here, whatever takes some of you: its food is still food for you then. */
+  readonly least: number;
   /** How high the water stands. */
   readonly tall: number;
   readonly lives: readonly Lives[];

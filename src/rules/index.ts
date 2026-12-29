@@ -5,7 +5,7 @@ import { seaOf } from "../seas/index.ts";
 import { createCrowd } from "./crowd.ts";
 import { createGiant } from "./giant.ts";
 import { createLesson } from "./lesson.ts";
-import { createPlaces, hereOf } from "./places.ts";
+import { createPlaces, hereOf, leastOf } from "./places.ts";
 import { createLevel } from "./level.ts";
 import { think } from "./mind.ts";
 import { BELLY, BUMP, EAT, FIT, GIANT, HALF, HUNT, giantOf, PLACES, LEVEL, quick, SOCK } from "./numbers.ts";
@@ -189,7 +189,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
       truth.juice = { x: one.x, y: one.y, radius: BELLY.juice.wide * one.width, colour: one.colour, left: 1 }, hold(EAT.greatHolds);
       level.learns(LEVEL.burst), tell({ kind: "burst", id: one.id, of: one.kind, colour: one.colour, x: one.x, y: one.y, width: one.width });
     } else if (truth.inside.left <= 0) {
-      you.pearls--, you.full = Math.max(BELLY.small, PLACES.grows * hereOf(world).from, you.full * BELLY.spat);
+      you.pearls--, you.full = Math.max(leastOf(world), you.full * BELLY.spat);
       leave(one, wish, true), (you.x = one.x + one.width * noseX(one)), (you.y = one.y + one.width * noseY(one)), (one.mood = "sleepy"), (one.left = 3), (one.calm = 6);
       level.learns(LEVEL.spat), tell({ kind: "spat", id: one.id, pearls: you.pearls });
       if (you.pearls > 0) return;
@@ -228,10 +228,10 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
       if (one.heldBy && one.heldBy !== you.id) {
         // In somebody else: there it melts.
         const by = creatures.find(({ id }) => id === one.heldBy);
-        one.held += dt / (one.held < 1 ? 0.12 : 1.5);
+        one.held += dt / (one.held < 1 ? 0.14 : 0.4);
         if (!by || one.held >= 2) { creatures.splice(i, 1); continue; }
         const part = ease(dt, 0.06);
-        one.x += (by.x + 0.1 * by.width * noseX(by) - one.x) * part + by.vx * dt, one.y += (by.y - one.y) * part + by.vy * dt, one.width = one.rests * Math.min(1, 1.15 * (2 - one.held)) * (one.held < 1 ? 1 : 0.9);
+        one.x += (by.x + 0.1 * by.width * noseX(by) - one.x) * part + by.vx * dt, one.y += (by.y - one.y) * part + by.vy * dt, one.width = one.rests * Math.min(1, 2 - one.held);
       } else if (one.heldBy) {
         one.held += dt / (one.held < 1 ? EAT.in : EAT.melts);
         if (one.held >= 2) creatures.splice(i, 1);

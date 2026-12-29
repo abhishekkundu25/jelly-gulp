@@ -42,7 +42,7 @@ it("goes on with a run that was left", () => {
 });
 it("makes toys of those that are about as large as you, and dazes whoever they hit", () => {
   let bumps = 0, knocks = 0;
-  for (let seed = 1; seed <= 12; seed++) {
+  for (let seed = 1; seed <= 24; seed++) {
     // In the second sea, where such live from the beginning.
     const rules = createRules({ seed, aspect: 1.6, kept: { seed, depth: 1, unit: 0.03, time: 0, size: 0.03, width: 1, y: 9, pearls: 3, colour: 1, row: 0, hand: 0 } }), by = HANDS["middle"]!(seed);
     for (let time = 0; time < 120; time += 1 / 60) for (const event of rules.step(1 / 60, by(rules, 1 / 60))) {

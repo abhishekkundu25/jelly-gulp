@@ -4,6 +4,8 @@ import { fitOf, type Swimmer, type World } from "./world.ts";
 import type { createCrowd } from "./crowd.ts";
 
 export const hereOf = ({ truth }: Pick<World, "truth">): Place => truth.sea.places[truth.place]!;
+/** You never get narrower than this just now. */
+export const leastOf = (world: Pick<World, "truth">): number => hereOf(world).least;
 /** Whether that is a kind that you have feared in an earlier place. */
 export const isPast = ({ truth: { sea, place } }: Pick<World, "truth">, kind: KindId): boolean => { for (let i = 0; i < place; i++) if (sea.places[i]!.fears === kind) return true; return false; };
 /** What somebody is to you. That goes by how large it is, but for the one whom you fear in a place: it is no toy until you have outgrown it, and from then on it can always be had from behind. */

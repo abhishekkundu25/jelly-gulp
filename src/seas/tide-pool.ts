@@ -6,7 +6,7 @@ export const tidePool = (seed: number): Sea => ({
   // You are 1 wide when it begins, and almost 3 when the giant fits. What comes at a place is food there, or its one hunter, or somebody to look at.
   places: [
     {
-      id: "meadow", from: 0, tall: 16, fears: "puffer", shadow: "whale", rests: 40, once: 120, feeds: 0.5,
+      id: "meadow", from: 0, least: 0.9, tall: 16, fears: "puffer", shadow: "whale", rests: 40, once: 120, feeds: 0.5,
       lives: [
         { kind: "bean", sizes: [0.48, 0.54], shoal: [6, 9], often: 4, flees: 0.15, habit: "drifts" },
         { kind: "shrimp", sizes: [0.70, 0.77], shoal: [3, 5], often: 4, flees: 0.6, habit: "hops" },
@@ -19,7 +19,7 @@ export const tidePool = (seed: number): Sea => ({
       },
     },
     {
-      id: "reef", from: 1.5, tall: 19, fears: "shark", shadow: "corsair", rests: 26, feeds: 0.36,
+      id: "reef", from: 1.5, least: 1.5, tall: 19, fears: "shark", shadow: "corsair", rests: 26, feeds: 0.36,
       lives: [
         { kind: "gummy", sizes: [1.06, 1.16], shoal: [5, 8], often: 4, flees: 0.45, habit: "schools" },
         { kind: "eel", sizes: [1.50, 1.60], shoal: [1, 1], often: 1, half: 2.7, flees: 0.3, habit: "peeks" },
@@ -29,7 +29,7 @@ export const tidePool = (seed: number): Sea => ({
       look: { hills: [[1.00, 0.40, 0.62], [0.72, 0.50, 1.00], [1.00, 0.62, 0.40], [0.36, 0.78, 1.00]], weed: [[1.00, 0.52, 0.60], [0.74, 0.52, 1.00]] },
     },
     {
-      id: "blue", from: 2.2, tall: 115, fears: "corsair", shadow: "whale", rests: 38, feeds: 0.42,
+      id: "blue", from: 2.2, least: 2.2, tall: 115, fears: "corsair", shadow: "whale", rests: 38, feeds: 0.42,
       lives: [
         { kind: "silver", sizes: [1.55, 1.66], shoal: [6, 9], often: 4, flees: 0.5, habit: "schools" },
         { kind: "parasol", sizes: [2.3, 2.5], shoal: [1, 1], often: 2, habit: "glides" },
