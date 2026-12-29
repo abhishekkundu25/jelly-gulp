@@ -40,7 +40,7 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
     { kind: "kelp", each: 3.1, often: 0.95, high: [22, 30], dyes: [DARK], far: 0.62 }, { kind: "kelp", each: 5.5, often: 0.8, high: [20, 28], dyes: [DARK], far: 0.25 },
   ] },
   /** Grape soda in the last light of the day: terraces, and pillars of bubbles. */
-  soda: { ...DAY, water: [[0.62, 0.33, 0.72], [0.40, 0.20, 0.61], [0.19, 0.07, 0.38]], light: [1.00, 0.88, 0.84], ground: [1.00, 0.92, 0.84], hills: [[1.00, 0.62, 0.76], [1.00, 0.85, 0.63], [0.78, 0.61, 1.00], [1.00, 0.54, 0.61]], weed: [[0.73, 0.55, 1.00], [1.00, 0.50, 0.65]], sky: [[1.00, 0.82, 0.54], [1.00, 0.62, 0.69], [0.49, 0.44, 0.82]], clouds: [[1.00, 0.90, 0.82], [0.78, 0.56, 0.82]], fizz: 1, terraces: 1 },
+  soda: { ...DAY, water: [[0.68, 0.38, 0.77], [0.42, 0.21, 0.62], [0.19, 0.07, 0.38]], light: [1.00, 0.88, 0.84], ground: [1.00, 0.92, 0.84], hills: [[1.00, 0.62, 0.76], [1.00, 0.85, 0.63], [0.78, 0.61, 1.00], [1.00, 0.54, 0.61]], weed: [[0.73, 0.55, 1.00], [1.00, 0.50, 0.65]], sky: [[1.00, 0.82, 0.54], [1.00, 0.62, 0.69], [0.49, 0.44, 0.82]], clouds: [[1.00, 0.90, 0.82], [0.78, 0.56, 0.82]], fizz: 1, terraces: 1 },
   /** Under a roof of clear ice: white above, and deep blue water below. */
   ice: { ...DAY, water: [[0.36, 0.69, 0.91], [0.15, 0.47, 0.80], [0.07, 0.27, 0.62]], light: [0.94, 0.99, 1.0], ground: [0.96, 0.98, 1.00], hills: [[0.80, 0.94, 1.00], [0.90, 0.90, 1.00], [0.74, 0.90, 0.96], [0.94, 0.98, 1.00]], weed: [[0.60, 0.86, 0.94], [0.78, 0.84, 1.00]], beams: 0.5, rise: 0.8, stands: [
     { kind: "ice", each: 5.2, often: 1, high: [2.6, 5.2], dyes: [[0.86, 0.96, 1.0]], hangs: true }, { kind: "ice", each: 4.6, often: 1, high: [3, 7], dyes: [DARK], hangs: true, far: 0.5 },
