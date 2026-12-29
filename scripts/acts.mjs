@@ -25,7 +25,7 @@ export const acts = () => {
     const meals = [];
     for (let n = 0; meals.length < food.length && n < 900; n++) { step(dt), point(you.x, you.y); for (const one of truth.creatures) if (meals.length < food.length && !one.heldBy && !meals.includes(one) && one.fit === "food" && !one.hunts) meals.push(one); alone(meals); for (const one of meals) one.x = you.x + 40 * you.width; }
     const x0 = you.x, y0 = you.y, w = you.width;
-    meals.forEach((one, i) => { one.x = x0 + food[i][0] * w, one.y = y0 + food[i][1] * w, one.vx = one.vy = 0, one.width = 0.5 * w; if (one.shoal) one.shoal = { x: one.x, y: one.y, heading: 0, toHeading: 0, speed: 0, next: 99 }, one.offX = one.offY = 0; });
+    meals.forEach((one, i) => { one.x = x0 + food[i][0] * w, one.y = y0 + food[i][1] * w, one.vx = one.vy = 0, one.width = one.rests = 0.5 * w, one.habit = undefined, one.home = null, one.kind = "gummy", one.half = 1.05; if (one.shoal) one.shoal = { x: one.x, y: one.y, heading: 0, toHeading: 0, speed: 0, next: 99, low: 0, high: 1e9, scare: 0 }, one.offX = one.offY = 0; });
     const told = { turn: 0, roll: 0, changes: 0, body: 0, gulps: 0, time: 0 }, lies = () => ({ h: you.heading, r: you.roll, at: places() });
     let was = lies(), sign = 0, px = x0, py = y0;
     const go = function* (toX, toY, seconds, isRound) {
@@ -55,7 +55,7 @@ export const acts = () => {
     for (let n = 0; n < 1500 && !(giant ? truth.giant.state === "body" : (one = truth.creatures.find((other) => !other.heldBy && other.shoal) ?? null)); n++) point(truth.you.x + 0.1, truth.you.y), (truth.you.safe = 9), step(dt), giant && alone();
     if (giant) one = truth.creatures.find(({ id }) => id === truth.giant.id);
     const me = truth.you, w = me.width;
-    if (!giant) Object.assign(one, { kind, half, hunts, flees: 0, habit: undefined, home: null, eats: [], isPast: false, isOutgrown: false, blows: 1, width: width * w, rests: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99 }, offX: 0, offY: 0 });
+    if (!giant) Object.assign(one, { kind, half, hunts, flees: 0, habit: undefined, home: null, eats: [], isPast: false, isOutgrown: false, blows: 1, width: width * w, rests: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99, low: 0, high: 1e9, scare: 0 }, offX: 0, offY: 0 });
     for (let i = 0; i < 40; i++) alone(), point(me.x, me.y), (me.safe = 9), step(dt);
     for (let i = 0; i < seconds * 60; i++) {
       alone(), (me.safe = 9), (me.pearls = 3);

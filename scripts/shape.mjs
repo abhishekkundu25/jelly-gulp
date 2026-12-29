@@ -69,7 +69,7 @@ function judge(name, list, LIMITS) {
   const sorted = (key) => aside.map((one) => one[key]).sort((a, b) => a - b), at = (all, part) => all[Math.floor(part * (all.length - 1))], ratio = sorted("ratio"), radius = sorted("radius"), share = ratio.filter((v) => v < LIMITS.least).length / ratio.length, long = low(LIMITS.least);
   // How far its height goes to and fro beside its mean over about a second.
   const swings = []; for (let i = 30; i < list.length - 30; i++) { const w = list.slice(i - 30, i + 31); if (w.every((one) => one?.isAside)) swings.push((list[i].height - w.reduce((sum, one) => sum + one.height, 0) / 61) ** 2); }
-  const swing = Math.sqrt(swings.reduce((a, b) => a + b, 0) / (swings.length || 1)), wrong = [at(ratio, 0.5) < LIMITS.calm && "too short", (share > LIMITS.share || long > LIMITS.seconds) && "too short for too long", at(radius, 0.02) < LIMITS.radius && "corners", swing > LIMITS.swing && "swings too much"].filter(Boolean);
+  const swing = Math.sqrt(swings.reduce((a, b) => a + b, 0) / (swings.length || 1)), wrong = [!Number.isFinite(at(ratio, 0.5) + swing) && "is nowhere", at(ratio, 0.5) < LIMITS.calm && "too short", (share > LIMITS.share || long > LIMITS.seconds) && "too short for too long", at(radius, 0.02) < LIMITS.radius && "corners", swing > LIMITS.swing && "swings too much"].filter(Boolean);
   isBad ||= wrong.length > 0;
   console.log(`${wrong.length ? "BAD " : "ok  "} ${name.padEnd(30)} long/high ${at(ratio, 0.5).toFixed(2)} least ${ratio[0].toFixed(2)}  below ${LIMITS.least}: ${(100 * share).toFixed(0).padStart(3)} %, ${long.toFixed(2)} s at once  radius ${at(radius, 0.5).toFixed(2)} least ${at(radius, 0.02).toFixed(2)}  swing ${swing.toFixed(3)}  ${wrong.join(", ")}`);
 }
