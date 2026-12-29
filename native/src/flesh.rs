@@ -405,7 +405,7 @@ unsafe fn meet(a: usize, b: usize, dt: f32) -> f32 {
                 }
                 deep[s - SLICES * b + 1] = far;
             }
-            let most = 6.0 * BODY[b].width * dt;
+            let most = 1.6 * BODY[b].width * dt;
             for s in 0..SLICES {
                 let give = 0.25 * deep[s] + 0.5 * deep[s + 1] + 0.25 * deep[s + 2];
                 if give <= 0.0 {

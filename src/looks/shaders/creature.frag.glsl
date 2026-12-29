@@ -7,6 +7,7 @@ in vec4 vFinish;
 in vec2 vAt;
 in float vCalm;
 flat in float vYou;
+in vec2 vIn; // its place on the straight body, for what lies in it
 flat in vec4 vLook, vHeart;
 in vec3 vWay;
 #ifdef SOLVED
@@ -141,7 +142,7 @@ void main() {
   if (vYou > 0.5) {
     // Between the juice and the water there is a clear skin.
     float nearest = sqrt(max(1.0 - face * face, 0.0)) / 0.86, soft = max(fwidth(nearest), 0.01), room = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, nearest), half_ = sqrt(max(1.0 - nearest * nearest, 0.0));
-    vec2 inIt = bellyAt(vRest.xy);
+    vec2 inIt = bellyAt(vIn);
     float back = 0.22 * half_ * deep * 2.0, above = aboveJuice(inIt), behindIt = aboveJuice(inIt - back * uUp), point = max(fwidth(above), 1e-4);
     vec4 dyed = juiceDye(above < 0.03 ? inIt : inIt - back * uUp);
     vec3 takesIn = absorbOf(dyed.rgb / max(max(dyed.r, max(dyed.g, dyed.b)), 0.01) * 0.98), denseIn = takesIn * (1.75 + 1.0 * stir.x) + 0.05;
@@ -237,8 +238,10 @@ void main() {
   float inside = deep * size * (1.0 - sqrt(max(1.0 - face * face, 0.0))), rim = max(smoothstep(2.6 * uPixel, 0.6 * uPixel, inside), 0.85 * pow(turn, 3.2));
   light += rim * (COLD * 0.72 * cold + GOLD * 0.45 * gold + (sun * 0.55 + vHeart.rgb * 0.5) * step(1e-3, luminance(vHeart.rgb)) * (1.0 - cold));
 #ifdef SOLVED
-  // An open mouth is a clear bag, as bright as all of it. One sees into it through the cheeks.
-  light = mix(light, 0.55 * behind * pale + sun * pale * 0.32 + vHeart.rgb * 0.25 + 0.30 * sun * inner, 0.85 * smoothstep(0.0, 0.25, vMouth.x));
+    // A smile is not there while its mouth is open.
+  if (vFinish.z > 0.9) alpha *= 1.0 - smoothstep(0.05, 0.30, vMouth.z);
+  // The lips of an open mouth are a clear thick ring, brighter than the rest.
+  light += sun * pale * (0.10 + 0.30 * inner) * vMouth.x;
   alpha *= 1.0 - 0.45 * clamp(vMouth.z, 0.0, 1.0) * smoothstep(0.50, 0.15, uKind.x - vRest.x) * (1.0 - edge);
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
   light += (1.0 - vYou) * vGlow * (0.45 * pale + 0.12);

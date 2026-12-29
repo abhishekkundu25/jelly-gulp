@@ -15,8 +15,10 @@ export const FEEL = {
   falls: 26, feels: 1.0, most: 70,
   /** How much of the room is the wall of jelly. */
   wall: 0.86,
-  /** So many drops are in there at first, and it goes back to that; so many come with a meal for its size, and so quickly the rest is drunk, drops a second. */
-  rests: 430, meal: 800, least: 60, drinks: 40,
+  /** So full it is at first, as a part of the belly, and it goes back to that; it is never fuller than `most`, whatever was eaten. */
+  rests: 0.34, fullest: 0.46,
+  /** So many drops come with a meal for its size, and so quickly the rest is drunk, drops a second. */
+  meal: 700, least: 50, drinks: 40,
 } as const;
 
 export class Juice {
@@ -24,6 +26,9 @@ export class Juice {
   readonly bubbles: Float32Array;
   /** How fresh the last meal in it is, 0 to 1. */
   fresh = 0;
+  /** Where its front is behind the nose, and how far it has drawn back from the mouth, 0 to 1. */
+  readonly front: [number, number] = [0, 0];
+  private drawn = 0;
   /** Where up is on the straight body, from the nose backwards and to its back. */
   readonly up: [number, number] = [0, 1];
   private readonly forces: Float32Array;
@@ -32,14 +37,14 @@ export class Juice {
   private vx = 0; private vy = 0; private vz = 0; private x = 0; private y = 0; private z = 0;
   private px = 0; private py = 0;
   private wx = 0; private wy = 0; private wz = 0; private turn = 0; private round = 0;
-  private isNew = true; private count = 0; private thirst = 0;
+  private isNew = true; private count = 0; private thirst = 0; private room = 1;
 
   private readonly code: Exports;
 
   constructor(code: Exports) {
     this.code = code;
     const floats = (of: number, length: number): Float32Array => new Float32Array(code.memory.buffer, code.juice_address(of), length);
-    this.map = new Uint8Array(code.memory.buffer, code.juice_address(0), 4 * JUICE.wide * JUICE.high), this.forces = floats(1, 10), this.above = floats(2, STATIONS), this.below = floats(3, STATIONS), this.bubbles = floats(4, 4 * JUICE.bubbles);
+    this.map = new Uint8Array(code.memory.buffer, code.juice_address(0), 4 * JUICE.wide * JUICE.high), this.forces = floats(1, 11), this.above = floats(2, STATIONS), this.below = floats(3, STATIONS), this.bubbles = floats(4, 4 * JUICE.bubbles);
   }
 
   /** The belly of this body, with your own juice in it: two sorts of honey. */
@@ -51,7 +56,10 @@ export class Juice {
       above[i] = FEEL.wall * at(0) * ends - 0.01, below[i] = -FEEL.wall * at(6) * ends + 0.01;
     }
     forces[7] = 0.055, forces[8] = most - 0.02, forces[9] = most, this.isNew = true;
-    this.code.juice_empty(), this.code.juice_pour(0.6 * FEEL.rests, 0.42 * most, -0.12, 0.30, 0, 1.0, 0.74, 0.30), (this.count = this.code.juice_pour(0.4 * FEEL.rests, 0.5 * most, -0.05, 0.22, 0, 1.0, 0.56, 0.36));
+    // Four drops fill a cell of 0.05.
+    this.room = 0;
+    for (let i = 0; i < STATIONS; i++) this.room += (((above[i]! - below[i]!) * most) / (STATIONS - 1)) * 1600;
+    this.code.juice_empty(), this.code.juice_pour(0.6 * FEEL.rests * this.room, 0.42 * most, -0.12, 0.30, 0, 1.0, 0.74, 0.30), (this.count = this.code.juice_pour(0.4 * FEEL.rests * this.room, 0.5 * most, -0.05, 0.22, 0, 1.0, 0.56, 0.36));
     this.isNew = true;
   }
 
@@ -78,9 +86,12 @@ export class Juice {
     const dx = -(ax - this.wx) / dt, dy = -(ay - this.wy) / dt, dz = -(az - this.wz) / dt, turn = clamp(dx * ox + dy * oy + dz * oz, -9, 9), aside = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - turn * turn)), was = this.turn;
     this.wx = ax, this.wy = ay, this.wz = az, this.turn += (turn - this.turn) * soon, this.round += (Math.min(12, aside) - this.round) * soon;
     forces[0] = this.px, forces[1] = this.py, forces[2] = this.turn, forces[3] = clamp((this.turn - was) / dt, -90, 90), forces[4] = this.round, forces[5] = s * body.skin.long, forces[6] = 0;
+    // Before an open mouth it draws back, in one surface, and comes again behind the meal.
+    const [half, edge] = body.lips(), from = 0.055 + (half > 0.02 ? edge + 0.55 * half : 0);
+    forces[7]! += clamp(from - forces[7]!, -1.6 * dt, 3.5 * dt), this.drawn = clamp((forces[7]! - 0.055) / 0.12), forces[10] = 2.4 * this.drawn, this.front[0] = forces[7]!, this.front[1] = this.drawn;
     this.code.juice_step(dt, 1);
-    this.fresh *= Math.exp(-dt / 0.5), this.thirst += dt * FEEL.drinks * clamp((this.count - FEEL.rests) / 220, 0, 3);
-    if (this.thirst > 4) (this.count = this.code.juice_drink(4)), (this.thirst -= 4);
+    this.fresh *= Math.exp(-dt / 0.5), this.thirst += dt * (FEEL.drinks * clamp((this.count / this.room - FEEL.rests) / 0.08) + 6 * Math.max(0, this.count - FEEL.fullest * this.room));
+    if (this.thirst > 4) { const sip = Math.floor(this.thirst); (this.count = this.code.juice_drink(sip)), (this.thirst -= sip); }
     const size = Math.hypot(ay, oy) || 1;
     this.up[0] = -ay / size, this.up[1] = oy / size;
   }

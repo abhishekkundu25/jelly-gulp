@@ -58,6 +58,7 @@ struct Forces {
     from: f32,
     to: f32,
     long: f32,
+    bulge: f32,
 }
 
 struct Juice {
@@ -118,12 +119,18 @@ impl Juice {
         (self.below[i] + (self.below[i + 1] - self.below[i]) * t, self.above[i] + (self.above[i + 1] - self.above[i]) * t)
     }
     /// Which cells lie in the belly.
+    /// Its front is round like a drop where it has drawn back from the mouth.
+    #[inline(always)]
+    fn front(&self, y: f32) -> f32 {
+        let y = y + 0.10;
+        self.forces.from + self.forces.bulge * (y * y).min(0.20)
+    }
     fn carve(&mut self) {
         for j in 0..NY {
             for i in 0..NX {
                 let (x, y) = (LEFT + (i as f32 + 0.5) * H, LOW + (j as f32 + 0.5) * H);
                 let (low, high) = self.walls(x);
-                let is_in = x > self.forces.from && x < self.forces.to && y > low - 0.4 * H && y < high + 0.4 * H && i > 0 && j > 0 && i + 1 < NX && j + 1 < NY;
+                let is_in = x > self.front(y) && x < self.forces.to && y > low - 0.4 * H && y < high + 0.4 * H && i > 0 && j > 0 && i + 1 < NX && j + 1 < NY;
                 self.open[i + NX * j] = if is_in { 1.0 } else { 0.0 };
             }
         }
@@ -132,7 +139,7 @@ impl Juice {
     #[inline(always)]
     fn keep(&mut self, n: usize) {
         let mut d = self.drop[n];
-        let (from, to) = (self.forces.from + HALF, self.forces.to - HALF);
+        let (from, to) = (self.front(d.y) + HALF, self.forces.to - HALF);
         if d.x < from {
             d.x = from;
             d.vx = d.vx.max(0.0);
@@ -496,6 +503,8 @@ pub extern "C" fn juice_blow(count: usize, x: f32, y: f32, wide: f32, size: f32)
 #[unsafe(no_mangle)]
 pub extern "C" fn juice_step(dt: f32, steps: u32) {
     unsafe {
+        // Its front wall moves with the mouth.
+        JUICE.carve();
         for _ in 0..steps {
             JUICE.step(dt / steps as f32);
         }
