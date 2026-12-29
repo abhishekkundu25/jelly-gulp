@@ -16,6 +16,9 @@ const INSIDE = 0.68;
 
 const some = (n: number): number => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
 
+/** How a meal lies that points somewhere. As long as it has a face its back is up: to the left it is mirrored and not turned over, and then `heading` only says how far its nose is up. */
+const lying = (turn: number, hasFace: boolean): { heading: number; roll: number } => (hasFace && Math.cos(turn) < 0 ? { heading: Math.PI - turn, roll: -1 } : { heading: turn, roll: 1 });
+
 /** Whom one sees, and how: out of what is true, in the order in which they lie over each other. */
 export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
@@ -57,7 +60,7 @@ export function createCast() {
       const it = seen(one);
       (it.row === undefined ? loose : one.width > you.width ? larger : smaller).push(it);
     }
-    const bySize = (a: Drawn, b: Drawn): number => b.width - a.width, meals: Drawn[] = floating.map(({ kind, x, y, width, turn, melted, seed, colour, round, glow }) => ({ kind: lookOf(kind), x: x - view.x, y: y - view.y, width: width * mix(1, INSIDE, round), heading: turn, bend: round, beat: 0, dye: juices[colour]!, roll: Math.cos(turn) < 0 && round < 0.06 ? -1 : 1, seed: 2 + seed, far: melted, ...SIGNS.none, gold: mix(1, 0.55 + 0.45 * glow, round) }));
+    const bySize = (a: Drawn, b: Drawn): number => b.width - a.width, meals: Drawn[] = floating.map(({ kind, x, y, width, turn, melted, seed, colour, round, glow }) => ({ kind: lookOf(kind), x: x - view.x, y: y - view.y, width: width * mix(1, INSIDE, round), ...lying(turn, round < 0.06), bend: round, beat: 0, dye: juices[colour]!, seed: 2 + seed, far: melted, ...SIGNS.none, gold: mix(1, 0.55 + 0.45 * glow, round) }));
     const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], me = seen(you), self = [me, ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
     // What goes in goes through the ring of your lips, and nothing ever lies before your eyes.
     if (me.row !== undefined && rows[4 * 32 * (BODY_ROWS * me.row + 3)]! > 0.03) self.push({ ...me, part: 1 });
