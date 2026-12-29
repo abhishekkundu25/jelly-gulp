@@ -35,12 +35,12 @@ function draw({ look, land, bare = false, x, y, tall, time = 0, far = [], stones
   looks.resize(width, height);
   tell("uView", [x, y, wide, tall]), tell("uSea", [2 / wide, 2 / tall]), tell("uDrift", [drift, 1]), tell("uGroundAt", [0.31 * x, 0.83 * x + 1, 1]), tell("uTime", time), tell("uPixel", pixel);
   tell("uTall", high);
-  for (const [name, value] of Object.entries(numbersOf(look ? look : land ? LANDS[land] : SEAS.find(({ id }) => id === sea)!.look, undefined, 0))) uniforms[name]!.value = value;
+  for (const [name, value] of Object.entries(numbersOf(look ?? (land ? LANDS[land] : SEAS.find(({ id }) => id === sea)!.look), undefined, 0))) uniforms[name]!.value = value;
   const stood = (look || land) && !bare ? standing(look ?? LANDS[land!], { x, y, wide, tall }, high, time) : null;
   const list = (all: number[][]) => ({ data: Float32Array.from(all.flatMap(([x, y, size, r = 1, g = 1, b = 1], i) => [x!, y!, 0, 0, size!, 0.4, 1, r, g, b, (0.37 * i) % 1].slice(0, EACH))), count: all.length }), none = list([]);
-  const scene = { truth: { view: { x, y, wide, tall } }, water: { weeds, clouds: none, drops: list(drops), bubbles: list(bubbles), grains: none, rings: none } } as unknown as Scene;
+  const wears = look ?? (land ? LANDS[land] : SEAS.find(({ id }) => id === sea)!.look), scene = { truth: { view: { x, y, wide, tall }, sea: { look: wears }, trail: [] }, water: { weeds, clouds: none, drops: list(drops), bubbles: list(bubbles), grains: none, rings: none, ribbons: { much: 0, path: [] } } } as unknown as Scene;
   const you = all.find(({ kind }) => kind === "you"), self = all.filter((one) => one === you || (one.seed ?? 0) > 1);
   looks.draw({ far: [...(stood?.far ?? []), ...put(far, at)], stones: [...(stood?.near ?? []), ...put(stones, at)], all: put(all.filter((one) => !self.includes(one)), at), self: put(self, at), ...(you && juice && { inside: { level: [you.x - x + 0.1 * you.width * Math.cos(you.heading ?? 0), you.y - y + 0.1 * you.width * Math.sin(you.heading ?? 0), you.width, juice.level], slosh: juice.slosh, blobs: juice.blobs, dyes: juice.dyes } }), clouds: { count: clouds.length, place: Float32Array.from(clouds.flatMap(([cx, cy, size], i) => [cx! - x, cy! - y, size!, (0.37 * i) % 1])), dye: Float32Array.from(clouds.flatMap(([, , , r, g, b, much]) => [r!, g!, b!, much!])) } }, pixel, undefined, (isBefore) => (isBefore ? before : behind).draw(scene), () => floating.draw(scene));
 }
-await bring(["blue", "calf", "ship", "submarine", "serpent", "squid", "kraken", "fan", "branch", "tubes", "arch", "kelp", "ice", "wreck", "peak", "cliff", "anemone", "table", "hollow", "throne", "snail", "clam", "lostring", "flask"]);
+await bring(["blue", "calf", "ship", "submarine", "serpent", "squid", "kraken", "fan", "branch", "tubes", "arch", "kelp", "ice", "wreck", "peak", "cliff", "anemone", "table", "hollow", "throne", "flyer", "snail", "clam", "lostring", "flask"]);
 Object.assign(window, { bench: { LANDS, standing, shapeOf, kindOf, draw, finish: gpu.finish, uniforms, JUICES } });
