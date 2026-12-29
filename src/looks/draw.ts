@@ -228,7 +228,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   };
   const shines = ({ count, place, dye }: NonNullable<Shown["clouds"]>): Patch[] => Array.from({ length: Math.ceil(count / 6) }, (_, n) => {
     const i = 24 * n, size = 3.4 * place[i + 2]!;
-    return { x: place[i]!, y: place[i + 1]!, wide: size, high: size, way: 0, light: [dye[i]! ** 2.2, dye[i + 1]! ** 2.2, dye[i + 2]! ** 2.2], much: 0.26 * dye[i + 3]! };
+    return { x: place[i]!, y: place[i + 1]!, wide: size, high: size, way: 0, light: [dye[i]! ** 2.2, dye[i + 1]! ** 2.2, dye[i + 2]! ** 2.2], much: 0.13 * dye[i + 3]! };
   });
   function drawGlow(all: readonly Patch[], to = glow): void {
     gpu.into(to), (patches.count = 0);
