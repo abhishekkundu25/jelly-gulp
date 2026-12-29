@@ -26,7 +26,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
   /** One line at a time, and none while somebody draws back to rush at you: then it waits. `isNear`: beside your fish, and not at the bottom. */
   interface Line { readonly id: string; readonly text: string; readonly isNear?: boolean; left: number }
-  let line: Line | null = null, isOn = false, hints = 0;
+  let reach = 1, line: Line | null = null, isOn = false, hints = 0;
   const later: Line[] = [], heard = new Map<string, number>();
   const tell = (id: string, text: string, seconds: number, isNear = false): void => { if (line?.id !== id && !later.some((one) => one.id === id)) later.push({ id, text, left: seconds, isNear }), heard.set(id, (heard.get(id) ?? 0) + 1); };
   const over = (id: string): void => { if (line?.id === id) line = null; const at = later.findIndex((one) => one.id === id); if (at >= 0) later.splice(at, 1); };
@@ -38,8 +38,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     if (shows) {
       if (say.textContent !== line!.text) say.textContent = line!.text;
       say.classList.toggle("near", !!line!.isNear);
-      // Under your fish, or over it when there is no room.
-      if (line!.isNear) { const y = (you.y - view.y) / view.tall, isLow = y < -0.22; say.style.transform = `translate(${(50 + 100 * Math.max(-0.22, Math.min(0.22, (you.x - view.x) / view.wide))).toFixed(2)}vw, ${(50 - 100 * (y + (isLow ? 1.5 : -1.3) * (you.width / view.tall)) - (isLow ? 4 : 0)).toFixed(2)}vh) translateX(-50%)`; } else say.style.transform = "";
+      // Under your fish, or over it when there is no room, and off its tail as well when it swims up or down.
+      reach += (1.0 + 1.5 * Math.abs(Math.sin(you.pitch)) - reach) * Math.min(1, dt / 0.25);
+      if (line!.isNear) { const y = (you.y - view.y) / view.tall, isLow = y < -0.22; say.style.transform = `translate(${(50 + 100 * Math.max(-0.22, Math.min(0.22, (you.x - view.x) / view.wide))).toFixed(2)}vw, ${(50 - 100 * (y + (isLow ? 0.2 + reach : -0.2 - reach) * (you.width / view.tall)) - (isLow ? 5 : -0.5)).toFixed(2)}vh) translateX(-50%)`; } else say.style.transform = "";
     }
     if (shows !== isOn) say.classList.toggle("on", (isOn = shows)), shows && hints++;
   }

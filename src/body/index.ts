@@ -40,7 +40,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
     const worth = (one: Creature): number => {
       if (one === you) return 1e9;
       if (one.id === you.sockOf || one.id === inside?.by) return 1e8;
-      if (one.id === giant.id) return 1e7;
+      // An arm of the kraken always: it is so long that its middle is far out of a narrow picture while one sees its tip already.
+      if (one.id === giant.id || one.bitten) return 1e7;
       if (one.heldBy) return -1;
       const its = kept.get(one.id), far = Math.max(Math.abs(one.x - view.x) / (0.5 * view.wide + one.width), Math.abs(one.y - view.y) / (0.5 * view.tall + one.width));
       // It is taken before one sees it, if there is room, and left only when it is much smaller or farther than those that are taken.
