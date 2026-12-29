@@ -502,6 +502,10 @@ pub extern "C" fn juice_blow(count: usize, x: f32, y: f32, wide: f32, size: f32)
 
 #[unsafe(no_mangle)]
 pub extern "C" fn juice_step(dt: f32, steps: u32) {
+    // A step that is not above zero, or no number, is none. Everything else that is no number still shows.
+    if !(dt > 0.0) {
+        return;
+    }
     unsafe {
         // Its front wall moves with the mouth.
         JUICE.carve();

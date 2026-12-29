@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { clockOf } from "../src/body/clock.ts";
 import { createBodies } from "../src/body/index.ts";
+import { Juice } from "../src/body/juice.ts";
 import { BODY_ROWS } from "../src/body/rows.ts";
 import { skinOf } from "../src/body/skin.ts";
 import type { Creature, GameEvent, Truth } from "../src/contract.ts";
@@ -46,3 +47,17 @@ for (const [kind, width, happens, what] of [["you", 1, gulps, "a great gulp"], [
     const { most, often, count } = swings(rings(kind, width, happens)), clock = clockOf(width);
     expect(most).toBeGreaterThan(0.04), expect(often).toBeGreaterThan(0.65 * clock), expect(often).toBeLessThan(1.35 * clock), expect(count).toBeGreaterThanOrEqual(1.5), expect(count).toBeLessThanOrEqual(3.5);
   });
+test("a step of no time, back in time or of no number does nothing to the juice, and a place that is no number still shows", () => {
+  const bodies = createBodies(), juice = bodies.juice as Juice, you = Object.assign(make(1, "you", 1, 0), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, dash: 0, breath: 0 }), sea = tidePool(1), code = juice["code"], own = [1, 0.6, 0.2] as const;
+  const truth = { phase: "running", sea, place: 0, borders: [], tall: 115, you, creatures: [], inside: null, trail: [], giant: { id: 0, state: "far", since: 0, side: 1 }, view: { x: 0, y: 30, wide: 30, tall: 20 } } as unknown as Truth, feels = juice.feels.bind(juice);
+  let body: Parameters<typeof feels>[0] | undefined;
+  juice.feels = (one, dt, dye) => (body = one, feels(one, dt, dye));
+  for (let i = 0; i < 60; i++) you.x += 0.05 * Math.sin(0.2 * i), bodies.step(DT, truth, []);
+  // With air in it: that is where it once stopped.
+  juice.pop(0.6, 0, 0.5, own), feels(body!, DT, own);
+  const state = (): string => JSON.stringify([Object.entries(juice).filter(([, v]) => typeof v === "number" || typeof v === "boolean"), juice.up, juice.front]), memory = (): Uint8Array => new Uint8Array(code.memory.buffer).slice(), was = state(), kept = memory();
+  for (const dt of [0, -0, -DT, -Infinity, NaN]) feels(body!, dt, own), code.juice_step(dt, 1), expect(state(), `${dt}`).toBe(was), expect(Buffer.compare(memory(), kept), `${dt}`).toBe(0);
+  feels(body!, DT, own), expect(Buffer.compare(memory(), kept)).not.toBe(0), expect(juice["forces"].every(Number.isFinite)).toBe(true);
+  // Without air nothing stops, but the fault is to be seen.
+  juice.bubbles.fill(0), feels(Object.create(body!, { place: { value: () => [NaN, NaN, 0] } }), DT, own), expect(juice["forces"][0]).toBeNaN();
+});

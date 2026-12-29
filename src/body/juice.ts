@@ -77,6 +77,8 @@ export class Juice {
 
   /** The body has just taken a step of the rules. */
   feels(body: Body, dt: number, own: Colour): void {
+    // How fast and how hard is told by the time that has gone: without any there is nothing to feel (the same in `juice_step`).
+    if (!(dt > 0)) return;
     const { forces } = this, w = body.width, s = 0.30, [x, y, z] = body.place(s), { ox, oy, oz, ax, ay, az } = body.frame(s);
     if (this.isNew) this.x = x, this.y = y, this.z = z, this.vx = this.vy = this.vz = 0, this.wx = ax, this.wy = ay, this.wz = az, this.px = this.py = 0, this.turn = this.round = 0, this.isNew = false;
     // Somewhere else all of a sudden: that is no throw.
