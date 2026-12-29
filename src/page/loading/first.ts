@@ -6,4 +6,4 @@ export const BEAN: Cut = {"url":"data:image/webp;base64,UklGRk4NAABXRUJQVlA4WAoA
 /** Where the first bean lies beside you, in your widths. */
 export const FIRST: readonly [number, number] = [5.02,0.5];
 /** The water of each sea, from above to below. */
-export const WATER: readonly (readonly string[])[] = [["#69baa1","#8ad693","#76c98a","#62b47e","#479c70","#3a8865","#66805c"],["#e0c2c2","#f6dbcb","#f2d1c3","#efb7b0","#ec999b","#d57e93","#a6557b"]];
+export const WATER: readonly (readonly string[])[] = [["#69baa1","#8ad693","#76c98a","#62b47e","#479c70","#3a8865","#66805c"],["#e0c2c2","#f6dbcb","#f2d1c3","#efb7b0","#ec999b","#d57e93","#a6557b"],["#adb991","#eed66f","#e2cc66","#bcb053","#888d38","#5b6926","#514f21"]];
