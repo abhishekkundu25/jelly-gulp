@@ -200,14 +200,13 @@ export class Form {
       const e = 0.002, q = at(u, turn_), out = across([0, 0, 0], sub(at(u + e, turn_), at(Math.max(0, u - e), turn_)), sub(at(u, turn_ + 0.02), at(u, turn_ - 0.02))), size_ = (Math.hypot(...out) || 1) * (out[0] * way[0] + out[1] * way[1] + out[2] * way[2] < 0 ? -1 : 1), [nx, ny, nz] = out.map((v) => v / size_) as [number, number, number], level = Math.hypot(nx, nz) || 1;
       return [q, [nx, ny, nz], [(-nx * ny) / level, level, (-nz * ny) / level]];
     };
-    const grid = (rows: number, what: number, place: (turn: number, r: number) => readonly [Point, Point]): void => {
-      const first = this.position.length / 3;
-      for (let i = 0; i <= ROUND; i++) for (let r = 0; r <= rows; r++) { const [p, n] = place((2 * Math.PI * i) / ROUND, r / rows); this.point(p, n, { dye, milk: middle, sugar: fits ? -aside / (1 - middle) : 0 }, r / rows, what, i / ROUND, 4); }
-      for (let i = 0; i < ROUND; i++) for (let r = 0; r < rows; r++) { const k = first + i * (rows + 1) + r, next = k + rows + 1; this.index.push(k, next, k + 1, k + 1, next, next + 1); }
+    const form = this, grid = function* (rows: number, what: number, place: (turn: number, r: number) => readonly [Point, Point]): Generator<void> {
+      const first = form.position.length / 3;
+      for (let i = 0; i <= ROUND; i++) { for (let r = 0; r <= rows; r++) { const [p, n] = place((2 * Math.PI * i) / ROUND, r / rows); form.point(p, n, { dye, milk: middle, sugar: fits ? -aside / (1 - middle) : 0 }, r / rows, what, i / ROUND, 4); } yield; }
+      for (let i = 0; i < ROUND; i++) for (let r = 0; r < rows; r++) { const k = first + i * (rows + 1) + r, next = k + rows + 1; form.index.push(k, next, k + 1, k + 1, next, next + 1); }
     };
-    grid(DEEP, INSIDE, (turn, r) => { const [p, n] = line(r * Math.cos(turn)); return [p, n]; });
-    yield;
-    grid(TUBE, LIPS, (turn, r) => {
+    yield* grid(DEEP, INSIDE, (turn, r) => { const [p, n] = line(r * Math.cos(turn)); return [p, n]; });
+    yield* grid(TUBE, LIPS, (turn, r) => {
       const k = Math.cos(turn), [p, n, b] = line(k), side = Math.sin(turn) < -1e-6 ? -1 : 1, size = thin * Math.sqrt(Math.max(0, 1 - Math.abs(k) ** 3)), c = side * size * Math.cos(2 * Math.PI * r), s = size * Math.sin(2 * Math.PI * r);
       // It hardly stands out of the skin, or it would stick out where that turns away.
       const way: Point = [b[0] * side * Math.cos(2 * Math.PI * r) + n[0] * Math.sin(2 * Math.PI * r), b[1] * side * Math.cos(2 * Math.PI * r) + n[1] * Math.sin(2 * Math.PI * r), b[2] * side * Math.cos(2 * Math.PI * r) + n[2] * Math.sin(2 * Math.PI * r)];
