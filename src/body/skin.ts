@@ -17,6 +17,8 @@ export interface Skin {
   readonly edges: Float32Array;
   /** Where the mouth is that can open, if it has one: before its middle and up. */
   readonly lips: readonly [x: number, y: number] | null;
+  /** One that can blow itself up to a ball: how much longer it gets by that, as a part of its length, and how far its skin goes out at each station. */
+  readonly ball: { readonly longer: number; readonly out: Float32Array } | null;
 }
 /** Half as wide the mouth is that a body pulls over another one, before it stretches, in widths. */
 export const LIP = 0.30, EDGES = 32;
@@ -58,6 +60,17 @@ export function skinOf(shape: Shape): Skin {
     for (let i = 0; i < position.length / 3; i++) { const back = nose - position[3 * i]!; if (!isBody(i) || back > 0.42 * Math.min(1.2, long)) continue; const off = (Math.hypot(position[3 * i + 1]!, position[3 * i + 2]!) - e / EDGES) / 0.022, much = Math.exp(-off * off); sum += much * back, all += much; }
     edges[e] = Math.max(e ? edges[e - 1]! : 0, all > 1e-3 ? sum / all : e ? edges[e - 1]! + 0.01 : 0);
   }
-  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null }));
+  let ball: Skin["ball"] = null;
+  if (shape.puffs) {
+    // Its trunk is nearly a ball already: it grows to all sides alike, and its tail hangs on behind.
+    let ends = nose;
+    for (let i = 0; i < position.length / 3; i++) if (isBody(i)) ends = Math.min(ends, position[3 * i]!);
+    const longer = shape.puffs / (nose - ends) - 1, out = new Float32Array(ALONG);
+    let most = 0;
+    for (let j = 0; j < radius.length; j++) most = Math.max(most, radius[j]!);
+    for (let i = 0; i < ALONG; i++) out[i] = ((0.5 * shape.puffs) / most - 1) * (radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND);
+    ball = { longer, out };
+  }
+  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball }));
   return skin;
 }
