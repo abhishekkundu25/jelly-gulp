@@ -58,6 +58,13 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
     looks.resize(canvas.width, canvas.height);
   }
   return {
+    prepare() {
+      if (!gpu.areCompiled) return 0;
+      const start = performance.now();
+      let part = 0;
+      while ((part = looks.prepare()) < 1 && performance.now() - start < 6);
+      return part;
+    },
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },
     setPace(isOn) { if (isOn !== isPaced) (isPaced = isOn), quick.rest(); },
     draw(now: Scene) {

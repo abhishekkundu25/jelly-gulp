@@ -29,6 +29,7 @@ const KINDS = {
 export type LookId = keyof typeof KINDS;
 /** Whoever has no looks of its own is a gummy fish. */
 export const lookOf = (kind: string): LookId => (kind in KINDS ? (kind as LookId) : "gummy");
+export const LOOKS = Object.keys(KINDS) as readonly LookId[];
 export const kindOf = (id: LookId): Kind => KINDS[id];
 
 /** A skin at rest, 1 high, as the contract says, with what its places are made of. */

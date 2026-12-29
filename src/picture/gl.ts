@@ -321,6 +321,7 @@ export function createGpu(canvas: HTMLCanvasElement) {
       gl.clearColor(fill, fill, fill, fill);
       gl.clear(target?.hasDepth ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT);
     },
+    get areCompiled(): boolean { return passes.every(gpu.isCompiled); },
     /** Draws a shape, or so many corners that the shader places by their number. */
     draw: (pass: Pass, what: Mesh | number): void => draw(pass, what, gl.TRIANGLES, 0),
     /** So many copies of a shape at once, each with its own numbers. */
