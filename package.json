@@ -1,0 +1,8 @@
+{
+  "name": "jelly-gulp",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": { "dev": "vite", "typecheck": "tsc --noEmit" },
+  "devDependencies": { "@types/node": "^26.6.12", "playwright": "^1.66.1", "typescript": "^7.1.2", "vite": "^8.4.5" }
+}
