@@ -58,6 +58,8 @@ export interface Creature {
   readonly isBehind?: boolean;
   /** How far it has blown itself up, 0 to 1. Its `width` has that already. */
   readonly blown?: number;
+  /** As wide as it is without that: its one true size. */
+  readonly rests?: number;
   /** You have feared it once, and now it fears you. */
   readonly isPast?: boolean;
 }
@@ -250,7 +252,8 @@ export interface Sea {
   readonly seed: number;
   /** In the order in which one grows through them, at least one. */
   readonly places: readonly Place[];
-  readonly giant: { readonly kind: KindId; readonly width: number };
+  /** Its great fish. `name` is how one says it: "Now swallow the carp." `half` as with `Lives`. */
+  readonly giant: { readonly kind: KindId; readonly name: string; readonly width: number; readonly half?: number };
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
   readonly springs?: { readonly apart: number; readonly jets: number };
   readonly look: SeaLook;
@@ -295,6 +298,8 @@ export interface Shape {
   readonly loose?: Float32Array;
   /** The middle of a mouth that can open, and how thick its lips are then. Without it all of the nose rolls up to a ring. */
   readonly lips?: readonly [x: number, y: number, thick: number] | null;
+  /** It can blow itself up to a ball so many times as high as it is. 0: it cannot. */
+  readonly puffs?: number;
 }
 
 /**

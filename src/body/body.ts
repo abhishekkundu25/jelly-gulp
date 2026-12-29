@@ -41,6 +41,8 @@ export const FEEL = {
   poke: { out: 0.30, there: 0.055, gone: 0.36 },
   /** How far it swells as it is about to burst, and how fast its skin flies apart then, in widths a second. */
   strain: { swells: 0.15, flies: 7 },
+  /** It blows itself up: how often that would swing, times its clock, and how much of a swing is lost. */
+  puff: { often: 1.5, damp: 0.42 },
   /** How quickly it gets larger. */
   grows: 1.2,
   /** What swims in it: how far it is left behind for each width a second, squared, and how it swings after. */
@@ -80,6 +82,8 @@ function bendingOf(skin: Skin): { readonly gives: Float64Array; readonly most: n
   const all = eases.reduce((a, b) => a + b), gives = new Float64Array(JOINTS);
   let least: number = most;
   eases.forEach((ease, i) => { (gives[i + 1] = gives[i]! + ease / all), (least = Math.min(least, (inner * link) / Math.max(thick[i]!, thick[i + 1]!) / (ease / all))); });
+  // A ball has no waist to bend in: it would fold.
+  if (skin.ball) least *= 0.3;
   bendings.set(skin, (bending = { gives, most: least }));
   return bending;
 }
@@ -144,6 +148,9 @@ export class Body {
   private slides = 0.34;
   /** How far its fins are laid against it, since there is no room, and how much light its meals have given it. */
   tucks = 0;
+  /** How far it is blown up to a ball, and how far it wants to be, 0 to 1. */
+  readonly puff: Swing = { at: 0, speed: 0 };
+  puffs = 0;
   /** How soft it is, as many times as it should be. */
   jelly = 1;
   /** Whether it is yours: one looks at that all the time, so its outline is calmer than that of the others, and more of its jelly is in its belly. */
@@ -173,7 +180,9 @@ export class Body {
   }
   get width(): number { return this.size.at; }
   /** From nose to tail as it is now. */
-  get long(): number { return this.skin.long * this.width * (1 + this.stretch.at); }
+  get long(): number { return this.skin.long * this.width * (1 + this.stretch.at + this.blown); }
+  /** How much longer it is because it is blown up. That is no stretch: it does not get thinner by it. */
+  private get blown(): number { return (this.skin.ball?.longer ?? 0) * this.puff.at; }
 
   /** From its middle to its nose. */
   private get ahead(): number { return this.long * (this.skin.nose / this.skin.long); }
@@ -240,6 +249,8 @@ export class Body {
     follow(runs[0], lead.x, heavy, dt), follow(runs[1], lead.y, heavy, dt);
     this.pushX = (k * k * (lead.x - runs[0].at) - 2 * k * runs[0].speed) / w, this.pushY = (k * k * (lead.y - runs[1].at) - 2 * k * runs[1].speed) / w;
     const cos = noseX(lead), sin = noseY(lead), forward = this.pushX * cos + this.pushY * sin, { long, flat, inside, mouth } = FEEL;
+    const { ball } = this.skin;
+    if (ball) swing(this.puff, this.puffs, FEEL.puff.often * clock, FEEL.puff.damp, dt);
     swing(this.stretch, clamp(long.much * forward, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, 0, clock, flat.damp, dt);
     swing(this.lags[0], clamp(-inside.much * this.pushX * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt), swing(this.lags[1], clamp(-inside.much * this.pushY * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt);
     this.keeps = Math.max(0, this.keeps - dt);
@@ -341,7 +352,7 @@ export class Body {
   /** Over another one like a sock: the mouth runs along that from its tail to its nose, and what is over it lies as it lies. What has not got there yet hangs on in line with that tail. */
   private pull(dt: number): void {
     const { prey, part, from, start } = this.over!, { lay, tops } = this, full = prey.long * 1.06, long = mix(from, full, smooth(-0.15, 1.15, part)), rim = prey.long * mix(start, -0.03, part), link = long / (JOINTS - 1);
-    this.stretch.at = long / (this.skin.long * this.width) - 1, this.stretch.speed = 0;
+    this.stretch.at = long / (this.skin.long * this.width) - 1 - this.blown, this.stretch.speed = 0;
     const [endX, endY, endZ] = prey.place(1), [beforeX, beforeY, beforeZ] = prey.place(0.8), size = Math.hypot(endX - beforeX, endY - beforeY, endZ - beforeZ) || 1;
     for (let i = 0; i < JOINTS; i++) {
       const there = (rim + i * link) / prey.long, [x, y, z] = prey.place(there), out = (Math.max(0, there - 1) * prey.long) / size;
@@ -452,9 +463,10 @@ export class Body {
   private skins(dt: number): void {
     const { out, speed, held, clock, over, within } = this;
     if (this.bursts >= 0) { for (let j = 0; j < out.length; j++) (out[j]! += speed[j]! * dt), (speed[j]! *= Math.exp(-2 * dt)); return; }
-    const full = FEEL.strain.swells * this.strain ** 1.5, isTight = !!over || !!within, one = this.cell;
+    const full = FEEL.strain.swells * this.strain ** 1.5, isTight = !!over || !!within, one = this.cell, { ball } = this.skin;
     for (let j = 0; j < out.length; j++) {
-      const least = held[j]!, to = Math.max(full, least);
+      const least = held[j]!, to = Math.max(full + (ball ? this.puff.at * ball.out[Math.floor(j / AROUND)]! : 0), least);
+      if (ball && !isTight && this.puff.at > 0.01) { out[j]! += (to - out[j]!) * (1 - Math.exp(-dt / 0.03)), (speed[j] = 0); continue; }
       if (isTight && out[j]! < least) { const soon = out[j]! + (least - out[j]!) * 0.14; (speed[j] = 0), (out[j] = Math.min(3, soon)); continue; }
       one.at = out[j]!, one.speed = speed[j]!, follow(one, to, (to > out[j]! ? FEEL.room.out : FEEL.room.back) * clock, dt), (out[j] = Math.min(3, one.at)), (speed[j] = one.speed);
     }

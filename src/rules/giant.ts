@@ -1,6 +1,6 @@
 import { clamp, ease } from "../core.ts";
 import { hereOf } from "./places.ts";
-import { FIT, GIANT, quick } from "./numbers.ts";
+import { FIT, GIANT, HALF, quick } from "./numbers.ts";
 import { heavyOf, turn } from "./swim.ts";
 import { between, type Swimmer, type World } from "./world.ts";
 
@@ -36,7 +36,7 @@ export function createGiant(world: World) {
         if (giant.since < (missed ? GIANT.soon : GIANT.current)) return;
         const off = (0.5 * large + GIANT.beside + 0.5 * you.width) * (isReady ? 0.55 : 1), above = you.y + off, below = you.y - off;
         lane = above < truth.tall - 0.5 * large ? above : below > 0.55 * large ? below : clamp(above, 0.55 * large, truth.tall - 0.45 * large);
-        body = world.make({ kind: sea.giant.kind, x: view.x - side * (0.5 * view.wide + 1.35 * large), y: lane, width: large, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 });
+        body = world.make({ kind: sea.giant.kind, x: view.x - side * (0.5 * view.wide + 1.35 * large), y: lane, width: large, half: sea.giant.half ?? HALF, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 });
         creatures.push(body), say("body");
       } else if (body && you.sockOf !== body.id) {
         // Beyond the edge behind you it hurries until one sees it again, whatever way you swim meanwhile. What one sees of it is always calm.

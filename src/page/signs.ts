@@ -24,7 +24,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         if (event.kind === "press") bar.style.transform = `scaleX(${event.part})`;
         else if (event.kind === "swallowed") (bar.style.transform = "scaleX(0)"), press.style.setProperty("--long", `${inside?.left ?? 3}s`);
         else if (event.kind === "sock" && event.state === "done") learnt("sock"), say.classList.remove("on");
-        else if (event.kind === "ready") tell("Now swallow the whale. From behind.", 6);
+        else if (event.kind === "ready") tell(`Now swallow the ${truth.sea.giant.name}. From behind.`, 6);
         else if (event.kind === "pull") say.classList.remove("on");
         else if (event.kind === "start") say.classList.remove("on"), kept.runs++, save(kept);
         else if (event.kind === "over") {
