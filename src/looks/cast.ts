@@ -5,7 +5,9 @@ import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Patch, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
 import { light } from "./light.ts";
-import { standing } from "./stands.ts";
+import { driftAt } from "../rules/currents.ts";
+import { lightAt } from "../rules/dark.ts";
+import { standing, type Around } from "./stands.ts";
 import { createThick } from "./thick.ts";
 import { isHere, lookOf } from "./shapes.ts";
 
@@ -20,6 +22,8 @@ const TURNS = 0.16, GLIDES = 5.6;
 const SHADES = { grove: { wide: 15, takes: 0.85, much: 0.12 }, roof: { wide: 9.5, takes: 0.50, much: 0.42 } } as const;
 /** The sugars of the vents that bubbles come out of. */
 const VENTS: readonly Colour[] = [[1.0, 0.62, 0.74], [0.80, 0.66, 1.0], [1.0, 0.72, 0.56]];
+/** So far a current leans what sways in it, as an angle. */
+const LEANS = -0.45, flow: [number, number] = [0, 0];
 /** So many seconds the far shapes of a place take to come out of the water. */
 const COMES = 1.2;
 /** So much of its size a meal has in the belly, which leaves room for the heart. */
@@ -50,8 +54,9 @@ export function createCast() {
   function stand({ dt, truth }: Scene, grown: number, time: number): { readonly far: Drawn[]; readonly near: Drawn[]; readonly shines: Patch[] } {
     const far: Drawn[] = [], near: Drawn[] = [], shines: ReturnType<typeof standing>["shines"] = [], now = placeAt(truth, truth.view.x);
     if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
+    const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined };
     for (const i of truth.sea.places.keys()) {
-      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown, truth.cracks);
+      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown, around);
       if (much > 0.01) for (const one of all.far) far.push(much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
       near.push(...all.near), shines.push(...all.shines);
     }
@@ -81,7 +86,7 @@ export function createCast() {
       // Over whom you are being pulled: that one pours from its own sign into the look that it has in your belly.
       const pours = one.id === you.sockOf ? smooth(0.05, 0.95, you.sock) : 0;
       const { row, shows } = solved.get(one.id) ?? {}, own = juices[one.colour]!;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, ...(one.lit !== undefined && { lit: one.lit }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
     };
     const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], smaller: Drawn[] = [];
     for (const one of creatures) {
@@ -109,7 +114,8 @@ export function createCast() {
     // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
     const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
     const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
+    const { dark } = truth, night = dark && { much: dark.much, at: (x: number, y: number) => lightAt(dark, x + view.x, y + view.y), lamps: dark.glows.map(({ x, y, reach, much, light: [r, g, b] }) => ({ x: x - view.x, y: y - view.y, wide: reach, high: reach, way: 0, light: [r, g, b] as const, much })) };
     const { finds } = scene;
-    return { far, stones: [...stones(truth, grown), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
+    return { ...(night && { dark: night }), far, stones: [...stones(truth, grown), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
   };
 }

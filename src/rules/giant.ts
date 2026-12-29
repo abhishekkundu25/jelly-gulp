@@ -9,7 +9,7 @@ import { between, type Swimmer, type World } from "./world.ts";
 
 /** The one that is always larger: its shadow, the water that it moves, itself. And again after a while, until it fits. */
 export function createGiant(world: World) {
-  let next = GIANT.first as number, side = 1, lane = 0, body: Swimmer | null = null, isReady = false, /** Where it rests, and how far it has moved aside. */ bed = 0, aside = 0;
+  let next = GIANT.first as number, side = 1, lane = 0, body: Swimmer | null = null, isReady = false, /** Where it rests, and how far it has moved aside. */ bed = 0, aside = 0, /** Beaten, it sinks to its bed first. */ sinks = false;
   const { truth } = world;
   const say = (state: Truth["giant"]["state"]): void => { truth.giant = { id: body?.id ?? 0, state, since: 0, side, of: hereOf(world).shadow, ...(state === "rests" && { bed }) }, world.told.push({ kind: "giant", state }); };
   const born = (x: number, y: number): Swimmer => { const { giant: { kind, width, half = HALF, stands = 0 } } = truth.sea; return world.make({ kind, x, y, width, half, stands, pitch: stands, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 }); };
@@ -51,14 +51,17 @@ export function createGiant(world: World) {
     get isReady() { return isReady; },
     /** Where it swims to, 1 right or -1 left. */
     get side() { return side; },
-    begin(): void { next = truth.depth ? GIANT.first + 6 : GIANT.first, body = null, isReady = false, truth.giant = { id: 0, state: "far", since: 0, side, of: truth.sea.giant.kind }; },
+    begin(): void { next = truth.depth ? GIANT.first + 6 : GIANT.first, body = null, isReady = sinks = false, truth.giant = { id: 0, state: "far", since: 0, side, of: truth.sea.giant.kind }; },
+    /** The fight is over: from now on it is a great fish like any other, and goes to its bed. */
+    takes(one: Swimmer): void { body = one, isReady = sinks = true, side = Math.cos(one.heading) < 0 ? -1 : 1, world.told.push({ kind: "ready" }); },
     /** One has come to its own place: soon it comes. */
     comes(): void { next = Math.min(next, GIANT.first); },
     step(dt: number): void {
       const { you, creatures, random } = world, { giant, sea, view } = truth, large = sea.giant.width;
       truth.giant = { ...giant, since: giant.since + dt };
       if (!isReady && you.full * FIT.sock >= large) isReady = true, world.told.push({ kind: "ready" });
-      if (body) body.fit = isReady ? "sock" : "large";
+      if (sinks && giant.state === "rests" && body && Math.hypot(body.x - bed, body.y - lies(bed)) < GIANT.sunk * large) sinks = false;
+      if (body) body.fit = isReady && !sinks ? "sock" : "large", isReady && (body.width += (large - body.width) * ease(dt, 0.8));
       if (isReady && giant.state !== "rests" && truth.place === sea.places.length - 1) rest();
       if (giant.state === "rests") { if (body && you.sockOf !== body.id) rests(dt); }
       else if (giant.state === "far") {

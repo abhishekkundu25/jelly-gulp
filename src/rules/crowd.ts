@@ -2,6 +2,7 @@ import { clamp } from "../core.ts";
 import { CURRENTS, driftAt, lineAt } from "./currents.ts";
 import { groundAt, homesIn } from "../seas/ground.ts";
 import { solidsIn } from "../seas/stands.ts";
+import { DARK } from "./dark.ts";
 import type { Habit, Lives } from "../contract.ts";
 import type { Lesson } from "./lesson.ts";
 import { CROWD, FIT, HALF, THICK, quick, short } from "./numbers.ts";
@@ -52,7 +53,7 @@ export function createCrowd(world: World) {
       const isAhead = random() < 0.75, goes = Math.hypot(you.vx, you.vy) > 1.5 * quick(you.width), isAcross = !goes || Math.abs(you.vx) * tall > Math.abs(you.vy) * wide * 0.7 || random() < 0.3;
       const side = goes && isAhead ? Math.sign(isAcross ? you.vx : you.vy) || 1 : random() < 0.5 ? -1 : 1;
       const atX = isAcross ? view.x + side * (wide + room) : view.x + (2 * random() - 1) * wide, atY = isAcross ? view.y + (2 * random() - 1) * 0.85 * tall : view.y + side * (tall + room);
-      if (isLow ? !isAcross : habit === "lurks" && atY > 10) continue;
+      if (isLow ? !isAcross : (habit === "lurks" && atY > 10) || (habit === "lures" && atY > DARK.lure.high * truth.tall)) continue;
       if (!isLow && atY < 0.7 * size + 0.3 * room || atY > truth.tall - 0.7 * size - 0.3 * room) continue;
       let free = 30, y_ = atY;
       // Many come with a current that leads to where food is.
@@ -154,7 +155,7 @@ export function createCrowd(world: World) {
       let seen = 0;
       for (let i = creatures.length - 1; i >= 0; i--) {
         const one = creatures[i]!;
-        if (one.heldBy || one.id === world.truth.giant.id || you.sockOf === one.id || world.truth.inside?.by === one.id) continue;
+        if (one.heldBy || one.isLed || one.id === world.truth.giant.id || you.sockOf === one.id || world.truth.inside?.by === one.id) continue;
         const x = Math.abs(one.x - view.x) - wide, y = Math.abs(one.y - view.y) - tall, off = Math.max(x, y);
         // Whoever is far off is gone.
         if (off > (one.home ? (one.habit === "hangs" ? 16 : 7) : 9 + 1.5 * one.width)) { creatures.splice(i, 1); continue; }

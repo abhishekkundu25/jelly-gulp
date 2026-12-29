@@ -43,14 +43,17 @@ vec3 behindAt(vec2 at) {
   return textureLod(uBehind, clamp(at / uView.zw + 0.5, 0.004, 0.996), 0.0).rgb;
 #endif
 }
+// How much of what is drawn just now glows by itself.
+float burns = 0.0;
 void show(vec3 light, float alpha) {
 #ifdef FAR
+  if (uDark > 0.0) light = mix(light, max(0.6 * light, 1.6 * shadeAt(uView.y + vAt.y)), uDark);
   outColor = vec4(light * alpha, alpha);
 #else
   // Plants stand in the sugar of the ground.
   if (vHeart.w < 0.0) alpha *= smoothstep(-0.65, -0.05, (uView.y + vAt.y - duneAt(vAt.x)) / uDrift.y);
   if (vHeart.w < 0.0) light = mix(light, waterAt(uView.y + vAt.y), vLook.w);
-  outColor = vec4(developed(light) * alpha, alpha);
+  outColor = vec4(developed(inDark(light, vAt, burns)) * alpha, alpha);
 #endif
 }
 
@@ -93,7 +96,7 @@ vec3 traitsAt(vec3 n, vec3 sun, float turn) {
 #endif
 
 void main() {
-  float what = vFinish.y, size = vWay.z, tail = vLook.z < 0.0 ? -vLook.z * smoothstep(0.42, 0.24, vCalm) : vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
+  float what = vFinish.y, size = vWay.z, tail = vLook.z < 0.0 ? -vLook.z * smoothstep(0.18, 0.09, vCalm) : vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
   float world = uView.y + vAt.y, scale = uDrift.y;
   vec2 at = patternAt(vAt);
   vec3 n = normalize(vNormal);
@@ -109,6 +112,8 @@ void main() {
 #ifdef FAR
   // Somebody large far away: only as dark as the water between lets it be, with light along the back.
   float face_ = what < 0.75 ? max(n.z, 0.0) : 1.0, edge_ = what < 0.75 ? smoothstep(0.0, 0.30, face_) : smoothstep(0.0, vHeart.w < 0.0 ? 0.05 : 0.30, what - 1.0) * smoothstep(0.0, vHeart.w < 0.0 ? 0.02 : 0.35, vFinish.w);
+  // Above the waves it stands against the sky, in the deep colours of the sea.
+  if (world > uTall) water = mix(uMiddle, water, 0.30);
   if (what > 4.5) discard;
   if (what > 3.2 && what < 3.5) { show(vDye * vDye * (0.70 + 0.80 * n.z) * (1.0 - 0.5 * vLook.w), smoothstep(0.0, 0.25, n.z)); return; }
   if (what > 2.5) { show(mix(water, sun, 0.55 * smoothstep(0.80, 0.95, dot(n, normalize(vec3(-0.4, 0.5, 0.76))))), 0.50 * edge_); return; }
@@ -183,6 +188,8 @@ void main() {
   float face = n.z;
   if (face <= 0.0) discard;
   float alpha = clamp(face / max(fwidth(face), 1e-4), 0.0, 1.0);
+  // In the dark one sees lamps and eyes of themselves, and a glimmer of what fits.
+  burns = what > 3.2 && what < 3.5 ? 1.0 : what > 2.5 && what < 3.2 ? 0.75 : 0.30 * gold;
   if (what > 3.2) {
     // A light under its skin: cold, and brighter when its heart is.
     vec3 dye = vDye * vDye;
@@ -201,7 +208,7 @@ void main() {
       float goes = 1.15 * vMouth.z + vFinish.w;
       lit = smoothstep(-0.10, 0.03, goes), first = lit * exp(-40.0 * goes * goes), seen *= 1.0 - 0.6 * vMouth.y;
 #endif
-      show(mix(dye * 0.30, vec3(1.05, 0.98, 0.86) + 0.8 * first, lit) * (0.55 + 0.6 * face * face), seen * (0.55 + 0.45 * lit));
+      show(mix(dye * 0.30, (dye.r > 2.0 * dye.b ? 1.7 * dye + 0.10 : vec3(1.05, 0.98, 0.86)) + 0.8 * first, lit) * (0.55 + 0.6 * face * face), seen * (0.55 + 0.45 * lit));
       return;
     }
     show(dye * (0.42 + 1.1 * face * face) * (0.55 + 5.0 * luminance(vHeart.rgb)) + vec3(0.8) * pow(face, 9.0) * (0.4 + 4.0 * luminance(vHeart.rgb)), alpha * smoothstep(0.0, 0.55, face)
@@ -335,7 +342,7 @@ void main() {
     lamp += max(0.80 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.12), vec3(1.15, 0.90, 0.50), 0.22 + 0.55 * tail) * (0.25 + 0.75 * face * face);
     light = mix(light, lamp, min(1.0, 1.4 * gold));
     // Where one can begin with somebody large, however dark it is: honey.
-    light = mix(light, vec3(1.42, 0.92, 0.08) * (0.34 + 0.40 * face + 0.55 * focus * focus) + 0.30 * sun * net, 0.88 * smoothstep(0.0, 0.55, tail));
+    light = mix(light, (vLook.z < 0.0 ? mix(vec3(1.30, 0.42, 0.03), vec3(1.60, 1.02, 0.20), smoothstep(0.15, 0.95, face)) * (0.42 + 0.62 * face * face + 0.70 * focus * focus) : vec3(1.42, 0.92, 0.08) * (0.34 + 0.40 * face + 0.55 * focus * focus)) + 0.30 * sun * net, 0.88 * smoothstep(0.0, 0.55, tail));
   }
   // It is as large as you: as light as the water is there and nearly of its colour. Grey would be brown in a warm sea.
   if (dim > 0.0) { vec3 grey = mix(light, luminance(light) * water / max(around, 1e-3), 0.58); light = mix(light, mix(grey * (0.72 * around / max(luminance(grey), 1e-3)), behind * mix(vec3(1.0), mix(vec3(luminance(pale)), pale, 0.45), 0.6) * 0.80, 0.50), 0.92 * dim); }

@@ -18,7 +18,9 @@ void main() {
   vec2 b = texture(uNoise, vec3(0.30 * at + 0.7 * a, 0.3 + 0.16 * uTime)).ba - 0.5;
   vec4 swirl = juiceAt(beside + uDrift.y * (1.5 * a + 1.1 * b));
   vec3 dye = mix(juice.rgb / max(juice.a, 1e-3), swirl.rgb / max(swirl.a, 1e-3), smoothstep(0.05, 0.3, swirl.a));
-  dye = min(dye / max(max(dye.r, max(dye.g, dye.b)), 1e-3), 0.985);
+  // Juice told as dark is that: like that of black cherries, with light only at its edge and on its skin.
+  float bright = max(dye.r, max(dye.g, dye.b)), dark = smoothstep(0.60, 0.25, bright);
+  dye = min(dye / max(bright, 1e-3), 0.985);
   // In whole steps of the small picture, or one would see its points as rings.
   float edge = max(fwidth(juice.a), 1e-4), body = smoothstep(-edge, edge, juice.a - SKIN), point = 4.0 * uPixel, e = point * max(floor(0.17 * uDrift.y / point + 0.5), 1.0), high = highAt(beside);
   vec2 grows = 0.34 * uDrift.y / e * vec2(juiceAt(beside + vec2(e, 0.0)).a - juiceAt(beside - vec2(e, 0.0)).a, juiceAt(beside + vec2(0.0, e)).a - juiceAt(beside - vec2(0.0, e)).a) / (2.0 * max(high, 0.22));
@@ -31,13 +33,14 @@ void main() {
   vec3 light = behind * exp(-takes * (0.12 + 0.62 * deep)) + sun * clear_ * (0.08 + 0.22 * lit + 1.15 * gathers + 0.34 * netAt(0.13 * vec2(at.x + SLANT * at.y, 0.4 * at.y + 1.2 * n.y)) * smoothstep(0.0, 0.8, n.y));
   // It shines by itself, most of all where it is thick.
   light += 0.34 * clear_ * clear_ * deep;
+  light *= 1.0 - dark * (0.70 + 0.16 * smoothstep(0.1, 0.8, deep));
   // A fine deep line at its edge, a bright one in it, and the surface of the sea mirrored on its skin.
   light *= 1.0 - 0.22 * smoothstep(0.55, 0.95, turn);
   light += (0.3 + 0.7 * smoothstep(0.10, 0.65, deep)) * sun * clear_ * 0.45 * smoothstep(0.30, 0.50, turn) * smoothstep(0.80, 0.56, turn);
   // A small drop has only a glint, or nothing would be left of its colour.
   light += smoothstep(0.10, 0.65, deep) * uLight * (0.95 * smoothstep(0.955, 0.985, dot(n, normalize(vec3(-0.38, 0.62, 0.68)))) + 0.34 * smoothstep(0.52, 0.66, n.y) * smoothstep(0.86, 0.74, n.y) + 0.45 * netAt(0.20 * r.xz / (max(r.y, 0.0) + 0.70) + 0.05 * at) * smoothstep(0.15, 0.6, r.y));
   // The water around it takes on a breath of its colour, and its light.
-  vec3 mist = min(plain.rgb / max(plain.a, 1e-3), 0.985), dyed = waterAt(uView.y + vAt.y) * exp(-absorbOf(mist) * 0.10) + 0.30 * mist * mist;
+  vec3 mist = min(plain.rgb / max(plain.a, 1e-3), 0.985), dyed = waterAt(uView.y + vAt.y) * exp(-absorbOf(mist) * 0.10) * (1.0 - 0.3 * dark) + 0.30 * mist * mist;
   float around = 0.42 * (1.0 - exp(-2.4 * plain.a)), alpha = mix(around, 0.95, body);
   outColor = vec4(developed(mix(dyed, light, body)) * alpha, alpha);
 }

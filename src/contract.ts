@@ -245,6 +245,10 @@ export type GameEvent =
   /** A current has taken you, or has let go of you. */
   | { readonly kind: "ride"; readonly state: "begins" | "ends"; readonly x: number; readonly y: number }
   /** That was the last sea that is there: the run rests, and is kept. `isWon`: it was the last one of all. */
+  /** The fight with the kraken: an arm comes in, rolls up its tip, reaches, has missed and lies there with a golden tip, is bitten off, or has you. `ends`: it lets go of its last ones. `left`: so many are still to be bitten off. */
+  | { readonly kind: "arm"; readonly state: "comes" | "winds" | "reaches" | "misses" | "bitten" | "holds" | "ends"; readonly left: number; readonly x: number; readonly y: number }
+  /** The great fish of the very last sea is swallowed: the run is won. */
+  | { readonly kind: "won"; readonly size: number; readonly time: number }
   | { readonly kind: "rests"; readonly isWon: boolean; readonly size: number; readonly time: number }
   | { readonly kind: "over"; readonly size: number; readonly isBest: boolean };
 
@@ -317,7 +321,7 @@ export interface Place {
  * as you were when it began, and just so far the picture goes back then. The numbers stay those of the old sea until `arrived`. In that step all is
  * divided by `grows`, so you are 1 wide again and the picture stays as it was.
  */
-export interface Scale { readonly start: number; readonly end: number; readonly grows: number }
+export interface Scale { readonly start: number; readonly end: number; readonly grows: number; /** One gets truly larger only to this power of how much wider one gets. Without it as much. */ readonly slow?: number }
 export interface Sea {
   readonly id: string;
   readonly name: string;
@@ -330,6 +334,8 @@ export interface Sea {
   /** One can leap out of its water. */
   readonly isOpen?: boolean;
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
+  /** Its great fish fights, in the last place of it (src/rules/kraken.ts). */
+  readonly isFight?: boolean;
   readonly springs?: { readonly apart: number; readonly jets: number };
   /** How dark it is where nothing glows, 0 to 1. */
   readonly dark?: number;
@@ -341,7 +347,7 @@ export interface Sea {
 /** A sort of thing that stands around. One may stand in each stretch `each` units long, as often as `often` says (0 to 1), `high` units high. */
 /** Light that a thing throws into the water and on whoever is near: where and how large, in its heights, how it lies, in which light and how much of that. */
 export interface Shine { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly way?: number; readonly light: Colour; readonly much: number; /** How much of the water's own colour goes for it, 0 to 1. */ readonly takes?: number }
-export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number; /** The great fish of the sea lies down here as soon as it fits. */ readonly isEven?: boolean; /** So one after the other in even steps, as the rooms of a ship are. */ readonly isBed?: boolean; /** How much of its height lies in the ground, 0.03 as usual. */ readonly sinks?: number; /** What it throws around it, as long as it is near. */ readonly shines?: readonly Shine[]; /** A far one that goes its way, so many units a second to the right. */ readonly drifts?: number }
+export interface Stand { readonly kind: KindId; readonly each: number; readonly often: number; readonly high: readonly [number, number]; readonly dyes: readonly Colour[]; /** Behind the near hills, only a shape in the water, 0 to 1: the more the farther, and the slower it goes by. */ readonly far?: number; /** How far the water sways it, as a part of its height. */ readonly sways?: number; /** From the surface down. */ readonly hangs?: boolean; /** How much of the water lies before it, 0 to 1. */ readonly haze?: number; /** Nothing else stands so near to it, in its heights. */ readonly clears?: number; /** The great fish of the sea lies down here as soon as it fits. */ readonly isEven?: boolean; /** So one after the other in even steps, as the rooms of a ship are. */ readonly isBed?: boolean; /** How much of its height lies in the ground, 0.03 as usual. */ readonly sinks?: number; /** What it throws around it, as long as it is near. */ readonly shines?: readonly Shine[]; /** A far one that goes its way, so many units a second to the right. */ readonly drifts?: number; /** So high above the ground it swims or stands. */ readonly lifts?: number }
 
 export type Colour = readonly [number, number, number];
 export interface SeaLook {
@@ -369,6 +375,8 @@ export interface SeaLook {
   readonly snow?: number;
   readonly aurora?: number;
   readonly floor?: number;
+  /** A rainbow above the waves, 0 to 1. */
+  readonly rainbow?: number;
   /** What stands around, beside the weed and the stones of `Ground`. */
   readonly stands?: readonly Stand[];
   /** Two jellies that its weed is made of. */

@@ -19,8 +19,12 @@ export const DARK = {
     bites: 0.62, wide: 0.18,
     /** It shows itself for so long, and only then it goes for you. */
     shows: 0.55,
+    /** Meanwhile it draws back so many times as fast as others do: whoever has bitten is close to its mouth, and is to have the room to get away. */
+    back: 3,
     /** How fast it drifts among those whose light it copies, and how far it looks for them. */
     drifts: 0.75, looks: 15,
+    /** It waits no higher than this part of the water: over it there has to be room to get away. */
+    high: 0.5,
   },
 } as const;
 
@@ -73,6 +77,7 @@ export function lures(world: World, one: Swimmer, dt: number, mayBite: boolean):
   // To where most of its kind of light is, and never quickly.
   let goX = 0, goY = 0, least: number = looks;
   for (const other of creatures) if (other.kind === "lantern" && !other.heldBy) { const off = Math.hypot(other.x - atX, other.y - atY); if (off < least) least = off, goX = other.x - atX, goY = other.y - atY; }
+  if (one.y > DARK.lure.high * world.truth.tall && goY > -2) goY = -4;
   const long = Math.hypot(goX, goY) || 1, much = drifts * own * clamp((long - 1.1 * one.width) / one.width);
   const part = ease(dt, 0.9);
   one.vx += ((goX / long) * much - one.vx) * part, one.vy += ((goY / long) * much + 0.12 * own * Math.sin(0.8 * one.age) - one.vy) * part;
