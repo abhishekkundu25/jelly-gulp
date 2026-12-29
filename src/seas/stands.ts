@@ -21,11 +21,11 @@ export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y 
   const alone = all.filter(({ of }) => of.clears);
   return alone.length ? all.filter((one) => one.of.clears || one.of.far || alone.every(({ of, x, high }) => Math.abs(one.x - x) > of.clears! * high)) : all;
 }
-/** Where the first thing of a sort stands from `x` on, to the right or to the left, with its foot on the ground: the bed of a great fish, say. Null where there is none. */
-export function nextOf({ stands = [] }: Pick<SeaLook, "stands">, kind: string, x: number, side: number): { readonly x: number; readonly y: number; readonly high: number } | null {
-  const each = Math.max(0, ...stands.filter((of) => of.kind === kind).map((of) => of.each)), wide = 4 * each;
+/** The first bed of a great fish from `x` on, to the right or to the left: a stand that is told to be one. Null where the sea has none. */
+export function bedOf({ stands = [] }: Pick<SeaLook, "stands">, x: number, side: number): { readonly x: number; readonly y: number; readonly high: number } | null {
+  const each = Math.max(0, ...stands.filter((of) => of.isBed).map((of) => of.each)), wide = 4 * each;
   if (!each) return null;
-  const middle = x + 0.5 * side * wide, found = standsIn({ stands: stands.map((of) => (of.kind === kind ? of : { ...of, often: -1 })) }, { x: middle, y: 0, wide, tall: 1 }, 0).filter((one) => side * (middle + one.x - x) > 0).sort((a, b) => side * (a.x - b.x))[0];
+  const middle = x + 0.5 * side * wide, found = standsIn({ stands: stands.map((of) => (of.isBed ? of : { ...of, often: -1 })) }, { x: middle, y: 0, wide, tall: 1 }, 0).filter((one) => side * (middle + one.x - x) > 0).sort((a, b) => side * (a.x - b.x))[0];
   return found ? { x: middle + found.x, y: found.y, high: found.high } : null;
 }
 
@@ -45,4 +45,4 @@ export function roofsIn(where: Pick<Truth, "sea" | "place" | "borders">, from: n
   return all;
 }
 /** Everybody and everything that a sea needs: fetched while one still swims in the one before. */
-export const kindsIn = (sea: Sea): KindId[] => [...new Set([sea.giant.kind, ...sea.places.flatMap(({ lives, shadow }, i) => [shadow, ...lives.map(({ kind }) => kind), ...(lookIn(sea, i).stands ?? []).map(({ kind }) => kind)])])];
+export const kindsIn = (sea: Sea): KindId[] => [...new Set([sea.giant.kind, ...sea.places.flatMap(({ lives, shadow }, i) => [shadow, ...lives.map(({ kind }) => kind), ...(lookIn(sea, i).stands ?? []).map(({ kind }) => kind)]), ...(sea.springs ? ["vent"] : [])])];

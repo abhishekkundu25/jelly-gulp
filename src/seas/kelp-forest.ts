@@ -17,14 +17,14 @@ export const kelpForest = (seed: number): Sea => ({
         { kind: "shrimp", sizes: [0.52, 0.58], shoal: [4, 6], often: 3, flees: 0.6, habit: "hops" },
         { kind: "cloak", sizes: [1.07, 1.12], shoal: [1, 1], often: 2, hunts: true, habit: "lurks", eats: ["shrimp"], blows: 1.5, half: 1.2, later: { shoal: [2, 3] } },
       ],
-      ground: { weed: 0.5, blades: 6, high: 0.7, near: 0.1, stones: 0.4, rocks: 0.2, pairs: 0, corals: 0, groves: 0.7 },
+      ground: { weed: 0.5, blades: 6, high: 0.7, near: 0.1, stones: 0, rocks: 0, pairs: 0, corals: 0, groves: 0.7 },
     },
     {
       id: "middle", from: 1.35, least: 1.35, tall: 34, fears: "leopard", shadow: "turtle", rests: 50, hunters: 1, meets: 12, calm: 1.4, feeds: 0.62,
       lives: [
         { kind: "leopard", sizes: [2.4, 2.5], shoal: [1, 1], often: 2, hunts: true, half: 1.6, thick: 0.29, habit: "patrols", eats: ["corsair", "lionfish", "cloak"] },
       ],
-      ground: { weed: 0.3, blades: 6, high: 0.6, near: 0.1, stones: 0.3, rocks: 0.3, pairs: 0, corals: 0, groves: 1 },
+      ground: { weed: 0.3, blades: 6, high: 0.6, near: 0.1, stones: 0, rocks: 0, pairs: 0, corals: 0, groves: 1 },
       look: LANDS.kelpwood,
     },
   ],
