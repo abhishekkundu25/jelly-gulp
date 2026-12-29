@@ -21,7 +21,7 @@ import { silver } from "./silver.ts";
 import { whale } from "./whale.ts";
 
 /** How a kind is made, how high its body is there, and how far it turns its face to whoever looks, as an angle. */
-export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; /** Its arms: where they begin, how far they open and close as it swims, and how far each of them waves by itself. */ readonly arms?: readonly [from: number, opens: number, waves: number]; /** How much of its own colour it keeps although it is larger than you, 0 to 1, and the light in its middle then: the great fish are the most beautiful, and only their rim is cold. */ readonly keeps?: number; readonly light?: readonly [number, number, number]; /** It blows itself up as it winds up, to a ball so many times as high. */ readonly puffs?: number; /** Its fins lie folded, so much of them as a part, and it opens them as it winds up. */ readonly fans?: number; /** It stands in the water, its nose so far up, as an angle. */ readonly stands?: number; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
+export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; /** Its arms: where they begin, how far they open and close as it swims, and how far each of them waves by itself. */ readonly arms?: readonly [from: number, opens: number, waves: number]; /** How much of its own colour it keeps although it is larger than you, 0 to 1, and the light in its middle then: the great fish are the most beautiful, and only their rim is cold. */ readonly keeps?: number; readonly light?: readonly [number, number, number]; /** It blows itself up as it winds up, to a ball so many times as high. */ readonly puffs?: number; /** Its fins lie folded, so much of them as a part, and it opens them as it winds up. */ readonly fans?: number; /** Where before it a lantern seems to swim, x and y in its form, and how wide that is there: what others take for food. */ readonly lure?: readonly [x: number, y: number, width: number]; /** It stands in the water, its nose so far up, as an angle. */ readonly stands?: number; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
 /** You are another one after each great fish. What the solver has to know is the grown up one of each form: a young one is a part of that. */
 const youAs = (n: number) => { const one = { look: formOf(n), there: 1, grown: 1 }; return { form: (): Form => madeYou([one], one), tall: 1.08 * one.look.high }; }, YOU = /^you (\d+)$/;
 /** The kind that you are as the so many-th form. */
@@ -41,6 +41,8 @@ const LATER = {
   narwhal: () => import("./deep/narwhal.ts"), manta: () => import("./deep/manta.ts"), sunfish: () => import("./deep/sunfish.ts"), cloak: () => import("./deep/cloak.ts"), leopard: () => import("./deep/leopard.ts"),
   flyer: () => import("./flyer.ts"), blue: () => import("./deep/blue.ts"), calf: () => import("./deep/calf.ts"), ship: () => import("./deep/ship.ts"), submarine: () => import("./deep/submarine.ts"),
   serpent: () => import("./deep/serpent.ts"), squid: () => import("./deep/squid.ts"), kraken: () => import("./deep/kraken.ts"),
+  lantern: () => import("./deep/lantern.ts"), angler: () => import("./deep/angler.ts"), ribbon: () => import("./deep/ribbon.ts"), tuna: () => import("./deep/tuna.ts"), queen: () => import("./deep/queen.ts"), orca: () => import("./deep/orca.ts"),
+  ancient: () => import("./deep/ancient.ts"), glowworm: () => import("./deep/glowworm.ts"), nautilus: () => import("./deep/nautilus.ts"), dragon: () => import("./deep/dragon.ts"), arm: () => import("./deep/arm.ts"),
   fan: () => import("./lands/fan.ts"), branch: () => import("./lands/branch.ts"), tubes: () => import("./lands/tubes.ts"), arch: () => import("./lands/arch.ts"), kelp: () => import("./lands/kelp.ts"),
   ice: () => import("./lands/ice.ts"), wreck: () => import("./lands/wreck.ts"), peak: () => import("./lands/peak.ts"), cliff: () => import("./lands/cliff.ts"),
   anemone: () => import("./lands/anemone.ts"), table: () => import("./lands/table.ts"), hollow: () => import("./lands/hollow.ts"), throne: () => import("./lands/throne.ts"),
@@ -54,7 +56,8 @@ const STANDS: Readonly<Record<string, LookId>> = { coral: "candy", fringehead: "
 const here = new Map<string, Kind>(Object.entries(KINDS));
 /** Fetches those of `kinds` that are not here yet. Until then each of them looks like a gummy fish. Tells who has come: they still have to be prepared. */
 export async function bring(kinds: readonly string[]): Promise<readonly LookId[]> {
-  const asked = [...new Set(kinds.map((id) => STANDS[id] ?? id))].filter((id): id is keyof typeof LATER => id in LATER && !here.has(id)), all = await Promise.all(asked.map((id) => LATER[id]()));
+  // Whoever carries a lantern before it brings that along.
+  const asked = [...new Set([...kinds, ...(kinds.includes("angler") ? ["lantern"] : [])].map((id) => STANDS[id] ?? id))].filter((id): id is keyof typeof LATER => id in LATER && !here.has(id)), all = await Promise.all(asked.map((id) => LATER[id]()));
   const come = asked.filter((id, i) => !here.has(id) && here.set(id, all[i]!.kind));
   LOOKS.push(...come);
   return come;

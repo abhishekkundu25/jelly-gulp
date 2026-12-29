@@ -26,7 +26,7 @@ import wetFragment from "./shaders/wet.frag.glsl?raw";
 import swims from "./shaders/swims.glsl?raw";
 import solvedVertex from "./shaders/solved.vert.glsl?raw";
 import { createSelf, type Self } from "./self.ts";
-import { kindOf, lookOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
+import { isHere, kindOf, lookOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
 
 /** The one sign of the game, the same in all seas. `gold`: 1 it fits, -1 it is about as large as you. `cold`: it is larger. `tail`: only that is gold. */
 export interface Sign { readonly gold: number; readonly cold: number; readonly tail: number }
@@ -63,6 +63,8 @@ export interface Drawn extends Sign {
 /** Light around a creature, and how much light it takes there. */
 export interface Patch { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly way: number; readonly light: Colour; readonly much: number; readonly takes?: number }
 
+/** The juice of a lantern that is none. */
+const LURE: Colour = [1, 0.93, 0.80];
 const PARTS = ["place", "way", "look", "dye", "heart"] as const, NAMES = { place: "eachPlace", way: "eachWay", look: "eachLook", dye: "eachDye", heart: "eachHeart" } as const;
 type Part = (typeof PARTS)[number];
 /** Many of one shape, whose own numbers are sent for each picture. */
@@ -174,6 +176,21 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
       gpu.copies(row === undefined ? pass : solved, some.send(), some.count);
     }
   }
+  /** Whoever carries a light before it (`Kind.lure`): that is drawn as the lantern that it looks like, exactly as those are that swim about, and nobody can tell one from the other. */
+  const withLures = (all: readonly Drawn[]): readonly Drawn[] => !all.some(({ kind, seed = 0.5 }) => kindOf(kind).lure && seed <= 1) ? all : all.flatMap((one) => {
+    const { lure, tall } = kindOf(one.kind), { seed = 0.5, width, row, heading, roll } = one;
+    if (!lure || seed > 1 || seed < 0 || one.part || !isHere("lantern")) return [one];
+    const [lx, ly, size] = lure.map((v) => v / tall) as [number, number, number], swings = 0.05 * width * Math.sin(1.7 * (shared["uTime"]!.value as number) + 6.28 * seed);
+    let { x, y } = one;
+    if (row === undefined) { const sin = Math.sin(heading), cos = Math.sqrt(1 - sin * sin); x += roll * width * (lx * cos - ly * sin), y += width * (lx * sin + ly * cos); }
+    else {
+      // Where the end of its rod is: that hangs on the spine as a fin does, and sways as one (src/body/bodied.glsl).
+      const at = (line: number, i: number, k: number): number => rows[4 * (32 * (BODY_ROWS * row + line) + i) + k]!, long = at(3, 0, 1), nose = at(3, 1, 1), i = Math.max(0, Math.min(31, Math.round((31 * (nose - lx + 0.20 * at(3, 0, 3))) / long))), wide = at(0, i, 3);
+      x = at(0, i, 0) + wide * ly * at(1, i, 0), y = at(0, i, 1) + wide * ly * at(1, i, 1);
+    }
+    const { row: _, own: _own, spine: _spine, shows: _shows, heart: _heart, ...plain } = one;
+    return [one, { ...plain, kind: "lantern", x, y: y + swings, width: size * width, bend: 0, startled: 0, far: 0, dye: LURE, ...SIGNS.food }];
+  });
   /** What each one throws into the water around it, and on what is near. What fits is a lamp, what is large takes light away. */
   const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }) => {
     if (seed > 1 || part) return [];
@@ -227,8 +244,9 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     shared,
     resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
     /** `now` is what the solver tells of the bodies. `weed` draws what stands behind all creatures or before them, and `floats` what floats before them. */
-    draw({ far, under = [], stones, all, self = [], clouds, flashes }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, floats?: () => void): void {
+    draw({ far, under = [], stones, all: those, self = [], clouds, flashes }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, floats?: () => void): void {
       if (now) rows.set(now.rows), gpu.refill(bodies), inBelly.set(now.juice.map), gpu.refill(sloshes), shared["uBubbles"]!.value = now.juice.bubbles, shared["uUp"]!.value = now.juice.up, shared["uFresh"]!.value = now.juice.fresh, shared["uFront"]!.value = now.juice.front;
+      const all = withLures(those);
       shared["uStill"]!.value = flashes?.still ?? 0, shared["uMyRim"]!.value = isWarm() ? 1 : isPale() ? 0.8 : 0;
       gpu.into(thick);
       if (clouds?.count) splats.send("eachPlace", clouds.place, 4, 4 * clouds.count).send("eachDye", clouds.dye, 4, 4 * clouds.count), gpu.strips(splatPass, splats, 4, clouds.count);
