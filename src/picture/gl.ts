@@ -60,9 +60,12 @@ export interface PassOptions {
   readonly depth?: boolean;
 }
 
+/** A number that a program asks for, and what it was told last: most stay the same from one shape to the next. */
+interface Place { readonly place: WebGLUniformLocation; readonly name: string; readonly type: number; told: number | null; readonly list: number[] }
+
 export class Pass {
   program: WebGLProgram | null = null;
-  places: { readonly place: WebGLUniformLocation; readonly name: string; readonly type: number }[] | null = null;
+  places: Place[] | null = null;
   constructor(readonly options: PassOptions) {}
 }
 
@@ -70,7 +73,7 @@ export class Pass {
 const NAMES = ["position", "normal", "paint", "rest", "colour", "which", "finish", "place", "eachPlace", "eachWay", "eachLook", "eachDye", "eachHeart"] as const;
 type Name = (typeof NAMES)[number];
 
-interface Part { array: Float32Array | Uint8Array | Uint32Array; size: number; count: number; isNew: boolean; buffer: WebGLBuffer | null; /** So many numbers fit into it. */ room: number }
+interface Part { array: Float32Array | Uint8Array | Uint32Array; size: number; count: number; isNew: boolean; buffer: WebGLBuffer | null }
 
 export class Mesh {
   points: WebGLVertexArrayObject | null = null;
@@ -80,7 +83,7 @@ export class Mesh {
   send(name: Name | "index", array: Part["array"], size: number, count = array.length): this {
     const part = this.parts.get(name);
     if (part) part.array = array, part.count = count, part.isNew = true;
-    else this.parts.set(name, { array, size, count, isNew: true, buffer: null, room: 0 });
+    else this.parts.set(name, { array, size, count, isNew: true, buffer: null });
     return this;
   }
 }
@@ -91,9 +94,11 @@ export function createGpu(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("webgl2", { alpha: true, depth: false, stencil: false, antialias: false, powerPreference: "high-performance" });
   if (!context) throw new Error("This device has no WebGL 2");
   const gl = context, textures: Texture[] = [], targets: Target[] = [], passes: Pass[] = [], meshes = new Set<Mesh>();
-  let parallel: { readonly COMPLETION_STATUS_KHR: number } | null = null, current: Target | null = null, nothing: WebGLVertexArrayObject | null = null;
+  let parallel: { readonly COMPLETION_STATUS_KHR: number } | null = null, current: Target | null = null, /** What was drawn with last: all is set for it. */ last: Pass | null = null, nothing: WebGLVertexArrayObject | null = null, fence: WebGLSync | null = null;
   /** By their text, since each new one keeps the compiler busy. */
   const shaders = new Map<string, WebGLShader>(), programs = new Map<string, WebGLProgram>();
+  /** What each program asks for. Passes that share one share this too, since it keeps what it was told. */
+  const asked = new Map<WebGLProgram, Place[]>();
 
   const kindOf = ({ options }: Texture): number => (options.cube ? gl.TEXTURE_CUBE_MAP : options.layers ? gl.TEXTURE_3D : gl.TEXTURE_2D);
 
@@ -175,22 +180,32 @@ export function createGpu(canvas: HTMLCanvasElement) {
 
   /** Asking for anything of a program waits for the compiler, so this comes with the first picture that needs it. */
   function finish(pass: Pass): void {
-    const program = pass.program!, places: Pass["places"] = [];
+    const program = pass.program!, known = asked.get(program), places: Place[] = [];
+    if (known) return void (pass.places = known);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       if (gl.isContextLost()) return;
       throw new Error(`A shader failed: ${gl.getAttachedShaders(program)?.map((shader) => gl.getShaderInfoLog(shader)).join("")}${gl.getProgramInfoLog(program)}`);
     }
-    gl.useProgram(program);
+    gl.useProgram(program), (last = null);
     for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
       const { name: whole, type } = gl.getActiveUniform(program, i)!, name = whole.replace("[0]", "");
-      places.push({ place: gl.getUniformLocation(program, name)!, name, type });
+      places.push({ place: gl.getUniformLocation(program, name)!, name, type, told: null, list: [] });
     }
-    pass.places = places;
+    asked.set(program, (pass.places = places));
   }
 
   function tell({ places, options: { uniforms } }: Pass): void {
-    for (const { place, name, type } of places!) {
-      const { value } = uniforms[name]!;
+    for (const one of places!) {
+      const { place, name, type, list } = one, { value } = uniforms[name]!;
+      if (typeof value === "object" && !(value instanceof Texture)) {
+        let isSame = list.length === value.length;
+        for (let i = 0; i < value.length; i++) if (list[i] !== value[i]) (list[i] = value[i]!), (isSame = false);
+        if (isSame) continue;
+      } else {
+        const now = value instanceof Texture ? value.unit : Number(value);
+        if (now === one.told) continue;
+        one.told = now;
+      }
       if (value instanceof Texture) gl.uniform1i(place, value.unit);
       else if (typeof value === "number") type === gl.FLOAT ? gl.uniform1f(place, value) : gl.uniform1i(place, value);
       else if (typeof value === "boolean") gl.uniform1i(place, value ? 1 : 0);
@@ -210,10 +225,8 @@ export function createGpu(canvas: HTMLCanvasElement) {
       if (!part.isNew) continue;
       const { array, size, count } = part, kind = name === "index" ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, isFirst = !part.buffer;
       gl.bindBuffer(kind, (part.buffer ??= gl.createBuffer()));
-      // With room to spare, since a new one costs much more than to write into one that is there.
-      if (part.room < count) gl.bufferData(kind, (part.room = Math.ceil(1.5 * count)) * array.BYTES_PER_ELEMENT, gl.DYNAMIC_DRAW);
-      // A count of 0 would mean all of the array.
-      if (count) gl.bufferSubData(kind, 0, array, 0, count);
+      // All of it anew: to write into one that the chip still draws from would wait for that, or copy it. A count of 0 would mean all of the array.
+      if (count) gl.bufferData(kind, array, isFirst ? gl.STATIC_DRAW : gl.STREAM_DRAW, 0, count);
       if (isFirst && name !== "index") {
         const place = NAMES.indexOf(name), isBytes = array instanceof Uint8Array;
         gl.enableVertexAttribArray(place);
@@ -240,14 +253,17 @@ export function createGpu(canvas: HTMLCanvasElement) {
     if (!pass.places) finish(pass);
     if (!pass.places) return;
     const { side = "front", adds, over, depth } = pass.options;
-    gl.useProgram(pass.program);
+    if (last !== pass) {
+      last = pass;
+      gl.useProgram(pass.program);
+      if (adds || over) gl.enable(gl.BLEND), gl.blendFunc(gl.ONE, over ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
+      else gl.disable(gl.BLEND);
+      if (depth) gl.enable(gl.DEPTH_TEST), gl.depthMask(true);
+      else gl.disable(gl.DEPTH_TEST);
+      if (side === "both") gl.disable(gl.CULL_FACE);
+      else gl.enable(gl.CULL_FACE), gl.cullFace(side === "front" ? gl.BACK : gl.FRONT);
+    }
     tell(pass);
-    if (adds || over) gl.enable(gl.BLEND), gl.blendFunc(gl.ONE, over ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
-    else gl.disable(gl.BLEND);
-    if (depth) gl.enable(gl.DEPTH_TEST), gl.depthMask(true);
-    else gl.disable(gl.DEPTH_TEST);
-    if (side === "both") gl.disable(gl.CULL_FACE);
-    else gl.enable(gl.CULL_FACE), gl.cullFace(side === "front" ? gl.BACK : gl.FRONT);
     if (typeof what === "number") {
       gl.bindVertexArray(nothing);
       gl.drawArrays(kind, 0, what);
@@ -265,13 +281,13 @@ export function createGpu(canvas: HTMLCanvasElement) {
     if (![gl.getExtension("EXT_color_buffer_float"), gl.getExtension("EXT_color_buffer_half_float")].some(Boolean) && !gl.isContextLost()) throw new Error("This device cannot draw the jelly");
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.depthFunc(gl.LEQUAL);
-    current = null, nothing = gl.createVertexArray();
-    shaders.clear(), programs.clear();
+    current = null, last = null, fence = null, nothing = gl.createVertexArray();
+    shaders.clear(), programs.clear(), asked.clear();
     textures.forEach(makeTexture);
     targets.forEach(makeTarget);
     for (const mesh of meshes) {
       mesh.points = null;
-      for (const part of mesh.parts.values()) part.buffer = null, part.room = 0, part.isNew = true;
+      for (const part of mesh.parts.values()) part.buffer = null, part.isNew = true;
     }
     passes.forEach(makePass);
   }
@@ -321,6 +337,13 @@ export function createGpu(canvas: HTMLCanvasElement) {
       gl.clearColor(fill, fill, fill, fill);
       gl.clear(target?.hasDepth ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT);
     },
+    /** Whether the chip has done all that was asked for before `mark`. */
+    get isDone(): boolean {
+      if (!fence || gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) return !fence;
+      gl.deleteSync(fence), (fence = null);
+      return true;
+    },
+    mark(): void { gl.deleteSync(fence), (fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)), gl.flush(); },
     get areCompiled(): boolean { return passes.every(gpu.isCompiled); },
     /** Draws a shape, or so many corners that the shader places by their number. */
     draw: (pass: Pass, what: Mesh | number): void => draw(pass, what, gl.TRIANGLES, 0),

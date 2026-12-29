@@ -67,12 +67,20 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
-let last = -1, isStale = true, isOpen = false;
-/** Makes all shapes and shaders, a little at a time, behind the loading screen, and then the first picture. */
+/** Makes a little more of all that is needed once: shaders, shapes, and what the solver has to know of them. Tells how much of that is there, up to 1. */
+function prepare(): number {
+  const start = performance.now();
+  if (ready < 1) ready = picture.prepare();
+  // While the chip still compiles, the processor has nothing else to do.
+  while (!isRehearsed && performance.now() - start < 5) if (!isMeasured) isMeasured = bodies.prepare(LOOKS); else isRehearsed = water.prepare();
+  return isRehearsed ? ready : Math.min(ready, 0.99);
+}
+let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false, isRehearsed = false;
+/** All of that behind the loading screen, and then the first picture. */
 function open(): void {
-  const part = picture.prepare(), isMeasured = part === 1 && bodies.prepare(LOOKS);
-  window.loading?.at(0.9 * part + (isMeasured ? 0.1 : 0));
-  if (!isMeasured) return;
+  const part = prepare();
+  window.loading?.at(part);
+  if (part < 1) return;
   draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
@@ -94,4 +102,4 @@ function frame(now: number): void {
 if (query.has("still")) isOpen = true, window.loading?.done();
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
-window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, step, draw };
+window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };

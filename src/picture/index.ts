@@ -1,4 +1,4 @@
-import type { Picture, Scene, Truth } from "../contract.ts";
+import type { Layer, Picture, Scene, Truth } from "../contract.ts";
 import { PULL } from "../contract.ts";
 import { clamp } from "../core.ts";
 import { createCast } from "../looks/cast.ts";
@@ -53,18 +53,22 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
     uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
   };
   const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats), false), springs = createSpringLayer(gpu, shared, madeShown), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
-  let width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true;
+  let width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true, made = 0, atOnce = 1, asked = 0;
+  const layers: Layer[] = [juice, springs, behind, before];
   function size(): void {
     canvas.width = Math.max(1, Math.round(width * ratio * quick.share)), canvas.height = Math.max(1, Math.round(height * ratio * quick.share));
     looks.resize(canvas.width, canvas.height);
   }
   return {
     prepare() {
-      if (!gpu.areCompiled) return 0;
-      const start = performance.now();
-      let part = 0;
-      while ((part = looks.prepare()) < 1 && performance.now() - start < 6);
-      return part;
+      if (!gpu.areCompiled || !gpu.isDone) return Math.min(made, 0.99);
+      const now = performance.now();
+      if (made === 1 && !layers.length) return 1;
+      // As many at once as the chip has just done between two pictures: with a shader that it has never seen that may be one.
+      atOnce = now - asked < 25 ? 2 * atOnce : 1, asked = now;
+      for (let i = 0; i < atOnce && performance.now() - now < 6; i++) if (made < 1) made = looks.prepare(); else layers.pop()?.prepare?.();
+      gpu.mark();
+      return Math.min(made, 0.99);
     },
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },
     setPace(isOn) { if (isOn !== isPaced) (isPaced = isOn), quick.rest(); },

@@ -8,6 +8,7 @@
 5. In each step `juice.step(dt, view, flow, bodies)`, with `flow` of src/water and a few balls for each body (`joined`: the room to the next one is filled). It returns at once while nothing flies.
 6. With `arrived`: `juice.shrinks(oldWidth / newWidth)`.
 7. In each picture `clouds: juice.spots(view)` goes to the looks as it is.
-8. To tune: `JUICE` in loose/mod.rs (thick, tension: more of that and it tears into drops), `DRAGS` in loose/motion.rs, `EDDIES` in lib.rs, `SPOT` in juice.ts.
+8. `juice.prepare()` before the first picture: a hidden burst, so that the first real one finds everything compiled.
+9. To tune: `JUICE` in loose/mod.rs (thick, tension: more of that and it tears into drops), `DRAGS` in loose/motion.rs, `EDDIES` in lib.rs, `SPOT` in juice.ts.
 
 Milliseconds of script a picture: 150 drops 0.1, 400 drops 0.25, 1,000 drops 0.4 to 0.6 and 2 at most. On the chip it costs what the clouds did (4.7 to 4.8 ms in the dearest burst on the desktop).

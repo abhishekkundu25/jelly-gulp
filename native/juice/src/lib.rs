@@ -63,7 +63,7 @@ fn water(at: V) -> V {
 pub extern "C" fn prepare() {
     loose::prepare();
 }
-/// Where the lists are: balls, flow, palette, place, dye.
+/// Where the lists are: balls, flow, palette, place, dye, row.
 #[unsafe(no_mangle)]
 pub extern "C" fn address(of: u32) -> usize {
     match of {
@@ -71,6 +71,7 @@ pub extern "C" fn address(of: u32) -> usize {
         1 => addr_of_mut!(FLOW) as usize,
         2 => addr_of_mut!(PALETTE) as usize,
         3 => addr_of_mut!(PLACE) as usize,
+        5 => addr_of_mut!(ROW) as usize,
         _ => addr_of_mut!(DYE) as usize,
     }
 }
@@ -88,6 +89,44 @@ pub extern "C" fn clear() {
 #[unsafe(no_mangle)]
 pub extern "C" fn throw(colour: usize, mass: f32, x: f32, y: f32, z: f32, vx: f32, vy: f32, vz: f32, lasts: f32) {
     loose::add(colour as u8, mass, [x, y, z], [vx, vy, vz], lasts);
+}
+
+static mut SEED: u32 = 31;
+fn random() -> f32 {
+    unsafe {
+        SEED = SEED.wrapping_mul(1664525).wrapping_add(1013904223);
+        (SEED >> 8) as f32 / 16777216.0
+    }
+}
+/// The colours of a burst, one after the other along whoever bursts.
+static mut ROW: [u32; 8] = [0; 8];
+
+/// Somebody bursts, half as long and high as `a` and `b`, lying along `cos` and `sin`: `count` particles as close as in liquid. They fly apart in
+/// fingers, at most as fast as `fast` beside `vx` and `vy`, and hang there for about `lasts` seconds.
+#[unsafe(no_mangle)]
+pub extern "C" fn burst(count: usize, colours: usize, x: f32, y: f32, a: f32, b: f32, cos: f32, sin: f32, vx: f32, vy: f32, fast: f32, lasts: f32) {
+    const TURN: f32 = 6.2831853;
+    // In some directions it goes much farther than between them.
+    let fingers = (5.0 + 4.0 * random()) as i32 as f32;
+    let (first, wave) = (TURN * random(), TURN * random());
+    for i in 0..count {
+        let way = 2.39996 * i as f32;
+        let up = 1.0 - 2.0 * (i as f32 + 0.5) / count as f32;
+        let ring = lane::sqrt(1.0 - up * up);
+        // The largest of three is as evenly spread in a ball as it can be.
+        let out = random().max(random()).max(random());
+        let (c, s) = (crate::lane::sin(way + 0.25 * TURN), crate::lane::sin(way));
+        let (u, v, w) = (out * ring * c, out * ring * s, out * up);
+        let peak = crate::lane::sin(0.5 * fingers * way + first).max(0.0);
+        let go = fast * out * (0.45 + 1.1 * peak * peak * peak * peak) * (0.8 + 0.4 * random());
+        // Colours lie side by side along the body, with a border that winds.
+        let part = 0.5 + 0.5 * u + 0.12 * crate::lane::sin(5.0 * v + wave) + 0.05 * (random() - 0.5);
+        let colour = unsafe { ROW[((part * colours as f32).max(0.0) as usize).min(colours - 1) & 7] };
+        let (px, py) = (u * a, v * b);
+        let at = [x + cos * px - sin * py, y + sin * px + cos * py, 0.7 * w * b];
+        let speed = [vx + go * (cos * u - sin * v), vy + go * (sin * u + cos * v), 0.4 * go * w];
+        loose::add(colour as u8, 0.85 + 0.3 * random(), at, speed, lasts * (0.6 + 0.8 * random()));
+    }
 }
 
 /// All places are beside another one from now on, and so many times as large in numbers. What gets too small for a particle melts.

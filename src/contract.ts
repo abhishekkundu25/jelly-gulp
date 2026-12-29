@@ -281,6 +281,8 @@ export interface Weed { readonly x: number; readonly y: number; readonly high: n
 
 /** How the water moves, and all that floats in it or stands in it: clouds of juice, bubbles, sand, weed. Only for the eye, but for the current of the giant, which the rules make themselves. */
 export interface Water {
+  /** Before the first picture: rehearses a little of what comes later. Tells whether that is done. */
+  prepare(): boolean;
   /** Units a second at a place, written into `out`. */
   flow(x: number, y: number, out: [number, number]): void;
   /** What stands out of the surface or runs over it, six times four numbers: where in the sea, how wide, how high, and how far a ring has run from there. */
@@ -305,6 +307,8 @@ export interface Scene {
 
 /** Something that draws: water and light behind, creatures, juice before them. It has its own passes and buffers. */
 export interface Layer {
+  /** Draws one of what it ever draws, far beside the picture: the chip makes much only for the first one. */
+  prepare?(): void;
   draw(scene: Scene): void;
 }
 

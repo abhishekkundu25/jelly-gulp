@@ -193,6 +193,7 @@ export function createWater(): Clouds {
   }
 
   return {
+    prepare: () => juice.prepare(),
     juice, clouds, drops, spray, waves, bubbles, flow, grains, rings, weeds: weed.shown, tumbles,
     step(dt, truth, events) {
       const { you } = truth;
