@@ -26,7 +26,7 @@ function begins({ truth, side }: Where): Play | null {
   if (truth.springs?.some(({ x }) => Math.abs(x - from) < 3)) return null;
   let x = from, looks: number = -side, part = 0, clock = 0, squash = 0, springs = 0, up = 0, rises = 0, tilt = 0, wasBelow = false, wasOut = 0, quacks = 0;
   return {
-    get x() { return x; }, y: truth.tall + 0.35, get part() { return part; }, get isGone() { return clock > DUCK.stays; },
+    get x() { return x; }, y: truth.tall + 0.35, get touch() { return [x, truth.tall - 0.2] as const; }, get part() { return part; }, get isGone() { return clock > DUCK.stays; },
     step(dt, truth, _, does, since) {
       const { you, tall, view } = truth;
       clock += dt, quacks -= dt, springs += (-160 * squash - 9 * springs) * dt, squash += springs * dt, tilt *= 1 - ease(dt, 0.4), rises -= 9 * dt, up = Math.max(0, up + rises * dt);

@@ -1,6 +1,8 @@
 import type { Colour } from "../contract.ts";
+import { repaint } from "./find.ts";
 import { capped, Form, type Dye } from "../looks/form.ts";
 import type { Kind } from "../looks/shapes.ts";
+import { glows } from "../looks/lands/lathe.ts";
 
 /** Hundreds and thousands: what dances around you as you find something. */
 export const SPRINKLES: readonly Colour[] = [[1.0, 0.36, 0.56], [1.0, 0.70, 0.30], [0.56, 0.92, 0.50], [0.42, 0.74, 1.0], [0.80, 0.56, 1.0], [1.0, 0.95, 0.90]];
@@ -15,7 +17,9 @@ function board(): Form {
 export const SWEETS: Readonly<Record<string, Kind>> = {
   sprinkle: { make: () => new Form().ball([0, 0, 0], [1, 1, 1], { milk: 0.75, sugar: 0.3 }, 10, 14), tall: 2, shows: 0 },
   /** The same in a dark sea: small lights. */
-  sparkle: { make: () => { const form = new Form().ball([0, 0, 0], [1, 1, 0.3], {}, 7, 14); for (let i = 1; i < form.place.length; i += 4) form.place[i] = 3.3; return form; }, tall: 2, shows: 0 },
+  sparkle: { make: () => { const form = new Form().ball([0, 0, 0], [1, 1, 0.3], {}, 7, 14); return repaint(form, () => { for (let i = 1; i < form.place.length; i += 4) form.place[i] = 3.3; }); }, tall: 2, shows: 0 },
+  /** A small star of light with four rays: here is something to touch. */
+  twinkle: { make: () => glows(glows(glows(new Form(), [0, 0, 0], [0.5, 0.055, 0.03], [255, 244, 214]), [0, 0, 0], [0.055, 0.5, 0.03], [255, 244, 214]), [0, 0, 0.1], [0.13, 0.13, 0.1], [255, 255, 250]), tall: 1, shows: 0 },
   /** What one sees of a level where one has never been. */
   bubble: { make: () => new Form().skin(26, 36, (u, a) => { const r = Math.sin(Math.PI * u); return [Math.cos(Math.PI * u), r * Math.cos(a), r * Math.sin(a)]; }, () => 0.05, () => ({ dye: [240, 252, 255], share: 0 })), tall: 2, shows: 0 },
   board: { make: board, tall: 1, shows: 0 },

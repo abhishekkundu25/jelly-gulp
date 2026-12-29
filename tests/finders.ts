@@ -20,9 +20,14 @@ function leaps(ahead: number): Way {
     if ((left -= dt) > 0) return { x: 0.45 * goes, y: 0.95, dash: true };
     goes = Math.sign(dx) || 1;
     // What goes to and fro is not waited for: from wherever that is near enough.
-    if (you.y < tall - 3.2 * you.width && (ahead ? Math.abs(dx) < 3.4 * you.width : Math.abs(Math.abs(dx) - 2.6 * you.width) < 0.8)) return left = 1.3, { x: 0.45 * goes, y: 0.95, dash: true };
+    if (you.y < tall - 3.2 * you.width && Math.abs(dx) < 3.4 * you.width) return left = 1.3, { x: 0.45 * goes, y: 0.95, dash: true };
     return to(truth, play.x + ahead * fast - 2.6 * goes * you.width, tall - 4.4 * you.width, 0.1);
   };
+}
+/** Through the mouth of a cave: first as high as that is, then in. */
+function intoCave(truth: Truth, x: number, y: number): Wish {
+  const { you } = truth, dx = x - you.x, isBefore = Math.abs(dx) > 5.4 + 0.5 * you.width, level = Math.abs(you.y - y - 0.5) < 0.7;
+  return isBefore && Math.abs(dx) < 7.5 && !level ? to(truth, x - Math.sign(dx) * 6.8, y + 0.5, 0.1) : to(truth, isBefore && !level ? x - Math.sign(dx) * 7 : x, y + 0.5, 0.4);
 }
 /** What one does for a find that is in the picture. */
 export type Way = (truth: Truth, now: Now, dt: number) => Wish | null;
@@ -49,11 +54,19 @@ export const WAYS: Readonly<Record<string, () => Way>> = {
     if (you.y < floor && isIn) return Math.abs(you.x - holeOf(low)) > 0.6 ? to(truth, holeOf(low), low[0]!.under - 1.4, 0.1) : { x: 0, y: 1 };
     return Math.abs(you.x - holeOf(high)) > 0.8 ? to(truth, holeOf(high), top + 1.2 + you.width, 0.1) : { x: 0, y: -1 };
   },
+  // Beside it, slowly.
+  "little-whale": () => (truth, { play }) => { const { you } = truth, wish = to(truth, play.x - (Math.sign(play.x - you.x) || 1) * (1.2 * you.width + 0.9), play.y, 0.5), far = Math.hypot(play.x - you.x, play.y - you.y), much = far < 4.5 + you.width ? 0.5 : 1; return { x: much * wish.x, y: much * wish.y }; },
+  answer: () => () => null,
+  "glass-ship": () => (truth, { play }) => to(truth, play.x, truth.tall - 0.9 - 0.7 * truth.you.width, 0.3),
+  "party-submarine": () => { let off = 0; return (truth, { play }, dt) => { const { you } = truth, dy = you.y - play.y; if (Math.abs(you.x - play.x) < 1.6 + 0.4 * you.width && Math.abs(dy) < 0.75 + 0.45 * you.width) off = 0.45; return (off -= dt) > 0 ? { x: 0.1, y: Math.sign(dy) || 1 } : to(truth, play.x, play.y, 0); }; },
+  "little-door": () => (truth, { play }) => intoCave(truth, play.x, play.y), "dragons-egg": () => (truth, { play }) => intoCave(truth, play.x, play.y),
+  "krakens-bear": () => (truth, { play }) => to(truth, play.x, play.y + 0.3, 0.2),
+  "last-bean": () => (truth, { play }) => { const { you } = truth, far = Math.hypot(play.x - you.x, play.y - you.y); return far < 1.9 + 1.1 * you.width ? null : to(truth, play.x, play.y, 1.2 + you.width); },
   twin: () => { let a = 0; return (truth, _, dt) => { a += 2.5 * dt; const low = truth.you.y < 2.5 * truth.you.width; return { x: Math.cos(a), y: Math.sin(a) + (low ? 0.4 : 0) }; }; },
 };
 
 /** These show themselves only to who does it before he has seen them. */
-const UNSEEN: ReadonlySet<string> = new Set(["moon-jelly"]);
+const UNSEEN: ReadonlySet<string> = new Set(["moon-jelly", "answer"]);
 /** Plays as `name` does until a find is in the picture, and then goes for it, if `sees` says so. */
 export function finder(name: string, seed: number, now: () => Now | null, sees: (id: string) => boolean = () => true, /** Whoever has found something looks at it. */ looks = false): (rules: Rules, dt: number) => Wish | null {
   const plays = HANDS[name]!(seed);

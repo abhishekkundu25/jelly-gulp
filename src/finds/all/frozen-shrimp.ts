@@ -2,7 +2,7 @@ import { clamp, ease } from "../../core.ts";
 import { mixed, type Dye, type Form } from "../../looks/form.ts";
 import { shrimp } from "../../looks/shrimp.ts";
 import { solidsIn } from "../../seas/stands.ts";
-import { dances, glad, isSeen, type Find, type Piece, type Play, type Where } from "../find.ts";
+import { dances, glad, isSeen, repaint, type Find, type Piece, type Play, type Where } from "../find.ts";
 
 /** How wide it is there. */
 const FROZEN = { wide: 0.95 } as const;
@@ -10,13 +10,13 @@ const MINT: Dye = [150, 226, 246], SNOW: Dye = [240, 250, 255], SKY: Dye = [72, 
 /** The same shrimp in another skin: `low` below and `high` on its back. In the ice it is pale and blue, and once it is out it gets its colour back. */
 function dressed(low: Dye, high: Dye, milk: number): Form {
   const form = shrimp(), { colour, position, place } = form;
-  for (let i = 0; i < colour.length / 4; i++) {
+  repaint(form, () => { for (let i = 0; i < colour.length / 4; i++) {
     if (place[4 * i + 1]! > 2.5) continue;
     const dye = mixed(low, high, clamp(0.5 + 0.9 * position[3 * i + 1]!));
     for (let k = 0; k < 3; k++) colour[4 * i + k] = dye[k]!;
     colour[4 * i + 3] = 0;
     if (place[4 * i + 1]! < 0.5) place[4 * i + 2] = milk;
-  }
+  } });
   // A scarf, wound round its neck twice: it had been cold for long.
   for (const [i, dye] of [SKY, SNOW, SKY].entries()) {
     const way = 0.50 + 0.13 * i, r = 0.607, x = 0.08 + 1.12 * r * Math.cos(way), y = -0.18 + r * Math.sin(way), wide = 0.300 - 0.008 * i;
@@ -31,7 +31,7 @@ function begins({ truth, side }: Where): Play | null {
   if (!floe) return null;
   let x = floe.x - (floe.id % 3 ? 0.62 * side * floe.long : 0), y = floe.under + 0.48 * floe.thick, part = 0, roll = -side, shakes = 0;
   return {
-    get x() { return x; }, get y() { return y; }, get part() { return part; },
+    get x() { return x; }, get y() { return y; }, touch: null, get part() { return part; },
     step(dt, truth, _, does, since) {
       const { you } = truth;
       shakes = Math.max(0, shakes - dt);

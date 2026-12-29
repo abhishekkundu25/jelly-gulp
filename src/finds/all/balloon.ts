@@ -2,8 +2,8 @@ import { ease, smooth } from "../../core.ts";
 import { capped, Form, type Dye } from "../../looks/form.ts";
 import { FEAST, type Find, type Piece, type Play, type Where } from "../find.ts";
 
-/** How high it is with its string, how far over the waves that ends, how fast the wind takes it, and how near one gets hold of it. */
-const BALLOON = { high: 2.7, over: 0.10, drifts: 0.55, beside: [0.62, 0.62], stays: 50 } as const;
+/** How high it is with its string, how far that hangs into the water, how fast the wind takes it, and how near one gets hold of it. */
+const BALLOON = { high: 3.3, hangs: 0.75, drifts: 0.55, beside: [0.62, 0.62], stays: 50 } as const;
 const RED: Dye = [255, 44, 62], DEEP: Dye = [214, 20, 52], STRING: Dye = [255, 250, 240], LIGHT = [1.0, 0.62, 0.55] as const, WARM = [0.30, 0.03, 0.03] as const;
 /** The end of its string is at 0. It is 1 high, and most of that is string. */
 function balloon(): Form {
@@ -14,9 +14,9 @@ function balloon(): Form {
   return form.skin(12, 12, (u, a) => { const k = Math.PI * (u - 0.5), r = 0.022 * Math.cos(k); return [-0.105 + 0.055 * (u - 0.5) + r * Math.cos(a), 0.875 + 0.10 * (u - 0.5) + 0.5 * r * Math.cos(a), 0.165 + 0.3 * r * Math.sin(a)]; }, () => 0.02, () => ({ dye: [255, 236, 232], milk: 1 }));
 }
 function begins({ truth, side }: Where): Play {
-  let x = truth.view.x + side * (0.5 * truth.view.wide + 1.4), y = truth.tall + BALLOON.over, part = 0, clock = 0, tugs = 0, me = truth.you;
+  let x = truth.view.x + side * (0.5 * truth.view.wide + 1.4), y = truth.tall - BALLOON.hangs, part = 0, clock = 0, tugs = 0, me = truth.you;
   return {
-    get x() { return x; }, y: truth.tall + 1.4, get part() { return part; }, get isGone() { return clock > BALLOON.stays; },
+    get x() { return x; }, y: truth.tall + 1.4, get touch() { return [x, truth.tall - 0.35] as const; }, get part() { return part; }, get isGone() { return clock > BALLOON.stays; },
     step(dt, truth, _, does, since) {
       const { you, tall, view } = truth;
       me = you, clock += dt, tugs *= 1 - ease(dt, 0.35);
@@ -26,8 +26,8 @@ function begins({ truth, side }: Where): Play {
         x += (toX - x) * k * (1 - off), y += ((toY - y) * (1 - off) + 0) * k + 16 * off * dt;
         return;
       }
-      x -= side * BALLOON.drifts * dt, y = tall + BALLOON.over + 0.10 * Math.sin(0.9 * clock);
-      if (Math.abs(x - view.x) < 0.5 * view.wide + 1) you.y > tall - 6 && does.looks(tall + BALLOON.high + 0.25);
+      x -= side * BALLOON.drifts * dt, y = tall - BALLOON.hangs + 0.10 * Math.sin(0.9 * clock);
+      if (Math.abs(x - view.x) < 0.5 * view.wide + 1) you.y > tall - 6 && does.looks(tall + BALLOON.high - BALLOON.hangs + 0.25);
       if (you.y > tall && Math.abs(you.x - x) < BALLOON.beside[0] * you.width + BALLOON.beside[1] && you.y < y + BALLOON.high && !you.heldBy) part = 1, tugs = 1, x += 0;
     },
     pieces: (time, since): Piece[] => [{ kind: "red-balloon", x, y, width: BALLOON.high * (since < 0 ? 1 : (0.9 + 0.1 * Math.cos(9 * since)) * Math.min(1, 6 * (1 - since / FEAST))), pitch: 0.07 * Math.sin(0.8 * time) + (since < 0 ? -0.05 * side : 0.10 * Math.sin(4 * since)), isFirm: true, bend: 0.035, beat: 1.3 * time, heart: WARM, isBefore: since >= 0 && since < 1.75 && y < me.y }],

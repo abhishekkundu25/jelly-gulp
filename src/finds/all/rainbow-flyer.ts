@@ -2,7 +2,7 @@ import { clamp, ease } from "../../core.ts";
 import { type Dye, mixed } from "../../looks/form.ts";
 import { kind as flyer } from "../../looks/flyer.ts";
 import { quick } from "../../rules/numbers.ts";
-import { dances, glad, type Find, type Piece, type Play, type Where } from "../find.ts";
+import { dances, glad, repaint, type Find, type Piece, type Play, type Where } from "../find.ts";
 
 /** How large it is, how high it leaps, for how long, and how long it stays below between two leaps; how fast it goes, and how near one gets hold of it in the air. */
 const FLYER = { wide: 0.62, high: [1.9, 0.75], leaps: 1.45, below: 0.75, fast: 4.4, beside: [0.78, 1.15], stays: 55 } as const;
@@ -11,7 +11,7 @@ const bowAt = (t: number): Dye => { const at = clamp(t, 0, 0.999) * (BOW.length 
 /** One of the flying fish, from its nose to its tail in all colours. */
 function rainbow() {
   const form = flyer.make(), { colour, position, place } = form;
-  for (let i = 0; i < colour.length / 4; i++) {
+  return repaint(form, () => { for (let i = 0; i < colour.length / 4; i++) {
     const what = place[4 * i + 1]!;
     if (what > 2.5) continue;
     // Along its body from the nose on, and out along its wings.
@@ -19,8 +19,7 @@ function rainbow() {
     for (let k = 0; k < 3; k++) colour[4 * i + k] = dye[k]!;
     colour[4 * i + 3] = 0;
     if (what < 0.5) place[4 * i + 2] = 0.72;
-  }
-  return form;
+  } });
 }
 function begins({ truth, side }: Where): Play {
   let x = truth.view.x + side * (0.5 * truth.view.wide + 1), y = truth.tall - 0.9, goes = -side, turn = -0.2, part = 0, clock = 0, roll = goes, pitch = 0;

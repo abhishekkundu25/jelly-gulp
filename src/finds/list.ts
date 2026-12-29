@@ -5,7 +5,7 @@ import type { Find } from "./find.ts";
 export interface Entry {
   readonly id: string; /** From 0 on, as `Truth.depth`. */ readonly level: number; readonly name: string; readonly hint: string;
   /** It comes only where one sees the ground, or only from this place of its level on. */
-  readonly isLow?: boolean; readonly from?: number; /** Only where one sees the surface. */ readonly isHigh?: boolean;
+  readonly isLow?: boolean; readonly from?: number; /** Only where one sees the surface. */ readonly isHigh?: boolean; /** Also at the bed of the great fish, since it lies there. */ readonly isAtBed?: boolean;
   /** Its file, once it has been made. */
   readonly load?: () => Promise<{ readonly find: Find }>;
 }
@@ -26,13 +26,13 @@ export const LIST: readonly Entry[] = [
   { id: "balloon", level: 6, name: "The Red Balloon", hint: "Somebody let go of it.", isHigh: true, load: () => import("./all/balloon.ts") },
   { id: "fallen-star", level: 7, name: "The Fallen Star", hint: "One of them is not a fish.", isLow: true, load: () => import("./all/fallen-star.ts") },
   { id: "moon-jelly", level: 7, name: "The Moon Jelly", hint: "Be dark yourself.", load: () => import("./all/moon-jelly.ts") },
-  { id: "little-whale", level: 8, name: "The Little Whale", hint: "It has lost its mother." },
-  { id: "answer", level: 8, name: "The Answer", hint: "Listen to the end." },
-  { id: "glass-ship", level: 9, name: "The Glass Ship", hint: "Look up into the sun." },
-  { id: "party-submarine", level: 9, name: "The Party Submarine", hint: "Something is on in there." },
-  { id: "little-door", level: 10, name: "The Little Door", hint: "Who lives there?" },
-  { id: "dragons-egg", level: 10, name: "The Dragon's Egg", hint: "Keep it warm." },
-  { id: "krakens-bear", level: 11, name: "The Kraken's Bear", hint: "Even it has one." },
-  { id: "last-bean", level: 11, name: "The Last Bean", hint: "Somebody has come all this way with you." },
+  { id: "little-whale", level: 8, name: "The Little Whale", hint: "It has lost its mother.", load: () => import("./all/little-whale.ts") },
+  { id: "answer", level: 8, name: "The Answer", hint: "Listen to the end.", load: () => import("./all/answer.ts") },
+  { id: "glass-ship", level: 9, name: "The Glass Ship", hint: "Look up into the sun.", isHigh: true, load: () => import("./all/glass-ship.ts") },
+  { id: "party-submarine", level: 9, name: "The Party Submarine", hint: "Something is on in there.", load: () => import("./all/party-submarine.ts") },
+  { id: "little-door", level: 10, name: "The Little Door", hint: "Who lives there?", load: () => import("./all/little-door.ts") },
+  { id: "dragons-egg", level: 10, name: "The Dragon's Egg", hint: "Keep it warm.", load: () => import("./all/dragons-egg.ts") },
+  { id: "krakens-bear", level: 11, name: "The Kraken's Bear", hint: "Even it has one.", isLow: true, from: 1, isAtBed: true, load: () => import("./all/krakens-bear.ts") },
+  { id: "last-bean", level: 11, name: "The Last Bean", hint: "Somebody has come all this way with you.", load: () => import("./all/last-bean.ts") },
 ];
 export const LEVELS = 12;
