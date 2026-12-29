@@ -1,6 +1,7 @@
 import { createBodies } from "./body/index.ts";
 import { bring, loadForms, LOOKS, youOf } from "./looks/index.ts";
 import type { GameEvent, Wish } from "./contract.ts";
+import type { Finds } from "./finds/index.ts";
 import { createHand } from "./hand/index.ts";
 import { firstWords, load, save } from "./page/keep.ts";
 import type {} from "./page/loading/index.ts";
@@ -77,13 +78,13 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   // What the bodies told the last time goes to the water.
   water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
   if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ahead();
-  const all = [...events, ...bodies.beats];
+  const all = [...events, ...bodies.beats, ...(finds?.step(dt, truth, events) ?? [])];
   sound.hear(truth, all), signs.show(dt, truth, all);
   // Whoever closes the page now goes on at the beginning of this sea, too.
   if (events.some(({ kind }) => kind === "over")) (kept.run = rules.keep()), save(kept);
   return all;
 }
-const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
+const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events, finds: finds?.shown });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
 /** What is still to be done for those who come later, in small pieces: so many milliseconds of that with each picture. */
@@ -101,6 +102,9 @@ async function fetchWater(): Promise<void> {
   const rehearses = (): void => { if (!water.prepare()) coming.unshift(rehearses); };
   await water.load().then(() => coming.unshift(rehearses), () => { /* Then whoever bursts leaves only drops. */ });
 }
+let finds: Finds | null = null;
+/** The rare surprises, and the shelf that shows them (src/finds). */
+const fetchFinds = (): Promise<void> => import("./finds/index.ts").then(({ createFinds }) => void (finds = createFinds({ page, rules, isFirst: !kept.runs, meets: picture.meets })), () => { /* Then without them. */ });
 /** Makes a little more of all that is needed once: shaders, shapes, and what the solver has to know of them. Tells how much of that is there, up to 1. */
 function prepare(): number {
   const start = performance.now();
@@ -117,7 +121,7 @@ function open(): void {
   const part = prepare();
   window.loading?.at(part);
   if (part < 1) return;
-  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), void ahead(), void fetchWater();
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), void ahead(), void fetchWater(), void fetchFinds();
   sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
@@ -132,6 +136,7 @@ function frame(now: number): void {
   picture.setPace(!rests && !isPaused);
   const dt = last < 0 ? 1 / 60 : Math.min(LONGEST, (now - last) / 1000);
   last = now;
+  if (finds?.shelf.turns()) return (isStale = true), picture.draw({ bodies, water, ...finds.scene(dt) });
   // A picture that stands is drawn once.
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
   if (dt <= 0) return;
@@ -142,7 +147,7 @@ function frame(now: number): void {
 // A run that goes on in a later sea begins as what one is there, with those who live there.
 if (rules.truth.depth) await Promise.all([loadForms(), expect(kindsIn(rules.truth.sea))]).catch(() => { /* Without a net. */ });
 // A script finds all of it there at once, and with ?first no more than somebody waits for who comes for the first time.
-if (query.has("still")) { if (!query.has("first")) await Promise.all([loadForms(), fetchWater(), sound.load(page)]), void ahead(); (isOpen = true), window.loading?.done(); }
+if (query.has("still")) { if (!query.has("first")) await Promise.all([loadForms(), fetchWater(), fetchFinds(), sound.load(page)]), void ahead(); (isOpen = true), window.loading?.done(); }
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
-window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, expect, step, draw };
+window.gulp = { get isPaused() { return isPaused; }, get finds() { return finds; }, rules, hand, picture, bodies, water, prepare, expect, step, draw };
