@@ -1,5 +1,5 @@
 import { clamp, ease } from "../core.ts";
-import { FIT, GIANT } from "./numbers.ts";
+import { FIT, GIANT, PACE } from "./numbers.ts";
 import { turn } from "./swim.ts";
 import { between, type Swimmer, type World } from "./world.ts";
 
@@ -44,10 +44,10 @@ export function createGiant(world: World) {
     push(x: number, y: number, out: [number, number]): void {
       out[0] = out[1] = 0;
       const { giant: { state, since } } = truth, { you } = world;
-      if (state === "current") out[0] = side * 1.5 * you.width * clamp(since / 1.2);
+      if (state === "current") out[0] = side * 1.5 * PACE * you.width * clamp(since / 1.2);
       else if (state === "body" && body && !isReady) {
         const dx = x - body.x, dy = y - body.y, near = clamp(1.6 - Math.hypot(dx / (1.3 * body.width), dy / (0.8 * body.width)));
-        out[0] = side * (0.6 + 2.2 * near) * you.width, out[1] = Math.sign(dy) * 2.4 * near * you.width;
+        out[0] = side * (0.6 + 2.2 * near) * PACE * you.width, out[1] = Math.sign(dy) * 2.4 * PACE * near * you.width;
       }
     },
   };

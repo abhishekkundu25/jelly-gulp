@@ -12,6 +12,7 @@ in vec3 vWay;
 #ifdef SOLVED
 in vec3 vMouth;
 in float vGlow;
+flat in vec2 vInner;
 flat in vec3 vTorn;
 uniform vec3 uKind;
 #endif
@@ -176,6 +177,9 @@ void main() {
   // A light in its middle, seen through all of the jelly before it.
   float beats = 1.0 + 0.10 * sin(1.9 * uTime + TAU * vHeart.w);
   vec2 off = (vRest.xy + 0.16 * n.xy * thick - uHeart.xy) / uHeart.z;
+#ifdef SOLVED
+  off -= vInner / uHeart.z;
+#endif
   float heart = exp(-1.5 * dot(off, off)) * beats, core = exp(-9.0 * dot(off, off));
   light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));
   light += vHeart.rgb * (1.30 * heart * (1.0 + 0.3 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);

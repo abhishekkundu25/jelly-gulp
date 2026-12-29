@@ -249,8 +249,14 @@ export interface Bodies {
   /** Red, green, blue and alpha of a texture, 32 points wide: `BODY_ROWS` rows for each of eight. Places in it are beside the middle of the view. */
   readonly rows: Float32Array;
   readonly floating: readonly Floating[];
+  /** Where in the sea your heart is just now: it goes along with your flesh, also as you turn round. */
+  readonly heart: readonly [x: number, y: number];
+  /** All that the solver does not move are jelly too: how much taller each is just now, as it trembles, below 0 flatter. */
+  readonly trembles: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
+  /** Measures the skin and the flesh of these kinds, one in each call, before anybody plays. True when all are done. */
+  prepare(kinds: readonly KindId[]): boolean;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }
 

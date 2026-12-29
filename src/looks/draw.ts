@@ -37,7 +37,7 @@ export interface Drawn extends Sign {
   readonly heart?: Colour;
   /** Its own small differences, 0 to 1. What stands on the ground has -1, and a meal 2 more. That has no eyes, and `bend` says how round it is. */
   readonly seed?: number;
-  /** How far away it is, 0 to 1: that much of it is water. Of a meal: how much of it has melted. */
+  /** How far away it is, 0 to 1: that much of it is water. Of a meal: how much of it has melted. Of all that are near: how much taller it is just now, as it trembles. */
   readonly far: number;
   /** The solver has bent it: its rows, and the juice that is its own there. */
   readonly row?: number;
@@ -107,7 +107,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
   const whole = (own: string, more: { over?: boolean; adds?: boolean } = {}, ...defines: string[]) => gpu.pass({ vertex: text(full), fragment: text(own, ...defines), uniforms: shared, ...more });
   const netPass = whole(netFragment, {}, "TILE"), water = whole(seaFragment), ground = whole(seaFragment, { over: true }, "NEAR"), show = whole(showFragment, {}, "SHOWN"), raysPass = whole(raysFragment), lay = whole(layFragment, { adds: true });
-  const near = gpu.pass({ vertex: text(creatureVertex), fragment: text(`${juice}\n${creatureFragment}`, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(creatureVertex), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
+  const near = gpu.pass({ vertex: text(creatureVertex), fragment: text(`${juice}\n${creatureFragment}`, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(creatureVertex, "FAR"), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
   const solved = gpu.pass({ vertex: text(`${bodied}\n${solvedVertex}`), fragment: text(`${cracks}\n${juice}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
   const glowPass = gpu.pass({ vertex: text(glowVertex), fragment: text(glowFragment), uniforms: shared, adds: true, side: "both" });
   const splats = new Mesh(), splatPass = gpu.pass({ vertex: text(splatVertex), fragment: text(splatFragment), uniforms: shared, adds: true, side: "both" }), burstPass = whole(burstFragment, {}, "SHOWN"), wetPass = whole(wetFragment, { over: true });
