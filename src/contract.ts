@@ -52,12 +52,18 @@ export interface Creature {
   readonly held: number;
   /** How far its mouth is open, 0 to 1. */
   readonly mouth: number;
+  /** Where it can be bitten when that is not at its tail: its tip is golden then. An arm of the kraken. */
+  readonly bitten?: "ahead";
+  /** How many arms it still has, of a kraken in a fight. Only those are drawn, and with each that it has lost the ember in it is brighter. Without it: all. Of an arm by itself: 0 once its tip is bitten off. */
+  readonly arms?: number;
   /** A number for its own small differences. */
   readonly seed: number;
   /** It is at home behind the stones just now. */
   readonly isBehind?: boolean;
   /** How far it has blown itself up, 0 to 1. Its `width` has that already. */
   readonly blown?: number;
+  /** Of one that lures: how bright the light on its rod is, 1 as a real one, more when it tempts you, 0 when it is out. */
+  readonly lit?: number;
   /** As wide as it is without that: its one true size. */
   readonly rests?: number;
   /** You have feared it once, and now it fears you. */
@@ -99,7 +105,7 @@ export interface View { readonly x: number; readonly y: number; readonly wide: n
 export interface Giant { readonly id: number; readonly state: "far" | "shadow" | "current" | "body" | "rests"; /** Seconds in this state. */ readonly since: number; /** Where it swims to, 1 right or -1 left: the water goes there before one sees it. */ readonly side: number; /** Whose shadow that is. It may be somebody of a later place. */ readonly of: KindId; /** Where on the ground its bed is, once it has one. Tall weed stands around it. */ readonly bed?: number }
 
 /** pulling: the giant is swallowed, and the picture goes back until the sea is a pool in the next one. */
-export type Phase = "waiting" | "running" | "pulling" | "over";
+export type Phase = "waiting" | "running" | "pulling" | "over" | "rests";
 
 /** A place on the ground from which bubbles rise up to the surface, in seas that have such: a column lifts whoever swims in, a jet throws one out of the water. */
 export interface Spring { readonly x: number; /** How wide it is. */ readonly wide: number; readonly isJet: boolean; /** How strong it blows just now, 0 to 1. A column always does, a jet for a moment. */ readonly blows: number; /** How far a jet has gathered strength for that, 0 to 1: one sees it before. */ readonly gathers: number }
@@ -135,6 +141,12 @@ export interface Truth {
   readonly inside: Inside | null;
   /** Those that are near, in a sea that has any. */
   readonly springs?: readonly Spring[];
+  /** All that glows, in a sea that is dark. */
+  readonly dark?: Dark;
+  /** The currents that are near, in a sea that has any, how strongly one carries you just now, 0 to 1, and the songs that are on their way. */
+  readonly currents?: readonly Current[];
+  readonly carried?: number;
+  readonly songs?: readonly Song[];
   readonly giant: Giant;
   readonly view: View;
   /** How large the sea that one comes from still is while it is pulling: 1 at first, about `1 / grows` at the end. The view has it already. */
@@ -151,6 +163,18 @@ export interface Truth {
   readonly size: number;
   readonly best: number;
 }
+
+/** Something that glows: how far that goes, how strong it is, and its colour. `lure`: the light of somebody who only wants to be taken for food. */
+export interface Glow { readonly of: "you" | "light" | "lure" | "eyes"; readonly x: number; readonly y: number; readonly reach: number; readonly much: number; readonly light: Colour }
+/** How dark a sea is where nothing glows, 0 to 1, and all that does. */
+export interface Dark { readonly much: number; readonly glows: readonly Glow[] }
+/**
+ * A band of water that runs. Its middle is told by `lineAt` (src/rules/currents.ts): it swings up and down as a sine, `high` to both sides of `y` over a length of 6.28 `long`, and goes to `ends` where
+ * it stops. `way`: to the right 1 or to the left -1. `leads`: to where there is food, or to the great fish.
+ */
+export interface Current { readonly id: number; readonly from: number; readonly to: number; readonly y: number; readonly high: number; readonly long: number; readonly phase: number; readonly wide: number; readonly way: 1 | -1; readonly ends: number; readonly leads: "food" | "giant" | null }
+/** A song that spreads as a ring from where the great fish is, and how many seconds ago it began. */
+export interface Song { readonly x: number; readonly y: number; readonly since: number }
 
 export const FORMS = 12;
 
@@ -177,7 +201,7 @@ export type GameEvent =
   /** One that you have bumped has flown into somebody larger, who is dazed by that. */
   | { readonly kind: "knock"; readonly id: number; readonly on: number; readonly x: number; readonly y: number }
   /** Some of the juice that hangs in the water goes in, four times a second while you swim in it. */
-  | { readonly kind: "sip"; readonly x: number; readonly y: number; readonly colour: number }
+  | { readonly kind: "sip"; readonly x: number; readonly y: number; readonly colour: number; /** One of those that you lost by being caught, and not by a dash. */ readonly lost?: boolean }
   /** Two that are about as large have touched. */
   | { readonly kind: "bump"; readonly id: number; readonly x: number; readonly y: number; readonly speed: number }
   | { readonly kind: "rush" }
@@ -201,6 +225,20 @@ export type GameEvent =
   /** The giant is swallowed: from now on the picture goes back. `sea` is the next one, which begins with `arrived`. */
   | { readonly kind: "pull"; readonly sea: Sea }
   | { readonly kind: "arrived" }
+  /** The ceiling of ice: you touch it and slide along, it breaks, or you leave it. */
+  | { readonly kind: "ice"; readonly state: "slide" | "crack" | "off"; readonly x: number }
+  /** A line of help has just come up. The page tells that, and the sound hears it in the next step. */
+  | { readonly kind: "hint" }
+  /** A band of light begins to run along somebody, or a lure lights up. */
+  | { readonly kind: "light"; readonly of: KindId; readonly x: number }
+  /** You have bitten the lure of `id`: it shows itself, and comes for you half a second later. */
+  | { readonly kind: "bait"; readonly id: number; readonly x: number; readonly y: number }
+  /** The great fish begins to sing, there. */
+  | { readonly kind: "song"; readonly x: number; readonly y: number }
+  /** A current has taken you, or has let go of you. */
+  | { readonly kind: "ride"; readonly state: "begins" | "ends"; readonly x: number; readonly y: number }
+  /** That was the last sea that is there: the run rests, and is kept. `isWon`: it was the last one of all. */
+  | { readonly kind: "rests"; readonly isWon: boolean; readonly size: number; readonly time: number }
   | { readonly kind: "over"; readonly size: number; readonly isBest: boolean };
 
 /** Where the hand wants to go: a direction, and how much of it, 0 to 1, and a little more for a moment after a flick. Null: it rests. */
@@ -228,9 +266,9 @@ export interface Lives { readonly kind: KindId; readonly sizes: readonly [number
 /**
  * drifts: hangs in a cloud and lets the water carry it. hops: along the ground, and into the weed when it startles. schools: close together, all one way, and
  * apart when somebody comes. peeks: looks out from between two stones and draws back. lurks: alone and slow. patrols: along its way and back again.
- * glides: a stroke, and then a long way without one. Without any it swims about.
+ * floats: at the surface, half out of the water. hangs: in the air over a spring, for whoever leaps. glides: a stroke, and then a long way without one. lures: waits in the dark with a light before it (src/rules/dark.ts). Without any it swims about.
  */
-export type Habit = "drifts" | "hops" | "schools" | "peeks" | "lurks" | "patrols" | "glides";
+export type Habit = "lures" | "floats" | "hangs" | "drifts" | "hops" | "schools" | "peeks" | "lurks" | "patrols" | "glides";
 
 /** A part of a sea for one size: you grow through them one after the other. Whatever comes in newly from beyond the edge of the picture belongs to the one of your size. */
 export interface Place {
@@ -280,8 +318,14 @@ export interface Sea {
   /** Its great fish. `name` and `way` are how one says it: "Now swallow the carp. From behind." `half` as with `Lives`. */
   readonly scale: Scale;
   readonly giant: { readonly kind: KindId; readonly name: string; readonly way: string; readonly width: number; readonly half?: number; readonly stands?: number };
+  /** One can leap out of its water. */
+  readonly isOpen?: boolean;
   /** So far apart its springs stand on average, and how many of them are jets, 0 to 1. */
   readonly springs?: { readonly apart: number; readonly jets: number };
+  /** How dark it is where nothing glows, 0 to 1. */
+  readonly dark?: number;
+  /** Whether bands of its water run, and its great fish sings. */
+  readonly currents?: boolean;
   readonly look: SeaLook;
 }
 /** Colours are red, green and blue from 0 to 1, as they are seen. */
@@ -344,6 +388,8 @@ export interface Shape {
   readonly puffs?: number;
   /** Whether it has fins that it opens for that instead: then its skin makes that and not its width, as with a ball. */
   readonly fans?: number;
+  /** It is an arm whose tip rolls up as it winds up. */
+  readonly rolls?: boolean;
 }
 
 /**

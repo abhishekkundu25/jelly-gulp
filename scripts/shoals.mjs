@@ -1,7 +1,7 @@
-// What a shoal of each kind costs the graphics chip, beside the same shoal of gummy fish: node scripts/shoals.mjs [many 12] [width 0.8]. In turns, each waited for, the quicker fifth.
+// What a shoal of each kind costs the graphics chip, beside the same shoal of gummy fish: node scripts/shoals.mjs [many 12] [width 0.8] [kinds]. In turns, each waited for, the quicker fifth.
 import { chromium } from "./silent.mjs";
 import * as scenes from "./scenes.mjs";
-const many = Number(process.argv[2] ?? 12), width = Number(process.argv[3] ?? 0.8), KINDS = ["gummy", "silver", "puffer", "carp", "seahorse", "turtle", "narwhal", "manta", "sunfish"];
+const many = Number(process.argv[2] ?? 12), width = Number(process.argv[3] ?? 0.8), asked = process.argv.slice(4), KINDS = ["gummy", ...(asked.length ? asked : ["silver", "puffer", "carp", "seahorse", "turtle", "narwhal", "manta", "sunfish"])];
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 page.on("pageerror", (error) => console.log(String(error))), await page.goto(process.env.URL ?? "http://localhost:5293/bench/looks.html"), await page.waitForFunction(() => window.bench);
 const bare = { ...scenes.beside("desk", "gummy:1:food:lime", 14), all: [] }, sceneOf = (kind) => ({ ...bare, all: Array.from({ length: many }, (_, i) => ({ kind, x: bare.x + 18 * (((i * 0.618) % 1) - 0.5), y: bare.y + 9 * (((i * 0.382) % 1) - 0.5), width, sign: "food", juice: "orange", beat: i })) });

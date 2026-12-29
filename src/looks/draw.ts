@@ -26,7 +26,7 @@ import wetFragment from "./shaders/wet.frag.glsl?raw";
 import swims from "./shaders/swims.glsl?raw";
 import solvedVertex from "./shaders/solved.vert.glsl?raw";
 import { createSelf, type Self } from "./self.ts";
-import { kindOf, lookOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
+import { armedOf, isHere, kindOf, lookOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
 
 /** The one sign of the game, the same in all seas. `gold`: 1 it fits, -1 it is about as large as you. `cold`: it is larger. `tail`: only that is gold. */
 export interface Sign { readonly gold: number; readonly cold: number; readonly tail: number }
@@ -40,6 +40,8 @@ export interface Drawn extends Sign {
   readonly dye: Colour;
   /** How large its eyes have got, 0 to 1, as it is about to be eaten. */
   readonly startled?: number;
+  /** How far a hunter has made itself large, 0 to 1. */
+  readonly open?: number;
   /** What form of yourself, if it is you. */
   readonly self?: Self;
   /** The light in its middle. */
@@ -55,6 +57,8 @@ export interface Drawn extends Sign {
   readonly shows?: number;
   /** Where its spine is then: places beside the middle of the view, x and y, near its nose, in its middle and near its tail. */
   readonly spine?: readonly number[];
+  /** How many arms it still has, if it has lost any. */
+  readonly arms?: number;
   /** Only the near half of its lips, 1, or only its eyes, 2. */
   readonly part?: 1 | 2;
   /** Its nose is nearer to whoever looks than its tail. */
@@ -63,6 +67,8 @@ export interface Drawn extends Sign {
 /** Light around a creature, and how much light it takes there. */
 export interface Patch { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly way: number; readonly light: Colour; readonly much: number; readonly takes?: number }
 
+/** The juice of a lantern that is none. */
+const LURE: Colour = [1, 0.93, 0.80];
 const PARTS = ["place", "way", "look", "dye", "heart"] as const, NAMES = { place: "eachPlace", way: "eachWay", look: "eachLook", dye: "eachDye", heart: "eachHeart" } as const;
 type Part = (typeof PARTS)[number];
 /** Many of one shape, whose own numbers are sent for each picture. */
@@ -85,7 +91,7 @@ class Many {
   }
 }
 
-const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], COOL: Colour = [0.30, 0.62, 1.0], MOON: Colour = [0.50, 0.70, 1.0], NOTHING = [0, 0, 0, 0] as const, NO_ARMS = [0, 0, 0] as const;
+const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], COOL: Colour = [0.30, 0.62, 1.0], MOON: Colour = [0.50, 0.70, 1.0], NOTHING = [0, 0, 0, 0] as const, NO_ARMS = [0, 0, 0] as const, NO_ROLL = [0, 0] as const, NIGHT = [3.3, 4.6, 2.1] as const;
 const mixed = (a: Colour, b: Colour, part: number): Colour => a.map((v, i) => v + (b[i]! - v) * part) as unknown as Colour;
 
 /** What is drawn, one after the other as it is given. */
@@ -119,7 +125,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear), wet = gpu.target(4, 4, { format: BYTES, filter: "linear" });
   const rows = new Float32Array(4 * 32 * BODY_ROWS * MOST_BODIES), bodies = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: rows });
   const inBelly = new Uint8Array(4 * JUICE.wide * JUICE.high), sloshes = gpu.texture(JUICE.wide, JUICE.high, { format: BYTES, data: inBelly, filter: "linear" });
-  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKeeps: { value: [0, 0, 0, 0] }, uKind: { value: [1, 2, 0] }, uArms: { value: [0, 0, 0] }, uFans: { value: 0 }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uShows: { value: 1 }, uLips: { value: [0, 0, 0, 0] }, uShimmer: { value: [0, 0, 0, 0] }, uTraits: { value: [0, 0, 0, 0] }, uOwnFins: { value: 0 }, uChange: { value: [0, 0] }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
+  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKeeps: { value: [0, 0, 0, 0] }, uKind: { value: [1, 2, 0] }, uArms: { value: [0, 0, 0] }, uFans: { value: 0 }, uRolls: { value: [0, 0] }, uNight: { value: NIGHT }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uShows: { value: 1 }, uLips: { value: [0, 0, 0, 0] }, uShimmer: { value: [0, 0, 0, 0] }, uTraits: { value: [0, 0, 0, 0] }, uOwnFins: { value: 0 }, uChange: { value: [0, 0] }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
   const whole = (own: string, more: { over?: boolean; adds?: boolean } = {}, ...defines: string[]) => gpu.pass({ vertex: text(full), fragment: text(own, ...defines), uniforms: shared, ...more });
   const netPass = whole(netFragment, {}, "TILE"), water = whole(seaFragment), ground = whole(seaFragment, { over: true }, "NEAR"), show = whole(showFragment, {}, "SHOWN"), raysPass = whole(raysFragment), lay = whole(layFragment, { adds: true });
@@ -129,11 +135,11 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   const splats = new Mesh(), splatPass = gpu.pass({ vertex: text(splatVertex), fragment: text(splatFragment), uniforms: shared, adds: true, side: "both" }), burstPass = whole(burstFragment, {}, "SHOWN"), wetPass = whole(wetFragment, { over: true });
   const many = new Map<string, Many>(), patches = new Many();
   patches.mesh.send("position", Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3).send("index", Uint32Array.of(0, 1, 2, 0, 2, 3), 1);
-  const manyOf = (kind: LookId, isTurned: boolean): Many => {
-    const name = `${kind}${isTurned ? " turned" : ""}`;
+  const manyOf = (kind: LookId, isTurned: boolean, arms = -1): Many => {
+    const name = `${kind}${arms < 0 ? "" : ` with ${arms}`}${isTurned ? " turned" : ""}`;
     let one = many.get(name);
     if (!one) {
-      const { position, normal, paint, finish, loose, index, turned } = shapeOf(kind);
+      const { position, normal, paint, finish, loose, index, turned } = arms < 0 ? shapeOf(kind) : armedOf(kind, arms);
       many.set(name, (one = new Many()));
       one.mesh.send("position", position, 3).send("normal", normal, 3).send("paint", paint, 4).send("finish", finish, 4).send("place", loose, 2).send("index", isTurned ? turned : index, 1);
     }
@@ -163,19 +169,36 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   /** Those of a kind that follow each other go in one go, but for those that are solved. */
   function draw(all: readonly Drawn[], pass: typeof near): void {
     for (let i = 0; i < all.length; ) {
-      const { kind, row, own, shows: fades = 1, part = 0 } = all[i]!, { tall: usual, shows, isWavy = false, arms = NO_ARMS, fans = 0, heart: place, keeps = 0, light = VIOLET } = kindOf(kind), self = all[i]!.self, lit = self && mine.lit(self), tall = lit?.tall ?? usual, isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], some = self ? selfOf(self, all[i]!.isTurned ?? false) : manyOf(kind, all[i]!.isTurned ?? false), { lips } = shapeOf(kind);
+      const { kind, row, own, shows: fades = 1, part = 0 } = all[i]!, { tall: usual, shows, isWavy = false, arms = NO_ARMS, rolls = NO_ROLL, limbs, spreads = 0, fans = -spreads, heart: place, keeps: whole = 0, hides = false, light = VIOLET, night = NIGHT } = kindOf(kind), self = all[i]!.self, lit = self && mine.lit(self), tall = lit?.tall ?? usual, isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], left = limbs && all[i]!.arms !== undefined && all[i]!.arms! < limbs[0] ? all[i]!.arms! : -1, brighter = left < 0 ? 1 : 1 + 0.32 * (limbs![0] - left), some = left >= 0 ? manyOf(kind, all[i]!.isTurned ?? false, left) : self ? selfOf(self, all[i]!.isTurned ?? false) : manyOf(kind, all[i]!.isTurned ?? false), { lips } = shapeOf(kind);
+      // Whoever hides behind its colour drops that as it opens.
+      const keeps = hides ? whole * Math.max(0, 1 - 1.4 * (all[i]!.open ?? 0)) : whole;
       some.count = 0;
       do {
-        const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, startled = 0, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, light, (keeps ? 1 : 0.34) * cold) : DARK } = all[i]!;
+        const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, startled = 0, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, light.map((v) => v * brighter) as unknown as Colour, (keeps ? 1 : 0.34) * cold) : DARK } = all[i]!;
         const side = seed <= 1 && Math.cos(heading) < 0 ? -1 : 1, up = (side < 0 ? Math.PI - heading : heading) + tumbled;
         some.add({ place: [x, y, width, roll], way: [Math.cos(up), Math.sin(up), seed <= 1 ? bend * roll : bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...(lit?.skin ?? dye), isWavy ? 2 + 0.4 * startled : isMe ? 1 : 0.4 * startled], heart: [...heart, seed] });
       } while (++i < all.length && row === undefined && !self && all[i]!.kind === kind && all[i]!.row === undefined);
       shared["uShimmer"]!.value = lit?.shimmer ?? NOTHING, shared["uTraits"]!.value = lit?.traits ?? NOTHING, shared["uOwnFins"]!.value = lit?.shines ?? 0, shared["uChange"]!.value = self?.part ? [self.part, 1] : [self?.rises ?? 0, 0.6];
-      shared["uArms"]!.value = arms, shared["uFans"]!.value = fans, shared["uKeeps"]!.value = keeps ? [...light, keeps] : [0, 0, 0, 0], shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0], shared["uLips"]!.value = lips ? [...lips, 1] : [0, 0, 0, 0];
+      shared["uArms"]!.value = arms, shared["uFans"]!.value = fans, shared["uRolls"]!.value = [rolls[0] / tall, rolls[1]], shared["uNight"]!.value = night, shared["uKeeps"]!.value = keeps ? [...light, keeps] : [0, 0, 0, 0], shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0], shared["uLips"]!.value = lips ? [...lips, 1] : [0, 0, 0, 0];
       if (row !== undefined) shared["uPart"]!.value = part, shared["uBody"]!.value = row, shared["uShows"]!.value = fades, shared["uOwn"]!.value = own ?? DARK;
       gpu.copies(row === undefined ? pass : solved, some.send(), some.count);
     }
   }
+  /** Whoever carries a light before it (`Kind.lure`): that is drawn as the lantern that it looks like, exactly as those are that swim about, and nobody can tell one from the other. */
+  const withLures = (all: readonly Drawn[]): readonly Drawn[] => !all.some(({ kind, seed = 0.5 }) => kindOf(kind).lure && seed <= 1) ? all : all.flatMap((one) => {
+    const { lure, tall } = kindOf(one.kind), { seed = 0.5, width, row, heading, roll } = one;
+    if (!lure || seed > 1 || seed < 0 || one.part || !isHere("lantern")) return [one];
+    const [lx, ly, size] = lure.map((v) => v / tall) as [number, number, number], swings = 0.05 * width * Math.sin(1.7 * (shared["uTime"]!.value as number) + 6.28 * seed);
+    let { x, y } = one;
+    if (row === undefined) { const sin = Math.sin(heading), cos = Math.sqrt(1 - sin * sin); x += roll * width * (lx * cos - ly * sin), y += width * (lx * sin + ly * cos); }
+    else {
+      // Where the end of its rod is: that hangs on the spine as a fin does, and sways as one (src/body/bodied.glsl).
+      const at = (line: number, i: number, k: number): number => rows[4 * (32 * (BODY_ROWS * row + line) + i) + k]!, long = at(3, 0, 1), nose = at(3, 1, 1), i = Math.max(0, Math.min(31, Math.round((31 * (nose - lx + 0.20 * at(3, 0, 3))) / long))), wide = at(0, i, 3);
+      x = at(0, i, 0) + wide * ly * at(1, i, 0), y = at(0, i, 1) + wide * ly * at(1, i, 1);
+    }
+    const { row: _, own: _own, spine: _spine, shows: _shows, heart: _heart, ...plain } = one;
+    return [one, { ...plain, kind: "lantern", x, y: y + swings, width: size * width, bend: 0, startled: 0, far: 0, dye: LURE, ...SIGNS.food }];
+  });
   /** What each one throws into the water around it, and on what is near. What fits is a lamp, what is large takes light away. */
   const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }) => {
     if (seed > 1 || part) return [];
@@ -186,7 +209,12 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     if (gold > 0 && spine && long > 2.2 * width) for (let i = 0; i < 6; i += 2) out.push({ x: spine[i]!, y: spine[i + 1]!, way: 0, wide: 0.42 * long + 1.5 * more, high: 0.42 * long + 1.5 * more, light: mixed(GOLD, own, 0.12), much: 0.62 * gold * breath(seed), takes: 0.28 * gold });
     else if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.05 * gold * breath(seed), takes: 0.5 * gold });
     // In dark water it is light around you, and in pale water a soft shade: white on white one would lose you.
-    if (heart) { const pale = paleAt(y); out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: (isWarm() ? 0.34 : 0.42) * (1 - 0.92 * pale), takes: Math.max(isWarm() ? 0.42 : 0, 0.50 * pale) }); const night = nightNow(); if (night > 0) out.push({ x, y, way: 0, wide: 1.6 * width + 3.6, high: 1.6 * width + 3.0, light: MOON, much: 0.26 * night });  }
+    if (heart) { const pale = paleAt(y); out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: (isWarm() ? 0.34 : 0.42) * (1 - 0.92 * pale), takes: Math.max(isWarm() ? 0.42 : 0, 0.50 * pale) }); }
+    // An arm is bitten at its tip.
+    if (tail < 0) out.push({ x: spine ? spine[0]! : x + 0.78 * long * tailX, y: spine ? spine[1]! : y + 0.78 * long * sin, way: heading, wide: 1.5 * width, high: 1.3 * width, light: GOLD, much: -1.25 * tail * breath(seed), takes: -0.5 * tail });
+    // Where little light comes from above your own shines wide around you, soft as that of the moon.
+    const night = heart ? nightNow() : 0;
+    if (night > 0) out.push({ x, y, way: 0, wide: 1.6 * width + 3.6, high: 1.6 * width + 3.0, light: MOON, much: 0.26 * night });
     if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * tailX, y: spine ? spine[5]! : y - 0.80 * long * sin, way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
   });
@@ -229,8 +257,9 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     shared,
     resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },
     /** `now` is what the solver tells of the bodies. `weed` draws what stands behind all creatures or before them, and `floats` what floats before them. */
-    draw({ far, under = [], stones, all, self = [], clouds, flashes }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, floats?: () => void): void {
+    draw({ far, under = [], stones, all: those, self = [], clouds, flashes }: Shown, pixel: number, now?: Pick<Bodies, "rows" | "juice">, weed?: (isBefore: boolean) => void, floats?: () => void): void {
       if (now) rows.set(now.rows), gpu.refill(bodies), inBelly.set(now.juice.map), gpu.refill(sloshes), shared["uBubbles"]!.value = now.juice.bubbles, shared["uUp"]!.value = now.juice.up, shared["uFresh"]!.value = now.juice.fresh, shared["uFront"]!.value = now.juice.front;
+      const all = withLures(those);
       shared["uStill"]!.value = flashes?.still ?? 0, shared["uMyRim"]!.value = isWarm() ? 1 : isPale() ? 0.8 : 0;
       gpu.into(thick);
       if (clouds?.count) splats.send("eachPlace", clouds.place, 4, 4 * clouds.count).send("eachDye", clouds.dye, 4, 4 * clouds.count), gpu.strips(splatPass, splats, 4, clouds.count);

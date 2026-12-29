@@ -21,6 +21,8 @@ export function createTables(world: World) {
     else one.x += (Math.sign(one.x - x) || 1) * side * part;
   }
   return {
+    /** What is solid near the picture. */
+    get near(): readonly Solid[] { return near; },
     step(dt: number): void {
       const { you, creatures } = world, { view } = truth;
       if ((left -= dt) < 0) left = 0.25, near = solidsIn(truth, view.x - 0.5 * view.wide - 12, view.x + 0.5 * view.wide + 12), groves = grovesIn(truth, view.x - 0.5 * view.wide, view.x + 0.5 * view.wide);
@@ -30,9 +32,9 @@ export function createTables(world: World) {
       for (const table of near) {
         if (!truth.inside && !you.sockOf) keepsOut(table, you, table.shelters && 0.92 * you.width > table.room, dt);
         if (table.shelters && Math.abs(you.x - table.x) < table.long && you.y < table.under) isUnder = true;
-        for (const one of creatures) if (!one.heldBy && (one.hunts || one.fit === "large" || one.fit === "sock") && one.id !== truth.giant.id && one.id !== you.sockOf && one.id !== truth.inside?.by) keepsOut(table, one, table.shelters, dt);
+        for (const one of creatures) if (!one.heldBy && one.habit !== "hangs" && (!table.shelters || one.hunts || one.fit === "large" || one.fit === "sock") && one.id !== truth.giant.id && one.id !== you.sockOf && one.id !== truth.inside?.by) keepsOut(table, one, table.shelters, dt);
       }
-      truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = isUnder || truth.shade > SHADE.hides;
+      truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = world.isOut || isUnder || truth.shade > SHADE.hides;
     },
   };
 }

@@ -137,6 +137,6 @@ export class Mine {
 }
 
 /** Everybody else: a mouth that opens as they wind up, and eyes that grow just before they go in. */
-export function shows(face: Face, one: Creature, startled: number): void {
-  face.open = one.fit === "food" ? 0 : smooth(0, 1, one.mouth), face.gape = 0.25, face.wide = startled;
+export function shows(face: Face, one: Creature, startled: number, throat: number): void {
+  face.open = one.fit === "food" ? 0 : smooth(0, 1, one.mouth), face.gape = Math.min(0.25, 1.15 * throat), face.wide = startled;
 }
