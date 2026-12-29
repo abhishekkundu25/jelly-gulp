@@ -52,10 +52,10 @@ const darkTrench = sea("dark-trench", "The Dark Trench", pair(
   { id: "abyss", calm: 2, feeds: 0.50, tall: 18, fears: "dragon", lives: [food("glowworm", 0.66, [5, 6], { habit: "hangs", half: 0.9 }), food("glowworm", 0.72, [4, 6], { habit: "drifts", flees: 0.1, half: 0.9 }), second("dragon", ["nautilus"], { half: 1.8, thick: 0.3 })], look: LANDS.cave }, "giantsquid"),
   { kind: "giantsquid", name: "great squid", half: 2.0 }, LANDS.trench, { dark: 0.6 });
 
-/** Storm over the last sea. It hunts you itself. */
+/** Storm over the last sea. First one eats, whales and serpents, and it is only a shadow far away. In its eye it fights (src/rules/kraken.ts): there nobody else hunts you. */
 const theKraken = sea("the-kraken", "The Kraken", pair(
-  { id: "storm", feeds: 0.42, tall: 22, fears: "arm", lives: [food("calf", 0.60, [3, 5]), first("arm", ["calf"], { half: 1.6, shoal: [1, 1] })] },
-  { id: "eye", calm: 2, feeds: 0.50, tall: 24, fears: "leviathan", lives: [food("calf", 0.85, [3, 5]), second("leviathan", ["calf", "arm"], { half: 1.7 })], look: LANDS.eye }, "kraken"),
-  { kind: "kraken", name: "kraken", half: 0.9 }, LANDS.storm);
+  { id: "storm", feeds: 0.42, tall: 22, lives: [food("calf", 0.54, [3, 5]), food("calf", 0.68, [2, 3], { habit: "glides" })] },
+  { id: "eye", feeds: 0.50, tall: 24, lives: [food("calf", 0.72, [3, 5]), food("calf", 0.95, [2, 3], { habit: "glides" })], look: LANDS.eye }, "kraken"),
+  { kind: "kraken", name: "kraken", half: 0.9 }, LANDS.storm, { isFight: true });
 
 export const LEVELS: readonly ((seed: number) => Sea)[] = [sodaSprings, sugarIce, theWreck, openBlue, midnight, whaleRoad, greatDeep, darkTrench, theKraken];

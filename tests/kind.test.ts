@@ -35,11 +35,13 @@ it("lets whoever has lost go on at the beginning of the same sea, in the form th
 }, 120000);
 it("lets whoever presses four to five times a second out of every hunter, in every sea", () => {
   for (const [depth] of SEAS.entries()) for (const [n, { fears, from }] of seaOf(depth, 7).places.entries()) {
+    // Where nobody hunts there is only the great one at the end, and that has tests of its own (kraken.test.ts).
+    if (!fears) continue;
     let out = 0;
     const needs: number[] = [];
     for (const seed of SEEDS) {
       const rules = createRules({ seed, aspect: 1.6, runs: 9, kept: keptAt(depth, seed, Math.max(1, 1.02 * from)) }), { truth } = rules, random = dice(seed);
-      rules.press(), expect(truth.place).toBe(n), expect(feeds(rules, fears!), `${fears}`).toBe(true), needs.push(truth.inside!.needs);
+      rules.press(), expect(truth.place).toBe(n), expect(feeds(rules, fears), `${fears}`).toBe(true), needs.push(truth.inside!.needs);
       // Half a second to a second of surprise, then four to five a second, unevenly.
       let next = 0.5 + 0.5 * random(), time = 0, isOut = false;
       while (truth.inside) { if ((time += DT) > next) rules.press(), (next = time + (0.75 + 0.5 * random()) / (4 + random())); isOut = rules.step(DT, null).some(({ kind }) => kind === "burst"); }
