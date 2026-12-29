@@ -24,7 +24,7 @@ interface Cell { readonly x: number; readonly y: number; readonly size: number }
 export function layOut(width: number, height: number): { readonly columns: number; readonly cells: readonly Cell[]; readonly wide: number; readonly high: number; readonly bottom: number } {
   const isFlat = height < 520, above = isFlat ? 62 : ABOVE, below = isFlat ? 88 : BELOW, side = width < 600 ? 10 : 28, of = (columns: number) => { const rows = 24 / columns, wide = Math.min(MOST * 1.12, (width - 2 * side) / columns), high = Math.min(MOST, (height - above - below) / rows); return { columns, rows, wide: Math.min(wide, 1.35 * high), high: Math.min(high, 1.25 * wide) }; };
   const best = [4, 6, 8, 12].map(of).reduce((a, b) => (Math.min(b.wide / 1.12, b.high) > Math.min(a.wide / 1.12, a.high) * 1.02 ? b : a)), { columns, rows, wide, high } = best, top = above + 0.5 * (height - above - below - rows * high), left = 0.5 * (width - columns * wide);
-  return { columns, wide, high, bottom: top + rows * high, cells: LIST.map((_, i) => ({ x: left + ((i % columns) + 0.5) * wide, y: top + (Math.floor(i / columns) + 0.5) * high, size: Math.min(0.66 * high, 0.66 * wide) })) };
+  return { columns, wide, high, bottom: top + rows * high, cells: LIST.map((_, i) => ({ x: left + ((i % columns) + 0.5) * wide, y: top + (Math.floor(i / columns) + 0.5) * high, size: Math.min(0.66 * high, 0.58 * wide) })) };
 }
 
 /** A shelf of clear jelly in the sea, with what one has found on it, small and alive, and the shadows of the others. */
@@ -35,7 +35,7 @@ export function createShelf({ page, kept, get, opens, changed }: { readonly page
   root.innerHTML = `<header><h2>Finds</h2><p></p></header><div class="says" aria-live="polite"><b></b><span></span></div>`;
   const back = document.createElement("button");
   back.type = "button", back.className = "back", back.setAttribute("aria-label", "Back"), back.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>`;
-  const ones = LIST.map((_, i) => { const one = document.createElement("button"); one.type = "button", one.className = "one", one.addEventListener("click", () => choose(i, true)), one.addEventListener("pointerenter", ({ pointerType }) => pointerType === "mouse" && choose(i)), one.addEventListener("focus", () => choose(i)); return one; });
+  const ones = LIST.map((_, i) => { const one = document.createElement("button"); one.type = "button", one.className = "one", one.addEventListener("click", () => choose(i, true)), one.addEventListener("pointermove", ({ pointerType }) => pointerType === "mouse" && choose(i)), one.addEventListener("focus", () => choose(i)); return one; });
   root.append(...ones, back), document.body.append(root);
   let isOpen = false, wants = false, time = 0, chosen = 0, lay = layOut(innerWidth, innerHeight), fresh: string[] = [], hops = 9;
   /** How far each cell is lifted as the chosen one, and the first second in which its thing could be drawn. */
@@ -74,10 +74,10 @@ export function createShelf({ page, kept, get, opens, changed }: { readonly page
   }
   // All that is touched here means nothing to the game behind it.
   const stop = (event: Event): void => event.stopPropagation();
-  for (const one of [root, sign]) for (const name of ["pointerdown", "pointerup", "click"]) one.addEventListener(name, stop);
-  sign.addEventListener("click", () => open(true)), back.addEventListener("click", () => open(false)), root.addEventListener("click", ({ target }) => target === root && open(false)), addEventListener("resize", () => wants && size());
+  for (const one of [root, sign]) for (const name of ["pointerdown", "pointerup", "click", "touchstart"]) one.addEventListener(name, stop);
+  sign.addEventListener("click", () => open(true)), back.addEventListener("click", () => open(false)), addEventListener("resize", () => wants && size());
   sign.addEventListener("keydown", (event) => { if (event.code === "Space" || event.code === "Enter") stop(event); });
-  const canOpen = (): boolean => !sign.hidden && (page.classList.contains("paused") || ["waiting", "over", "rests"].includes(page.dataset["phase"] ?? ""));
+  const canOpen = (): boolean => !sign.hidden && (page.classList.contains("paused") || page.classList.contains("title") || ["waiting", "over", "rests"].includes(page.dataset["phase"] ?? ""));
   addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (!wants) return void (event.code === "KeyF" && !event.repeat && canOpen() && open(true));

@@ -1,6 +1,7 @@
 import type { GameEvent, Rules, Scene, Truth } from "../contract.ts";
 import type { Shown } from "../looks/draw.ts";
-import { take } from "../looks/shapes.ts";
+import type { Form } from "../looks/form.ts";
+import { shapeOf, take } from "../looks/shapes.ts";
 import { shownOf } from "./draw.ts";
 import type { Find } from "./find.ts";
 import { load, save } from "./keep.ts";
@@ -18,7 +19,15 @@ export function createFinds({ page, rules, isFirst, meets }: { readonly page: HT
   /** What is still to be made, a shape at a time: one every few pictures, and more of them while one looks at the shelf. */
   const jobs: (() => void)[] = [], SELDOM = 5, MUCH = 5;
   let rests = 0;
-  function give(kinds: Find["kinds"], done?: () => void): void { for (const [id, kind] of Object.entries(kinds)) take(id, kind), jobs.push(() => meets(id)); if (done) jobs.push(done); }
+  function give(kinds: Find["kinds"], done?: () => void): void {
+    for (const [id, kind] of Object.entries(kinds)) {
+      // Its form, its skin, and then the chip gets it: each is a job of its own, for slow processors.
+      let form: Form | undefined;
+      const goes = kind.pieces?.();
+      take(id, { ...kind, make: () => form ?? kind.make() }), jobs.push(() => { if (!goes) return void (form = kind.make()); const next = () => { const { done, value } = goes.next(); if (done) form = value; else jobs.unshift(next); }; next(); }, () => (shapeOf(id), void (form = undefined)), () => meets(id));
+    }
+    if (done) jobs.push(done);
+  }
   /** Fetches those of some levels. Without a net they are asked for again the next time. */
   const bring = (ids: readonly string[]): Promise<unknown> => Promise.all(LIST.filter(({ id, load }) => load && ids.includes(id) && !asked.has(id)).map(async ({ id, load }) => {
     asked.add(id);

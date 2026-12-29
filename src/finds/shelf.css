@@ -1,5 +1,7 @@
 #page .finds { position: absolute; left: 50%; bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); transform: translateX(-50%); display: flex; align-items: center; gap: .55em; min-height: 46px; padding: 0 1.25em 0 1em; border: 0; border-radius: 99px; font: inherit; color: #fff; background: #0b4a6a8c; box-shadow: inset 0 0 0 1.5px #ffffff4d, inset 0 8px 14px #ffffff1f; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s, background .2s; touch-action: manipulation; white-space: nowrap }
-#page:is([data-phase="waiting"], [data-phase="over"], [data-phase="rests"], .paused) .finds { opacity: 1; pointer-events: auto }
+/* Also as long as the title stands: whoever moves the pointer to it swims already. */
+#page:is(.title, [data-phase="waiting"], [data-phase="over"], [data-phase="rests"], .paused) .finds { opacity: 1; pointer-events: auto }
+#page .finds > *, #shelf .back svg { pointer-events: none }
 #page .finds[hidden] { display: none }
 #page .finds:hover, #page .finds:focus-visible { background: #0b4a6ac4; outline: none }
 #page .finds i { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffc7dc 60%, #ff8fb4) }
@@ -21,3 +23,4 @@
 #shelf .says span { display: block; margin-top: .2em; font-size: clamp(17px, 1.9vw, 21px); opacity: .95 }
 canvas.was { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: goes .35s forwards }
 @keyframes goes { to { opacity: 0 } }
+@media (max-height: 520px) { #page .finds { left: max(16px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); transform: none } }

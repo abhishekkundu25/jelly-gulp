@@ -1,13 +1,12 @@
 import { clamp, ease, smooth, wrap } from "../../core.ts";
-import { formOf, made } from "../../looks/forms.ts";
-import type { Form } from "../../looks/form.ts";
+import { formOf, made, making } from "../../looks/forms.ts";
 import { FEAST, isSeen, type Find, type Piece, type Play, type Where } from "../find.ts";
 
 /** So far beside you the mirror stands as it comes, in units, so far off you may be to swim with it, and all of a round has to be swum before it has half forgotten the beginning. */
 const TWIN = { beside: 5.2, near: 15, forgets: 8, slow: 1.2, turns: 2 * Math.PI, lost: 30, stays: 28 } as const;
 const ROSE = [1.0, 0.56, 0.70] as const, HEART = [0.42, 0.55, 1.25] as const, LIGHT = [1.0, 0.62, 0.76] as const;
 /** Just what you are in the second level, but rosy, with a blue heart. */
-const rosy = (): Form => { const look = { ...formOf(1), fins: [255, 150, 182] as const, rims: [255, 214, 226] as const }, one = { look, there: 1, grown: 0.8 }; return made([one], one); };
+const rosy = () => { const look = { ...formOf(1), fins: [255, 150, 182] as const, rims: [255, 214, 226] as const }, one = { look, there: 1, grown: 0.8 }; return [[one], one] as const; };
 
 function begins({ truth, side }: Where): Play {
   /** Where the mirror stands: what you do to the right of it is done to the left. It never comes nearer than your two noses. */
@@ -41,6 +40,6 @@ function begins({ truth, side }: Where): Play {
   };
 }
 export const find: Find = {
-  kinds: { twin: { make: rosy, tall: 1.08 * formOf(1).high, shows: 0.46, heart: [0.26, -0.06, 0.21] } }, begins,
+  kinds: { twin: { make: () => made(...rosy()), pieces: () => making(...rosy()), tall: 1.08 * formOf(1).high, shows: 0.46, heart: [0.26, -0.06, 0.21] } }, begins,
   sits: (time) => [{ kind: "twin", x: 0.12, y: 0.03 * Math.sin(1.5 * time), width: 0.66, beat: 4 * time, pitch: 0.06 * Math.sin(0.9 * time), dye: ROSE, heart: HEART }],
 };

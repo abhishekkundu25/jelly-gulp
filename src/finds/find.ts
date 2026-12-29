@@ -1,6 +1,7 @@
 import type { Colour, GameEvent, Truth } from "../contract.ts";
 import { groundAt, lookIn, placeAt, stonesIn, STRETCH, tuftOf } from "../seas/ground.ts";
 import { solidsIn, standsIn } from "../seas/stands.ts";
+import type { Form } from "../looks/form.ts";
 import type { Kind } from "../looks/shapes.ts";
 
 /** One piece of what is drawn of a find: a kind, where its middle or its foot is in the sea, and how high it is there. */
@@ -39,7 +40,7 @@ export interface Where { readonly truth: Truth; readonly random: () => number; /
 /** A file in src/finds/all: the rules of one find, and its look. */
 export interface Find {
   /** The shapes that only it has. */
-  readonly kinds: Readonly<Record<string, Kind>>;
+  readonly kinds: Readonly<Record<string, Kind & { /** The same form as `make` gives, in pieces, when all of it at once takes too long. */ readonly pieces?: () => Generator<void, Form> }>>;
   readonly begins: (where: Where) => Play;
   /** How it lies on the shelf, alive: around 0 and at most 1 high and 1.3 wide. */
   readonly sits: (time: number) => readonly Piece[];
