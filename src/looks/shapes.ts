@@ -26,14 +26,14 @@ import { whale } from "./whale.ts";
 import { you } from "./you.ts";
 
 /** How a kind is made, how high its body is there, and how far it turns its face to whoever looks, as an angle. */
-export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; /** How much of its own colour it keeps although it is larger than you, 0 to 1, and the light in its middle then: the great fish are the most beautiful, and only their rim is cold. */ readonly keeps?: number; readonly light?: readonly [number, number, number]; /** It stands in the water, its nose so far up, as an angle. */ readonly stands?: number; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
+export interface Kind { /** It bends up and down, and not to the eye and away. */ readonly isWavy?: boolean; /** How much of its own colour it keeps although it is larger than you, 0 to 1, and the light in its middle then: the great fish are the most beautiful, and only their rim is cold. */ readonly keeps?: number; readonly light?: readonly [number, number, number]; /** It blows itself up as it winds up, to a ball so many times as high. */ readonly puffs?: number; /** It stands in the water, its nose so far up, as an angle. */ readonly stands?: number; readonly make: () => Form; readonly tall: number; readonly shows: number; /** Where in it the light in its middle is, and how large. */ readonly heart?: readonly [x: number, y: number, size: number]; }
 const KINDS = {
   bean: { make: bean, tall: 1.0, shows: 0.42 }, shrimp: { make: shrimp, tall: 1.05, shows: 0.30 }, gummy: { make: gummy, tall: 0.94, shows: 0.30, heart: [0.36, 0, 0.30] },
   shark: { make: shark, tall: 0.66, shows: 0.34, heart: [0.40, -0.02, 0.24] }, whale: { make: whale, tall: 0.67, shows: 0.22, heart: [0.42, 0, 0.30] }, you: { make: you, tall: 1.08, shows: 0.46, heart: [0.26, -0.06, 0.21] },
   corsair: { make: corsair, tall: 0.60, shows: 0.34, heart: [0.36, -0.02, 0.20] }, eel: { make: eel, tall: 0.36, shows: 0.30, isWavy: true }, 
   pearl: { make: pearl, tall: 2.0, shows: 0.30 }, ring: { make: ring, tall: 1.96, shows: 0.34 }, bottle: { make: bottle, tall: 0.92, shows: 0.34, heart: [0.35, 0, 0.32] }, parasol: { make: parasol, tall: 1.34, shows: 0.30 }, star: { make: star, tall: 1.8, shows: 0.22 },
   croc: { make: croc, tall: 0.42, shows: 0.34, heart: [0.02, 0, 0.17] }, lochie: { make: lochie, tall: 0.52, shows: 0.24, heart: [-0.10, 0, 0.20] },
-  puffer: { make: puffer, tall: 1.30, shows: 0.40, heart: [0.26, 0, 0.30] }, carp: { make: carp, tall: 0.75, shows: 0.24, keeps: 0.85, light: [0.62, 0.30, 0.04], heart: [0.34, 0, 0.26] }, silver: { make: silver, tall: 0.48, shows: 0.24 },
+  puffer: { make: puffer, tall: 1.25, shows: 0.40, puffs: 1.42, heart: [0.20, 0, 0.26] }, carp: { make: carp, tall: 0.75, shows: 0.24, keeps: 0.85, light: [0.62, 0.30, 0.04], heart: [0.34, 0, 0.26] }, silver: { make: silver, tall: 0.48, shows: 0.24 },
   manta: { make: manta, tall: 1.05, shows: 0.16, keeps: 0.60, light: [0.10, 0.22, 0.55], heart: [0.36, 0, 0.14] }, sunfish: { make: sunfish, tall: 1.20, shows: 0.26, keeps: 0.85, light: [0.42, 0.36, 0.22], heart: [0.30, 0, 0.30] },
   seahorse: { make: seahorse, tall: 1.05, shows: 0.24, stands: 1.36, keeps: 0.85, light: [0.60, 0.16, 0.24], heart: [0.12, -0.05, 0.16] }, turtle: { make: turtle, tall: 0.95, shows: 0.26, keeps: 0.85, light: [0.36, 0.42, 0.10], heart: [-0.08, 0.10, 0.26] }, narwhal: { make: narwhal, tall: 0.60, shows: 0.26, keeps: 0.85, light: [0.16, 0.30, 0.46], heart: [0.40, 0, 0.18] },
   candy: { make: candy, tall: 1.6, shows: 0 },
@@ -58,10 +58,10 @@ export function shapeOf(kind: string): Skin {
   const id = lookOf(kind);
   let skin = made.get(id);
   if (!skin) {
-    const { make, tall } = KINDS[id], { position, normal, colour, place, loose, index, lips, body: [from, to] } = make();
+    const { make, tall, puffs = 0 }: Kind = KINDS[id], { position, normal, colour, place, loose, index, lips, body: [from, to] } = make();
     made.set(id, (skin = {
       position: Float32Array.from(position, (v) => v / tall), normal: Float32Array.from(normal), paint: Uint8Array.from(colour), index: Uint32Array.from(index), turned: Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to)),
-      lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
+      puffs, lips: lips && [lips[0] / tall, lips[1] / tall, lips[2] / tall],
       finish: Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5 ? v / tall : v)), loose: Float32Array.from(loose, (v, i) => (i % 2 === 0 && loose[i + 1] === 3 ? v / tall : v)),
     }));
   }

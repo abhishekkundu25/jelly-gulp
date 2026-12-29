@@ -54,7 +54,8 @@ export const acts = () => {
     for (let n = 0; n < 1500 && !(giant ? truth.giant.state === "body" : (one = truth.creatures.find((other) => !other.heldBy && other.shoal) ?? null)); n++) point(truth.you.x + 0.1, truth.you.y), (truth.you.safe = 9), step(dt), giant && alone();
     if (giant) one = truth.creatures.find(({ id }) => id === truth.giant.id);
     const me = truth.you, w = me.width;
-    if (!giant) Object.assign(one, { kind, half, hunts, flees: 0, width: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99 }, offX: 0, offY: 0 });
+    // With a number of its own, or the solver would go on with the body of whoever it was before.
+    if (!giant) Object.assign(one, { id: 1e6 + one.id, kind, half, hunts, flees: 0, width: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99 }, offX: 0, offY: 0 });
     for (let i = 0; i < 40; i++) alone(), point(me.x, me.y), (me.safe = 9), step(dt);
     for (let i = 0; i < seconds * 60; i++) {
       alone(), (me.safe = 9), (me.pearls = 3);

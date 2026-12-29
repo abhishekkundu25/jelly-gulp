@@ -241,6 +241,8 @@ export interface Shape {
   readonly loose?: Float32Array;
   /** The middle of a mouth that can open, and how thick its lips are then. Without it all of the nose rolls up to a ring. */
   readonly lips?: readonly [x: number, y: number, thick: number] | null;
+  /** It can blow itself up to a ball so many times as high as it is. 0: it cannot. */
+  readonly puffs?: number;
 }
 
 /**
