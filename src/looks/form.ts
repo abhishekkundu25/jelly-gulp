@@ -38,7 +38,8 @@ export function across(p: Point, q: Point, s: Point): Point {
 }
 
 /** What the shader tells apart: a round body, a string on it such as a mouth, a thin fin (1 at its rim to 2), an eye, a light, a facet of rock candy, the lips of a mouth that can open, and what one sees in there. */
-const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, LAMP = 3.3, FACET = 4, LIPS = 5, INSIDE = 6;
+export const LAMP = 3.3;
+const BODY = 0, STRING = 0.3, FIN = 1, EYE = 3, FACET = 4, LIPS = 5, INSIDE = 6;
 
 /**
  * The shape of a creature as it lies straight: its nose at x = 1, the end of its tail at x = -1, y up, z to whoever looks. What is

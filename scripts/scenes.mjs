@@ -130,3 +130,8 @@ export function later(shape) {
   const one = ([kind, juice], i, y, width, sign) => ({ kind, juice, x: X - 7.7 + 2.2 * i, y: y + (i % 2 ? 0.55 : -0.55), width, sign, beat: 0.9 * i, bend: 0.2, ...(kind === "seahorse" && { heading: 1.36 }) });
   return { x: X, y: 6.5, tall: 11, time: 7, sea: "tide-pool", all: [...kinds.map((kind, i) => one(kind, i, 9.4, 1.2, "even")), ...kinds.map((kind, i) => one(kind, i, 6.0, 0.8, "food")), you, ...meals] };
 }
+/** Who is new in levels 4 to 7: as hunters above, and later as food. */
+export function newcomers() {
+  const first = [["newt", "raspberry"], ["seal", "sky"], ["octopus", "orange"], ["sailfish", "sky"], ["snowfin", "sky"], ["coin", "orange"]], great = [["pike", "lime"], ["frostback", "sky"], ["moray", "orange"], ["hammerhead", "sky"]], { you, meals } = youAt(X - 0.4, 2.6, { width: 1.0 });
+  return { x: X, y: 7.6, tall: 14, time: 7, sea: "tide-pool", all: [...great.map(([kind, juice], i) => ({ kind, juice, x: X - 6.4 + 7.6 * (i % 2) + (i > 1 ? 2.6 : 0), y: i > 1 ? 10.0 : 12.8, width: 2.0, sign: "large", beat: i, bend: 0.1 })), ...first.slice(0, 4).map(([kind, juice], i) => ({ kind, juice, x: X - 7.2 + 5.0 * i, y: 7.2, width: 1.1, sign: "large", beat: i, bend: 0.1 })), ...[...first, ...great].map(([kind, juice], i) => ({ kind, juice, x: X - 9.0 + 2.0 * i, y: 4.7 + (i % 2 ? 0.45 : -0.45), width: ["snowfin", "coin"].includes(kind) ? 0.55 : 0.7, sign: "food", beat: i, bend: 0.1 })), you, ...meals] };
+}

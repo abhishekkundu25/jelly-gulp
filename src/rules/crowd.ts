@@ -1,5 +1,6 @@
 import { clamp } from "../core.ts";
 import { groundAt, homesIn } from "../seas/ground.ts";
+import { solidsIn } from "../seas/stands.ts";
 import type { Habit, Lives } from "../contract.ts";
 import type { Lesson } from "./lesson.ts";
 import { CROWD, FIT, HALF, THICK, quick, short } from "./numbers.ts";
@@ -12,7 +13,7 @@ const TAUGHT = 1;
 /** `past`: the one that you have just outgrown. */
 type Role = "food" | "even" | "large" | "hunter" | "past";
 /** How fast a shoal goes about, by what it does all day. */
-const GOES: Readonly<Record<Habit, number>> = { drifts: 0.28, hops: 0.7, schools: 1.5, peeks: 0, lurks: 0.6, patrols: 1.9, glides: 1.1 };
+const GOES: Readonly<Record<Habit, number>> = { drifts: 0.28, hops: 0.7, schools: 1.5, peeks: 0, lurks: 0.6, patrols: 1.9, glides: 1.1, floats: 0.9, hangs: 0 };
 const middle = ({ sizes }: Lives): number => 0.5 * (sizes[0] + sizes[1]);
 
 /** Sees to it that there is always something, and never a crowd: shoals with quiet water between. Everybody is as large as its kind is; which kinds come follows how large you are. */
@@ -27,7 +28,7 @@ export function createCrowd(world: World) {
     const { truth: { view }, you: { width } } = world;
     if (role === "past") { const { sea, place } = world.truth; return hereOf(world).lives.filter(({ kind }) => kind === sea.places[place - 1]?.fears).map((one) => ({ one, ratio: 1 })); }
     const great = greats();
-    return hereOf(world).lives.filter(({ wasGreat }) => !wasGreat || great < CROWD.great).filter(({ habit }) => habit !== "peeks" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
+    return hereOf(world).lives.filter(({ wasGreat }) => !wasGreat || great < CROWD.great).filter(({ habit }) => habit !== "peeks" && habit !== "hangs" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
       const fit = fitTo(world, one.kind, middle(one), "food"), isLarge = fit === "large" || fit === "sock";
       return role === "hunter" ? !!one.hunts && isLarge && ratio <= CROWD.dares : role === "large" ? !one.hunts && isLarge && (!isTaught || ratio <= FIT.sock) : fit === role;
     });
@@ -76,8 +77,24 @@ export function createCrowd(world: World) {
     return first;
   }
   const ways = ({ habit, eats = [], blows = 1, stands = 0, thick = THICK }: Lives) => ({ habit, eats, blows, stands, thick });
+  /** Over each spring some sweets hang in the air, and come again after a while. In two of three floes some are frozen, until it breaks. */
+  function hang(): void {
+    const { truth, creatures, random } = world, { view, sea, springs = [] } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "hangs");
+    if (lives && !springs.length) for (const { id, kind, x, under, long } of solidsIn(truth, view.x - view.wide, view.x + view.wide)) {
+      if (kind !== "floe" || id % 3 === 0 || truth.cracks?.has(id) || Math.abs(x - view.x) < 0.5 * view.wide + long || creatures.some(({ home }) => home?.id === id)) continue;
+      const many = lives.shoal[0] + Math.floor(random() * (lives.shoal[1] - lives.shoal[0] + 1)), high = truth.tall - under;
+      for (let i = 0; i < many; i++) { const at = x + (i - 0.5 * (many - 1)) * Math.min(1.2, (1.5 * long) / many), y = under + high * (0.5 + 0.18 * (i % 2 ? 1 : -1)); creatures.push(world.make({ kind: lives.kind, x: at, y, width: between(random, lives.sizes), colour: Math.floor(random() * sea.look.juices.length), home: { id, x: at, y, side: random() < 0.5 ? 1 : -1 }, half: lives.half ?? HALF, ...ways(lives), fit: "food" })); }
+    }
+    if (lives) for (const { x, isJet } of springs) {
+      const id = Math.round(x);
+      if (Math.abs(x - view.x) < 0.5 * view.wide + 2 || creatures.some(({ home }) => home && Math.abs(home.x - x) < 3)) continue;
+      const colour = Math.floor(random() * sea.look.juices.length);
+      for (let i = 0; i < lives.shoal[1]; i++) { const width = between(random, lives.sizes), at = x + 1.1 * (i - 0.5 * (lives.shoal[1] - 1)), y = truth.tall + (isJet ? 3.4 : 1.6) - 0.5 * Math.abs(i - 0.5 * (lives.shoal[1] - 1)); creatures.push(world.make({ kind: lives.kind, x: at, y, width, colour, home: { id, x: at, y, side: 1 }, half: lives.half ?? HALF, ...ways(lives), fit: "food" })); }
+    }
+  }
   /** Whoever is at home between two stones is there before one sees them. */
   function settle(): void {
+    hang();
     const { truth, creatures, random } = world, { view, sea } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "peeks");
     if (!lives) return;
     for (const { id, x } of homesIn(truth, view.x - 0.5 * view.wide - 6.8, view.x + 0.5 * view.wide + 6.8)) {
@@ -93,6 +110,14 @@ export function createCrowd(world: World) {
     meets(): void { since.hunter = CROWD.gap.hunter - (hereOf(world).meets ?? 0); },
     clear(): void { shoals = [], since.food = since.even = since.large = since.hunter = 9, looks = 0; },
     /** All is so many times smaller from now on. */
+    /** Whoever was frozen in a floe comes down out of it, as a shoal. */
+    frees(id: number, falls: number): void {
+      const { truth, creatures, random } = world, all = creatures.filter(({ home, habit }) => home?.id === id && habit === "hangs"), first = all[0];
+      if (!first) return;
+      const x = all.reduce((sum, one) => sum + one.x, 0) / all.length, way = -Math.PI / 2 + (random() < 0.5 ? 0.5 : -0.5), shoal: Shoal = { x, y: first.y, heading: way, toHeading: way, speed: falls, next: 1.2, low: 2, high: 0.75 * truth.tall, scare: 0.8 };
+      shoals.push(shoal);
+      for (const one of all) Object.assign(one, { home: null, habit: "schools", shoal, offX: one.x - x, offY: one.y - first.y, vx: (one.x - x) * 1.2, vy: -falls * (0.8 + 0.5 * random()) });
+    },
     shrink(by: number): void { for (const shoal of shoals) shoal.x /= by, shoal.y /= by, shoal.speed /= by ** 0.2, shoal.low /= by, shoal.high /= by; since.food = since.even = since.large = 99, since.hunter = 0; },
     come,
     /** One single meal before you, to begin with, or some one after the other. */
@@ -116,7 +141,7 @@ export function createCrowd(world: World) {
         if (one.heldBy || one.id === world.truth.giant.id || you.sockOf === one.id || world.truth.inside?.by === one.id) continue;
         const x = Math.abs(one.x - view.x) - wide, y = Math.abs(one.y - view.y) - tall, off = Math.max(x, y);
         // Whoever is far off is gone.
-        if (off > (one.home ? 7 : 9 + 1.5 * one.width)) { creatures.splice(i, 1); continue; }
+        if (off > (one.home ? (one.habit === "hangs" ? 16 : 7) : 9 + 1.5 * one.width)) { creatures.splice(i, 1); continue; }
         // Who is at home behind the stones, and whoever you once feared, is somebody besides.
         if (one.home) continue;
         const role = one.fit === "food" ? "food" : one.fit === "even" ? "even" : one.hunts ? "hunter" : "large";
