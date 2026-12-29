@@ -12,7 +12,7 @@ const TAUGHT = 1;
 /** `past`: the one that you have just outgrown. */
 type Role = "food" | "even" | "large" | "hunter" | "past";
 /** How fast a shoal goes about, by what it does all day. */
-const GOES: Readonly<Record<Habit, number>> = { drifts: 0.28, hops: 0.7, schools: 1.5, peeks: 0, lurks: 0.6, patrols: 1.9, glides: 1.1 };
+const GOES: Readonly<Record<Habit, number>> = { drifts: 0.28, hops: 0.7, schools: 1.5, peeks: 0, lurks: 0.6, patrols: 1.9, glides: 1.1, floats: 0.9, hangs: 0 };
 const middle = ({ sizes }: Lives): number => 0.5 * (sizes[0] + sizes[1]);
 
 /** Sees to it that there is always something, and never a crowd: shoals with quiet water between. Everybody is as large as its kind is; which kinds come follows how large you are. */
@@ -27,7 +27,7 @@ export function createCrowd(world: World) {
     const { truth: { view }, you: { width } } = world;
     if (role === "past") { const { sea, place } = world.truth; return hereOf(world).lives.filter(({ kind }) => kind === sea.places[place - 1]?.fears).map((one) => ({ one, ratio: 1 })); }
     const great = greats();
-    return hereOf(world).lives.filter(({ wasGreat }) => !wasGreat || great < CROWD.great).filter(({ habit }) => habit !== "peeks" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
+    return hereOf(world).lives.filter(({ wasGreat }) => !wasGreat || great < CROWD.great).filter(({ habit }) => habit !== "peeks" && habit !== "hangs" && (habit !== "hops" || view.y - 0.5 * view.tall < CROWD.low)).map((one) => ({ one, ratio: middle(one) / width })).filter(({ one, ratio }) => {
       const fit = fitTo(world, one.kind, middle(one), "food"), isLarge = fit === "large" || fit === "sock";
       return role === "hunter" ? !!one.hunts && isLarge && ratio <= CROWD.dares : role === "large" ? !one.hunts && isLarge && (!isTaught || ratio <= FIT.sock) : fit === role;
     });
@@ -76,8 +76,19 @@ export function createCrowd(world: World) {
     return first;
   }
   const ways = ({ habit, eats = [], blows = 1, stands = 0, thick = THICK }: Lives) => ({ habit, eats, blows, stands, thick });
+  /** Over each spring some sweets hang in the air, and come again after a while. */
+  function hang(): void {
+    const { truth, creatures, random } = world, { view, sea, springs = [] } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "hangs");
+    if (lives) for (const { x, isJet } of springs) {
+      const id = Math.round(x);
+      if (Math.abs(x - view.x) < 0.5 * view.wide + 2 || creatures.some(({ home }) => home && Math.abs(home.x - x) < 3)) continue;
+      const colour = Math.floor(random() * sea.look.juices.length);
+      for (let i = 0; i < lives.shoal[1]; i++) { const width = between(random, lives.sizes), at = x + 1.1 * (i - 0.5 * (lives.shoal[1] - 1)), y = truth.tall + (isJet ? 3.4 : 1.6) - 0.5 * Math.abs(i - 0.5 * (lives.shoal[1] - 1)); creatures.push(world.make({ kind: lives.kind, x: at, y, width, colour, home: { id, x: at, y, side: 1 }, half: lives.half ?? HALF, ...ways(lives), fit: "food" })); }
+    }
+  }
   /** Whoever is at home between two stones is there before one sees them. */
   function settle(): void {
+    hang();
     const { truth, creatures, random } = world, { view, sea } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "peeks");
     if (!lives) return;
     for (const { id, x } of homesIn(truth, view.x - 0.5 * view.wide - 6.8, view.x + 0.5 * view.wide + 6.8)) {

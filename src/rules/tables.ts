@@ -32,7 +32,7 @@ export function createTables(world: World) {
         if (Math.abs(you.x - table.x) < table.long && you.y < table.under) isUnder = true;
         for (const one of creatures) if (!one.heldBy && (one.hunts || one.fit === "large" || one.fit === "sock") && one.id !== truth.giant.id && one.id !== you.sockOf && one.id !== truth.inside?.by) keepsOut(table, one, true, dt);
       }
-      truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = isUnder || truth.shade > SHADE.hides;
+      truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = world.isOut || isUnder || truth.shade > SHADE.hides;
     },
   };
 }

@@ -35,7 +35,7 @@ export const BOOST = {
   wake: { from: 0.35, faster: 1.42, longer: 1.3, aside: 0.4 },
 } as const;
 
-type Hangs = Open<Drop> & { /** By area, and seconds. */ gives: number; age: number; /** The middle of your way there, and how far aside it began. */ midX: number; midY: number; readonly offX: number; readonly offY: number; readonly stays: number };
+type Hangs = Open<Drop> & { /** By area, and seconds. */ gives: number; age: number; /** The middle of your way there, and how far aside it began. */ midX: number; midY: number; readonly offX: number; readonly offY: number; readonly stays: number; readonly isLost?: boolean };
 /** They come from behind the fins at your sides: so far behind your middle and so far aside, in your widths. Behind you the two rows close to so much of that, within so many seconds. */
 export const SIDES = { behind: 0.12, aside: 0.40, closes: 0.45, within: 0.38 } as const;
 /** How much of that is left of it after so many seconds. */
@@ -56,7 +56,7 @@ export function createBoost(world: World) {
       { const aside = closing(one.age); one.x = one.midX + one.offX * aside, one.y = one.midY + one.offY * aside; }
       const dx = you.x - one.x, dy = you.y - one.y, far = Math.hypot(dx, dy);
       if (isFree && !isGone && one.age > BOOST.fresh && you.dash < 0.5) {
-        if (far < BOOST.near * w) isGone = true, you.full = Math.sqrt(you.full ** 2 + one.gives), time - sips > 0.11 && ((sips = time), world.told.push({ kind: "sip", x: one.x, y: one.y, colour: one.colour }));
+        if (far < BOOST.near * w) isGone = true, you.full = Math.sqrt(you.full ** 2 + one.gives), time - sips > 0.11 && ((sips = time), world.told.push({ kind: "sip", x: one.x, y: one.y, colour: one.colour, ...(one.isLost && { lost: true }) }));
         else if (far < BOOST.drawn * w) { const by = (4 * quick(w) * dt) / far; one.midX += dx * by, one.midY += dy * by; }
       }
       for (const other of creatures) {
@@ -99,7 +99,7 @@ export function createBoost(world: World) {
         const turn = 2.4 * i, far = (0.9 + 1.5 * Math.sqrt(i / many)) * you.width / SIDES.closes;
         if (trail.length >= BOOST.drops) trail.shift();
         const offX = far * Math.cos(turn), offY = clamp(0.7 * far * Math.sin(turn), (0.6 - y) / SIDES.closes, (truth.tall - 0.6 - y) / SIDES.closes);
-        trail.push({ x, y, midX: x, midY: y, offX, offY, radius: (i % 2 ? 0.175 : 0.135) * you.width ** 0.65, colour: BOOST.colours[i % BOOST.colours.length]!, left: 1, seed: world.random(), gives: area / many, age: 0, stays: BELLY.stays });
+        trail.push({ x, y, midX: x, midY: y, offX, offY, radius: (i % 2 ? 0.175 : 0.135) * you.width ** 0.65, colour: BOOST.colours[i % BOOST.colours.length]!, left: 1, seed: world.random(), gives: area / many, age: 0, stays: BELLY.stays, isLost: true });
       }
     },
     begin(): void { trail.length = 0, held = lost = since = 0, waits = 1, dashed = -9, isOn = false, isSpent = true, world.you.dash = 0, world.you.breath = 0; },

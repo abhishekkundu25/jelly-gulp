@@ -11,7 +11,7 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 #page .first { top: 15%; transition: opacity .5s }
 .first h1 { margin: 0; font-size: clamp(44px, 9vw, 92px); line-height: 1.05; letter-spacing: -.02em }
 .first p { margin: .5em 0 0; font-size: clamp(18px, 2.6vw, 26px) }
-#page.title .first, #page[data-phase="over"] .end, #page[data-phase$="belly"] .press { opacity: 1 }
+#page.title .first, #page:is([data-phase="over"], [data-phase="rests"]) .end, #page[data-phase$="belly"] .press { opacity: 1 }
 /* White sand and pale water: behind each line lies a soft dark shade (scripts/words.mjs holds it). */
 #page .say, #page .name, .press b { width: max-content; max-width: 88vw; isolation: isolate }
 #page .say::before, #page .name::before, .press b::before { content: ""; position: absolute; z-index: -1; inset: -.45em -1.1em; border-radius: 1.4em; background: #06304ac4; filter: blur(.5em) }
@@ -19,7 +19,7 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 #page .say.on, #page .name.on { opacity: 1 }
 #page .say.near { left: 0; translate: none; top: 0; bottom: auto; font-size: clamp(16px, 2vw, 21px) }
 #page .name { left: 0; top: 0; right: auto; font-size: clamp(18px, 2.2vw, 23px); transition: opacity .3s }
-#page[data-phase$="belly"] .say, #page[data-phase="over"] .say { opacity: 0 }
+#page[data-phase$="belly"] .say, #page:is([data-phase="over"], [data-phase="rests"]) .say { opacity: 0 }
 /* On a phone, for one hand: on the side away from the thumb that steers. */
 #page .dash { display: none; left: auto; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffffff8c, #ffffff2e 46%, #ffffff1c); box-shadow: inset 0 0 0 1.5px #ffffff80, inset 0 -6px 14px #ffffff2e; transition: opacity .25s, transform .12s }
 #page .dash[data-side="left"] { right: auto; left: max(18px, env(safe-area-inset-left)) }
@@ -38,6 +38,9 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 .press u { display: block; width: min(280px, 60vw); height: 12px; margin: 10px auto 0; border-radius: 9px; background: #06304a8c; box-shadow: 0 0 0 1.5px #ffffff80; overflow: hidden }
 .press u i { display: block; height: 100%; border-radius: 9px; background: #ffd23e; transform-origin: 0 50%; transform: scaleX(0); transition: transform .07s }
 @keyframes beat { to { transform: scale(1.09) } }
+/* Nothing is lost there: the run waits for more. */
+#page.rests .end b { font-size: clamp(34px, 6vw, 60px) }
+#page.rests .end button.on { visibility: hidden }
 /* Your fish is in the middle, and stays in sight. */
 #page .end { top: 9% }
 .end b { font-size: clamp(56px, 11vw, 110px); line-height: 1 }
@@ -46,7 +49,7 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 .pause b { font-size: clamp(26px, 4vw, 38px) }
 #page.paused .pause { opacity: 1 }
 .first button, .end button { margin-top: 1.4em; padding: .5em 1.6em; border: 0; border-radius: 99px; font: inherit; color: #fff; background: #0b5a7a55; cursor: pointer; pointer-events: none }
-#page[data-phase="waiting"] .first button, #page[data-phase="over"] .end button { pointer-events: auto }
+#page[data-phase="waiting"] .first button, #page:is([data-phase="over"], [data-phase="rests"]) .end button { pointer-events: auto }
 #page .end button.on { display: block; margin: 31vh auto 0; padding: .55em 2.2em; font-size: clamp(24px, 4vw, 34px); color: #0b5a7a; background: #ffffffe6; text-shadow: none }
 /* With a button below it the words begin higher, so that nothing lies on you. */
 #page .first:has(button) { top: 7% }

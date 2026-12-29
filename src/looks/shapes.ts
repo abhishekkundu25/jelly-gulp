@@ -50,7 +50,10 @@ const LATER = {
 export const COMING = Object.keys(LATER) as (keyof typeof LATER)[];
 export type LookId = keyof typeof KINDS | keyof typeof LATER;
 /** Who stands in for whom, until that one is made. */
-const STANDS: Readonly<Record<string, LookId>> = { coral: "candy", fringehead: "lionfish" };
+const STANDS: Readonly<Record<string, LookId>> = {
+  coral: "candy", newt: "cloak", pike: "barracuda", snowfin: "silver", seal: "puffer", frostback: "shark", coin: "gummy", octopus: "cloak", moray: "eel", sailfish: "corsair", hammerhead: "leopard",
+  lantern: "bean", angler: "puffer", ribbon: "eel", tuna: "silver", queen: "cloak", orca: "shark", ancient: "leopard", glowworm: "bean", nautilus: "puffer", dragon: "barracuda", giantsquid: "squid", arm: "eel", leviathan: "serpent",
+};
 const here = new Map<string, Kind>(Object.entries(KINDS));
 /** Fetches those of `kinds` that are not here yet. Until then each of them looks like a gummy fish. Tells who has come: they still have to be prepared. */
 export async function bring(kinds: readonly string[]): Promise<readonly LookId[]> {

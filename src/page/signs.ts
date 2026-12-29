@@ -16,12 +16,12 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   const knows = (what: string): boolean => kept.knows.includes(what), learnt = (what: string): void => { if (!knows(what)) kept.knows.push(what), save(kept); };
   /** One line at a time, and none while somebody draws back to rush at you: then it waits. `isNear`: beside your fish, and not at the bottom. */
   interface Line { readonly id: string; readonly text: string; readonly isNear?: boolean; left: number }
-  let line: Line | null = null, isOn = false;
+  let line: Line | null = null, isOn = false, hints = 0;
   const later: Line[] = [], heard = new Map<string, number>();
   const tell = (id: string, text: string, seconds: number, isNear = false): void => { if (line?.id !== id && !later.some((one) => one.id === id)) later.push({ id, text, left: seconds, isNear }), heard.set(id, (heard.get(id) ?? 0) + 1); };
   const over = (id: string): void => { if (line?.id === id) line = null; const at = later.findIndex((one) => one.id === id); if (at >= 0) later.splice(at, 1); };
   function lines(dt: number, { phase, inside, creatures, you, view }: Truth): void {
-    const isFree = named <= -FADES && phase !== "over" && phase !== "pulling" && !inside && !creatures.some(({ mood }) => mood === "winds" || mood === "rushes");
+    const isFree = named <= -FADES && phase !== "over" && phase !== "rests" && phase !== "pulling" && !inside && !creatures.some(({ mood }) => mood === "winds" || mood === "rushes");
     if (isFree && !line) line = later.shift() ?? null;
     if (isFree && line && (line.left -= dt) <= 0) line = null;
     const shows = isFree && !!line;
@@ -31,7 +31,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
       // Under your fish, or over it when there is no room.
       if (line!.isNear) { const y = (you.y - view.y) / view.tall, isLow = y < -0.22; say.style.transform = `translate(${(50 + 100 * Math.max(-0.22, Math.min(0.22, (you.x - view.x) / view.wide))).toFixed(2)}vw, ${(50 - 100 * (y + (isLow ? 1.5 : -1.3) * (you.width / view.tall)) - (isLow ? 4 : 0)).toFixed(2)}vh) translateX(-50%)`; } else say.style.transform = "";
     }
-    if (shows !== isOn) say.classList.toggle("on", (isOn = shows));
+    if (shows !== isOn) say.classList.toggle("on", (isOn = shows)), shows && hints++;
   }
   let calm = 0, isTested = false, bounced = 0;
   /** What somebody has not done yet is said once when it is calm and the thing itself is there. */
@@ -49,6 +49,8 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     if (!knows("dash") && isTested && you.breath > 0.8 && (heard.get("dash") ?? 0) < 2 && !creatures.some((one) => one.fit !== "food" && near(one) < 5) && creatures.filter((one) => one.fit === "food" && !one.heldBy && near(one) < 9 && (one.x - you.x) * side > 0).length >= 3) quiet = 25, tell("dash", `${page.classList.contains("touch") ? "Second finger: dash" : "Hold to dash"}. It costs a little size.`, 6, true);
   }
   return {
+    /** Whether a line has come up since one asked last. */
+    get hasHint(): boolean { const has = hints > 0; hints = 0; return has; },
     /** Somebody plays with fingers. The one that steers has come down so far to the right, 0 to 1: the button lies on the other side. */
     touched(at: number | null): void { page.classList.add("touch"), at !== null && (dash.dataset["side"] = at < 0.5 ? "right" : "left"); },
     show(dt: number, truth: Truth, events: readonly GameEvent[]): void {
@@ -83,7 +85,8 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "pull") line = null, later.length = 0;
         // The evolution speaks for itself. The very first time one line says what has happened.
         else if (event.kind === "evolve" && !knows("sea")) learnt("sea"), tell("sea", "You grow into a new sea", 5);
-        else if (event.kind === "start") line = null, later.length = 0, isTested = false, kept.runs++, save(kept);
+        else if (event.kind === "start") page.classList.remove("rests"), line = null, later.length = 0, isTested = false, kept.runs++, save(kept);
+        else if (event.kind === "rests") page.classList.add("rests"), (end.querySelector("b")!.textContent = "To be continued"), (end.querySelector("p")!.textContent = `${long(event.size)} so far. Your run is kept.`);
         else if (event.kind === "over") {
           (end.querySelector("b")!.textContent = long(event.size)), (end.querySelector("p")!.textContent = event.isBest ? "Your largest so far" : `Best ${long(truth.best)}`);
           if (event.isBest) (kept.best = truth.best);
