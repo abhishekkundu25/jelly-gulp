@@ -13,7 +13,7 @@ export const coralGarden = (seed: number): Sea => ({
   id: "coral-garden", name: "Coral Garden", seed,
   places: [
     {
-      id: "lagoon", from: 0, least: 0.9, tall: 14, fears: "lionfish", shadow: "seahorse", rests: 40, hunters: 1, calm: 0.9, feeds: 0.36,
+      id: "lagoon", from: 0, least: 0.9, tall: 14, fears: "lionfish", shadow: "seahorse", rests: 40, hunters: 1, calm: 0.9, feeds: 0.47,
       lives: [
         { kind: "star", sizes: [1.02, 1.10], shoal: [1, 1], often: 1, flees: 0.2, habit: "drifts" },
         { kind: "lionfish", sizes: [1.07, 1.12], shoal: [1, 1], often: 2, hunts: true, habit: "lurks", eats: ["silver"], blows: 1.5, half: 0.85, later: { shoal: [2, 3] } },
@@ -21,7 +21,7 @@ export const coralGarden = (seed: number): Sea => ({
       ground: BARE,
     },
     {
-      id: "old reef", from: 1.35, least: 1.35, tall: 34, fears: "barracuda", shadow: "seahorse", rests: 75, hunters: 1, meets: 20, calm: 2, feeds: 0.5,
+      id: "old reef", from: 1.35, least: 1.35, tall: 34, fears: "barracuda", shadow: "seahorse", rests: 75, hunters: 1, meets: 20, calm: 2, feeds: 0.62,
       lives: [
         { kind: "barracuda", sizes: [2.4, 2.5], shoal: [1, 1], often: 2, hunts: true, half: 1.6, thick: 0.26, habit: "patrols", eats: ["corsair", "lionfish", "shark"] },
       ],

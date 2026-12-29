@@ -52,7 +52,12 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
   }
 
   /** Time runs slower for so many seconds. */
-  const hold = (seconds: number): void => { if (seconds > holds) holds = holdsLong = seconds; };
+  const hold = (seconds: number): void => {
+    if (seconds <= holds) return;
+    // From as slow as it runs just now, without a jump.
+    const part = holds > 0 ? Math.asin(Math.sin((Math.PI * holds) / holdsLong)) / Math.PI : 0;
+    holdsLong = seconds, holds = seconds * (1 - part);
+  };
   /** The most that a sea makes of you: a little more than its giant needs, and never more than you are after it. */
   const most = (): number => Math.min((EAT.full * truth.sea.giant.width) / FIT.sock, 0.99 * truth.sea.scale.grows);
   /** As wide as this from now on, but never too large for the sea. */
@@ -153,10 +158,10 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     if (you.sock < 1) return;
     (you.sockOf = 0), (you.sock = 0), (one.heldBy = you.id), (one.held = 1);
     // You are where it was and as wide as your skin is over it. From there you settle.
-    you.x = one.x, you.y = one.y, you.heading = one.heading, you.pitch = one.pitch, you.width = SOCK.over * one.width;
+    you.x = one.x, you.y = one.y, you.heading = one.heading, you.pitch = one.pitch, you.width = Math.max(you.width, SOCK.over * one.width);
     level.learns(LEVEL.sock), !isGiant && hold(EAT.greatHolds), tell({ kind: "sock", id: one.id, state: "done" });
     if (isGiant) return pull();
-    grow(Math.sqrt(you.full ** 2 + Math.sqrt(hereOf(world).feeds) * SOCK.gives * one.width ** 2)), you.colour = one.colour;
+    grow(Math.sqrt(you.full ** 2 + hereOf(world).feeds * EAT.grows * (one.isPast ? SOCK.former : SOCK.hunter) * one.width ** 2)), you.colour = one.colour;
   }
 
   // ---- In a belly

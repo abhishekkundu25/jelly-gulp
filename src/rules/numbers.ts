@@ -48,7 +48,7 @@ export const SOCK = {
   /** From so near to its tail, at most so far aside from the way it looks (radians). */
   near: 0.6, aside: 1.05,
   /** How long you are at it, how slowly the others swim meanwhile, how wide you are over it, and so much of it, by area, is yours in the end. */
-  long: 0.8, others: 0.62, over: 0.96, gives: 0.20, slow: 1.4,
+  long: 0.8, others: 0.62, over: 0.96, /** So many times as much as in one gulp somebody gives whom you still have to fear. */ hunter: 3, /** A former hunter or great fish is a treat and not the whole diet: so much of what it gives whole in one gulp, since by growing one gets there sooner. */ former: 0.9, slow: 1.4,
 } as const;
 export const HUNT = {
   /** It comes nearer until it is so far off, draws back for a while, which gets shorter (`hard`), and rushes. */
@@ -137,7 +137,7 @@ export const CROWD = {
   /** Who hops comes only when the picture reaches down so far, and never more of all together than so many come only for hunger. */
   low: 0.6, full: 34,
   /** Seconds from the beginning of a run until the first of them, and between two that come. */
-  from: { even: 7, large: 13, hunter: 18 }, /** Where a sea has places, its hunter goes its own ways from so soon on. */ meets: 9, gap: { food: 0.4, even: 3.2, large: 13, past: 3, hunter: 9.5 },
+  from: { even: 7, large: 13, hunter: 18 }, /** Where a sea has places, its hunter goes its own ways from so soon on. */ meets: 9, gap: { food: 0.4, even: 3.2, large: 13, past: 8, hunter: 9.5 },
   /** From this level on two hunt at a time, and so much sooner they come then. */
   second: 0.2, sooner: 2.5,
 } as const;
