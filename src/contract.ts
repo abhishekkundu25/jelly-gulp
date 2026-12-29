@@ -155,6 +155,13 @@ export type GameEvent =
   | { readonly kind: "start" }
   /** Something fits and is in. `row`: so many quickly one after the other, for a note higher each time. */
   | { readonly kind: "gulp"; readonly id: number; readonly of: KindId; readonly colour: number; readonly x: number; readonly y: number; readonly width: number; readonly row: number; /** How much of a mouthful it was, 0 to 1, and whether it was the fifth of a row. */ readonly weight: number; readonly isFeast: boolean }
+  /**
+   * The true beats of a gulp, which the bodies tell and not the rules (`Bodies.beats`): `snap`, the lips close behind the meal, about 0.15 s after `gulp`, and `pop`,
+   * it bursts in the belly, about 0.25 s later. In a row both come quicker. `weight` is how large it was for you, 0 a bean, 1 as large as you.
+   */
+  | { readonly kind: "snap" | "pop"; readonly row: number; readonly weight: number; readonly colour: number; readonly isFeast: boolean }
+  /** After a whole shoal one more gulp, long and happy, with closed eyes: `row` tells how many there were before. */
+  | { readonly kind: "content"; readonly row: number }
   /** One that you have bumped has flown into somebody larger, who is dazed by that. */
   | { readonly kind: "knock"; readonly id: number; readonly on: number; readonly x: number; readonly y: number }
   /** Some of the juice that hangs in the water goes in, four times a second while you swim in it. */
@@ -286,6 +293,8 @@ export interface Shape {
   readonly index: Uint32Array;
   /** Two numbers for each point: how far out it is on something that hangs loose, 0 to 1, and what that is: 0 the tail, 1 the back fin, 2 the fins at its sides. An eye is 3 and tells its radius: with its normals that gives its middle, and it stays round. */
   readonly loose?: Float32Array;
+  /** The middle of a mouth that can open, and how thick its lips are then. Without it all of the nose rolls up to a ring. */
+  readonly lips?: readonly [x: number, y: number, thick: number] | null;
 }
 
 /**
@@ -308,6 +317,8 @@ export interface Floating {
   readonly melted: number;
   /** Once it is in it is a plain sweet: without a face, and rounder and rounder until it is a ball, 1. */
   readonly round: number;
+  /** As it is sucked in it is pulled: which way, and so many times as long as usual. 0 when it is not. */
+  readonly pull: readonly [number, number];
   /** It lights up and flows into the colour of the body, 0 to 1. */
   readonly glow: number;
   readonly seed: number;
@@ -323,6 +334,10 @@ export interface Bodies {
   readonly juice: { readonly map: Uint8Array; readonly bubbles: Float32Array; readonly up: readonly [number, number]; readonly fresh: number; /** Where its front is behind the nose, and whether it has drawn back from an open mouth. */ readonly front: readonly [number, number] };
   /** All that the solver does not move are jelly too: how much taller each is just now, as it trembles, below 0 flatter. */
   readonly trembles: ReadonlyMap<number, number>;
+  /** What a gulp does beside the rules, in this step: `snap`, `pop` and `content`. */
+  readonly beats: readonly GameEvent[];
+  /** How near those are to going into your mouth who are just about to, 0 to 1. */
+  readonly startled: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
   /** Measures the skin and the flesh of these kinds, one in each call, before anybody plays. True when all are done. */

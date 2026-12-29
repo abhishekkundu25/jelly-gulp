@@ -120,10 +120,13 @@ export function createWater(): Clouds {
   const grain = (x: number, y: number, vx: number, vy: number, size: number, life: number, dye: Colour): void => add(grains, x, y, vx, vy, size, life, dye);
 
   function happens(event: GameEvent, { view, you, creatures, inside, sea: { look: { juices } } }: Truth): void {
-    if (event.kind === "gulp") {
-      const [x, y] = nose(you), dye = juices[event.colour]!;
-      for (let i = 0; i < 4; i++) cloud(x, y, you.speed * Math.cos(you.heading) + event.width * (random() - 0.5) * 3, you.speed * Math.sin(you.heading) + event.width * (random() - 0.5) * 3, event.width * 0.22, 0.5 + 0.4 * random(), dye);
-      if (random() < 0.6) bubble(x, y, you.width * (0.04 + 0.05 * random()));
+    if (event.kind === "snap") {
+      // A bubble or two get out between the lips as they close.
+      const [x, y] = nose(you), cos = noseX(you), sin = noseY(you);
+      for (let i = Math.round(random() + event.weight); i > 0; i--) bubble(x + 0.35 * you.width * cos, y + 0.35 * you.width * sin - 0.1 * you.width, you.width * (0.03 + 0.04 * random()));
+    } else if (event.kind === "content") {
+      const [x, y] = nose(you);
+      for (let i = 0; i < 7; i++) bubble(x + 0.35 * you.width * noseX(you), y + 0.35 * you.width * noseY(you) - 0.1 * you.width, you.width * (0.03 + 0.06 * random()));
     } else if (event.kind === "leap") crown(event.x, event.width, 0.55 * event.speed, you.speed * Math.cos(you.heading)), foam(event.x, event.y - event.width, event.width, 0.5 * event.speed, 0);
     else if (event.kind === "splash") crown(event.x, event.width, event.speed, you.speed * Math.cos(you.heading)), foam(event.x, event.y, event.width, event.speed, you.speed * Math.cos(you.heading));
     else if (event.kind === "burst") burst(event.x, event.y, event.width, event.colour, you.heading, juices, view);

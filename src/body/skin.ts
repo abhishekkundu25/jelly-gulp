@@ -15,6 +15,8 @@ export interface Skin {
   readonly edge: number;
   /** The same for other widths, one for each `EDGES` part of a width: there the lip of an open mouth lies. */
   readonly edges: Float32Array;
+  /** Where the mouth is that can open, if it has one: before its middle and up. */
+  readonly lips: readonly [x: number, y: number] | null;
 }
 /** Half as wide the mouth is that a body pulls over another one, before it stretches, in widths. */
 export const LIP = 0.30, EDGES = 32;
@@ -56,6 +58,6 @@ export function skinOf(shape: Shape): Skin {
     for (let i = 0; i < position.length / 3; i++) { const back = nose - position[3 * i]!; if (!isBody(i) || back > 0.42 * Math.min(1.2, long)) continue; const off = (Math.hypot(position[3 * i + 1]!, position[3 * i + 2]!) - e / EDGES) / 0.022, much = Math.exp(-off * off); sum += much * back, all += much; }
     edges[e] = Math.max(e ? edges[e - 1]! : 0, all > 1e-3 ? sum / all : e ? edges[e - 1]! + 0.01 : 0);
   }
-  known.set(shape, (skin = { long, nose, radius, edge, edges }));
+  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null }));
   return skin;
 }

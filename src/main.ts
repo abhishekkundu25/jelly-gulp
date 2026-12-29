@@ -65,10 +65,11 @@ for (const name of ["pagehide", "visibilitychange"]) document.addEventListener(n
 
 function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
-  water.step(dt, truth, events), bodies.step(dt, truth, events);
-  sound.hear(truth, events);
-  signs.show(dt, truth, events);
-  return events;
+  // What the bodies told the last time goes to the water.
+  water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
+  const all = [...events, ...bodies.beats];
+  sound.hear(truth, all), signs.show(dt, truth, all);
+  return all;
 }
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
