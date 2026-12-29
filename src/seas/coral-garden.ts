@@ -1,6 +1,6 @@
 import type { Sea } from "../contract.ts";
 
-/** Warm water at noon. Lives as the first one, still. */
+/** Warm water at noon. The same as in the first one, still, but eels are at home here. */
 export const coralGarden = (seed: number): Sea => ({
   id: "coral-garden", name: "Coral Garden", seed, tall: 115,
   lives: [
@@ -8,6 +8,7 @@ export const coralGarden = (seed: number): Sea => ({
     { kind: "shrimp", sizes: [0.4, 3.2], shoal: [4, 6], often: 3, flees: 0.7 },
     { kind: "gummy", sizes: [0.7, 12], shoal: [3, 5], often: 3, flees: 0.5 },
     { kind: "shark", sizes: [1.2, 16], shoal: [1, 1], often: 1, hunts: true },
+    { kind: "eel", sizes: [1.2, 14], shoal: [1, 1], often: 6, half: 2.7, isLong: true },
   ],
   giant: { kind: "whale", width: 12 },
   look: {

@@ -51,7 +51,7 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
     ...Object.fromEntries(SEA_NUMBERS.map((name) => [name, { value: [] }])),
     uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
   };
-  const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats)), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
+  const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats), false), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
   let width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true;
   function size(): void {
     canvas.width = Math.max(1, Math.round(width * ratio * quick.share)), canvas.height = Math.max(1, Math.round(height * ratio * quick.share));

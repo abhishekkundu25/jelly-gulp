@@ -29,11 +29,11 @@ export class Belly {
   shrinks(by: number): void { for (const one of this.meals) one.fromX /= by, one.fromY /= by, one.x /= by, one.y /= by, one.width /= by; this.isNew = true; }
 
   step(body: Body, by: Creature, dt: number): void {
-    const { meals } = this, w = body.width, [mx, my] = body.place(0.40), [ax, ay] = body.place(0.30), [bx, by_] = body.place(0.50), far = Math.hypot(ax - bx, ay - by_) || 1, cos = (ax - bx) / far, sin = (ay - by_) / far, up = Math.sign(by.roll) || 1;
+    const { meals } = this, w = body.width, [mx, my] = body.place(0.40), { ox, oy, ax, ay } = body.frame(0.40), up = ax < 0 ? -1 : 1;
     // How it is flung about, along the body and across.
     const vx = this.isNew ? 0 : (mx - this.wasX) / dt, vy = this.isNew ? 0 : (my - this.wasY) / dt, soon = 1 - Math.exp(-dt / 0.06), aX = clamp((vx - this.pushX) / (dt * w), -50, 50) * soon, aY = clamp((vy - this.pushY) / (dt * w), -50, 50) * soon;
     this.pushX += (vx - this.pushX) * soon, this.pushY += (vy - this.pushY) * soon, this.wasX = mx, this.wasY = my, this.isNew = false;
-    const back = -(aX * cos + aY * sin), down = -(aY * cos - aX * sin);
+    const back = -(aX * ax + aY * ay), down = -(aX * ox + aY * oy);
     for (let i = meals.length - 1; i >= 0; i--) {
       const one = meals[i]!, t = (one.age += dt);
       if (t >= MELTS) { meals.splice(i, 1); continue; }
@@ -52,12 +52,12 @@ export class Belly {
       // The wall of the belly.
       const roomU = Math.max(0.06, 0.50 - 0.4 * is), roomV = Math.max(0.05, 0.36 - 0.45 * is), out = Math.hypot(place.u / roomU, place.v / roomV);
       if (out > 1) { place.u /= out, place.v /= out; const n = [place.u / roomU ** 2, place.v / roomV ** 2] as const, long = Math.hypot(...n) || 1, hits = (one.vx * n[0] + one.vy * n[1]) / long; if (hits > 0) one.vx -= (1.3 * hits * n[0]) / long, one.vy -= (1.3 * hits * n[1]) / long; }
-      const part = smooth(0, SINKS, t), inX = mx + w * (place.u * cos - place.v * sin), inY = my + w * (place.u * sin + place.v * cos);
+      const part = smooth(0, SINKS, t), inX = mx + w * (place.u * ax + place.v * ox), inY = my + w * (place.u * ay + place.v * oy);
       one.x = mix(by.x + one.fromX, inX, part), one.y = mix(by.y + one.fromY, inY, part), one.z = w * one.depth * 0.3 * part;
       const most = mix(one.most, 0.46, one.round);
       one.width = w * Math.min(one.size, most) * (1 - 0.62 * one.melted) * mix(Math.max(1, one.size / most), 1, part) * (1 - smooth(0.35, 1, one.flows));
       // The giant lies in there and rocks, all others turn over.
-      if (one.stays) one.turn = Math.atan2(sin, cos) + 0.16 * Math.sin(1.7 * t);
+      if (one.stays) one.turn = Math.atan2(ay, ax) + 0.16 * Math.sin(1.7 * t);
       else one.turn += (place.turning + 1.4 * one.vx) * dt * up;
     }
   }

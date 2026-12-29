@@ -28,7 +28,7 @@ export interface Creature {
   /** Its middle. */
   readonly x: number;
   readonly y: number;
-  /** Where its head points, and how much of its back one sees above: 1 it swims to the right and is upright, -1 to the left, in between it rolls over. */
+  /** Where its head points. Its back is always up: to turn round it flips sideways, in one step here, and `roll` says how far one sees that: 1 it looks to the right, -1 to the left, 0 at whoever looks. */
   readonly heading: number;
   readonly roll: number;
   /** How high its body is. All of its shape goes by that. */
@@ -161,7 +161,7 @@ export interface Rules {
 }
 
 /** One sort of creature of a sea: how often it comes, how large, and in shoals of how many. Sizes are in widths of a sea. */
-export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number }
+export interface Lives { readonly kind: KindId; readonly sizes: readonly [number, number]; readonly shoal: readonly [number, number]; readonly often: number; /** Whether it hunts. */ readonly hunts?: boolean; /** How quickly it gets away from you, 0 to 1. */ readonly flees?: number; /** How far its body reaches from its middle to the tip of its tail, in its widths, when that is not as usual. */ readonly half?: number; /** It comes only as one that can be swallowed from behind. */ readonly isLong?: boolean }
 
 /** A sea is a record with a seed. Whatever is only for the eye is `look`, which the rules never read. */
 export interface Sea {

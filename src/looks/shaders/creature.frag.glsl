@@ -180,7 +180,7 @@ void main() {
   light += vHeart.rgb * (1.30 * heart * (1.0 + 0.3 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);
 
   // Yours is the brightest thing in you, through all of the juice.
-  if (vYou > 0.5) { float ember = exp(-4.2 * dot(off, off)) * beats; light = mix(light, vec3(1.75, 0.46, 0.24) + vec3(0.7, 0.75, 0.35) * core * core, 0.86 * ember); }
+  if (vYou > 0.5) { float ember = exp(-3.4 * dot(off, off)) * beats; light = mix(light, vec3(1.02, 0.235, 0.115) + vec3(0.45, 0.42, 0.14) * core * core, 0.92 * ember); }
 
   // It fits: a lamp shines in it, in its own colour. It stays clear.
   if (gold > 0.0) {

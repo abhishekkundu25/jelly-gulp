@@ -43,6 +43,8 @@ export function createView() {
       const part = ease(dt, VIEW.soft);
       leadX += (you.vx * VIEW.ahead - leadX) * part, leadY += (you.vy * VIEW.ahead - leadY) * part;
       view.x += (you.x + leadX - view.x) * part;
+      // On a narrow page a whole body has to fit across it.
+      if (seen) seen = Math.max(seen, (1.15 * seen) / aspect);
       // Closer when somebody wants to see something `seen` high, whatever the picture shows otherwise. On a phone all is small, so it comes closer still.
       close *= ((seen ? Math.min(1, seen / high(size)) : aspect < 1 ? closer ** 2 : closer) / close) ** ease(dt, VIEW.closes);
       lay(view.y + (you.y + 0.7 * leadY - view.y) * part, tall, close * high(size));

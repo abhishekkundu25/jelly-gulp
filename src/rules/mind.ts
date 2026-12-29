@@ -15,7 +15,8 @@ export function wander(shoal: Shoal, tall: number, room: number, random: () => n
 }
 
 /** Turns the head to a place, at most so quickly, and lets the body bend with it. */
-function face(one: Swimmer, angle: number, most: number, dt: number): void {
+function face(one: Swimmer, angle: number, most: number, dt: number, flips = true): void {
+  if (flips && Math.cos(angle) * Math.cos(one.heading) < 0 && Math.abs(Math.cos(angle)) > SWIM.flips) one.heading = wrap(Math.PI - one.heading);
   const by = clamp(wrap(angle - one.heading) * ease(dt, 0.07), -most * dt, most * dt), side = Math.cos((one.heading = wrap(one.heading + by)));
   one.bend += (by / dt - one.bend) * ease(dt, 0.05), one.speed = Math.hypot(one.vx, one.vy);
   one.roll += ((Math.abs(side) < 0.18 ? Math.sign(one.roll) || 1 : Math.sign(side)) - one.roll) * ease(dt, SWIM.rolls);
@@ -44,7 +45,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
   if (inside?.by === one.id) {
     // With you in its belly it glides along, level and pleased.
     const side = Math.cos(one.heading) >= 0 ? 1 : -1;
-    go(one, side * 1.6 * w, one.y < 1.5 * one.width ? 0.6 * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, 2.2, dt);
+    go(one, side * 1.6 * w, one.y < 1.5 * one.width ? 0.6 * w : one.y > sea.tall - 2.4 * one.width ? -1.6 * w : 0, 0.35, dt), face(one, side > 0 ? 0 : Math.PI, 2.2, dt);
   } else if (one.mood === "sleepy") {
     go(one, 0, 0, 0.45, dt), one.speed = Math.hypot(one.vx, one.vy), one.bend *= 1 - ease(dt, 0.2);
     if (one.left < 0) one.mood = "swims", one.calm = Math.max(one.calm, between(world.random, HUNT.calm) * (1 - HUNT.sooner * much));
@@ -54,7 +55,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
     if (one.left < 0) one.mood = "rushes", one.left = HUNT.long, one.part = 0, one.rushes++;
   } else if (one.mood === "rushes") {
     const fast = (one.isSlow ? HUNT.slow.rush : HUNT.rush) * w;
-    face(one, aim(one, you), mix(HUNT.bends[0], HUNT.bends[1], much), dt), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
+    face(one, aim(one, you), mix(HUNT.bends[0], HUNT.bends[1], much), dt, false), go(one, Math.cos(one.heading) * fast, Math.sin(one.heading) * fast, 0.09, dt);
     one.part = clamp(1 - one.left / HUNT.long), mouth = 1;
     if (one.left < 0) one.mood = "sleepy", one.left = HUNT.tired, one.part = 0;
   } else if (isHunter && !inside && world.rest <= 0 && one.calm < 0 && one.rushes < HUNT.rushes) {
