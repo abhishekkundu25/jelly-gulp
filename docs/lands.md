@@ -34,3 +34,8 @@ A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line
 
 ## To look at it
 `node scripts/lands.mjs 1 16 9`: the second sea in the game itself, a picture every 16 units. `node scripts/lands-cost.mjs coral reef`: what it costs.
+
+## You are seen everywhere
+`node scripts/seen.mjs`, part of the check: you at the top, in the middle and at the ground of every place and every land, and how far your outline is from the water around it. At least 8; in the blue it was 7.4 when that was said to be good. `.shots/seen.jpg` shows them all. Two things make that: the water is never pale (its upper colour stays below about 0.8 in its brightest part), and in pale water there is a soft shade around you, not light (`paleAt` in draw.ts).
+
+`tests/solids.test.ts` holds what is solid and what is seen to the same outline.

@@ -112,4 +112,4 @@ export function giants() {
   ] };
 }
 /** One of the giants large, over some time of its beat: `kind`, its width, its sign, and in which light. */
-export const giantNear = (_, kind = "blue", tall = 6, sign = "large", beat = 1, juice = "sky", y = 60) => ({ sea: "deep", x: X, y, tall, time: 7 + beat, high: 115, all: [{ kind, x: X, y, width: 1, sign, juice, beat }] });
+export const giantNear = (_, kind = "blue", tall = 6, sign = "large", beat = 1, juice = "sky", y = 60, off = 0, up = 0) => ({ sea: "deep", x: X + off, y: y + up, tall, time: 7 + beat, high: 115, all: [{ kind, x: X, y, width: 1, sign, juice, beat }] });

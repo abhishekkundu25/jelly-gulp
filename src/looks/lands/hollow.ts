@@ -8,7 +8,7 @@ const SHADE: Paint = { dye: [34, 30, 104], share: 0.08, milk: 0.60 }, SEA: Dye =
 function hollow(): Form {
   const form = new Form();
   // Behind, the mass of it, then the shade below: that is its back, one swims past before it.
-  for (const [x, y, r] of [[-0.70, 0.62, 0.30], [0.72, 0.60, 0.30], [-0.30, 0.76, 0.32], [0.34, 0.74, 0.33], [0.02, 0.80, 0.28]] as const) form.ball([x, y, -0.1], [1.05 * r, 0.80 * r, r], { milk: 0.72, sugar: 0.25 }, 13, 20);
+  for (const [x, y, r] of [[-0.70, 0.72, 0.28], [0.72, 0.71, 0.28], [-0.30, 0.76, 0.32], [0.34, 0.74, 0.33], [0.02, 0.80, 0.28]] as const) form.ball([x, y, -0.1], [1.05 * r, 0.80 * r, r], { milk: 0.72, sugar: 0.25 }, 13, 20);
   form.skin(30, 16, (u, a) => { const x = 0.80 * (1 - 2 * u), h = roof(x / 0.80), c = Math.cos(a); return [x, 0.5 * (h - 0.30) + 0.5 * (h + 0.30) * c, 0.3 + 0.02 * Math.sin(a)]; }, () => 0.03, () => SHADE, 1);
   // Its roof: one round cushion beside the other, each in a sugar of its own, with small buds on some.
   const CUSHIONS = [[-0.93, 0.585, 0.110, 0], [-0.74, 0.595, 0.140, 1], [-0.50, 0.590, 0.125, 0], [-0.27, 0.600, 0.145, 2], [0.0, 0.590, 0.125, 0], [0.25, 0.605, 0.150, 1], [0.52, 0.590, 0.130, 0], [0.75, 0.600, 0.145, 2], [0.94, 0.585, 0.108, 0]] as const;

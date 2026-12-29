@@ -1,6 +1,6 @@
 import type { KindId } from "../contract.ts";
 
-/** A bar that nobody gets through: from here to there along the ground, how high its middle is, and half as thick as it is. All in heights of the thing it belongs to, with its foot in the middle. */
+/** A bar that nobody gets through, round at its ends: from here to there along the ground, how high its middle is, and half as thick as it is. All in heights of the thing it belongs to, with its foot in the middle. */
 export interface Bar { readonly from: number; readonly to: number; readonly y: number; readonly half: number }
 /**
  * What is solid of the things that stand around: roofs, under which only the small fit. Between the ground and the lower side of the bar there is room for

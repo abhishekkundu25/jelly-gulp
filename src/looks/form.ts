@@ -152,15 +152,15 @@ export class Form {
   /**
    * A mouth on the round front of a skin that can open (src/body/mouth.glsl). Shut it is a line, `thin`, `low` below the nose and as `wide` to each side, all as
    * angles seen from the middle of that front, and its ends go `up`. The front goes until `cap` along the skin. Open its lips are a ring, `thick`, whose middle
-   * lies `along` that skin, and `rises` so much nearer to the nose, 0 to 1.
+   * lies `along` that skin, and `rises` so much nearer to the nose, 0 to 1. The middle of that front is as high as `axis`: some carry their head up.
    */
-  mouth(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye }: { readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
-    const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI), [middle, below] = at(cap, Math.PI), [, , aside] = at(cap, Math.PI / 2), size = [1 - middle, -below, aside] as const;
-    this.lips = [x, (1 - rises) * y, thick];
+  mouth(at: Surface, { cap, wide, low, up, along, rises, thin, thick, dye, axis = 0 }: { readonly axis?: number; readonly cap: number; readonly wide: number; readonly low: number; readonly up: number; readonly along: number; readonly rises: number; readonly thin: number; readonly thick: number; readonly dye: Dye }): this {
+    const ROUND = 44, TUBE = 12, DEEP = 4, [x, y] = at(along, Math.PI), [middle, below] = at(cap, Math.PI), [, , aside] = at(cap, Math.PI / 2), size = [1 - middle, axis - below, aside] as const;
+    this.lips = [x, axis + (1 - rises) * (y - axis), thick];
     /** On the front, which is an ellipsoid as well as one can see: a place, what stands upright on it, and the way up along it. */
     const line = (k: number): readonly [at: Point, out: Point, up: Point] => {
       const turn = wide * k, high = up * k * k - low, way = [Math.cos(high) * Math.cos(turn), Math.sin(high), -Math.cos(high) * Math.sin(turn)] as const, far = 1 / Math.hypot(...way.map((v, i) => v / size[i]!)), p = way.map((v) => v * far), n = p.map((v, i) => v / size[i]! ** 2), long = Math.hypot(...n), [a, b, c] = n.map((v) => v / long) as [number, number, number], flat = Math.hypot(a, c);
-      return [[middle + p[0]!, p[1]!, p[2]!], [a, b, c], [(-a * b) / flat, flat, (-c * b) / flat]];
+      return [[middle + p[0]!, axis + p[1]!, p[2]!], [a, b, c], [(-a * b) / flat, flat, (-c * b) / flat]];
     };
     const grid = (rows: number, what: number, place: (turn: number, r: number) => readonly [Point, Point]): void => {
       const first = this.position.length / 3;

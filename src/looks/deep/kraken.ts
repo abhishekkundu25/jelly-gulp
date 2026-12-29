@@ -27,7 +27,7 @@ function kraken(): Form {
   for (const one of ARMS) limb(form, line(one), (u) => one.thick * (1 - 0.82 * u ** 0.75) * capped(u, 0.14, 0.03), { rows: 50, round: 14, hangs: 0, paint: () => WINE });
   form.skin(60, 44, skin, DEEP, () => SKIN);
   for (let i = 0; i < 9; i++) { const [x, y, z] = skin(0.20 + 0.068 * i, 0.72 + 0.02 * i); form.lamp([x, y, z], 0.017 - 0.0010 * i, LAMPS, 0.6 * (i + 1) / 9); }
-  return form.mouth(skin, { cap: 0.26, wide: 0.60, low: 0.44, up: -0.12, along: 0.105, thin: 0.014, thick: 0.030, rises: 0.4, dye: [255, 170, 150] })
+  return form.mouth(skin, { axis: 0.05, cap: 0.12, wide: 0.62, low: 0.42, up: -0.12, along: 0.105, thin: 0.014, thick: 0.030, rises: 0.4, dye: [255, 170, 150] })
     .eye([0.680, 0.055, -0.395], 0.044, { lid: 0.55 }).eye([0.620, 0.050, 0.440], 0.052, { lid: 0.55 });
 }
 export const kind: Kind = { make: kraken, tall: 1.12, shows: 0.30, keeps: 0.55, light: [0.30, 0.045, 0.02], heart: [0.38, -0.04, 0.24], arms: [-0.10, 0.16, 0.07] };

@@ -27,7 +27,7 @@ function serpent(): Form {
   for (let i = 0; i < 12; i++) { const [x, y, z] = skin(0.20 + 0.052 * i, 1.40); form.lamp([x, y, z], 0.0135 - 0.0005 * i, GOLDEN, (i + 1) / 12); }
   form.petal([0.75, 0.20, 0.075], { way: 2.75, long: 0.17, spread: 0.8, foot: 0.018, out: 0.08, rays: 4, hangs: 2, rows: 16, steps: 7, paint: VEIL });
   whisker(form, 0.08, 3);
-  return form.mouth(skin, { cap: 0.045, wide: 0.85, low: 0.40, up: 0.18, along: 0.012, thin: 0.006, thick: 0.014, rises: 0.6, dye: [190, 255, 220] })
+  return form.mouth(skin, { axis: 0.226, cap: 0.030, wide: 0.90, low: 0.42, up: 0.20, along: 0.012, thin: 0.006, thick: 0.014, rises: 0.6, dye: [190, 255, 220] })
     .eye([0.845, 0.285, -0.058], 0.022, { lid: 0.42 }).eye([0.832, 0.282, 0.072], 0.026, { lid: 0.42 });
 }
 export const kind: Kind = { make: serpent, tall: 0.58, shows: 0.24, isWavy: true, keeps: 0.75, light: [0.20, 0.24, 0.04], heart: [0.38, -0.08, 0.20] };
