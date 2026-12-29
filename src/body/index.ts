@@ -4,15 +4,16 @@ import { shapeOf } from "../looks/index.ts";
 import { Belly } from "./belly.ts";
 import { Body, type Lead } from "./body.ts";
 import { Flesh } from "./flesh.ts";
+import { Juice } from "./juice.ts";
 import { createTrembles } from "./tremble.ts";
 import { BODY_ROWS, MOST_BODIES } from "./rows.ts";
 import { VIEW } from "../rules/view.ts";
-import { ALONG, AROUND, skinOf } from "./skin.ts";
+import { ALONG, skinOf } from "./skin.ts";
 
 interface Kept { readonly body: Body; readonly kind: string; readonly colour: number; readonly solved: { id: number; row: number }; lead: Lead; belly: Belly | null; isWanted: boolean; /** When something ran into it last. */ hitAt: number }
 
 /** Where one sits in a belly, as a part of its length, and which ways one pushes, one after the other: to its back, down, to whoever looks. */
-const IN = 0.36, /** And where your heart is. */ HEART = 0.27, PUSHES = [0.3, 2.9, 1.2, 5.9, 3.5, 1.9];
+const IN = 0.36, PUSHES = [0.3, 2.9, 1.2, 5.9, 3.5, 1.9];
 
 /** Those who matter are real soft bodies: you, whoever has you or whom you stretch over, hunters, the giant, and then the largest that are near. */
 export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies & { readonly flesh: Flesh } {
@@ -22,7 +23,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   /** The last push from inside, and how far you are drawn beside the place where the rules have you. */
   const push = { x: 0, y: 0, age: 9 }, held = { x: 0, y: 0 };
   let pushes = 0;
-  const heart: [number, number] = [0, 0], tremble = createTrembles();
+  const tremble = createTrembles();
   /** What is soft in all of them. The page may say how much of that one sees: ?jelly=0 to 1. */
   const flesh = new Flesh(), asked = Number.parseFloat(new URLSearchParams(globalThis.location?.search ?? "").get("jelly") ?? "0.5");
   flesh.jelly = clamp(Number.isFinite(asked) ? asked : 0.5);
@@ -76,10 +77,12 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
     one.hitAt = one.body.time;
     const { body, solved: { row } } = one, { ox, oy, ax, ay } = body.frame(0.35), [mx, my] = body.place(0.35), dx = mx - x, dy = my - y, far = Math.hypot(dx, dy) || 1, along = (dx * ax + dy * ay) / far, up = Math.abs(dx * ox + dy * oy) / far;
     // From ahead it gets shorter and taller, from above flatter.
-    flesh.kick(row, clamp(0.35 + (far * along) / body.long, 0.08, 0.8), 0.42, (3.2 * much * dx) / far, (3.2 * much * dy) / far, 0, 3.0 * much * (along * along - up * up));
+    flesh.kick(row, clamp(0.35 + (far * along) / body.long, 0.08, 0.8), 0.42, (2.2 * much * dx) / far, (2.2 * much * dy) / far, 0, 2.0 * much * (along * along - up * up));
   }
   const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? held.x : 0), y: one.y + (one.id === self ? held.y : 0), vx: speedX, vy: speedY, heading: one.heading, bend: one.bend, width: one.width, ...(one.id === self ? mouth : { mouth: one.mouth * 0.9, gape: 0.34, aims: 0 }) });
 
+  const juice = new Juice(flesh.code);
+  let isFull = false;
   /** Kinds whose skin and flesh are still to be measured, one for each call: that takes some milliseconds each. */
   const later: string[] = [];
   return {
@@ -89,7 +92,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       if (kind) flesh.measure(skinOf(shape(kind)));
       return later.length === 0;
     },
-    solved, rows, floating, torn, flesh, heart, trembles: tremble.out,
+    solved, rows, floating, torn, flesh, juice, trembles: tremble.out,
     step(dt: number, truth: Truth, events: readonly GameEvent[]) {
       const { you, view, sea: { look: { juices } } } = truth;
       if (events.some(({ kind }) => kind === "arrived")) flesh.shrinks(kept.get(you.id)!.body.width / you.width);
@@ -111,8 +114,10 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         kept.set(one.id, { kind: one.kind, colour: one.colour, body: new Body(skinOf(shape(one.kind)), lead, juices[one.colour]!), solved: its, lead, belly: one === you ? new Belly() : null, isWanted: true, hitAt: -9 }), solved.set(one.id, its), flesh.takes(its.row, kept.get(one.id)!.body);
       }
       const mine = kept.get(you.id)!;
+      if (!isFull || events.some(({ kind }) => kind === "start")) juice.fill(mine.body), (isFull = true);
       for (const event of events) {
         if (event.kind === "gulp") mine.body.gulp(0.5 * event.width, juices[event.colour]!), mine.belly!.take({ ...event, kind: event.of }, you, skinOf(shape(event.of)).long);
+        else if (event.kind === "sip") juice.sip(juices[event.colour]!);
         else if (event.kind === "bump") { const much = clamp(event.speed / (7 * you.width), 0.25, 1); mine.body.bump(event.x, event.y, much), kept.get(event.id)?.body.bump(event.x, event.y, 0.8 * much), hit(mine, event.x, event.y, much), hit(kept.get(event.id), event.x, event.y, 1.2 * much); }
         else if (event.kind === "start") mine.body.gulp(0, juices[you.colour]!);
       }
@@ -156,13 +161,14 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         // A meal that gets to the belly makes all of it swing: out, and to the way that it came.
         const lands = mine.body.lands(), { ax, ay, az } = mine.body.frame(0.3), hard = lands && 1.6 + 6 * lands;
         if (lands) flesh.swell(mine.solved.row, 0.5 + 1.4 * lands), flesh.kick(mine.solved.row, 0.30, 0.34, -0.5 * hard * ax, -0.5 * hard * ay - 0.35 * hard, -0.5 * hard * az, hard);
-        flesh.step(h, you.x, you.y);
+        flesh.step(h, you.x, you.y), juice.feels(mine.body, h);
       }
-      flesh.show();
+      flesh.show(dt), juice.show();
       for (const { one, its, now } of all) its.lead = now, its.belly?.step(its.body, one, dt), its.body.write(rows, its.solved.row, view.x, view.y, flesh.out);
       for (const { body, row } of torn) body.write(rows, row, view.x, view.y, flesh.out);
-      const { body: whole, solved: { row: own } } = kept.get(you.id)!, [heartX, heartY] = whole.place(HEART), at = 4 * (ALONG * (AROUND + 1) * own + Math.round(HEART * (ALONG - 1)));
-      heart[0] = heartX + flesh.out[at]! + whole.lags[0].at * whole.width, heart[1] = heartY + flesh.out[at + 1]! + whole.lags[1].at * whole.width;
+      // What has got to the belly bursts there, and its colour shoots through the juice.
+      for (const { u, v, size, colour } of mine.belly!.pops) juice.pop(0.40 * mine.body.skin.long - u, v, clamp(size, 0.1, 0.7), juices[colour]!);
+      mine.belly!.pops.length = 0;
       floating.length = 0;
       for (const { belly } of kept.values()) if (belly) floating.push(...belly.meals);
     },

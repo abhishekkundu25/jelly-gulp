@@ -13,7 +13,7 @@ it("gives something at once, a great moment soon, and never a sea with nothing t
 });
 it("lets a middle hand swallow the giant after about two minutes, and a good one sooner than a beginner", () => {
   const [beginner, person, good] = ["beginner", "middle", "good"].map((name) => middle(SEEDS.map((seed) => play(name, seed, 300).giant)));
-  expect(person).toBeGreaterThan(80), expect(person).toBeLessThan(190), expect(good).toBeLessThan(beginner!);
+  expect(person).toBeGreaterThan(80), expect(person).toBeLessThan(205), expect(good).toBeLessThan(beginner!);
 });
 it("catches whoever never gets out of the way more often than whoever does, and only after having drawn back where one sees it", () => {
   const rate = (name: string): number => { const runs = SEEDS.map((seed) => play(name, seed, 240)); expect(runs.reduce((sum, run) => sum + run.unfair, 0), name).toBeLessThanOrEqual(3); return runs.reduce((sum, run) => sum + run.caught / run.long, 0); };

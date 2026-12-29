@@ -4,7 +4,6 @@ import { ease, mix, smooth } from "../core.ts";
 import { groundAt } from "../water/weed.ts";
 import { SIGNS, type Drawn, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
-import { createJuice } from "./juice.ts";
 import { createThick } from "./thick.ts";
 import { lookOf } from "./shapes.ts";
 
@@ -22,7 +21,7 @@ export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
   const known = new Map<number, { gold: number; cold: number; tail: number; beat: number; seen: number }>();
   let turn = 0;
-  const juice = createJuice(), thick = createThick(), flashes = createFlashes();
+  const thick = createThick(), flashes = createFlashes();
 
   /** Rock candy: small ones, and far apart from each other large ones. They come out of their place alone, so they are there again when one comes back. */
   function stones({ x, y, wide, tall }: View, grown: number): Drawn[] {
@@ -40,7 +39,7 @@ export function createCast() {
   }
 
   return (scene: Scene, grown: number, time: number): Shown => {
-    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, rows, trembles } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
+    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, trembles, rows } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     const seen = (one: Creature): Drawn => {
       const isYou = one === you, want: Sign = isYou ? SIGNS.none : SIGNS[one.fit];
@@ -70,6 +69,6 @@ export function createCast() {
       const width = Math.min(0.52 * view.tall, 0.75 * large), part = gone / GLIDES;
       far.push({ kind: lookOf(giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? 0.04 : Math.PI - 0.04, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
-    return { far, stones: stones(view, grown), all, self, inside: juice(dt, truth, scene.events), clouds: thick(scene), flashes: flashes(scene) };
+    return { far, stones: stones(view, grown), all, self, clouds: thick(scene), flashes: flashes(scene) };
   };
 }

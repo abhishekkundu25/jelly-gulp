@@ -15,9 +15,9 @@ export const FLESH = {
   /** Steps in each step of the rules. */
   steps: 4,
   /** The stuff, as in the snake: how hard it is to bend, to press together, how thick it runs, and how it gives slowly. */
-  shear: 24, bulk: 4200, viscosity: 0.03, slow: 2.5,
+  shear: 16, bulk: 4200, viscosity: 0.03, slow: 2.5,
   /** Its core holds on to the spine: swings a second, and how much of that is lost. */
-  holds: 22, damps: 0.14,
+  holds: 22, damps: 0.25,
   /** A larger one swings slower: so much for each time that it is larger. */
   larger: 0.42,
   /** How far it may ever be off, in widths. */
@@ -25,24 +25,31 @@ export const FLESH = {
   /** How much wider a slice gets around a meal, and how the swell that a meal sends on runs from the mouth to the tail: how much wider, how long it is, in how many seconds. */
   meal: 0.55, swell: { much: 0.62, long: 0.20, goes: 0.42 },
   /** How much of a jolt the flesh feels beside its spine, as `jelly` is a half. */
-  heavy: 1.3,
+  heavy: 3.0,
 } as const;
 
-interface Exports {
+export interface Exports {
   readonly memory: WebAssembly.Memory;
   flesh_address(of: number): number;
   flesh_lay(body: number, finds: number): void;
   flesh_kick(): void;
   flesh_scale(by: number, x: number, y: number): void;
   flesh_run(steps: number, dt: number, pairs: number): void;
-  flesh_show(): void;
+  flesh_show(dt: number): void;
+  juice_address(of: number): number;
+  juice_empty(): void;
+  juice_pour(count: number, x: number, y: number, wide: number, speed: number, red: number, green: number, blue: number): number;
+  juice_drink(count: number): number;
+  juice_blow(count: number, x: number, y: number, wide: number, size: number): void;
+  juice_step(dt: number, steps: number): void;
+  juice_show(): void;
 }
 
 /** What each kind is like: where its slices lie, how thick it is there, and how its flesh lies by itself. */
 interface Cut { readonly ends: number; readonly high: Float32Array; readonly low: Float32Array; readonly side: Float32Array; still: Float32Array | null }
 
 export class Flesh {
-  private readonly code: Exports;
+  readonly code: Exports;
   readonly x: Float32Array;
   readonly speed: Float32Array;
   private readonly still: Float32Array;
@@ -105,7 +112,7 @@ export class Flesh {
       for (const { age, much } of this.swells[slot]!) more += much * Math.exp(-(((here + 0.05 - 1.15 * age) / FLESH.swell.long) ** 2));
       body[sizes + 3 * i] = long, body[sizes + 3 * i + 1] = 0.25 * (side[i]! + side[i + 1]!) * w * more, body[sizes + 3 * i + 2] = 0.125 * (high[i]! + low[i]! + high[i + 1]! + low[i + 1]!) * w * more;
     }
-    body[first + 48] = ends, body[first + 49] = Math.min(1, this.soft) * (of.over ? 0.35 : 1), body[first + 50] = FLESH.limit * mix(1, 2.2, clamp(this.soft - 1)), body[first + 11] = FLESH.heavy * this.soft;
+    body[first + 48] = ends, body[first + 49] = Math.min(1, this.soft) * (of.over ? 0.35 : 1), body[first + 50] = FLESH.limit * mix(1, 2.2, clamp(this.soft - 1)), body[first + 11] = FLESH.heavy * this.soft * slow * slow;
   }
 
   /** Finds out once for each kind how its flesh lies by itself, on a straight one. That takes a few milliseconds, so it is best done before anybody plays. */
@@ -154,5 +161,5 @@ export class Flesh {
     for (const all of this.swells) { for (const one of all) one.age += dt / FLESH.swell.goes; if (all[0] && all[0].age > 1.4) all.shift(); }
     this.of.forEach((of, slot) => of && this.tell(slot, of)), this.code.flesh_run(FLESH.steps, dt / FLESH.steps, this.pairs);
   }
-  show(): void { this.code.flesh_show(); }
+  show(dt: number): void { this.code.flesh_show(dt); }
 }

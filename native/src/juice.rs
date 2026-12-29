@@ -379,7 +379,7 @@ impl Juice {
     }
     fn show(&mut self) {
         self.sum.fill(V::ZERO);
-        const REACH: f32 = 2.4;
+        const REACH: f32 = 3.0;
         for d in &self.drop[..self.count] {
             let (x, y) = ((d.x - LEFT) / FINE_X - 0.5, (d.y - LOW) / FINE_Y - 0.5);
             let own = d.dye * RGB + V::new(0.0, 0.0, 0.0, 1.0);
@@ -500,6 +500,10 @@ pub extern "C" fn juice_step(dt: f32, steps: u32) {
             JUICE.step(dt / steps as f32);
         }
         JUICE.rise(dt);
-        JUICE.show();
     }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn juice_show() {
+    unsafe { JUICE.show() }
 }
