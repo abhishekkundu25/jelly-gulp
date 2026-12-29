@@ -1,6 +1,5 @@
 import type { Colour, GameEvent, Truth } from "../contract.ts";
-import { groundAt, stonesIn } from "../seas/ground.ts";
-import { lookIn, placeAt } from "../seas/ground.ts";
+import { groundAt, lookIn, placeAt, stonesIn, STRETCH, tuftOf } from "../seas/ground.ts";
 import { roofsIn, standsIn } from "../seas/stands.ts";
 import type { Kind } from "../looks/shapes.ts";
 
@@ -56,11 +55,12 @@ export const isSeen = ({ view }: Truth, x: number, y: number, beyond = 0): boole
 export function groundBeside({ truth, side }: Where, wide: number): { readonly x: number; readonly y: number } {
   const from = truth.view.x + side * (0.5 * truth.view.wide + wide + 0.5), all = [from - 26, from + 26] as const, roofs = roofsIn(truth, ...all), stones = stonesIn(truth, ...all);
   const stands = truth.sea.places.flatMap((_, i) => standsIn(lookIn(truth.sea, i), { x: from, y: 0, wide: 52, tall: 1 }, 0, (x) => placeAt(truth, x) === i)).filter(({ of }) => !of.far && !of.hangs);
+  const tufts = Array.from({ length: 11 }, (_, i) => { const n = Math.floor(from / STRETCH) - 5 + i; return tuftOf(truth.sea, placeAt(truth, (n + 0.5) * STRETCH), n); }).filter(({ many }) => many > 2);
   let best = -Infinity, x = from;
   for (let k = 0; k < 12; k++) {
     const at = from + side * 0.8 * k;
     // Under a roof nobody finds it, and before a small coral it is only less clear.
-    const free = Math.min(3, ...roofs.map((one) => 3 * (Math.abs(one.x - at) - one.long - wide)), ...stones.map((one) => Math.abs(one.x - at) - 0.5 * one.width - wide), ...stands.map((one) => Math.abs(from + one.x - at) - 0.45 * one.high - wide)) - 0.12 * k;
+    const free = Math.min(3, ...roofs.map((one) => 3 * (Math.abs(one.x - at) - one.long - wide)), ...stones.map((one) => Math.abs(one.x - at) - 0.5 * one.width - wide), ...stands.map((one) => Math.abs(from + one.x - at) - 0.45 * one.high - wide), ...tufts.map((one) => Math.abs(one.x - at) - 0.11 * one.many - wide)) - 0.12 * k;
     if (free > best) best = free, x = at;
   }
   return { x, y: groundAt(x) };

@@ -7,7 +7,7 @@ import { LEVELS, LIST, type Entry } from "./list.ts";
 /** Seconds from the beginning of a level until the first one may come, the very first time in a life, and between two of them. */
 const FIRST = [11, 24] as const, TAUGHT = 25, BETWEEN = [9, 18] as const;
 /** Seconds after which one that has never been in the picture, or has long gone out of it, comes again somewhere else, and how often one comes at most. */
-const LOST = 9, TIMES = 3;
+const LOST = 6, TIMES = 3;
 /** The ground is in the picture when its lower edge is below this. */
 const LOW = 0.6;
 

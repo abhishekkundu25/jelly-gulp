@@ -28,7 +28,7 @@ export function shownOf({ play, since }: Now, truth: Truth, time: number): Parti
   if (since >= 0) {
     for (const one of feast(truth, since)) (one.y < you.y ? self : all).push(drawn(one, view));
     // One warm light that comes and goes as slowly as a breath.
-    patches.push(lit({ x: you.x, y: you.y, size: 6 * you.width, much: 0.55 * Math.sin(Math.PI * Math.min(1, since / FEAST)) ** 2 }, view));
+    patches.push(lit({ x: you.x, y: you.y, size: 5 * you.width, much: 0.40 * Math.sin(Math.PI * Math.min(1, since / FEAST)) ** 2 }, view));
   }
   return { all, self, flashes: { patches, still: 0 } };
 }

@@ -22,7 +22,7 @@ interface Cell { readonly x: number; readonly y: number; readonly size: number }
 
 /** So many columns that the cells are as large as can be, two for each level side by side. */
 export function layOut(width: number, height: number): { readonly columns: number; readonly cells: readonly Cell[]; readonly wide: number; readonly high: number; readonly bottom: number } {
-  const isFlat = height < 520, above = isFlat ? 62 : ABOVE, below = isFlat ? 70 : BELOW, side = width < 600 ? 10 : 28, of = (columns: number) => { const rows = 24 / columns, wide = Math.min(MOST * 1.12, (width - 2 * side) / columns), high = Math.min(MOST, (height - above - below) / rows); return { columns, rows, wide: Math.min(wide, 1.35 * high), high: Math.min(high, 1.25 * wide) }; };
+  const isFlat = height < 520, above = isFlat ? 62 : ABOVE, below = isFlat ? 88 : BELOW, side = width < 600 ? 10 : 28, of = (columns: number) => { const rows = 24 / columns, wide = Math.min(MOST * 1.12, (width - 2 * side) / columns), high = Math.min(MOST, (height - above - below) / rows); return { columns, rows, wide: Math.min(wide, 1.35 * high), high: Math.min(high, 1.25 * wide) }; };
   const best = [4, 6, 8, 12].map(of).reduce((a, b) => (Math.min(b.wide / 1.12, b.high) > Math.min(a.wide / 1.12, a.high) * 1.02 ? b : a)), { columns, rows, wide, high } = best, top = above + 0.5 * (height - above - below - rows * high), left = 0.5 * (width - columns * wide);
   return { columns, wide, high, bottom: top + rows * high, cells: LIST.map((_, i) => ({ x: left + ((i % columns) + 0.5) * wide, y: top + (Math.floor(i / columns) + 0.5) * high, size: Math.min(0.66 * high, 0.66 * wide) })) };
 }

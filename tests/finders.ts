@@ -31,10 +31,11 @@ export function finder(name: string, seed: number, now: () => Now | null, sees: 
 }
 
 // ---- In the page, for scripts/finds.mjs
-interface Gulp { readonly rules: Rules; readonly finds: { readonly kept: Finds; readonly watch: { readonly now: Now | null } }; step(dt: number, wish: Wish | null): readonly GameEvent[]; draw(dt: number, events?: readonly GameEvent[]): void }
+interface Gulp { readonly rules: Rules; readonly finds: { near(depth: number): Promise<unknown>; readonly kept: Finds; readonly watch: { readonly now: Now | null } }; step(dt: number, wish: Wish | null): readonly GameEvent[]; draw(dt: number, events?: readonly GameEvent[]): void }
 let hand: ReturnType<typeof finder>, time = 0;
-export function begin({ rules, finds }: Gulp, id: string): void {
+export async function begin({ rules, finds }: Gulp, id: string): Promise<void> {
   const { truth } = rules;
+  await finds.near(truth.depth);
   finds.kept.visit = { of: visitOf(truth.sea.seed, truth.depth), ids: [id] }, time = 0, hand = finder("good", 5, () => finds.watch.now);
 }
 /** Plays on until it is in the picture, until it is found, or until so many seconds after that. */

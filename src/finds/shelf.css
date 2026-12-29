@@ -5,14 +5,14 @@
 #page .finds i { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffc7dc 60%, #ff8fb4) }
 #page .finds i + i { margin-left: -.35em; background: radial-gradient(circle at 35% 30%, #fff, #c5f3dc 60%, #7fdcb4) }
 #page .finds em { font-style: normal; padding: .1em .6em; border-radius: 99px; color: #0b4a6a; background: #fff; text-shadow: none }
-#page .name small { display: block; font-size: .74em; opacity: .9 }
+#page .name small { display: block; font-size: .8em }
 /* The shelf: all that is seen is drawn in the sea, here are only the words and where one can touch. */
 #shelf { position: fixed; inset: 0; z-index: 5; color: #fff; font: 600 17px/1.3 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; text-align: center; text-shadow: 0 1px 8px #06304acc, 0 0 2px #06304a99; user-select: none; -webkit-user-select: none; touch-action: none; animation: comes .35s }
 #shelf[hidden] { display: none }
 @keyframes comes { from { opacity: 0 } }
 #shelf header { position: absolute; left: 0; right: 0; top: max(14px, env(safe-area-inset-top)); pointer-events: none }
 #shelf h2 { margin: 0; font-size: clamp(26px, 3.4vw, 40px); line-height: 1.1; letter-spacing: -.01em }
-#shelf header p { margin: .15em 0 0; font-size: 17px; opacity: .92; font-variant-numeric: tabular-nums }
+#shelf header p { margin: .15em 0 0; font-size: 19px; font-variant-numeric: tabular-nums }
 #shelf .back { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; color: #fff; background: #0b4a6a8c; box-shadow: inset 0 0 0 1.5px #ffffff4d; cursor: pointer; touch-action: manipulation }
 #shelf .one { position: absolute; padding: 0; border: 0; border-radius: 26px; font: inherit; color: inherit; text-shadow: inherit; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
 #shelf .one:focus { outline: none }
