@@ -1,6 +1,6 @@
 import type { Colour } from "../contract.ts";
 import { clamp, mix, smooth } from "../core.ts";
-import { formOf, made, type Look } from "./forms.ts";
+import { formOf, making, type Look } from "./forms.ts";
 import { skinned, type Skin } from "./shapes.ts";
 
 /** What you are: a form, how far grown up in it, 0 to 1, and how far you have gone over into the next one. */
@@ -11,26 +11,35 @@ export interface Lit { readonly skin: Colour; readonly shimmer: readonly number[
 /** Two shapes with the same points, and when each point goes from the one to the other. */
 interface Pair { readonly from: Skin; readonly to: Skin; readonly begins: Float32Array | null }
 /** A fin that opens needs so much of the whole time, and its tip comes so much later than its foot. An old one begins to fold so late. */
-const OPENS = 0.60, TIPS = 0.30, FOLDS = 0.40;
+const OPENS = 0.60, TIPS = 0.30, FOLDS = 0.40, /** Milliseconds for that with each picture. */ MUCH = 0.5;
 
 export function createSelf() {
   let pair: Pair | null = null, name = "", at = -1, made_ = 0, moved = 0;
   const position = { of: new Float32Array(0) }, normal = { of: new Float32Array(0) }, loose = { of: new Float32Array(0) };
   /** The shapes at both ends of what you go through as a form: young and grown up, and then this one and the young next one, each with the fins of both, folded or not. */
   const ENDS = {
-    young: (n: number) => { const one = { look: formOf(n), there: 1, grown: 0 }; return skinned(made([one], one), 1.08 * one.look.high); },
-    old: (n: number) => { const one = { look: formOf(n), there: 1, grown: 1 }; return skinned(made([one], one), 1.08 * one.look.high); },
-    leaves: (n: number) => { const one = { look: formOf(n), there: 1, grown: 1 }; return skinned(made([one, { look: formOf(n + 1), there: 0, grown: 0 }], one), 1.08 * one.look.high); },
-    arrives: (n: number) => { const next = { look: formOf(n + 1), there: 1, grown: 0 }; return skinned(made([{ look: formOf(n), there: 0, grown: 1 }, next], next), 1.08 * next.look.high); },
+    young: (n: number) => { const one = { look: formOf(n), there: 1, grown: 0 }; return [[one], one] as const; },
+    old: (n: number) => { const one = { look: formOf(n), there: 1, grown: 1 }; return [[one], one] as const; },
+    leaves: (n: number) => { const one = { look: formOf(n), there: 1, grown: 1 }; return [[one, { look: formOf(n + 1), there: 0, grown: 0 }], one] as const; },
+    arrives: (n: number) => { const next = { look: formOf(n + 1), there: 1, grown: 0 }; return [[{ look: formOf(n), there: 0, grown: 1 }, next], next] as const; },
   } as const;
-  const ends = new Map<string, Skin>(), endOf = (which: keyof typeof ENDS, n: number): Skin => { const key = `${which} ${formOf(n).name} ${formOf(n + 1).name}`; let one = ends.get(key); if (!one) ends.set(key, (one = ENDS[which](n))); return one; };
-  let calls = 0;
-  /** Each of them takes some milliseconds, so they are made long before, one at a time. Those of forms that are over go. */
+  type End = readonly [which: keyof typeof ENDS, n: number];
+  const keyOf = ([which, n]: End): string => `${which} ${formOf(n).name} ${formOf(n + 1).name}`, ends = new Map<string, Skin>();
+  function* endsWith([which, n]: End): Generator<void, Skin> { const [all, whose] = ENDS[which](n), form = yield* making(all, whose); yield; return skinned(form, 1.08 * whose.look.high); }
+  /** The one that is being made. */
+  let open: { readonly key: string; readonly goes: Generator<void, Skin> } | null = null;
+  /** Goes on with one for so many milliseconds. */
+  function makes(end: End, much: number): void {
+    const key = keyOf(end), start = performance.now();
+    if (open?.key !== key) open = { key, goes: endsWith(end) };
+    do { const { done, value } = open.goes.next(); if (done) return ends.set(key, value), void (open = null); } while (performance.now() - start < much);
+  }
+  const endOf = (...end: End): Skin => { const key = keyOf(end); if (!ends.has(key)) makes(end, Infinity); return ends.get(key)!; };
+  /** Each of them takes some milliseconds, so they are made long before, a little with each picture. Those of forms that are over go. */
   function ahead(n: number): void {
-    if (++calls % 24) return;
-    const wanted = ([["young", n], ["old", n], ["leaves", n], ["arrives", n], ["young", n + 1], ["old", n + 1]] as const).map(([which, n]) => ({ which, n, key: `${which} ${formOf(n).name} ${formOf(n + 1).name}` })), next = wanted.find(({ key }) => !ends.has(key));
-    if (next) endOf(next.which, next.n);
-    else for (const key of ends.keys()) if (!wanted.some((one) => one.key === key)) ends.delete(key);
+    const wanted: readonly End[] = [["young", n], ["old", n], ["leaves", n], ["arrives", n], ["young", n + 1], ["old", n + 1]], next = wanted.find((end) => !ends.has(keyOf(end)));
+    if (next) makes(next, MUCH);
+    else if (ends.size > wanted.length) for (const key of ends.keys()) if (!wanted.some((end) => keyOf(end) === key)) ends.delete(key);
   }
   function pairOf({ form, part }: Self): Pair {
     if (!part) return { from: endOf("young", form), to: endOf("old", form), begins: null };

@@ -13,7 +13,7 @@ import { ALONG, AROUND, type Skin } from "./skin.ts";
 // and since thickness takes more of what is quicker, anything quicker is gone at once.
 
 /** Sizes of the lists in native/src/flesh.rs. */
-const SLICES = 12, PER = 25, NODES = SLICES * PER, POSE = 12, BODY = 52, PAIRS = 16, SHOWN = ALONG * (AROUND + 1), /** One more, on which a kind is measured. */ ALL = MOST_BODIES + 1, /** So many steps of measuring at a time. */ RUNS = 24;
+const SLICES = 12, PER = 25, NODES = SLICES * PER, POSE = 12, BODY = 52, PAIRS = 16, SHOWN = ALONG * (AROUND + 1), /** One more, on which a kind is measured. */ ALL = MOST_BODIES + 1, /** So many steps of measuring at a time, and of finding out how it lies. */ RUNS = 12, FINDS = 40;
 
 /** Everything that can be tuned: widths and seconds of a body that is 1 wide. */
 export const FLESH = {
@@ -36,7 +36,8 @@ export const FLESH = {
 export interface Exports {
   readonly memory: WebAssembly.Memory;
   flesh_address(of: number): number;
-  flesh_lay(body: number, finds: number): void;
+  flesh_lay(body: number): void;
+  flesh_find(body: number, from: number, to: number): number;
   flesh_kick(): void;
   flesh_scale(by: number, x: number, y: number): void;
   flesh_run(steps: number, dt: number, pairs: number): void;
@@ -125,20 +126,21 @@ export class Flesh {
   private open: { readonly skin: Skin; readonly goes: Iterator<void>; isOn: number } | null = null;
   /** Finds out once for each kind how its flesh lies by itself, on a straight one. */
   measure(skin: Skin): Float32Array {
+    if (this.open?.skin !== skin) this.open = null;
     while (!this.measures(skin));
     return this.cutOf(skin).still!;
   }
-  /** Does a little of that, less than a millisecond, and tells whether it is done. */
+  /** Does a little of that, much less than a millisecond, and tells whether it is done. Whoever has been begun is done first. */
   measures(skin: Skin): boolean {
     if (this.cutOf(skin).still) return true;
-    if (this.open?.skin !== skin) this.open = { skin, goes: this.measuring(skin), isOn: 0 };
+    this.open ??= { skin, goes: this.measuring(skin), isOn: 0 };
     // Nobody else moves meanwhile, nor this one later with the others.
     const { isOn, open } = this, own = BODY * MOST_BODIES + 7, are = Array.from({ length: MOST_BODIES }, (_, slot) => isOn[BODY * slot + 7]!);
     are.forEach((_, slot) => (isOn[BODY * slot + 7] = 0)), (isOn[own] = open.isOn);
     const { done = false } = open.goes.next();
     (open.isOn = isOn[own]!), (isOn[own] = 0), are.forEach((is, slot) => (isOn[BODY * slot + 7] = is));
     if (done) this.open = null;
-    return done;
+    return done && open.skin === skin;
   }
   private *measuring(skin: Skin): Generator<void, void> {
     const cut = this.cutOf(skin);
@@ -152,9 +154,11 @@ export class Flesh {
     const node = 4 * (NODES * slot + 4 * PER + 2), place = POSE * (SLICES * slot + 4) + 1, base = pose[place]! - 2 * pose[place + 8]!;
     for (let n = 0; n < 4; n++) {
       if (n) this.harden(slot, cut.hard);
-      this.isOn[first + 7] = 0, this.code.flesh_lay(slot, 1), (still = this.still.slice(4 * NODES * slot, 4 * NODES * (slot + 1)));
+      this.isOn[first + 7] = 0;
+      for (let from = 0; !this.code.flesh_find(slot, from, from + FINDS); from += FINDS) yield;
+      (still = this.still.slice(4 * NODES * slot, 4 * NODES * (slot + 1)));
       const rest = base + still[4 * (4 * PER + 2) + 1]! * pose[place + 8]!, dt = 1 / 480;
-      this.isOn[first + 7] = 1, this.code.flesh_lay(slot, 0), (this.kickOf[0] = slot), this.kicks.set([4, 3, 1, 0, 0, 0, 0], 1), this.code.flesh_kick();
+      this.isOn[first + 7] = 1, this.code.flesh_lay(slot), (this.kickOf[0] = slot), this.kicks.set([4, 3, 1, 0, 0, 0, 0], 1), this.code.flesh_kick();
       let was = 0, crossed = -1, half = 0, runs = 0;
       for (let t = 0; t < 1.5 && !half; t += dt) {
         this.code.flesh_run(1, dt, 0);
@@ -187,7 +191,7 @@ export class Flesh {
   /** It lies quite still where its spine is. What one saw of it until now fades. */
   lay(slot: number): void {
     const of = this.of[slot], at = 4 * SHOWN * slot;
-    if (of) this.rest.set(this.out.subarray(at, at + 4 * SHOWN), at), (this.rests[slot] = { at: 1, speed: 0 }), this.tell(slot, of), this.code.flesh_lay(slot, 0);
+    if (of) this.rest.set(this.out.subarray(at, at + 4 * SHOWN), at), (this.rests[slot] = { at: 1, speed: 0 }), this.tell(slot, of), this.code.flesh_lay(slot);
   }
   private readonly rest = new Float32Array(4 * SHOWN * MOST_BODIES);
   private readonly rests: Swing[] = Array.from({ length: MOST_BODIES }, () => ({ at: 0, speed: 0 }));

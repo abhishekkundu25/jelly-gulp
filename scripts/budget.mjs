@@ -1,4 +1,4 @@
-// What docs/design.md allows, held: node scripts/budget.mjs [--seconds 150] [--seed 7] [--size desk|phone]. Ends with an error when something is over.
+// What docs/design.md allows, held: node scripts/budget.mjs [--seconds 150] [--seed 7] [--size desk|phone] [--depth 1]. Ends with an error when something is over.
 // It plays the same run with the good hand on a built page, headless, through a whole sea and into the next, and says which moments are the dearest.
 // Script: the rules, bodies, water and all calls that draw, once at full speed and once on a processor four times slower. Graphics: one and the same picture
 // again and again, each waited for: the quickest fifth, since whoever else uses this machine only makes it longer. Late: every single picture whose script
@@ -7,7 +7,7 @@
 import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
-const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), seconds = Number(text("seconds", 150)), seed = Number(text("seed", 7)), only = text("size", ""), dashes = args.includes("--dashes");
+const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), seconds = Number(text("seconds", 150)), seed = Number(text("seed", 7)), only = text("size", ""), depth = Number(text("depth", 0)), dashes = args.includes("--dashes");
 const MOST = { kB: 145, script: 4, slow: 16, late: 8, ready: 1500, first: 50, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
 const { output: [{ code }] } = await (await rolldown({ input: "tests/hands.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "hands" });
 const server = await serve(), browser = await browsers.chromium.launch();
@@ -80,7 +80,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio });
     page.on("pageerror", (error) => (console.log(String(error)), (isOver = true)));
     server.sent = 0;
-    await page.goto(`${server.url}?still&seed=${seed}`), await page.waitForFunction(() => window.gulp);
+    await page.goto(`${server.url}?still&seed=${seed}${depth ? `&depth=${depth}` : ""}`), await page.waitForFunction(() => window.gulp);
     if (slow === 1) console.log(`     with all that comes while one plays: ${(server.sent / 1000).toFixed(1)} kB`);
     await page.addScriptTag({ content: code });
     if (slow > 1) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: slow });
