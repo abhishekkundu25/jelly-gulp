@@ -6,8 +6,11 @@ import { grovesIn } from "../src/seas/ground.ts";
 import { seaOf } from "../src/seas/index.ts";
 import { solidsIn } from "../src/seas/stands.ts";
 import { HANDS } from "./hands.ts";
-import { stays } from "./places.ts";
+import { stays as plays } from "./places.ts";
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+/** The same run is the same each time, so nobody plays it twice. */
+const played = new Map<string, ReturnType<typeof plays>>();
+const stays = (name: string, seed: number, seconds = 400, depth = 0): ReturnType<typeof plays> => { const key = `${name} ${seed} ${seconds} ${depth}`, run = played.get(key) ?? plays(name, seed, seconds, depth); played.set(key, run); return run; };
 
 it("leads through its places one after the other, each with those who live there, and always with something to eat", () => {
   for (const name of ["good", "middle", "beginner"]) {

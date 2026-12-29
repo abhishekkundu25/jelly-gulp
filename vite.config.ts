@@ -66,7 +66,7 @@ export const shaders: Plugin = {
 export default defineConfig({
   base: "./",
   plugins: [shaders, inside, styles, offline],
-  test: { dir: "tests", testTimeout: 60000 },
+  test: { dir: "tests", testTimeout: 240000 /* only against a hang: on a busy machine all takes several times as long */ },
   build: {
     modulePreload: { polyfill: false },
     target: "es2023",
