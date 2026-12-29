@@ -14,6 +14,6 @@ const frostback = (): Form => new Form()
   .petal([0.360, -0.180, -0.20], { way: -2.30, long: 0.26, spread: 0.9, foot: 0.05, out: -0.12, curl: -0.3, hangs: 2, rays: 4, paint: FIN, rows: 16, steps: 6 })
   .skin(96, 60, skin, DEEP, (u, a) => { const cos = Math.cos(a), snow = smooth(0.30, 0.95, cos + 0.13 * Math.sin(17 * u) + 0.08 * Math.sin(41 * u + 2)), belly = smooth(-0.35, -0.95, cos), k = u / 0.11, up = Math.acos(cos), lit = spot(Math.hypot((k - Math.round(k)) * 0.178, (up - 1.75 - 0.25 * Math.sin(3 * Math.round(k))) * 0.29), 0.030) * smooth(0.26, 0.34, u) * smooth(0.95, 0.85, u); return { dye: between(DEEPER, FROST, Math.max(snow, 0.7 * belly, 0.8 * lit)), share: 0.10, milk: 0.07 + 0.45 * snow + 0.24 * belly + 0.36 * lit, sugar: 0.85 * snow }; })
   .petal([0.360, -0.180, 0.225], { way: -2.35, long: 0.30, spread: 1.0, foot: 0.05, out: 0.14, curl: -0.3, hangs: 2, rays: 4, isLeaf: true, paint: FIN, rows: 20, steps: 7 })
-  .mouth(skin, { cap: 0.095, wide: 0.70, low: 0.52, up: 0.10, along: 0.050, thin: 0.016, thick: 0.026, rises: 0.55, dye: [112, 124, 158] })
+  .mouth(skin, { fits: true, cap: 0.095, wide: 0.70, low: 0.52, up: 0.10, along: 0.085, thin: 0.016, thick: 0.018, rises: 0.15, dye: [112, 124, 158] })
   .eye([0.840, 0.090, -0.240], 0.027, { lid: 0.42 }).eye([0.840, 0.090, 0.240], 0.027, { lid: 0.42 });
 export const kind: Kind = { make: frostback, tall: 0.68, shows: 0.30, night: [2.9, 2.6, 2.15], keeps: 0.12, light: [0.20, 0.25, 0.34], heart: [0.24, 0, 0.26] };

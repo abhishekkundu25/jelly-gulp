@@ -15,9 +15,9 @@ const sailfish = (): Form => new Form()
   .petal([0.480, -0.170, 0], { way: -2.45, long: 0.40, spread: 0.16, foot: 0.018, curl: -0.15, wave: 0.01, rays: 1, paint: FIN, rows: 10, steps: 8 })
   .petal([-0.200, -0.095, 0], { way: -2.25, long: 0.18, spread: 0.6, foot: 0.045, curl: -0.3, wave: 0, rays: 3, paint: FIN, rows: 16, steps: 6 })
   // A long nose, as soft as all of it and round at its end.
-  .skin(26, 14, (u, a) => { const r = (0.028 + 0.052 * u ** 1.6) * capped(u, 0.10); return [1.44 - 0.52 * u, 0.030 + r * Math.cos(a), r * Math.sin(a)]; }, () => 0.04, () => ({ dye: NIGHT, share: 0.12, milk: 0.16 }), 1)
+  .skin(26, 14, (u, a) => { const r = (0.028 + 0.052 * u ** 1.6) * capped(u, 0.10); return [1.44 - 0.52 * u, 0.030 + r * Math.cos(a), r * Math.sin(a)]; }, () => 0.04, () => ({ dye: NIGHT, share: 0.12, milk: 0.16, sugar: -2 }), 1)
   .skin(84, 44, skin, DEEP, (_, a) => { const cos = Math.cos(a), belly = smooth(0.05, -0.45, cos); return { dye: between(NIGHT, SILVER, belly), share: 0.12, milk: 0.06 + 0.36 * belly }; })
   .petal([0.490, -0.075, 0.130], { way: -2.60, long: 0.34, spread: 0.45, foot: 0.022, out: 0.10, curl: -0.3, hangs: 2, rays: 3, isLeaf: true, paint: FIN, rows: 18, steps: 8 })
-  .mouth(skin, { cap: 0.10, wide: 0.80, low: 0.62, up: 0.16, along: 0.040, thin: 0.014, thick: 0.024, rises: 0.35, dye: [96, 116, 214] })
+  .mouth(skin, { fits: true, cap: 0.10, wide: 0.80, low: 0.62, up: 0.16, along: 0.066, thin: 0.014, thick: 0.014, rises: 0.05, dye: [96, 116, 214] })
   .eye([0.795, 0.060, -0.150], 0.040, { lid: 0.34 }).eye([0.795, 0.060, 0.150], 0.040, { lid: 0.34 });
 export const kind: Kind = { make: sailfish, tall: 0.62, shows: 0.28, fans: 0.80, heart: [0.40, 0, 0.17] };

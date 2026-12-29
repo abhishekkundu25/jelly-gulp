@@ -20,6 +20,6 @@ export function corsair(): Form {
     .skin(64, 40, skin, DEEP);
   for (let i = 0; i < 6; i++) { const u = 0.30 + 0.095 * i, [x, y, z] = skin(u, 1.42 + 0.035 * i); form.lamp([x, y, z * 0.985], 0.024 - 0.0026 * i, LAMPS); }
   return form.petal([0.44, -0.13, 0.215], { way: -2.45, long: 0.52, spread: 0.60, foot: 0.02, isLeaf: true, out: 0.10, curl: -0.3, wave: 0, rays: 4, hangs: 2 })
-    .mouth(skin, { cap: 0.17, wide: 0.75, low: 0.42, up: -0.16, along: 0.040, thin: 0.018, thick: 0.024, rises: 0.62, dye: [196, 176, 255] })
+    .mouth(skin, { fits: true, cap: 0.17, wide: 0.75, low: 0.42, up: -0.16, along: 0.066, thin: 0.018, thick: 0.018, rises: 0.2, dye: [196, 176, 255] })
     .eye([0.765, 0.070, -0.170], 0.044, { lid: 0.42 }).eye([0.735, 0.068, 0.212], 0.050, { lid: 0.42 });
 }

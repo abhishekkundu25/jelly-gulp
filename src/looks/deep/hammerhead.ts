@@ -21,7 +21,7 @@ const hammerhead = (): Form => {
   for (let i = 0; i < 9; i++) { const t = i / 8; form.lamp(skin(0.84 - 0.56 * t, 1.34), 0.012 + 0.008 * t, LAMP, -(0.08 + 0.90 * t)); }
   form.skin(56, 28, hammer, () => 0.075, (u, a) => PAINT(0.55 * spot(Math.abs(Math.abs(2 * u - 1) - 0.55), 0.16) * smooth(-0.2, 0.6, Math.sin(a))), { as: 2, much: () => 0.02 });
   return form.petal([0.330, -0.085, 0.145], { way: -2.30, long: 0.42, spread: 0.55, foot: 0.045, out: 0.16, curl: -0.42, hangs: 2, rays: 4, isLeaf: true, paint: FIN, rows: 22, steps: 9 })
-    .mouth(skin, { cap: 0.090, wide: 0.80, low: 0.56, up: 0.12, along: 0.036, thin: 0.013, thick: 0.024, rises: 0.50, dye: [92, 120, 176] })
+    .mouth(skin, { fits: true, cap: 0.090, wide: 0.72, low: 0.72, up: 0.14, along: 0.060, thin: 0.013, thick: 0.014, rises: 0.10, dye: [92, 120, 176] })
     .eye(tipped(0.815, -0.405, 0.030), 0.036, { lid: 0.34 }).eye(tipped(0.815, 0.405, 0.030), 0.036, { lid: 0.34 });
 };
 export const kind: Kind = { make: hammerhead, tall: 0.58, shows: 0.16, night: [3.9, 3.1, 2.2], light: [0.35, 0.55, 0.95], heart: [0.24, 0, 0.16] };

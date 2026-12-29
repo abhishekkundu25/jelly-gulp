@@ -16,6 +16,6 @@ const seal = (): Form => new Form()
   .skin(96, 56, skin, DEEP, (u, a) => { const cos = Math.cos(a), belly = smooth(0.0, -0.75, cos); let lit = 0; for (const [x, up, r] of [[0.42, 0.75, 0.050], [0.55, 1.25, 0.060], [0.66, 0.60, 0.045], [0.49, 1.65, 0.034], [0.75, 1.30, 0.040], [0.60, 0.15, 0.040]] as const) lit = Math.max(lit, spot(Math.hypot((u - x) * 1.62, (Math.acos(cos) - up) * 0.30), r)); return { dye: between(SLATE, FROST, Math.max(0.85 * belly, 0.8 * lit)), share: 0.20, milk: 0.08 + 0.34 * belly + 0.30 * lit, sugar: 0.30 * smooth(0.4, 1, cos) * smooth(0.3, 0.5, u) }; })
   .leaf([-0.590, 0.03, 0.02], { ...ROW, way: 3.60, long: 0.38, wide: 0.085, out: 0.12, curl: -0.40, hangs: 0 })
   .leaf([0.18, -0.19, 0.24], { ...ROW, way: -2.45, long: 0.48, wide: 0.100, out: 0.16, curl: -0.55 })
-  .mouth(skin, { axis: 0.12, cap: 0.085, wide: 0.62, low: 0.46, up: 0.16, along: 0.040, thin: 0.018, thick: 0.028, rises: 0.55, dye: [112, 122, 206] })
+  .mouth(skin, { fits: true, axis: 0.12, cap: 0.085, wide: 0.62, low: 0.46, up: 0.16, along: 0.066, thin: 0.018, thick: 0.02, rises: 0.15, dye: [112, 122, 206] })
   .eye([0.835, 0.185, -0.215], 0.046, { lid: 0.34 }).eye([0.835, 0.185, 0.215], 0.046, { lid: 0.34 });
 export const kind: Kind = { make: seal, tall: 0.72, shows: 0.30, fans: 0.80, heart: [0.10, -0.02, 0.26] };
