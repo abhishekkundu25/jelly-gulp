@@ -48,11 +48,12 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     // Somebody has rushed past you.
     if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
     for (const { id, isDone } of ONLY) if (!knows(id) && isDone(truth, events)) learnt(id), over(id);
-    if (calm < 0.8 || quiet > 0 || line || later.length) return;
+    // The fight at the end has its own words, and nothing else is said there.
+    if (calm < 0.8 || quiet > 0 || line || later.length || (truth.sea.isFight && truth.giant.state === "body")) return;
     if (truth.since > 4) for (const { id, text, isNear } of ONLY) if (!knows(id) && !heard.has(id) && isNear(truth)) return quiet = 8, tell(id, text, 5);
     // Once, and once more when one has only bounced off.
     const often = heard.get("tail") ?? 0;
-    if (!knows("sock") && truth.time > 6 && (often < 1 || (often < 2 && bounced >= 3)) && creatures.some((one) => one.fit === "sock" && one.id !== truth.giant.id && near(one) < 6)) return bounced = 0, quiet = 5, tell("tail", "Golden tail: bite from behind", 6);
+    if (!knows("sock") && truth.time > 6 && (often < 1 || (often < 2 && bounced >= 3)) && creatures.some((one) => one.fit === "sock" && !one.bitten && one.id !== truth.giant.id && near(one) < 6)) return bounced = 0, quiet = 5, tell("tail", "Golden tail: bite from behind", 6);
     const side = Math.sign(Math.cos(you.heading)) || 1;
     if (!knows("dash") && isTested && you.breath > 0.8 && (heard.get("dash") ?? 0) < 2 && !creatures.some((one) => one.fit !== "food" && near(one) < 5) && creatures.filter((one) => one.fit === "food" && !one.heldBy && near(one) < 9 && (one.x - you.x) * side > 0).length >= 3) quiet = 25, tell("dash", `${page.classList.contains("touch") ? "Second finger: dash" : "Hold to dash"}. It costs a little size.`, 6, true);
   }
@@ -87,6 +88,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         else if (event.kind === "swallowed") (bar.style.transform = "scaleX(0)"), press.style.setProperty("--long", `${inside?.left ?? 3}s`);
         else if (event.kind === "sock" && event.state === "done") learnt("sock"), over("tail");
         else if (event.kind === "dash" && event.state === "begins") learnt("dash"), over("dash");
+        // Gold is what one can bite. Said once, while it lies there for the first time.
+        else if (event.kind === "arm" && event.state === "misses" && !knows("tip")) tell("tip", "Golden tip: bite it off", 2.4);
+        else if (event.kind === "arm" && event.state === "bitten") learnt("tip"), over("tip");
         else if (event.kind === "ready") tell("great", `Now swallow the ${truth.sea.giant.name}. ${truth.sea.giant.way}.`, 6);
         // Its new name is the one line of that moment. The rest comes after it.
         else if (event.kind === "evolved") (name.textContent = nameOf(event.form)), name.classList.add("on"), (named = NAMED);

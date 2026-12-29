@@ -7,6 +7,8 @@ import { createWeeds } from "./weed.ts";
 
 /** The ribbons of a dash: points along each, seconds that they last, and how wide they are, in your widths. */
 export const RIBBON = { joints: 24, lasts: 0.46, wide: 0.105 } as const;
+/** Plum, dark cherry and ember. */
+const CHERRY: readonly Colour[] = [[0.20, 0.03, 0.17], [0.22, 0.025, 0.10], [0.95, 0.42, 0.14]];
 const FOAM: Colour = [0.86, 0.97, 1.0], SAND: Colour = [1.0, 0.90, 0.72], SPECK: Colour = [0.95, 1.0, 0.92];
 /** Drops of juice that fly about when somebody bursts. */
 const DROPS = 1000;
@@ -163,7 +165,11 @@ export function createWater(): Clouds {
       for (let i = 0; i < 7; i++) bubble(x + 0.35 * you.width * noseX(you), y + 0.35 * you.width * noseY(you) - 0.1 * you.width, you.width * (0.03 + 0.06 * random()));
     } else if (event.kind === "leap") crown(event.x, event.width, 0.55 * event.speed, you.speed * Math.cos(you.heading)), foam(event.x, event.y - event.width, event.width, 0.5 * event.speed, 0);
     else if (event.kind === "splash") crown(event.x, event.width, event.speed, you.speed * Math.cos(you.heading)), foam(event.x, event.y, event.width, event.speed, you.speed * Math.cos(you.heading));
-    else if (event.kind === "burst") burst(event.x, event.y, event.width, event.colour, you.heading, juices, view);
+    else if (event.kind === "arm" && event.state === "bitten") {
+      // The juice of liquorice: dark cherry with plum and a spark of ember in it, round and thick. Never red alone.
+      pushes.push({ x: event.x, y: event.y, strong: 4 * you.width, wide: 0.8 * you.width, age: 0 }), juice?.wear([...juices.slice(0, 5), ...CHERRY]), juice?.burst({ x: event.x, y: event.y, width: 0.7 * you.width, heading: you.heading, colours: [5, 6, 5, 6, 6, 7], drops: 220, fast: 10, lasts: 1.6 }, view);
+      for (let i = 0; i < 14; i++) bubble(event.x, event.y, you.width * (0.03 + 0.07 * random()));
+    } else if (event.kind === "burst") burst(event.x, event.y, event.width, event.colour, you.heading, juices, view);
     else if (event.kind === "press") {
       // A little of its juice is pressed out through the cracks.
       const one = inside && creatures.find(({ id }) => id === inside.by);

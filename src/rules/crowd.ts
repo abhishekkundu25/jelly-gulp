@@ -138,7 +138,7 @@ export function createCrowd(world: World) {
       let seen = 0;
       for (let i = creatures.length - 1; i >= 0; i--) {
         const one = creatures[i]!;
-        if (one.heldBy || one.id === world.truth.giant.id || you.sockOf === one.id || world.truth.inside?.by === one.id) continue;
+        if (one.heldBy || one.isLed || one.id === world.truth.giant.id || you.sockOf === one.id || world.truth.inside?.by === one.id) continue;
         const x = Math.abs(one.x - view.x) - wide, y = Math.abs(one.y - view.y) - tall, off = Math.max(x, y);
         // Whoever is far off is gone.
         if (off > (one.home ? (one.habit === "hangs" ? 16 : 7) : 9 + 1.5 * one.width)) { creatures.splice(i, 1); continue; }
