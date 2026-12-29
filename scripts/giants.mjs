@@ -7,8 +7,8 @@ page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 1500
 await page.goto(`${process.env.URL ?? "http://localhost:5293/"}?still&seed=7&width=${what === "sock" ? Math.max(1, Number(width) / 1.6) : 1}&runs=9`), await page.waitForFunction(() => window.gulp);
 if (process.env.NEAR) await page.evaluate((near) => { window.NEAR = near; }, Number(process.env.NEAR));
 const told = await page.evaluate(async ([what, kind, width, pictures, apart]) => {
-  const { rules, hand, bodies, step, draw, expect } = window.gulp, { truth } = rules, dt = 1 / 60, canvas = document.querySelector("canvas");
-  await expect([kind]);
+  const { rules, hand, bodies, step, draw, ready } = window.gulp, { truth } = rules, dt = 1 / 60, canvas = document.querySelector("canvas");
+  await ready.meets([kind]);
   const { view } = truth, point = (x, y) => hand.mouse((0.5 + (x - view.x) / view.wide) * innerWidth, (0.5 - (y - view.y) / view.tall) * innerHeight);
   rules.press();
   const look = { ...truth.sea.look, water: [[0.42, 0.80, 0.95], [0.12, 0.48, 0.80], [0.04, 0.22, 0.52]], light: [0.90, 0.98, 1.0], ground: [0.80, 0.86, 0.94], hills: [[0.34, 0.50, 0.98], [0.30, 0.70, 0.95], [0.46, 0.44, 0.96], [0.30, 0.62, 1.00]] };

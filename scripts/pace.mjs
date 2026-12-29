@@ -13,7 +13,7 @@ let isBad = false;
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(`${process.argv[2]?.startsWith("http") ? process.argv[2] : server.url}?seed=7${process.argv.includes("large") ? "&width=2.8" : dashes ? "&width=2" : ""}`), await page.waitForTimeout(2000), await page.mouse.move(720, 450), await page.mouse.down(), await page.mouse.up();
-  await page.evaluate(() => { window.told = []; const look = (time) => { const { you, view, inside, sockOf, phase } = window.gulp.rules.truth; window.told.push([time, you.x, you.y, view.x, view.y, view.tall, inside || you.sockOf || phase !== "running" ? 1 : 0, you.rush > 0 ? 1 : 0]), requestAnimationFrame(look); }; requestAnimationFrame(look); });
+  await page.evaluate(() => { window.told = []; const look = (time) => { const { you, view, inside, sockOf, phase } = window.gulp.rules.truth; window.told.push([time, you.x, you.y, view.x, view.y, view.tall, inside ? 2 : you.sockOf || phase !== "running" ? 1 : 0, you.rush > 0 ? 1 : 0]), requestAnimationFrame(look); }; requestAnimationFrame(look); });
   for (let round = 0; round < 2; round++) for (const [x, y] of [[1200, 450], [1200, 250], [300, 300], [300, 650], [1100, 650], [720, 200]]) await page.mouse.move(x, y, { steps: 4 }), dashes && (await page.mouse.down()), await page.waitForTimeout(dashes ? 600 : 1100), dashes && (await page.mouse.up(), await page.waitForTimeout(500));
   const told = await page.evaluate(() => window.told), you = [], view = [], zoom = [], jerk = [];
   for (let i = 1; i < told.length; i++) {

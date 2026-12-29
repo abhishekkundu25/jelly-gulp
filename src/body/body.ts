@@ -16,7 +16,7 @@ const JOINTS = 13, PULLS = 1.2;
 /** Everything that can be tuned, in widths and seconds. */
 export const FEEL = {
   /** The tail points where the head did so many seconds ago, up and down and round to the other side. A larger one by its clock. */
-  late: { tips: 0.20, turns: 0.17, /** And its head goes round itself, but for yours, which does as the rules say: so often a second, over how long it is. */ round: 2.3 },
+  late: { tips: 0.20, turns: 0.17, /** The end of a long tail comes round later still, by so many seconds, from this part of it on, and that begins with one so many widths long. */ ends: 0.055, from: 0.45, long: 2.7, /** And its head goes round itself, but for yours, which does as the rules say: so often a second, over how long it is. */ round: 2.3 },
   /**
    * A body bends where it is thin: so many times as easily where it is half as thick. Its skin on the inner side never gets shorter than this part of what it is,
    * and all of it together bends by no more than so many radians. A trunk is therefore nearly stiff, and the tail trails behind it.
@@ -113,7 +113,8 @@ export class Body {
   /** Where the tail points, which is where the head did a little earlier: up and down, and round. */
   private readonly trails: Swing;
   private readonly trailing: Swing;
-  private readonly bending: { readonly gives: Float64Array; readonly most: number };
+  /** The same for the end of a long tail. */
+  private readonly ends: readonly [Swing, Swing];
   private readonly backs = new Float64Array(3 * JOINTS);
   private readonly ways = new Float64Array(3 * JOINTS);
   /** Which way is up at each joint, before it is set square to where that goes: it comes out of the same angles, so that it never turns over. */
@@ -186,7 +187,7 @@ export class Body {
   readonly throat: number;
   constructor(skin: Skin, lead: Lead, dye: readonly [number, number, number]) {
     this.own = dye, this.skin = skin, this.narrow = lead.isLed ? 1 : skin.mouth, this.widest = 0.8 * Math.max(...skin.radius.subarray(0, AROUND * Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))))), this.throat = Math.max(...Array.from({ length: Math.max(2, Math.round((0.45 / skin.long) * (ALONG - 1))) }, (_, i) => skin.radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND)), this.size = { at: lead.width, speed: 0 };
-    this.runs = [{ at: lead.x, speed: lead.vx }, { at: lead.y, speed: lead.vy }], this.times(), this.pitches.fill(lead.pitch), this.rounds.fill(Math.acos(clamp(lead.roll, -1, 1))), this.turning = { at: this.rounds[0]!, speed: 0 }, this.trails = { at: lead.pitch, speed: 0 }, this.trailing = { at: this.rounds[0]!, speed: 0 }, this.bending = bendingOf(skin);
+    this.runs = [{ at: lead.x, speed: lead.vx }, { at: lead.y, speed: lead.vy }], this.times(), this.pitches.fill(lead.pitch), this.rounds.fill(Math.acos(clamp(lead.roll, -1, 1))), this.turning = { at: this.rounds[0]!, speed: 0 }, this.trails = { at: lead.pitch, speed: 0 }, this.ends = [{ at: lead.pitch, speed: 0 }, { at: this.rounds[0]!, speed: 0 }], this.trailing = { at: this.rounds[0]!, speed: 0 };
     this.swims(lead, 0), this.frames();
     for (let i = 0; i < ALONG; i++) this.dye.set(dye, 3 * i);
   }
@@ -286,6 +287,8 @@ export class Body {
     if (lead.isLed) rounds[0] = Math.acos(clamp(lead.roll, -1, 1)), this.turning.at = rounds[0]!, this.turning.speed = 0;
     else follow(this.turning, Math.acos(clamp(lead.roll, -1, 1)), late.round / this.skin.long, dt), rounds[0] = this.turning.at;
     follow(this.trails, pitches[0]!, (0.35 * slow) / late.tips, dt), follow(this.trailing, rounds[0]!, (0.35 * Math.sqrt(slow)) / late.turns, dt);
+    const [endUp, endRound] = this.ends, longer = clamp(this.skin.long - late.long, 0, 1.5);
+    follow(endUp, this.trails.at, (0.35 * slow) / late.ends, dt), follow(endRound, this.trailing.at, (0.35 * Math.sqrt(slow)) / late.ends, dt);
     follow(this.leaning, this.over ? 0 : clamp(lean.much * lead.bend * side, -0.5, 0.5), lean.often * this.clock, dt);
     roll.fill(this.leaning.at);
     const fast = Math.hypot(runs[0].speed, runs[1].speed) / this.width;
@@ -293,10 +296,12 @@ export class Body {
     const ways = [Math.sin(this.beat - 5.4) * 0.9, 0.4 * Math.sin(0.55 * this.beat) - 0.03 * (this.pushX * noseX(lead) + this.pushY * noseY(lead)), Math.sin(0.5 * this.beat + 1)] as const;
     fins.forEach((fin, i) => swing(fin, clamp(ways[i]!, -1.2, 1.2), this.clock, 0.5, dt));
     // What it bends in all, on each joint as much as it gives there: the tail is where the head was, and beats. However hard the turn, it comes to its limit softly.
-    const { gives, most } = this.bending, much = mix(beat.least, beat.most, this.works), tail = this.trails.at - pitches[0]!, aside = this.trailing.at - rounds[0]!;
+    const { gives, most } = bendingOf(this.skin), much = mix(beat.least, beat.most, this.works), tail = this.trails.at - pitches[0]!, aside = this.trailing.at - rounds[0]!;
     for (let i = 1; i < JOINTS; i++) {
       const s = i / (JOINTS - 1), beats = 1.7 * much * Math.sin(this.beat - 6.2832 * beat.wave * s);
       pitches[i] = pitches[0]! + most * Math.tanh((tail + beats) / most) * gives[i]!, rounds[i] = rounds[0]! + most * Math.tanh(aside / most) * gives[i]!;
+      const behind = longer * smooth(late.from, 1, s);
+      if (behind) pitches[i]! += behind * (endUp.at - this.trails.at), rounds[i]! += behind * (endRound.at - this.trailing.at);
     }
   }
 

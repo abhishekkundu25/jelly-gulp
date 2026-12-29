@@ -39,14 +39,16 @@ try {
     await seen.mouse.move(x, y), await wait(250);
   }
   const later = await colours(seen, `${kind}-later`), after = await seen.evaluate(() => window.gulp.rules.truth.size);
-  check("there is a picture", Math.min(first, later) > 200, `${first} and ${later} colours in the middle`), check("ten seconds of play make one larger", after > small, `${(1000 * small).toFixed(1)} to ${(1000 * after).toFixed(1)} mm`), await seen.close();
+  check("there is a picture", Math.min(first, later) > 200, `${first} and ${later} colours in the middle`), check("ten seconds of play make one larger", after > small, `${(1000 * small).toFixed(1)} to ${(1000 * after).toFixed(1)} mm`), check("by then the juice of a burst is ready", await seen.evaluate(() => !!window.gulp.water.juice)), await seen.close();
   const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
   watch(page), await page.goto(`${server.url}?seed=5`), await page.waitForFunction(() => window.gulp && !document.querySelector("#wake")), await wait(300);
   check("waits with the line", (await state(page)).phase === "waiting");
+  // Only who lives where one begins is made ready before that.
+  check("nobody waits for those who come later", (await page.evaluate(() => [...window.gulp.ready.known].join(" "))).startsWith("you bean shrimp puffer"));
   // What is made ready while one plays is nothing to be seen: once a rehearsed burst stood in the water like a black stone.
   let shown = 0;
   for (let i = 0; i < 20; i++) shown = Math.max(shown, await page.evaluate(() => window.gulp.water.juice?.drops ?? 0)), await wait(100);
-  check("no juice before anybody bursts", shown === 0 && (await page.evaluate(() => !!window.gulp.water.juice)), `${shown} drops`);
+  check("no juice before anybody bursts", shown === 0, `${shown} drops`);
   await page.mouse.move(700, 380), await page.mouse.move(1000, 380), await wait(1900);
   let now = await state(page);
   check("moving the mouse begins, without a press", now.phase === "running" && now.x > 1.5, `x ${now.x.toFixed(1)}`), check("the line is gone", Number(now.shown) < 0.1, now.shown);

@@ -62,6 +62,8 @@ export interface World {
   /** How the giant moves the water at a place, in units a second. */
   flow(x: number, y: number, out: [number, number]): void;
   make(more: Partial<Swimmer>): Swimmer;
+  /** Whether one of that kind may come already: its body is made ready while one plays. */
+  knows(kind: KindId): boolean;
 }
 
 /** What one that is `ratio` times as wide as you is to you. */

@@ -25,7 +25,7 @@ export function createSwarm(world: World) {
   /** Fills it up as long as nobody sees it. */
   function fill(members: readonly Swimmer[], dt: number): void {
     const lives = hereOf(world).lives.find(({ habit }) => habit === "swarms");
-    if (!lives) return;
+    if (!lives || !world.knows(lives.kind)) return;
     const { view, sea } = truth, { creatures, random } = world, most = lives.shoal[1], wide = 0.5 * view.wide + SWARM.long + 2;
     if (!members.length) side = toSide = random() < 0.5 ? 1 : -1, x = view.x - side * wide, y = clamp(world.you.y + between(random, [-2, 2]), 4, truth.tall - 4), many = 0, wave = 9;
     const isSeen = Math.abs(x - view.x) < wide - 1;

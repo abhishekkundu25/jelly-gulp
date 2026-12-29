@@ -1,5 +1,5 @@
 import { clamp, ease, smooth, wrap } from "../../core.ts";
-import { formOf, made, making } from "../../looks/forms.ts";
+import { formOf, made } from "../../looks/forms.ts";
 import { FEAST, isSeen, type Find, type Piece, type Play, type Where } from "../find.ts";
 
 /** So far beside you the mirror stands as it comes, in units, so far off you may be to swim with it, and all of a round has to be swum before it has half forgotten the beginning. */
@@ -40,6 +40,6 @@ function begins({ truth, side }: Where): Play {
   };
 }
 export const find: Find = {
-  kinds: { twin: { make: () => made(...rosy()), pieces: () => making(...rosy()), tall: 1.08 * formOf(1).high, shows: 0.46, heart: [0.26, -0.06, 0.21] } }, begins,
+  kinds: { twin: { make: () => made(...rosy()), tall: 1.08 * formOf(1).high, shows: 0.46, heart: [0.26, -0.06, 0.21] } }, begins,
   sits: (time) => [{ kind: "twin", x: 0.12, y: 0.03 * Math.sin(1.5 * time), width: 0.66, beat: 4 * time, pitch: 0.06 * Math.sin(0.9 * time), dye: ROSE, heart: HEART }],
 };

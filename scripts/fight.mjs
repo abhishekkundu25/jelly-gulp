@@ -10,7 +10,7 @@ page.on("pageerror", (e) => console.log("ERROR", String(e).slice(0, 400))), awai
 await page.goto(`${process.env.GAME ?? "http://localhost:5377/"}?still&seed=${seed}&runs=9&depth=11&width=1.38`), await page.waitForFunction(() => window.gulp, null, { timeout: 60000 }), await page.addScriptTag({ content: code });
 const all = await page.evaluate(async ([hand, seed, big]) => {
   const { rules, step, draw } = window.gulp, { truth } = rules, by = window.hands.HANDS[hand](seed), canvas = document.querySelector("canvas"), out = [], told = [], w = big ? canvas.width : 480, h = Math.round((w * canvas.height) / canvas.width);
-  await window.gulp.expect(["kraken", "arm", "tip", "calf"]); for (let i = 0; i < 3000 && window.gulp.prepare() < 1; i++) await new Promise((r) => setTimeout(r, 4));
+  await window.gulp.ready.meets(["kraken", "arm", "tip", "calf"]); for (let i = 0; i < 3000 && window.gulp.prepare() < 1; i++) await new Promise((r) => setTimeout(r, 4));
   rules.press(), document.getElementById("wake")?.remove();
   let time = 0, label = "";
   const keep = (what) => { const copy = Object.assign(document.createElement("canvas"), { width: w, height: h }), pen = copy.getContext("2d"); pen.drawImage(canvas, 0, 0, w, h), (pen.font = "600 17px system-ui"), (pen.fillStyle = "#fff"), pen.fillText(`${time.toFixed(1)} s  ${what}`, 10, h - 12); const said = document.querySelector(".say.on")?.textContent; if (said) pen.fillText(`"${said}"`, 10, h - 34); out.push(copy.toDataURL("image/jpeg", 0.85)); };

@@ -1,7 +1,6 @@
 import type { GameEvent, Rules, Scene, Truth } from "../contract.ts";
 import type { Shown } from "../looks/draw.ts";
-import type { Form } from "../looks/form.ts";
-import { shapeOf, take } from "../looks/shapes.ts";
+import { makes, take } from "../looks/shapes.ts";
 import { shownOf } from "./draw.ts";
 import type { Find } from "./find.ts";
 import { load, save } from "./keep.ts";
@@ -21,10 +20,9 @@ export function createFinds({ page, rules, isFirst, meets }: { readonly page: HT
   let rests = 0;
   function give(kinds: Find["kinds"], done?: () => void): void {
     for (const [id, kind] of Object.entries(kinds)) {
-      // Its form, its skin, and then the chip gets it: each is a job of its own, for slow processors.
-      let form: Form | undefined;
-      const goes = kind.pieces?.();
-      take(id, { ...kind, make: () => form ?? kind.make() }), jobs.push(() => { if (!goes) return void (form = kind.make()); const next = () => { const { done, value } = goes.next(); if (done) form = value; else jobs.unshift(next); }; next(); }, () => (shapeOf(id), void (form = undefined)), () => meets(id));
+      // Its shape, a millisecond at a time, and then the chip gets it.
+      const goes = (): void => { const start = performance.now(); while (!makes(id)) if (performance.now() - start > 1) return void jobs.unshift(goes); };
+      take(id, kind), jobs.push(goes, () => meets(id));
     }
     if (done) jobs.push(done);
   }

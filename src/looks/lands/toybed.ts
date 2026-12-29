@@ -7,12 +7,14 @@ import { tower } from "./lighthouse.ts";
 
 const PLUM: readonly Dye[] = [[150, 104, 196], [116, 128, 206], [176, 112, 178]];
 /** Puts another thing among these, so large and leaning so far. */
-function put(form: Form, of: Form, x: number, y: number, size: number, lies = 0, z = 0): Form {
+const put = (form: Form, of: Form, x: number, y: number, size: number, lies = 0, z = 0): Form => form.later(puts(form, of, x, y, size, lies, z));
+function* puts(form: Form, of: Form, x: number, y: number, size: number, lies: number, z: number): Generator<void> {
+  while (!of.goes()) yield;
   const first = form.position.length / 3, c = Math.cos(lies), s = Math.sin(lies);
   for (let i = 0; i < of.position.length; i += 3) { const [a, b, d, na, nb, nd] = [of.position[i]!, of.position[i + 1]!, of.position[i + 2]!, of.normal[i]!, of.normal[i + 1]!, of.normal[i + 2]!]; form.position.push(x + size * (c * a - s * b), y + size * (s * a + c * b), z + size * d), form.normal.push(c * na - s * nb, s * na + c * nb, nd); }
+  yield;
   form.colour.push(...of.colour), form.place.push(...of.place), form.loose.push(...of.loose);
   for (const i of of.index) form.index.push(first + i);
-  return form;
 }
 /** Where the KRAKEN rests: pillows of plum velvet, and all around the toys that it has collected: small boats, a lighthouse, a great wheel, a bus. Nobody had known that it plays. 1 high at its toys and over four times as wide. */
 function toybed(): Form {

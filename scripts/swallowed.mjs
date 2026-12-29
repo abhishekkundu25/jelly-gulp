@@ -8,7 +8,7 @@ const rows = await Promise.all(asked.map(async (one) => {
   page.on("pageerror", (error) => console.log(kind, String(error).slice(0, 300))), await page.routeWebSocket(/.*/, () => {});
   await page.goto(`${process.env.GAME ?? "http://localhost:5297/"}?still&seed=7&runs=9`), await page.waitForFunction(() => window.gulp), await page.evaluate(acts);
   const told = await page.evaluate(async ({ kind, width, half, blows }) => {
-    await window.gulp.expect([kind]);
+    await window.gulp.ready.meets([kind]);
     const { rules, step, draw } = window.gulp, canvas = document.querySelector("canvas"), all = [];
     window.past({ kind, width, half, hunts: true, blows: Math.max(blows, 1.0001), seconds: 0.05 }, 7);
     const { truth } = rules, id = truth.creatures.find((other) => other.id > 1e6).id;

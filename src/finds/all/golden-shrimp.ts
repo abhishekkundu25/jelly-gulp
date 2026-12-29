@@ -16,14 +16,16 @@ const HONEY: Dye = [255, 158, 14], CREAM: Dye = [255, 226, 120], WARM = [1.10, 0
 
 /** A shrimp wrapped in gold: honey below and cream on its back. */
 function golden() {
-  const form = shrimp(), { colour, position, place } = form;
-  for (let i = 0; i < colour.length / 4; i++) {
-    if (colour[4 * i]! < 40 || place[4 * i + 1]! > 2.5) continue;
-    const dye = mixed(HONEY, CREAM, clamp(0.5 + 0.9 * position[3 * i + 1]!) ** 2);
-    for (let k = 0; k < 3; k++) colour[4 * i + k] = dye[k]!;
-    colour[4 * i + 3] = 0, place[4 * i + 2] = Math.max(place[4 * i + 2]!, place[4 * i + 1]! < 0.5 ? 0.22 : 0);
-  }
-  return form;
+  const form = shrimp();
+  return form.changed(() => { /* The shrimp is there already. */ }, () => {
+    const { colour, position, place } = form;
+    for (let i = 0; i < colour.length / 4; i++) {
+      if (colour[4 * i]! < 40 || place[4 * i + 1]! > 2.5) continue;
+      const dye = mixed(HONEY, CREAM, clamp(0.5 + 0.9 * position[3 * i + 1]!) ** 2);
+      for (let k = 0; k < 3; k++) colour[4 * i + k] = dye[k]!;
+      colour[4 * i + 3] = 0, place[4 * i + 2] = Math.max(place[4 * i + 2]!, place[4 * i + 1]! < 0.5 ? 0.22 : 0);
+    }
+  });
 }
 function begins({ truth, random, side }: Where): Play {
   const w = HOP.wide, own = quick(w), { view } = truth;

@@ -9,7 +9,7 @@ import { driftAt } from "../rules/currents.ts";
 import { lightAt } from "../rules/dark.ts";
 import { standing, type Around } from "./stands.ts";
 import { createThick } from "./thick.ts";
-import { isHere, lookOf } from "./shapes.ts";
+import { isMade, lookOf } from "./shapes.ts";
 
 /** Your own light, in every sea: a coral heart in a body as clear as water. */
 const CLEAR: Colour = [0.90, 0.985, 0.99], HEART: Colour = [1.25, 0.27, 0.12];
@@ -65,7 +65,7 @@ export function createCast() {
       shines.push(...(isBare ? all.shines.map((one) => ({ ...one, much: much * one.much })) : all.shines));
     }
     // Where it bubbles there is a vent of sugar in the ground, and it shines.
-    if (isHere("vent")) for (const { x, wide } of truth.springs ?? []) if (Math.abs(x - truth.view.x) < 0.5 * truth.view.wide + 2 * wide) near.push({ kind: "vent", x: x - truth.view.x, y: grown * (groundAt(x) - 0.06 * wide) - truth.view.y, width: 0.62 * wide * grown, heading: 0, roll: Math.sin(7 * x) < 0 ? -1 : 1, bend: 0, beat: 0, dye: VENTS[Math.floor(Math.abs(x)) % VENTS.length]!, seed: -1, far: 0, ...SIGNS.none });
+    if (isMade("vent")) for (const { x, wide } of truth.springs ?? []) if (Math.abs(x - truth.view.x) < 0.5 * truth.view.wide + 2 * wide) near.push({ kind: "vent", x: x - truth.view.x, y: grown * (groundAt(x) - 0.06 * wide) - truth.view.y, width: 0.62 * wide * grown, heading: 0, roll: Math.sin(7 * x) < 0 ? -1 : 1, bend: 0, beat: 0, dye: VENTS[Math.floor(Math.abs(x)) % VENTS.length]!, seed: -1, far: 0, ...SIGNS.none });
     // Whatever has only just been fetched grows out of the ground.
     for (const list of [far, near]) for (const [i, one] of list.entries()) {
       if (!came.has(one.kind)) came.set(one.kind, time);

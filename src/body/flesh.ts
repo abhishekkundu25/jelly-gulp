@@ -29,6 +29,8 @@ export const FLESH = {
   limit: 0.25,
   /** How much of the swing of its outline one sees of yours, when it is only swimming that sets that off. */
   yours: 0.45,
+  /** And of all of its swinging when you have become long: a circle flings that out farther. From which length on, and over how much more of it. */
+  long: { much: 0.76, from: 2.7, over: 0.4 },
   /** How much wider a slice gets around a meal, and how the swell that a meal sends on runs from the mouth to the tail: how much wider, how long it is, in how many seconds. */
   meal: 0.30, swell: { much: 0.62, long: 0.20, goes: 0.42 },
 } as const;
@@ -119,7 +121,7 @@ export class Flesh {
       more = (more + swell) * (1 - of.pressed(ends * here));
       body[sizes + 3 * i] = long, body[sizes + 3 * i + 1] = 0.25 * (side[i]! + side[i + 1]!) * w * more, body[sizes + 3 * i + 2] = 0.125 * (high[i]! + low[i]! + high[i + 1]! + low[i + 1]!) * w * more;
     }
-    body[first + 48] = ends, body[first + 49] = Math.min(1, this.soft) * (of.over ? 0.35 : 1), body[first + 51] = of.isYours ? FLESH.yours : 1, body[first + 50] = FLESH.limit * mix(1, 2.2, clamp(this.soft - 1));
+    body[first + 48] = ends, body[first + 49] = Math.min(1, this.soft) * (of.over ? 0.35 : of.isYours ? mix(1, FLESH.long.much, clamp((of.skin.long - FLESH.long.from) / FLESH.long.over)) : 1), body[first + 51] = of.isYours ? FLESH.yours : 1, body[first + 50] = FLESH.limit * mix(1, 2.2, clamp(this.soft - 1));
   }
 
   /** The one that is being measured, a little at a time. */

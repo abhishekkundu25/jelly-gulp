@@ -94,7 +94,8 @@ export function createGpu(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("webgl2", { alpha: true, depth: false, stencil: false, antialias: false, powerPreference: "high-performance" });
   if (!context) throw new Error("This device has no WebGL 2");
   const gl = context, textures: Texture[] = [], targets: Target[] = [], passes: Pass[] = [], meshes = new Set<Mesh>();
-  let parallel: { readonly COMPLETION_STATUS_KHR: number } | null = null, current: Target | null = null, /** What was drawn with last: all is set for it. */ last: Pass | null = null, nothing: WebGLVertexArrayObject | null = null, fence: WebGLSync | null = null;
+  let parallel: { readonly COMPLETION_STATUS_KHR: number } | null = null, current: Target | null = null, /** What was drawn with last: all is set for it. */ last: Pass | null = null, nothing: WebGLVertexArrayObject | null = null;
+  const fences: WebGLSync[] = [];
   /** By their text, since each new one keeps the compiler busy. */
   const shaders = new Map<string, WebGLShader>(), programs = new Map<string, WebGLProgram>();
   /** What each program asks for. Passes that share one share this too, since it keeps what it was told. */
@@ -281,7 +282,7 @@ export function createGpu(canvas: HTMLCanvasElement) {
     if (![gl.getExtension("EXT_color_buffer_float"), gl.getExtension("EXT_color_buffer_half_float")].some(Boolean) && !gl.isContextLost()) throw new Error("This device cannot draw the jelly");
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.depthFunc(gl.LEQUAL);
-    current = null, last = null, fence = null, nothing = gl.createVertexArray();
+    current = null, last = null, fences.length = 0, nothing = gl.createVertexArray();
     shaders.clear(), programs.clear(), asked.clear();
     textures.forEach(makeTexture);
     targets.forEach(makeTarget);
@@ -343,13 +344,12 @@ export function createGpu(canvas: HTMLCanvasElement) {
       const wide = current?.texture.width ?? canvas.width, tall = current?.texture.height ?? canvas.height, [left, low, right, high] = box.map((v, i) => Math.round(Math.max(0, Math.min(1, v)) * (i % 2 ? tall : wide) + (i < 2 ? -1 : 1))) as [number, number, number, number];
       gl.enable(gl.SCISSOR_TEST), gl.scissor(left, low, Math.max(0, right - left), Math.max(0, high - low));
     },
-    /** Whether the chip has done all that was asked for before `mark`. */
-    get isDone(): boolean {
-      if (!fence || gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) return !fence;
-      gl.deleteSync(fence), (fence = null);
-      return true;
+    /** How much of what was marked the chip still has before it. */
+    get waiting(): number {
+      while (fences[0] && gl.clientWaitSync(fences[0], 0, 0) !== gl.TIMEOUT_EXPIRED) gl.deleteSync(fences.shift()!);
+      return fences.length;
     },
-    mark(): void { gl.deleteSync(fence), (fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)), gl.flush(); },
+    mark(): void { const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (fence) fences.push(fence); gl.flush(); },
     get areCompiled(): boolean { return passes.every(gpu.isCompiled); },
     /** Draws a shape, or so many corners that the shader places by their number. */
     draw: (pass: Pass, what: Mesh | number): void => draw(pass, what, gl.TRIANGLES, 0),

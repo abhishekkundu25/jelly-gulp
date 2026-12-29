@@ -62,7 +62,7 @@ export function createGiant(world: World) {
       if (!isReady && you.full * FIT.sock >= large) isReady = true, world.told.push({ kind: "ready" });
       if (sinks && giant.state === "rests" && body && Math.hypot(body.x - bed, body.y - lies(bed)) < GIANT.sunk * large) sinks = false;
       if (body) body.fit = isReady && !sinks ? "sock" : "large", isReady && (body.width += (large - body.width) * ease(dt, 0.8));
-      if (isReady && giant.state !== "rests" && truth.place === sea.places.length - 1) rest();
+      if (isReady && giant.state !== "rests" && truth.place === sea.places.length - 1 && world.knows(sea.giant.kind)) return rest();
       if (giant.state === "rests") { if (body && you.sockOf !== body.id) rests(dt); }
       else if (giant.state === "far") {
         if ((next -= dt) > 0) return;
@@ -75,7 +75,7 @@ export function createGiant(world: World) {
         if (giant.since > (isHere ? GIANT.shadow : GIANT.passes)) isHere ? say("current") : ((next = between(random, GIANT.between)), say("far"));
       }
       else if (giant.state === "current") {
-        if (giant.since < GIANT.current) return;
+        if (giant.since < GIANT.current || !world.knows(sea.giant.kind)) return;
         const off = (0.5 * large + GIANT.beside + 0.5 * you.width), above = you.y + off, below = you.y - off;
         lane = above < truth.tall - 0.5 * large ? above : below > 0.55 * large ? below : clamp(above, 0.55 * large, truth.tall - 0.45 * large);
         body = born(view.x - side * (0.5 * view.wide + 1.35 * large), lane);

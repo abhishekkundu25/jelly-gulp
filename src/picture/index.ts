@@ -46,7 +46,7 @@ function createPattern() {
 /** So many seconds the light takes from one place to the next. */
 const LIGHTS = 1.8;
 /** Puts the layers of a picture one over the other. What they are is in src/looks. */
-export function createPicture(canvas: HTMLCanvasElement): Picture {
+export function createPicture(canvas: HTMLCanvasElement, start?: readonly string[]): Picture {
   const gpu = createGpu(canvas), quick = pace(), pattern = createPattern(), cast = createCast();
   /** The same for all layers. `uSea` turns a place beside the middle of the view into one on the screen. */
   const shared: Uniforms = {
@@ -54,8 +54,8 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
     ...Object.fromEntries(Object.entries(numbersOf(lookIn(seaOf(0, 1), 0), undefined, 0)).map(([name, value]) => [name, { value }])),
     uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
   };
-  const looks = createLooks(gpu, shared), juice = createWaterLayer(gpu, shared, madeShown(floats), false), ribbons = createRibbonLayer(gpu, shared, madeShown), springs = createSpringLayer(gpu, shared, madeShown), streams = createStreamLayer(gpu, shared, madeShown), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
-  let grownBy = 1, lit: Scene["truth"]["sea"] | null = null, width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true, made = 0, atOnce = 1, asked = 0;
+  const looks = createLooks(gpu, shared, start), juice = createWaterLayer(gpu, shared, madeShown(floats), false), ribbons = createRibbonLayer(gpu, shared, madeShown), springs = createSpringLayer(gpu, shared, madeShown), streams = createStreamLayer(gpu, shared, madeShown), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
+  let grownBy = 1, lit: Scene["truth"]["sea"] | null = null, width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true, atOnce = 1, asked = 0;
   const layers: Layer[] = [juice, ribbons, springs, streams, behind, before];
   function size(): void {
     canvas.width = Math.max(1, Math.round(width * ratio * quick.share)), canvas.height = Math.max(1, Math.round(height * ratio * quick.share));
@@ -63,14 +63,16 @@ export function createPicture(canvas: HTMLCanvasElement): Picture {
   }
   return {
     prepare() {
-      if (!gpu.areCompiled || !gpu.isDone) return Math.min(made, 0.99);
-      const now = performance.now();
-      if (made === 1 && !layers.length) return 1;
+      // Two pieces wait while the chip has another, so that it never has nothing to do.
+      const { waiting } = gpu;
+      if (waiting > 2) return Math.min(looks.made, 0.99);
+      const now = performance.now(), isLast = looks.made === 1 && gpu.areCompiled;
+      if (isLast && !layers.length) return waiting ? 0.99 : 1;
       // As many at once as the chip has just done between two pictures: with a shader that it has never seen that may be one.
-      atOnce = now - asked < 25 ? 2 * atOnce : 1, asked = now;
-      for (let i = 0; i < atOnce && performance.now() - now < 6; i++) if (made < 1) made = looks.prepare(); else layers.pop()?.prepare?.();
+      atOnce = !waiting && now - asked < 25 ? 2 * atOnce : 1, asked = now;
+      for (let i = 0; i < atOnce && performance.now() - now < 6; i++) if (isLast) layers.pop()?.prepare?.(); else if (!looks.prepare()) break;
       gpu.mark();
-      return Math.min(made, 0.99);
+      return Math.min(looks.made, 0.99);
     },
     meets: looks.meets,
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },

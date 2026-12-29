@@ -9,20 +9,22 @@ const FROZEN = { wide: 0.95 } as const;
 const MINT: Dye = [150, 226, 246], SNOW: Dye = [240, 250, 255], SKY: Dye = [72, 176, 236], BLUSH: Dye = [255, 196, 190], COLD = [0.55, 0.85, 1.0] as const, WARM = [1.0, 0.62, 0.55] as const;
 /** The same shrimp in another skin: `low` below and `high` on its back. In the ice it is pale and blue, and once it is out it gets its colour back. */
 function dressed(low: Dye, high: Dye, milk: number): Form {
-  const form = shrimp(), { colour, position, place } = form;
-  for (let i = 0; i < colour.length / 4; i++) {
-    if (place[4 * i + 1]! > 2.5) continue;
-    const dye = mixed(low, high, clamp(0.5 + 0.9 * position[3 * i + 1]!));
-    for (let k = 0; k < 3; k++) colour[4 * i + k] = dye[k]!;
-    colour[4 * i + 3] = 0;
-    if (place[4 * i + 1]! < 0.5) place[4 * i + 2] = milk;
-  }
-  // A scarf, wound round its neck twice: it had been cold for long.
-  for (const [i, dye] of [SKY, SNOW, SKY].entries()) {
-    const way = 0.50 + 0.13 * i, r = 0.607, x = 0.08 + 1.12 * r * Math.cos(way), y = -0.18 + r * Math.sin(way), wide = 0.300 - 0.008 * i;
-    form.string((t) => { const a = Math.PI * (t - 0.5) * 1.06; return [x + wide * Math.cos(way) * Math.sin(a), y + wide * Math.sin(way) * Math.sin(a), wide * Math.cos(a)]; }, 0.052, { dye, milk: 0.95, sugar: 0.4 }, 26);
-  }
-  return form;
+  const form = shrimp();
+  return form.changed(() => { /* The shrimp is there already. */ }, () => {
+    const { colour, position, place } = form;
+    for (let i = 0; i < colour.length / 4; i++) {
+      if (place[4 * i + 1]! > 2.5) continue;
+      const dye = mixed(low, high, clamp(0.5 + 0.9 * position[3 * i + 1]!));
+      for (let k = 0; k < 3; k++) colour[4 * i + k] = dye[k]!;
+      colour[4 * i + 3] = 0;
+      if (place[4 * i + 1]! < 0.5) place[4 * i + 2] = milk;
+    }
+    // A scarf, wound round its neck twice: it had been cold for long.
+    for (const [i, dye] of [SKY, SNOW, SKY].entries()) {
+      const way = 0.50 + 0.13 * i, r = 0.607, x = 0.08 + 1.12 * r * Math.cos(way), y = -0.18 + r * Math.sin(way), wide = 0.300 - 0.008 * i;
+      form.string((t) => { const a = Math.PI * (t - 0.5) * 1.06; return [x + wide * Math.cos(way) * Math.sin(a), y + wide * Math.sin(way) * Math.sin(a), wide * Math.cos(a)]; }, 0.052, { dye, milk: 0.95, sugar: 0.4 }, 26);
+    }
+  });
 }
 function begins({ truth, side }: Where): Play | null {
   const edge = truth.view.x + side * (0.5 * truth.view.wide + 1), all = [edge, edge + side * 46] as const;

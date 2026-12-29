@@ -43,16 +43,29 @@ function opening([x, , thick]: readonly [number, number, number], nose: number, 
   return Math.max(0.05, 0.52 * Math.min(0.5 * (at(0) + at(AROUND / 2)), 1.15 * at(AROUND / 4)) - 0.5 * thick);
 }
 export function skinOf(shape: Shape): Skin {
-  let skin = known.get(shape);
-  if (skin) return skin;
+  while (!skins(shape));
+  return known.get(shape)!;
+}
+const open = new WeakMap<Shape, Generator<void>>();
+/** Goes on with that a little. True when it is done. */
+export function skins(shape: Shape): boolean {
+  if (known.has(shape)) return true;
+  let goes = open.get(shape);
+  if (!goes) open.set(shape, (goes = measuring(shape)));
+  return !!goes.next().done;
+}
+/** So many points at a time. */
+const POINTS = 1500;
+function* measuring(shape: Shape): Generator<void> {
   const { position, paint, loose } = shape, radius = new Float32Array(ALONG * AROUND);
   let nose = -9, tail = 9;
   const isBody = (i: number): boolean => (loose || paint[4 * i + 3]! > 127) && !(loose && (loose[2 * i + 1]! > 0.5 || loose[2 * i]! > 0));
   // A veil that hangs on as a tail is no part of the skin, but the body goes on to its end.
   const isLong = (i: number): boolean => isBody(i) || (loose !== undefined && loose[2 * i + 1]! < 0.5);
-  for (let i = 0; i < position.length / 3; i++) if (isLong(i)) nose = Math.max(nose, position[3 * i]!), tail = Math.min(tail, position[3 * i]!);
+  for (let i = 0; i < position.length / 3; i++) { if (isLong(i)) nose = Math.max(nose, position[3 * i]!), tail = Math.min(tail, position[3 * i]!); if (i % POINTS === 0) yield; }
   const long = nose - tail;
   for (let i = 0; i < position.length / 3; i++) {
+    if (i % POINTS === 0) yield;
     if (!isBody(i)) continue;
     const u = ((nose - position[3 * i]!) / long) * (ALONG - 1), y = position[3 * i + 1]!, z = position[3 * i + 2]!, v = (Math.atan2(z, y) / (2 * Math.PI)) * AROUND, k = (Math.round(v) + AROUND) % AROUND, far = Math.hypot(y, z);
     if (Math.abs(v - Math.round(v)) < 0.3) for (const a of [Math.floor(u), Math.ceil(u)]) radius[AROUND * a + k] = Math.max(radius[AROUND * a + k]!, far * (1 - 0.1 * Math.abs(u - a)));
@@ -71,10 +84,12 @@ export function skinOf(shape: Shape): Skin {
     before = now;
   }
   // Of all points on the front that are about so far from the middle, how far behind the nose they lie.
-  const edges = new Float32Array(EDGES);
+  const edges = new Float32Array(EDGES), front: number[] = [];
+  for (let i = 0; i < position.length / 3; i++) { const back = nose - position[3 * i]!; if (isBody(i) && back <= 0.42 * Math.min(1.2, long)) front.push(back, Math.hypot(position[3 * i + 1]!, position[3 * i + 2]!)); if (i % POINTS === 0) yield; }
   for (let e = 0; e < EDGES; e++) {
     let sum = 0, all = 0;
-    for (let i = 0; i < position.length / 3; i++) { const back = nose - position[3 * i]!; if (!isBody(i) || back > 0.42 * Math.min(1.2, long)) continue; const off = (Math.hypot(position[3 * i + 1]!, position[3 * i + 2]!) - e / EDGES) / 0.022, much = Math.exp(-off * off); sum += much * back, all += much; }
+    for (let i = 0; i < front.length; i += 2) { const back = front[i]!, off = (front[i + 1]! - e / EDGES) / 0.022, much = Math.exp(-off * off); sum += much * back, all += much; }
+    if (e % 8 === 0) yield;
     edges[e] = Math.max(e ? edges[e - 1]! : 0, all > 1e-3 ? sum / all : e ? edges[e - 1]! + 0.01 : 0);
   }
   let ball: Skin["ball"] = null;
@@ -88,6 +103,5 @@ export function skinOf(shape: Shape): Skin {
     for (let i = 0; i < ALONG; i++) out[i] = ((0.5 * shape.puffs) / most - 1) * (radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND);
     ball = { longer, out, middle: out.indexOf(Math.max(...out)) / (ALONG - 1), small: most, large: 0.5 * shape.puffs };
   }
-  known.set(shape, (skin = { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans, mouth: shape.lips ? opening(shape.lips, nose, long, radius) : 0, rolls: !!shape.rolls }));
-  return skin;
+  known.set(shape, { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans, mouth: shape.lips ? opening(shape.lips, nose, long, radius) : 0, rolls: !!shape.rolls });
 }

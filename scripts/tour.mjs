@@ -8,8 +8,8 @@ const browser = await chromium.launch(), page = await browser.newPage({ viewport
 page.on("pageerror", (error) => console.log("ERROR", String(error).slice(0, 800))), page.on("console", (message) => message.type() === "error" && console.log(message.text().slice(0, 500)));
 await page.goto(`${process.env.URL ?? "http://localhost:5293/"}?still&seed=${seed}&runs=9&depth=${Number(level) - 1}`), await page.waitForFunction(() => window.gulp);
 const told = await page.evaluate(async ([seed, most, isPhone]) => {
-  const { rules, step, draw, expect } = window.gulp, { truth } = rules, { HANDS } = await import("/tests/hands.ts"), { kindsIn, standsIn } = await import("/src/seas/stands.ts"), { lookIn, placeAt } = await import("/src/seas/ground.ts"), by = HANDS.good(seed), dt = 1 / 60, canvas = document.querySelector("canvas");
-  await expect(kindsIn(truth.sea)), rules.press();
+  const { rules, step, draw, ready, prepare } = window.gulp, { truth } = rules, { HANDS } = await import("/tests/hands.ts"), { standsIn } = await import("/src/seas/stands.ts"), { lookIn, placeAt } = await import("/src/seas/ground.ts"), by = HANDS.good(seed), dt = 1 / 60, canvas = document.querySelector("canvas");
+  await ready.ahead(truth, seed); while (prepare() < 1) await new Promise((next) => setTimeout(next)); rules.press();
   const W = isPhone ? 240 : 480, H = isPhone ? 519 : 300, columns = isPhone ? 8 : 4, many = isPhone ? 16 : 20, sheet = Object.assign(document.createElement("canvas"), { width: W * columns, height: H * Math.ceil(many / columns) }), pen = sheet.getContext("2d"), notes = [], from = truth.depth;
   let shot = 0, last = -99, water = 0, alone = 0, left = -1, isThrough = false, crossed = -99, was = {};
   const waters = [], alones = [], at = (n) => `${(n / 60).toFixed(0)} s`;

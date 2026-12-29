@@ -10,8 +10,5 @@ export function turned(form: Form, at: (u: number) => readonly [out: number, hig
 export const drips = (form: Form, from: number, to: number, y: (x: number) => number, z: number, size: number, dye: Dye = [255, 255, 255]): Form => form.string((t) => { const x = from + (to - from) * t; return [x, y(x) - 1.6 * size * Math.abs(Math.sin((9 * x) / Math.max(0.5, to - from) * 2.2)) ** 2, z]; }, size, { dye, milk: 1 }, 48);
 /** Something that shines by itself, near and far away: a flat round light. */
 export function glows(form: Form, [x, y, z]: readonly [number, number, number], [wide, high, deep]: readonly [number, number, number], dye: Dye): Form {
-  const from = form.place.length;
-  form.ball([x, y, z], [wide, high, deep], { dye }, 7, 20);
-  for (let i = from; i < form.place.length; i += 4) form.place[i + 1] = LAMP;
-  return form;
+  return form.changed(() => form.ball([x, y, z], [wide, high, deep], { dye }, 7, 20), (from) => { for (let i = 4 * from; i < form.place.length; i += 4) form.place[i + 1] = LAMP; });
 }
