@@ -85,10 +85,10 @@ vec3 waterAt(float high) {
 #ifndef TILE
 uniform sampler2D uLamps; // in a dark sea: what all that glows throws on what is near
 uniform float uDark; // how dark it is where nothing does
-// The water in the dark: calmer from top to bottom than by day, never bright above and never black below.
-vec3 nightAt(float y) { return 0.50 * mix(waterAt(y), uMiddle, 0.62) + 0.006; }
+// The water in the dark: its own colours, a little deeper, and never quite black below.
+vec3 nightAt(float y) { return 0.86 * waterAt(y) + 0.05 * uMiddle; }
 // A shade in it: a little darker than that.
-vec3 shadeAt(float y) { return 0.52 * nightAt(y) + 0.07 * uMiddle + 0.002; }
+vec3 shadeAt(float y) { return 0.48 * nightAt(y) + 0.06 * uMiddle; }
 // What is seen of something in the dark: near a lamp itself, in the light of that, and elsewhere only a shade, a little darker than the water and never black. `burns`: it glows by itself.
 vec3 inDark(vec3 light, vec2 beside, float burns) {
   if (uDark <= 0.0) return light;
