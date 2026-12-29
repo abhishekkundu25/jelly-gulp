@@ -8,7 +8,11 @@ import { details, type Detail } from "./details.ts";
 import { meals } from "./meals.ts";
 import { voices } from "./voices.ts";
 
-type Scene = Omit<Truth, "phase"> & { phase: Truth["phase"] | "rests" | "won" };
+type Scene = Omit<Truth, "phase"> & {
+  phase: Truth["phase"] | "rests" | "won";
+  carried?: number;
+  songs?: readonly { x: number; y: number; since: number }[];
+};
 
 type Cue = GameEvent | Detail | { kind: "song"; x: number; y: number } | { kind: "won" };
 
@@ -158,6 +162,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
         case "dash":
           dash(at, pan(e.x), e.state, growth);
           break;
+        case "bait":
+        case "ride":
         case "arm":
         case "ice":
         case "hint":
@@ -178,6 +184,10 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           const one = creatures.find(c => c.id === hunter);
           const side = one ? Math.sign(one.x - you.x) * .75 : 0;
           puffer = one?.kind === "puffer";
+          if (one?.kind === "angler" && events.some(c => c.kind === "bait" && c.id === hunter)) {
+            wind = undefined;
+            break;
+          }
           wind = puffer ? tone(at, side, 106, .19, .72, .94) : tone(at, side, 96, .236, .69, .68, 66, .47);
           noise(at, side, 195, puffer ? 900 : 620, .23, .58, .31);
           break;
@@ -217,7 +227,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           break;
         }
         case "giant":
-          if (e.state === "shadow" && !song) shadow(at, giant);
+          if (e.state === "shadow" && !song && !truth.songs?.length) shadow(at, giant);
           if (e.state === "rests") giants.clear();
           if (e.state === "current") noise(at, -.5 * giant.side, 174, 455, .34, .9, .7);
           break;
@@ -290,12 +300,20 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     if (quiet || (won && phase !== "pulling")) { bed.play(at, 12, 0); return; }
     if ((holding || you.dash > .1) && !inside && phase === "running") jet(at, you.dash, you.breath);
     if (phase === "running" && !inside && !you.sockOf) {
-      const source = song?.x ?? (giant.state === "rests" ? giant.bed : undefined);
-      if (source !== undefined) {
-        const x = clamp(1.9 * (source - you.x) / view.wide, -.91, .91);
+      const ring = song ?? truth.songs?.[0];
+      if (ring) {
+        const dx = ring.x - you.x, distance = Math.hypot(dx, ring.y - you.y) / view.wide;
+        const near = smooth(5, .25, distance), x = clamp(1.9 * dx / view.wide, -.91, .91);
         if (song) {
           bed.hush(at);
-          giants.sing(at, "blue", x, giant.state === "rests", true);
+          giants.sing(at, "blue", x, giant.state === "rests", near);
+        } else giants.guide(at, "blue", x, near);
+      } else if (giant.state === "rests" && giant.bed !== undefined) {
+        const x = clamp(1.9 * (giant.bed - you.x) / view.wide, -.91, .91);
+        // Where the rules time the rings, let them time the repeats too.
+        if (truth.songs) {
+          if (events.some(e => e.kind === "giant" && e.state === "rests")) giants.sing(at, giant.of, x, true);
+          giants.guide(at, giant.of, x, 1);
         } else giants.guide(at, giant.of, x);
       }
       giants.step(at);

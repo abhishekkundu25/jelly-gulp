@@ -9,6 +9,8 @@
  * left. Nothing that goes to the chip grows with how far somebody has swum.
  */
 
+import type { Shown } from "./looks/draw.ts";
+
 /** Names of creatures: a file in src/looks for each. */
 export type KindId = string;
 
@@ -71,6 +73,9 @@ export interface Creature {
 }
 
 export interface You extends Creature {
+  /** Where it swims, in units a second. */
+  readonly vx: number;
+  readonly vy: number;
   readonly pearls: number;
   /** How many of one colour in a row, and how many seconds are left of a rush. */
   readonly row: number;
@@ -225,6 +230,8 @@ export type GameEvent =
   /** The giant is swallowed: from now on the picture goes back. `sea` is the next one, which begins with `arrived`. */
   | { readonly kind: "pull"; readonly sea: Sea }
   | { readonly kind: "arrived" }
+  /** One of the 24 finds (src/finds): it is there and can be seen, or it is found, as the so many-th. */
+  | { readonly kind: "find"; readonly state: "comes" | "found"; readonly id: string; readonly name: string; readonly many: number; readonly x: number; readonly y: number }
   /** The ceiling of ice: you touch it and slide along, it breaks, or you leave it. */
   | { readonly kind: "ice"; readonly state: "slide" | "crack" | "off"; readonly x: number }
   /** A line of help has just come up. The page tells that, and the sound hears it in the next step. */
@@ -257,6 +264,8 @@ export interface Rules {
   shape(aspect: number): void;
   /** A new run at once, from the very beginning. After a loss a press goes on at the beginning of the same sea instead. */
   restart(seed: number): void;
+  /** What one of the finds does to you: nobody begins to hunt you for so many seconds, a push, or it is found and gives you its treat. */
+  find(does: { readonly calm?: number; readonly push?: readonly [x: number, y: number]; readonly isFound?: boolean }): void;
   /** The run as it is, or null when there is none. */
   keep(): Kept | null;
 }
@@ -473,6 +482,9 @@ export interface Scene {
   readonly bodies: Bodies;
   readonly water: Water;
   readonly events: readonly GameEvent[];
+  /** The finds among all that swims here, and what is drawn instead of all of it: their shelf. */
+  readonly finds?: Partial<Shown> | undefined;
+  readonly instead?: Shown;
 }
 
 /** Something that draws: water and light behind, creatures, juice before them. It has its own passes and buffers. */

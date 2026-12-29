@@ -35,7 +35,7 @@ export function bedOf({ stands = [] }: Pick<SeaLook, "stands">, x: number, side:
  * A bar in the sea: it begins at `under`, is `thick` and goes `long` to both sides of its middle. One that `shelters` has room for the small below it, `room` high as one
  * sees it. `id` is the number of the thing that it belongs to: what has broken (`Truth.cracks`, 1) is not there any more.
  */
-export interface Solid { readonly id: number; readonly x: number; readonly under: number; readonly room: number; /** How low that room goes, below the ground if it stands open to it. */ readonly floor: number; readonly long: number; readonly thick: number; readonly shelters: boolean; readonly kind: KindId }
+export interface Solid { readonly id: number; readonly x: number; readonly under: number; readonly room: number; readonly long: number; readonly thick: number; readonly shelters: boolean; readonly kind: KindId }
 /** All that is solid between two places, just as it is drawn. */
 export function solidsIn(where: Pick<Truth, "sea" | "place" | "borders" | "tall" | "cracks">, from: number, to: number): Solid[] {
   const x = 0.5 * (from + to), all: Solid[] = [];
@@ -44,9 +44,9 @@ export function solidsIn(where: Pick<Truth, "sea" | "place" | "borders" | "tall"
     if (!look.stands?.some(({ kind, far }) => !far && kind in SOLIDS)) continue;
     for (const { id, of, x: off, y, high, side } of standsIn(look, { x, y: 0, wide: to - from, tall: 1 }, where.tall, (at) => placeAt(where, at) === i)) {
       if (of.far || (where.cracks?.get(id) ?? 0) >= 1) continue;
-      for (const { from, to, y: middle, half, shelters = false, room } of SOLIDS[of.kind] ?? []) {
+      for (const { from, to, y: middle, half, shelters = false } of SOLIDS[of.kind] ?? []) {
         const under = y + high * (middle - half);
-        all.push({ id, kind: of.kind, x: x + off + 0.5 * side * (from + to) * high, under, room: !shelters ? Infinity : room ? room * high : under - groundAt(x + off), floor: room ? under - room * high : -1, long: 0.5 * (to - from) * high, thick: 2 * half * high, shelters });
+        all.push({ id, kind: of.kind, x: x + off + 0.5 * side * (from + to) * high, under, room: shelters ? under - groundAt(x + off) : Infinity, long: 0.5 * (to - from) * high, thick: 2 * half * high, shelters });
       }
     }
   }

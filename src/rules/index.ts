@@ -15,7 +15,7 @@ import { darkOf } from "./dark.ts";
 import { createPlaces, hereOf, leastOf } from "./places.ts";
 import { createLevel } from "./level.ts";
 import { think } from "./mind.ts";
-import { BELLY, BUMP, EAT, FIT, GIANT, HALF, THICK, HUNT, PLACES, LEVEL, quick, SOCK, within } from "./numbers.ts";
+import { BELLY, BUMP, EAT, FINDS, FIT, GIANT, HALF, THICK, HUNT, PLACES, LEVEL, quick, SOCK, within } from "./numbers.ts";
 import { lies, swim, SWIM, turn } from "./swim.ts";
 import { createTables } from "./tables.ts";
 import { createView, VIEW } from "./view.ts";
@@ -114,7 +114,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
   }
   /** What is near to your mouth: food goes in, others are bumped, and a tail that glows can be had. */
   function meet(one: Swimmer, dt: number): number {
-    if ((one.isBehind && one.fit !== "food") || (one.home && one.habit === "hangs" && !truth.sea.isOpen)) return 0;
+    if ((one.isBehind && one.fit !== "food") || (one.habit === "hangs" && tables.near.some(({ id, kind }) => kind === "floe" && id === one.home?.id))) return 0;
     const w = you.width, wide = you.rush > 0 ? EAT.wider : 1, [dx, dy] = nearest(one), far = Math.hypot(dx, dy) || 1e-6, cos = noseX(you), sin = noseY(you);
     const mouthX = dx - EAT.mouth * w * cos, mouthY = dy - EAT.mouth * w * sin, off = Math.hypot(mouthX, mouthY) || 1e-6, ahead = (dx * cos + dy * sin) / far, half = 0.5 * one.width;
     if (one.fit === "food") {
@@ -400,6 +400,13 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     },
     shape: (to) => (within(truth.sea), lens.shape(to)),
     restart: (from) => (runs++, begin(from)),
+    find({ calm = 0, push, isFound }) {
+      world.rest = Math.max(world.rest, calm);
+      if (push) you.vx += push[0], you.vy += push[1];
+      if (!isFound) return;
+      you.safe = Math.max(you.safe, FINDS.safe);
+      if (you.pearls < 3) you.pearls++; else grow(FINDS.grows * you.full);
+    },
     keep: () => (truth.phase === "over" || truth.phase === "rests" ? anew() : truth.phase !== "running" && truth.phase !== "pulling" ? null : { seed: now, time: truth.time, size: truth.size, ...(truth.phase === "pulling" ? { depth: truth.depth + 1, unit: truth.unit * after, width: 1, y: 3 } : { depth: truth.depth, unit: truth.unit, width: you.full, y: you.y }), pearls: you.pearls, colour: you.colour, row: you.row, hand: level.hand }),
   };
 }

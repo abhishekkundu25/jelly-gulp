@@ -85,6 +85,14 @@ export function createCrowd(world: World) {
   function hang(): void {
     const { truth, creatures, random } = world, { view, sea, springs = [] } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "hangs");
     if (lives && !springs.length) for (const { id, kind, x, under, long } of solidsIn(truth, view.x - view.wide, view.x + view.wide)) {
+      // Through each cave of a wall a row of them.
+      if (kind === "wall") {
+        const cave = truth.tall * (under > 0.5 * truth.tall ? 0.64 : 0.24), at = id * 10 + (under > 0.5 * truth.tall ? 1 : 2);
+        if (under < 0.2 * truth.tall || Math.abs(x - view.x) < 0.5 * view.wide + long || creatures.some(({ home }) => home?.id === at)) continue;
+        const colour = Math.floor(random() * sea.look.juices.length);
+        for (let i = 0; i < lives.shoal[1]; i++) { const on = x + long * 1.5 * (i / (lives.shoal[1] - 1) - 0.5), y = cave + 0.3 * Math.sin(1.9 * i); creatures.push(world.make({ kind: lives.kind, x: on, y, width: between(random, lives.sizes), colour, home: { id: at, x: on, y, side: random() < 0.5 ? 1 : -1 }, half: lives.half ?? HALF, ...ways(lives), fit: "food" })); }
+        continue;
+      }
       if (kind !== "floe" || id % 3 === 0 || truth.cracks?.has(id) || Math.abs(x - view.x) < 0.5 * view.wide + long || creatures.some(({ home }) => home?.id === id)) continue;
       const many = lives.shoal[0] + Math.floor(random() * (lives.shoal[1] - lives.shoal[0] + 1)), high = truth.tall - under;
       for (let i = 0; i < many; i++) { const at = x + (i - 0.5 * (many - 1)) * Math.min(1.2, (1.5 * long) / many), y = under + high * (0.5 + 0.18 * (i % 2 ? 1 : -1)); creatures.push(world.make({ kind: lives.kind, x: at, y, width: between(random, lives.sizes), colour: Math.floor(random() * sea.look.juices.length), home: { id, x: at, y, side: random() < 0.5 ? 1 : -1 }, half: lives.half ?? HALF, ...ways(lives), fit: "food" })); }

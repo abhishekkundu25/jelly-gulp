@@ -43,16 +43,11 @@ it("draws ice, decks and walls just where they are solid, and nothing in windows
     for (const [x, at] of loose) expect(bars.some(({ from, to, y, half }) => x > from - off && x < to + off && at < y + half + 0.14 && at > y - half - 0.14), `${kind}: something at ${x.toFixed(2)}, ${at.toFixed(2)}`).toBe(true);
   }
 });
-it("lets you and the small through the caves of a wall, and nobody who hunts there", () => {
-  const sea = LEVELS.map((of) => of(7)).find(({ id }) => id === "dark-trench")!, all = solidsIn({ sea, place: 0, borders: [], tall: 18 }, 40, 60).filter(({ kind, x }) => kind === "wall" && Math.abs(x - 51) < 5), caves = all.filter(({ shelters }) => shelters);
-  expect(all.length).toBe(3), expect(caves.length).toBe(2);
-  for (const { x, room, under, floor } of caves) {
-    const below = all.find((one) => one.x === x && Math.abs(one.under + one.thick - floor) < 0.02);
-    expect(x).toBeCloseTo(51, 5), expect(under - floor).toBeCloseTo(room, 5), expect(below, "a floor").toBeDefined();
-    // As wide as you ever get in this level, and as those who hunt there are when you come.
-    expect(0.92 * sea.scale.grows).toBeLessThan(room);
-  }
-  expect(Math.max(...all.map(({ under, thick }) => under + thick)), "nobody swims over it").toBeGreaterThan(18);
+it("has two caves through each wall that you and the small fit into, and nobody who hunts there", () => {
+  const sea = LEVELS.map((of) => of(7)).find(({ id }) => id === "dark-trench")!, bars = solidsIn({ sea, place: 0, borders: [], tall: 18 }, 40, 60).filter(({ kind, x }) => kind === "wall" && Math.abs(x - 51) < 5).sort((a, b) => a.under - b.under);
+  expect(bars.length).toBe(3);
+  for (const [i, { under }] of bars.slice(1).entries()) expect(under - bars[i]!.under - bars[i]!.thick).toBeGreaterThan(0.92 * sea.scale.grows);
+  expect(bars[2]!.under + bars[2]!.thick, "nobody swims over it").toBeGreaterThan(18);
 });
 it("leaves room below its roofs for you as you come to a place, and not for its hunter when that spreads out", () => {
   const sea = coralGarden(7);
