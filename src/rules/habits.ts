@@ -27,7 +27,7 @@ export function chases(world: World, one: Swimmer, dt: number): number {
     if ((one.meal -= dt) > 0 || !one.shown || (one.mood !== "swims" && !(one.mood === "hunts" && one.habit === "lurks"))) return -1;
     let least = CHAIN.sees as number, many = 0;
     for (const other of creatures) {
-      if (other.heldBy || other.isBehind || !one.eats.includes(other.kind)) continue;
+      if (other.heldBy || other.isBehind || other.habit === "hangs" || !one.eats.includes(other.kind)) continue;
       const far = Math.hypot(other.x - one.x, other.y - one.y);
       if (other.shown) many += other.fit === "food" ? 1 : CHAIN.many;
       if (far < least && Math.hypot(other.x - you.x, other.y - you.y) > CHAIN.off + you.width) least = far, prey = other;
