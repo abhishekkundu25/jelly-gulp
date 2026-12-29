@@ -47,7 +47,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
     face(one, aim(one, you), HUNT.bends, dt), go(one, Math.cos(one.heading) * HUNT.rush * w, Math.sin(one.heading) * HUNT.rush * w, 0.09, dt);
     one.part = clamp(1 - one.left / HUNT.long), mouth = 1;
     if (one.left < 0) one.mood = "sleepy", one.left = HUNT.tired, one.part = 0;
-  } else if (isHunter && !inside && you.safe <= 0 && one.calm < 0 && one.rushes < HUNT.rushes) {
+  } else if (isHunter && !inside && world.rest <= 0 && one.calm < 0 && one.rushes < HUNT.rushes) {
     // It comes nearer, and only where one sees it does it draw back for a rush. One at a time.
     one.mood = "hunts";
     const near = (HUNT.near * w + 0.6 * one.width) * (0.9 + 0.2 * one.seed), isSeen = Math.abs(one.x - view.x) < 0.46 * view.wide && Math.abs(one.y - view.y) < 0.46 * view.tall;

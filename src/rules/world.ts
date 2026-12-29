@@ -18,6 +18,8 @@ export interface World {
   you: Me;
   readonly creatures: Swimmer[];
   random: () => number;
+  /** Seconds in which nobody begins to hunt you. */
+  rest: number;
   told: GameEvent[];
   make(more: Partial<Swimmer>): Swimmer;
 }

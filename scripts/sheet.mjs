@@ -12,12 +12,12 @@ page.on("pageerror", (error) => console.log(String(error))), page.on("console", 
 await page.goto(`${option("url", process.env.URL ?? "http://localhost:5291/")}?still&${option("query", "seed=7")}`);
 await page.waitForFunction(() => window.gulp), await page.addScriptTag({ content: code });
 await page.evaluate((skill) => {
-  const { rules, step, draw } = window.gulp, by = window.hands.HANDS[skill](7);
+  const { rules, step, draw } = window.gulp, by = window.hands.HANDS[skill](Number(new URLSearchParams(location.search).get("seed")));
   let time = 0;
-  window.go = (until) => { let events = []; while (time < until) { events = step(1 / 60, by(rules, 1 / 60)), draw(1 / 60, events), (time += 1 / 60); } const { truth } = rules; return `${time.toFixed(1)} ${truth.phase} ${truth.you.width.toFixed(2)} ${(truth.size * 1000).toFixed(1)} mm`; };
+  window.go = (until, from) => { let events = []; while (time < until) { events = step(1 / 60, by(rules, 1 / 60)), (time > from - 1.5 && draw(1 / 60, events)), (time += 1 / 60); } const { truth } = rules; return `${time.toFixed(1)} ${truth.phase} ${truth.you.width.toFixed(2)} ${(truth.size * 1000).toFixed(1)} mm`; };
 }, option("skill", "middle"));
 const shots = [];
-for (let at = from; at <= to + 1e-6; at += every) shots.push([await page.evaluate((at) => window.go(at), at), (await page.screenshot({ type: "jpeg", quality: 86 })).toString("base64")]);
+for (let at = from; at <= to + 1e-6; at += every) shots.push([await page.evaluate(([at, from]) => window.go(at, from), [at, from]), (await page.screenshot({ type: "jpeg", quality: 86 })).toString("base64")]);
 const sheet = await browser.newPage({ viewport: { width: columns * each, height: 100 } });
 await sheet.setContent(`<style>body{margin:0;background:#000;display:grid;grid-template-columns:repeat(${columns},${each}px)}figure{margin:0;position:relative}img{width:100%;display:block}figcaption{position:absolute;right:6px;top:4px;font:12px system-ui;color:#fff;text-shadow:0 0 4px #000}</style>${shots.map(([label, data]) => `<figure><img src="data:image/jpeg;base64,${data}"><figcaption>${label}</figcaption></figure>`).join("")}`);
 await sheet.waitForFunction(() => [...document.images].every((image) => image.complete));
