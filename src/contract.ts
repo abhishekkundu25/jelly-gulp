@@ -223,6 +223,8 @@ export interface Bodies {
   /** Red, green, blue and alpha of a texture, 32 points wide: `BODY_ROWS` rows for each of eight. Places in it are beside the middle of the view. */
   readonly rows: Float32Array;
   readonly floating: readonly Floating[];
+  /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
+  readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
 }
 

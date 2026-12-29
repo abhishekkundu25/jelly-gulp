@@ -6,7 +6,10 @@ import { clamp, smooth } from "../src/core.ts";
 import { shapeOf } from "../src/looks/index.ts";
 import { BYTES, createGpu, FLOATS, Mesh, type PassOptions } from "../src/picture/gl.ts";
 import { swim, turn } from "../src/rules/swim.ts";
+import { createWater } from "../src/water/index.ts";
+import { createWaterLayer } from "../src/water/layer.ts";
 import { tidePool } from "../src/seas/tide-pool.ts";
+import cracks from "../src/body/cracks.glsl?raw";
 import smile from "../src/body/smile.glsl?raw";
 import jellyPlain from "./jelly.frag.glsl?raw";
 import jellyVertex from "./jelly.vert.glsl?raw";
@@ -28,6 +31,7 @@ const truth = { phase: "running", time: 0, since: 0, sea, next: null, depth: 0, 
 if (play === "sock") creatures.push(fresh({ x: 3.4, y: 0.1, width: 1.7, colour: 0, vx: 1.2, speed: 1.2, fit: "sock" }));
 if (play === "many") for (let i = 0; i < 7; i++) creatures.push(fresh({ x: -4 + 1.4 * i, y: 1.6 * Math.sin(2 * i), width: 0.9 + 0.12 * i, colour: i % 6, vx: 1, speed: 1, mood: "hunts" }));
 if (["gulp", "grow", "hand"].includes(play)) for (let i = 0; i < 24; i++) creatures.push(fresh({ kind: "bean", x: 2.4 * (i + 1), y: play === "hand" ? 2.6 * Math.sin(2.3 * i) : 0.22 * Math.sin(2.1 * i), width: 0.32 + 0.12 * (i % 3), colour: [0, 3, 4, 5][i % 4]! }));
+if (play === "belly") creatures.push(fresh({ x: 0, y: 0, width: 2.3, colour: 4, vx: 0.6, speed: 0.6, fit: "large" })), Object.assign(you, { heldBy: creatures[0]!.id, held: 1, width: 0.95 }), ((truth as { inside: unknown }).inside = { by: creatures[0]!.id, presses: 0, needs: 9, left: 3 });
 let pointer: readonly [number, number] | null = null;
 addEventListener("pointermove", ({ clientX, clientY }) => (pointer = [view.x + (clientX / innerWidth - 0.5) * view.wide, view.y + (0.5 - clientY / innerHeight) * view.tall]));
 /** What a hand of code wants at a time. */
@@ -36,15 +40,29 @@ function wishes(): { x: number; y: number } | null {
   if (play === "tremble") return { x: 0.55 + 0.35 * Math.sin(41 * time) * Math.sin(17 * time), y: 0.4 * Math.sin(53 * time) + 0.35 * Math.sin(1.7 * time) };
   if (play === "sock") return time < 1.2 ? { x: 0.75, y: 0.02 } : { x: 0.35, y: 0.1 * Math.sin(2 * time) };
   if (play === "many") return { x: 0.4 * Math.cos(time), y: 0.4 * Math.sin(time) };
+  if (play === "belly") return { x: 0.15, y: 0.1 };
   if (play !== "hand") return { x: 0.42, y: 0.05 * Math.sin(3 * time) };
   if (!pointer) return null;
   const dx = pointer[0] - you.x, dy = pointer[1] - you.y, far = Math.hypot(dx, dy), much = smooth(0.3, 3.2, far / you.width);
   return far ? { x: (dx / far) * much, y: (dy / far) * much } : null;
 }
+let nextPress = 0.55;
+function inBelly(): GameEvent[] {
+  const host = creatures[0]!, inside = truth.inside!, set = (to: unknown): void => { (truth as { inside: unknown }).inside = to; };
+  host.vx += (0.5 - host.vx) * 0.02, host.vy = 0.12 * Math.sin(2 * time), host.x += host.vx * TICK, host.y += host.vy * TICK, turn(host, TICK, 0.2);
+  Object.assign(you, { x: host.x, y: host.y, speed: 0 }), view.x += (host.x - view.x) * 0.05, view.y += (host.y - view.y) * 0.05;
+  if (time < nextPress) return [];
+  nextPress += 0.16;
+  const presses = inside.presses + 1;
+  if (presses < inside.needs) return set({ ...inside, presses }), [{ kind: "press", part: presses / inside.needs }];
+  set(null), creatures.shift(), Object.assign(you, { heldBy: 0, held: 0, vx: 8, vy: 3.4, width: 1.25, colour: 1 });
+  return [{ kind: "press", part: 1 }, { kind: "burst", id: host.id, of: host.kind, colour: host.colour, x: host.x, y: host.y, width: host.width }];
+}
 const SOCK = 0.55;
 function rules(): GameEvent[] {
   const events: GameEvent[] = [];
   time += TICK;
+  if (truth.inside) return inBelly();
   const prey = creatures.find(({ id }) => id === you.sockOf);
   if (!prey) swim(you, wishes(), TICK);
   let near = 0;
@@ -75,10 +93,11 @@ function rules(): GameEvent[] {
 
 // ---- A picture of its own, so that nobody waits for another
 const gpu = createGpu(canvas), bodies = createBodies(), rows = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: bodies.rows }), still = gpu.target(1, 1, { format: BYTES }), behind = gpu.target(1, 1, { format: BYTES, depth: true, samples: 4 }), picture = gpu.target(1, 1, { format: BYTES, depth: true, samples: 4 });
-const seen = [0, 0, 1, 1], pixels = [1, 1];
+const seen2 = [1, 1], seen = [0, 0, 1, 1], pixels = [1, 1];
 const uniforms = { uBodies: { value: rows }, uView: { value: seen }, uBody: { value: 0 }, uDeep: { value: 0 }, uBehind: { value: still.texture }, uPixels: { value: pixels }, uClock: { value: 0 }, uPicture: { value: picture.texture }, uAt: { value: [0, 0, 0, 1] as number[] }, uTurn: { value: [1, 0, 0, 0] as number[] }, uDye: { value: [1, 1, 1] as readonly number[] } };
-const jellyFragment = `${smile}\n${jellyPlain}`;
+const jellyFragment = `${smile}\n${cracks}\n${jellyPlain}`;
 const head = "precision highp float;\nprecision highp int;\n", pass = (vertex: string, fragment: string, more: Partial<PassOptions> = {}) => gpu.pass({ vertex: head + vertex, fragment: head + fragment, uniforms, ...more });
+const water_ = createWater(), floatsOver = createWaterLayer(gpu, { uSea: { value: seen2 } });
 const full = "out vec2 vUv; void main() { vUv = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(vUv * 2.0 - 1.0, 0.0, 1.0); }";
 const water = pass(full, seaFragment), jelly = pass(`${bodied}\n${jellyVertex}`, jellyFragment, { depth: true, side: "both" }), floats = pass(jellyVertex, jellyFragment, { depth: true, side: "both", defines: { FLOATS: 1 } }), show = pass(full, "in vec2 vUv; out vec4 outColor; uniform sampler2D uPicture; void main() { outColor = texture(uPicture, vUv); }");
 const meshes = new Map<string, Mesh>();
@@ -90,7 +109,7 @@ function meshOf(kind: string): Mesh {
   return mesh;
 }
 function resize(): void {
-  const ratio = Math.min(2, devicePixelRatio), w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio), high = play === "many" ? 9 : play === "hand" ? 7.5 : 3.9;
+  const ratio = Math.min(2, devicePixelRatio), w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio), high = play === "many" ? 9 : play === "hand" ? 7.5 : play === "belly" ? 5.2 : 3.9;
   canvas.width = w, canvas.height = h, gpu.resize(picture, w, h, 4), gpu.resize(behind, w, h, 4), gpu.resize(still, w, h), pixels[0] = w, pixels[1] = h;
   view.tall = high * Math.max(1, (0.62 * h) / w), view.wide = (view.tall * w) / h;
 }
@@ -105,12 +124,17 @@ function draw(): void {
   const others = creatures.filter(({ id }) => bodies.solved.has(id)), beans = creatures.filter(({ kind }) => kind === "bean");
   uniforms.uBehind.value = still.texture, gpu.into(still), gpu.draw(water, 3);
   // What one sees through you: the water, whoever is in you, and your meals.
-  gpu.into(behind), gpu.draw(water, 3), others.forEach((one) => drawBody(one, -3)), uniforms.uDeep.value = 0;
+  gpu.into(behind), gpu.draw(water, 3), others.forEach((one) => truth.inside || drawBody(one, -3)), uniforms.uDeep.value = 0;
   for (const one of beans) drawFloating(one.kind, one.x, one.y, 0, one.width, 0.4 * Math.sin(time + 9 * one.seed), one.colour);
+  if (truth.inside) uniforms.uBehind.value = still.texture, drawBody(you, -1), (uniforms.uDeep.value = 0);
   for (const { kind, x, y, z, width, turn: angle, colour } of bodies.floating) drawFloating(kind, x, y, z, width, angle, colour);
-  gpu.into(picture), gpu.draw(water, 3), others.forEach((one) => drawBody(one, -6)), uniforms.uDeep.value = -3;
+  gpu.into(picture), gpu.draw(water, 3), others.forEach((one) => truth.inside || drawBody(one, -6)), uniforms.uDeep.value = -3;
   for (const one of beans) drawFloating(one.kind, one.x, one.y, 0, one.width, 0.4 * Math.sin(time + 9 * one.seed), one.colour);
-  uniforms.uBehind.value = behind.texture, drawBody(you, 2);
+  uniforms.uBehind.value = behind.texture;
+  if (truth.inside) drawBody(creatures[0]!, 6);
+  else drawBody(you, 2);
+  for (const { row, kind } of bodies.torn) uniforms.uBody.value = row, uniforms.uDeep.value = 6, gpu.draw(jelly, meshOf(kind));
+  seen2[0] = seen[2]!, seen2[1] = seen[3]!, floatsOver.draw({ dt: 0, truth, bodies, water: water_, events: [] });
   gpu.into(null), gpu.draw(show, 3);
 }
 let left = 0;
@@ -119,7 +143,7 @@ function step(dt: number): number {
   const events: GameEvent[] = [];
   for (left += dt; left > 0.5 * TICK; left -= TICK) events.push(...rules());
   const from = performance.now();
-  bodies.step(dt, truth, events);
+  water_.step(dt, truth, events), bodies.step(dt, truth, events);
   return performance.now() - from;
 }
 if (!query.has("still")) {

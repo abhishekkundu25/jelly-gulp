@@ -5,7 +5,7 @@
 #define ROWS 16
 uniform highp sampler2D uBodies;
 // How deep in the open mouth a place is, 0 to 1.
-struct Bent { float bag; float covers; float open; bool isSock; vec3 at; vec3 normal; vec3 dye; vec3 spine; float wide; mat3 frame; };
+struct Bent { float bag; float covers; float open; float strain; float bursts; bool isSock; vec3 at; vec3 normal; vec3 dye; vec3 spine; float wide; mat3 frame; };
 vec4 station(int row, int i, int body) { return texelFetch(uBodies, ivec2(clamp(i, 0, ALONG - 1), body * ROWS + row), 0); }
 // The mouth is a soft clear bag: only as much of the nose as the meal needs goes in, and the lip around it rolls out, trembles and folds.
 vec3 opened(vec3 p, float open, float gape, float time) {
@@ -82,7 +82,7 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   o.at = spine.xyz + wide * (back * q.x + side * q.y);
   o.normal = -normalize(normal.x * cross(dy, dz) + normal.y * cross(dz, dx) + normal.z * cross(dx, dy));
   o.dye = station(2, i - 1, body).rgb * w.x + station(2, i, body).rgb * w.y + station(2, i + 1, body).rgb * w.z;
-  o.open = max(open, two.z), o.isSock = two.z > 0.5, o.spine = spine.xyz, o.wide = wide, o.frame = mat3(-ahead * length(goes.xyz), back * wide, side * wide);
+  o.open = max(open, two.z), o.strain = three_.z, o.bursts = three_.w, o.isSock = two.z > 0.5, o.spine = spine.xyz, o.wide = wide, o.frame = mat3(-ahead * length(goes.xyz), back * wide, side * wide);
   if (isEye) o.normal = normalize(ahead * ball.x + back * ball.y + side * ball.z), o.at += fin.x * wide * o.normal;
   return o;
 }

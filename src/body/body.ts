@@ -32,6 +32,10 @@ export const FEEL = {
   /** A meal goes from the mouth to the belly within so many seconds. */
   meal: { goes: 0.34, from: 0.06, to: 0.42 },
   mouth: { often: 6.5, damp: 0.42, snaps: 26 },
+  /** A push from inside: how far out it goes, and within how many seconds it is there and gone again. */
+  poke: { out: 0.30, there: 0.055, gone: 0.36 },
+  /** How far it swells as it is about to burst, and how fast its skin flies apart then, in widths a second. */
+  strain: { swells: 0.15, flies: 7 },
   grows: { often: 2.0, damp: 0.55 },
 } as const;
 
@@ -48,6 +52,8 @@ export interface Lead {
   readonly aims: number;
 }
 interface Meal { age: number; readonly radius: number }
+/** Somebody pushes from inside: at a place along it, and which way as a place around it. */
+interface Poke { readonly s: number; readonly k: number; readonly much: number; age: number }
 interface Swing { at: number; speed: number }
 const swing = (one: Swing, to: number, often: number, damp: number, dt: number): void => { const w = 6.2832 * often; one.speed += (w * w * (to - one.at) - 2 * damp * w * one.speed) * dt, one.at += one.speed * dt; };
 
@@ -80,6 +86,12 @@ export class Body {
   private readonly covers = new Float32Array(ALONG);
   private readonly fins: Swing[] = [{ at: 0, speed: 0 }, { at: 0, speed: 0 }, { at: 0, speed: 0 }];
   private readonly meals: Meal[] = [];
+  private readonly pokes: Poke[] = [];
+  /** Who sits in it: where along it, how far to the back, and how large, in its widths. */
+  within: { readonly s: number; readonly up: number; readonly radius: number } | null = null;
+  /** How near it is to bursting, 0 to 1, and how much of its bursting is over: less than 0 as long as it is whole. */
+  strain = 0;
+  bursts = -1;
   private beat = 0;
   private wasX = 0; private wasY = 0;
   private pushX = 0; private pushY = 0;
@@ -109,6 +121,17 @@ export class Body {
     // Its colour begins at the mouth and runs through it.
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) this.dye[3 * i + k]! += (dye[k]! - this.dye[3 * i + k]!) * clamp(3 * much * (1 - i / 9));
     this.stretch.speed -= 1.6 * radius / this.width, this.flat.speed += 6 * Math.min(0.5, radius / this.width);
+  }
+
+  /** A push from inside. `turn`: 0 to its back, 1.57 to whoever looks. */
+  poke(s: number, turn: number, much: number): void {
+    this.pokes.push({ s, k: (turn / 6.2832) * AROUND, much, age: 0 }), this.flat.speed += 1.1 * Math.cos(2 * turn) * much, this.stretch.speed -= 0.5 * much;
+    if (this.pokes.length > 6) this.pokes.shift();
+  }
+  /** Its skin tears all over and flies apart. */
+  burst(): void {
+    this.bursts = 0, this.within = null;
+    for (let j = 0; j < this.speed.length; j++) this.speed[j] = FEEL.strain.flies * (0.7 + 0.6 * Math.abs(Math.sin(12.9 * j)));
   }
 
   /** It has pulled itself over the other one, and is that large from now on. Nothing moves by that. */
@@ -226,6 +249,24 @@ export class Body {
         if (there > 0) for (let k = 0; k < AROUND; k++) held[AROUND * i + k] = Math.max(held[AROUND * i + k]!, Math.sqrt(there) + 0.05 - skin.radius[AROUND * i + k]!);
       }
     }
+    const { within, pokes } = this;
+    if (within) {
+      const up = within.up;
+      // Whoever is in there is seen clearly: around it is only a thin wall.
+      for (let i = 0; i < ALONG; i++) this.covers[i] = Math.max(this.covers[i]!, 0.80 * smooth(0.62, 0.45, Math.abs(i / (ALONG - 1) - within.s) * 1.6));
+      for (let i = 0; i < ALONG; i++) {
+        const away = (i / (ALONG - 1) - within.s) * skin.long / 1.15, there = within.radius ** 2 - away * away;
+        if (there > 0) for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k; held[j] = Math.max(held[j]!, Math.sqrt(there) + up * COS[k]! + 0.05 - skin.radius[j]!); }
+      }
+    }
+    for (let n = pokes.length - 1; n >= 0; n--) {
+      const poke = pokes[n]!, { out, there, gone } = FEEL.poke, high = out * poke.much * smooth(0, there, poke.age) * (1 - smooth(there, gone, poke.age));
+      if (poke.age > gone) { pokes.splice(n, 1); continue; }
+      for (let i = 0; i < ALONG; i++) {
+        const away = ((i / (ALONG - 1) - poke.s) * skin.long) / 0.46;
+        if (Math.abs(away) < 2.2) for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k, off = Math.abs(k - poke.k) % AROUND, aside = Math.min(off, AROUND - off) / 1.9, much = high * Math.exp(-away * away - aside * aside); if (much > 0.02) held[j] = Math.max(held[j]!, much + 0.5 * Math.max(0, this.out[j]!)); }
+      }
+    }
     if (over) {
       const { prey, part } = over, rim = (1 - part) * prey.long * 1.03 - 0.03 * prey.long, long = this.long, pw = prey.width;
       for (let i = 0; i < ALONG; i++) {
@@ -249,7 +290,7 @@ export class Body {
     let sum = 0, all = 0;
     for (let j = 0; j < out.length; j++) { const r = skin.radius[j]!; sum += out[j]! * r, all += r; }
     // As long as it is stretched over somebody it cannot keep its volume.
-    const full = this.over ? 0 : clamp((-feel.keeps * sum) / all, -14, 14);
+    const full = this.over ? 0 : clamp(-feel.keeps * (sum / all - FEEL.strain.swells * this.strain ** 1.5), -14, 14);
     for (let i = 0; i < ALONG; i++) {
       const s = i / (ALONG - 1), [ox, oy, tx, ty] = this.turns(s), roll = this.rollAt(s), hangs = feel.hangs * smooth(0.03, 0.2, s), px = this.pushX, py = this.pushY, across = -(px * ox + py * oy) * Math.cos(roll) * hangs * 9;
       void tx, void ty;
@@ -283,6 +324,8 @@ export class Body {
     for (let k = 0; k < 3; k++) for (let i = 1, before = dye[k]!; i < ALONG; i++) { const a = 3 * i + k, now = dye[a]!, after = dye[Math.min(3 * ALONG - 3 + k, a + 3)]!; dye[a] = now + much * (before + after - 2 * now), (before = now); if (i === 1) dye[k]! += much * (dye[a]! - dye[k]!); }
     const back = 1 - Math.exp(-0.9 * dt);
     for (let i = 0; i < 3 * ALONG; i++) dye[i]! += (this.own[i % 3]! - dye[i]!) * back;
+    for (const poke of this.pokes) poke.age += dt;
+    if (this.bursts >= 0) this.bursts = Math.min(1, this.bursts + dt / 0.42);
     for (const meal of this.meals) meal.age += dt * this.slow;
   }
 
@@ -299,7 +342,7 @@ export class Body {
       for (let k = 0; k < AROUND; k++) to[a + (4 + k) * wide] = out[AROUND * i + k]!;
     }
     const a = first + 3 * wide;
-    to[a] = mouth.at, to[a + 1] = this.skin.long, to[a + 2] = fins[0]!.at, to[a + 3] = fins[1]!.at, to[a + 4] = fins[2]!.at, to[a + 5] = this.skin.nose, to[a + 6] = this.over ? 1 : 0, to[a + 7] = this.gape, to[a + 8] = this.time % 1000, to[a + 9] = this.flat.at;
+    to[a] = mouth.at, to[a + 1] = this.skin.long, to[a + 2] = fins[0]!.at, to[a + 3] = fins[1]!.at, to[a + 4] = fins[2]!.at, to[a + 5] = this.skin.nose, to[a + 6] = this.over ? 1 : 0, to[a + 7] = this.gape, to[a + 8] = this.time % 1000, to[a + 9] = this.flat.at, to[a + 10] = this.strain, to[a + 11] = Math.max(0, this.bursts);
   }
 }
 const COS = Float32Array.from({ length: AROUND }, (_, k) => Math.cos((2 * Math.PI * k) / AROUND));
