@@ -127,6 +127,8 @@ void main() {
   if (what > 3.2) {
     // A light under its skin: cold, and brighter when its heart is.
     vec3 dye = vDye * vDye;
+    // In a row of them the light runs from the head to the tail.
+    if (vFinish.w > 0.0) dye *= 0.45 + 2.4 * pow(0.5 + 0.5 * cos(TAU * (1.5 * vFinish.w - 0.42 * uTime)), 5.0);
     show(dye * (0.42 + 1.1 * face * face) * (0.55 + 5.0 * luminance(vHeart.rgb)) + vec3(0.8) * pow(face, 9.0) * (0.4 + 4.0 * luminance(vHeart.rgb)), alpha * smoothstep(0.0, 0.55, face)
 #ifdef SOLVED
       * (1.0 - 0.6 * vMouth.y)
@@ -251,8 +253,10 @@ void main() {
   // It fits: a lamp shines in it, in its own colour. It stays clear.
   if (gold > 0.0) {
     vec3 own = exp(-dense * (0.24 + 0.30 * thick)), lamp = light * 0.95 + own * vec3(1.22, 1.00, 0.60) * (0.07 + 0.16 * face * face + 0.62 * focus * focus * focus) * gold;
-    lamp += max(0.80 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.12), vec3(1.15, 0.90, 0.50), 0.22) * (0.25 + 0.75 * face * face);
+    lamp += max(0.80 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.12), vec3(1.15, 0.90, 0.50), 0.22 + 0.55 * tail) * (0.25 + 0.75 * face * face);
     light = mix(light, lamp, min(1.0, 1.4 * gold));
+    // Where one can begin with somebody large, however dark it is: honey.
+    light = mix(light, vec3(1.42, 0.92, 0.08) * (0.34 + 0.40 * face + 0.55 * focus * focus) + 0.30 * sun * net, 0.88 * tail);
   }
   // It is as large as you: as light as the water is there and nearly of its colour. Grey would be brown in a warm sea.
   if (dim > 0.0) { vec3 grey = mix(light, luminance(light) * water / max(around, 1e-3), 0.58); light = mix(light, mix(grey * (0.72 * around / max(luminance(grey), 1e-3)), behind * mix(vec3(1.0), mix(vec3(luminance(pale)), pale, 0.45), 0.6) * 0.80, 0.50), 0.92 * dim); }

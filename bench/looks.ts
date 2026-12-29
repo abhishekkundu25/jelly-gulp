@@ -3,7 +3,7 @@ import type { Colour, Scene, Sea, Weed } from "../src/contract.ts";
 import { createLooks, madeShown, SIGNS, weedShown, type Drawn } from "../src/looks/draw.ts";
 import { numbersOf, SEA_NUMBERS } from "../src/looks/light.ts";
 import { noise } from "../src/looks/noise.ts";
-import { kindOf, shapeOf, type LookId } from "../src/looks/shapes.ts";
+import { bring, kindOf, shapeOf, type LookId } from "../src/looks/shapes.ts";
 import { BYTES, createGpu, type Uniforms } from "../src/picture/gl.ts";
 import { coralGarden } from "../src/seas/coral-garden.ts";
 import { sodaSprings } from "../src/seas/soda-springs.ts";
@@ -39,4 +39,5 @@ function draw({ x, y, tall, time = 0, far = [], stones = [], weeds = [], all, se
   const you = all.find(({ kind }) => kind === "you"), self = all.filter((one) => one === you || (one.seed ?? 0) > 1);
   looks.draw({ far: put(far, at), stones: put(stones, at), all: put(all.filter((one) => !self.includes(one)), at), self: put(self, at), ...(you && juice && { inside: { level: [you.x - x + 0.1 * you.width * Math.cos(you.heading ?? 0), you.y - y + 0.1 * you.width * Math.sin(you.heading ?? 0), you.width, juice.level], slosh: juice.slosh, blobs: juice.blobs, dyes: juice.dyes } }), clouds: { count: clouds.length, place: Float32Array.from(clouds.flatMap(([cx, cy, size], i) => [cx! - x, cy! - y, size!, (0.37 * i) % 1])), dye: Float32Array.from(clouds.flatMap(([, , , r, g, b, much]) => [r!, g!, b!, much!])) } }, pixel, undefined, (isBefore) => (isBefore ? before : behind).draw(scene), () => floating.draw(scene));
 }
+await bring(["blue", "calf", "ship", "submarine", "serpent", "squid", "kraken"]);
 Object.assign(window, { bench: { shapeOf, kindOf, draw, finish: gpu.finish, uniforms, JUICES } });

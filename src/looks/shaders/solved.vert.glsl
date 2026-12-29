@@ -24,6 +24,7 @@ void main() {
   // A mouth goes with the skin that it lies on.
   bool isMouth = finish.y > 4.5;
   vec3 rest = position, out_ = normal;
+  reaches(rest, eachWay.w);
   float near = 0.0, fades = 1.0;
   Mouth mouth = mouthOf(uBody);
   if (isMouth) smiles(rest, finish, place.x, mouth.beam);

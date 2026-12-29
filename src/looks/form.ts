@@ -172,20 +172,26 @@ export class Form {
     return this;
   }
 
-  /** A light under the skin. It is loose as an eye is, so it stays round. */
-  lamp(at: Point, size: number, dye: Dye): this {
+  /** A light under the skin. It is loose as an eye is, so it stays round. In a row light runs along from one to the next, `turn` is its place in that, above 0 to 1. */
+  lamp(at: Point, size: number, dye: Dye, turn = 0): this {
     const from = this.place.length;
-    this.eye(at, size);
-    for (let i = from; i < this.place.length; i += 4) this.colour.splice(i, 3, ...dye), this.place[i + 1] = LAMP;
+    this.bead(at, size, dye, 8, 12);
+    for (let i = from; i < this.place.length; i += 4) this.place[i + 1] = LAMP, this.place[i + 3] = turn;
+    return this;
+  }
+
+  private bead([x, y, z]: Point, size: number, dye: Dye, rows: number, round: number): this {
+    const from = this.loose.length;
+    this.ball([x, y, z], [size, size, size], { dye }, rows, round);
+    for (let i = from; i < this.loose.length; i += 2) this.loose[i] = size, this.loose[i + 1] = 3;
     return this;
   }
 
   /** A small glossy bead, or a white one with a dark bead in it. A heavy `lid` that lies slanting over it, 0 to 1, makes it mean. */
-  eye([x, y, z]: Point, size: number, { isWhite = false, lid = 0 } = {}): this {
+  eye(at: Point, size: number, { isWhite = false, lid = 0 } = {}): this {
     const from = this.place.length;
-    this.ball([x, y, z], [size, size, size], { dye: isWhite ? [255, 255, 255] : [20, 10, 14] }, 16, 24);
+    this.bead(at, size, isWhite ? [255, 255, 255] : [20, 10, 14], 16, 24);
     for (let i = from + 1; i < this.place.length; i += 4) this.place[i] = EYE, this.place[i + 1] = lid;
-    for (let i = from / 2; i < this.loose.length; i += 2) this.loose[i] = size, this.loose[i + 1] = 3;
     return this;
   }
 

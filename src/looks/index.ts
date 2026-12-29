@@ -1,1 +1,1 @@
-export { shapeOf } from "./shapes.ts";
+export { bring, shapeOf } from "./shapes.ts";

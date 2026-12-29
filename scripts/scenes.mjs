@@ -100,9 +100,10 @@ export function leap(shape) {
 export function giants() {
   const of = (kind, x, y, width, more = {}) => ({ kind, x: X + x, y: 60 + y, width, sign: "none", juice: "sky", ...more }), left = { heading: Math.PI, roll: -1 };
   return { sea: "deep", x: X, y: 60, tall: 27, time: 7, high: 115, all: [
-    of("blue", -12, 10, 3.6, { juice: "sky", beat: 0.4 }), of("serpent", -13.5, 2.5, 3.6, { juice: "currant", beat: 1, sign: "large" }), of("squid", 13.5, 9.5, 3.6, { juice: "sky", beat: 1 }), of("kraken", 9.0, -4.0, 5.0, { juice: "currant", beat: 2, sign: "large" }),
-    of("ship", -1.4, 10.4, 0.8, { juice: "orange" }), of("submarine", -1.2, 6.6, 1.2, { juice: "lemon" }), of("blue", -14, -4.5, 0.8, { juice: "sky", beat: 2 }), of("blue", -10.8, -5.8, 0.7, { juice: "sky", beat: 3 }), of("squid", -16, -9.5, 1.3, { juice: "sky", beat: 3 }),
+    of("blue", -11.5, 10, 3.0, { juice: "sky", beat: 0.4, sign: "large" }), of("serpent", -13.5, 2.5, 3.6, { juice: "currant", beat: 1, sign: "large" }), of("squid", 13.5, 9.5, 3.6, { juice: "sky", beat: 1, sign: "large" }), of("kraken", 9.0, -4.0, 5.0, { juice: "currant", beat: 2, sign: "sock" }),
+    of("ship", -1.4, 10.4, 0.8, { juice: "orange", sign: "food" }), of("submarine", -1.2, 6.6, 1.2, { juice: "lemon", sign: "food" }), of("calf", -14, -4.5, 0.9, { juice: "sky", beat: 2, sign: "food" }), of("calf", -10.8, -5.8, 0.8, { juice: "sky", beat: 3, sign: "food" }), of("squid", -16, -9.5, 1.3, { juice: "sky", beat: 3 }),
     of("you", -5.4, -8.5, 1.0, { heart: [1.25, 0.27, 0.12], beat: 1 }), of("you", -1.2, -8.5, 2.1, { heart: [1.25, 0.27, 0.12], beat: 2 }),
   ] };
 }
-export const giant = (kind, juice = "sky", sign = "none", wide = 1) => () => ({ sea: "deep", x: X, y: 60, tall: 8 * wide, time: 7, high: 115, all: [{ kind, x: X, y: 60, width: 1, sign, juice, beat: 1 }] });
+/** One of the giants large, over some time of its beat: `kind`, its width, its sign, and in which light. */
+export const giantNear = (_, kind = "blue", tall = 6, sign = "large", beat = 1, juice = "sky", y = 60) => ({ sea: "deep", x: X, y, tall, time: 7 + beat, high: 115, all: [{ kind, x: X, y, width: 1, sign, juice, beat }] });
