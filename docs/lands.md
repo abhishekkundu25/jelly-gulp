@@ -40,9 +40,6 @@ The others only stand in everybody's way:
 
 The rules read just these (`solidsIn` in stands.ts), so what holds is what one sees. `roomUnder(kind, high)` gives the room in units. Feet, fans, arches and all else stand behind everybody. A stand with `isBed` is where the great fish lies down as soon as it fits, at the next one out of sight (`bedOf`). That of the Royal Seahorse is a `throne`: two tall fans, and between them a stalk with a loop for its tail, at 0.47 of its height. The narwhal lies between crystals on a `snowbed`, the manta in a `sailbed`, a hammock of wafer. The Lake Monster has a `shellbed`, an open scallop of mother of pearl, the sunfish a `moonbed`, a silver basin with a ring of lights. The whale lies on a `marshbed` of great marshmallows, the serpent on the steps of a `templebed`. `node scripts/beds.mjs` shows them all with their fish.
 
-## Currents
-`currents` of a look: at most three, each with how high its middle lies as a part of the height of the water (`at`), half its breadth (`half`), how far it winds (`lift`) and how fast it goes (`pace`, below 0 to the left). `currentAt` in `src/seas/currents.ts` says where it carries whoever is at a place, and sea.frag.glsl draws just that. Its threads run half as quick again as it carries.
-
 ## Finds that tell how small one is
 1: an empty snail shell, a shell with a pearl. 2: a lost ring, a bottle with a letter in it, half sunk in the sand and longer than two of you. 3: a cup, a key. 4: a bucket, a drinking straw. 5: a sled, an ice skate. 6: a barrel, an anchor. 7: a rowing boat and a buoy, seen from below. 8: a street lamp that still burns, a small car. 9: a sailing boat and a bus. 10: great ships, and the wheel of a fair. They are never golden.
 
