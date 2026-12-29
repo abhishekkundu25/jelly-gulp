@@ -21,5 +21,7 @@ void main() {
   float alpha = smoothstep(1.0, 1.0 - 1.5 * max(fwidth(v), 0.02), abs(v)) * smoothstep(-0.65, -0.05, (uView.y + beside.y - duneAt(beside.x)) / uDrift.y);
   // Whoever swims behind one that is near is still seen.
   alpha *= mix(1.0, 0.62 + 0.30 * smoothstep(0.55, 0.95, abs(v)), vSeed.y);
+  vec4 there = glowAt(beside);
+  alpha *= 1.0 - 0.75 * vSeed.y * clamp(1.6 * there.a + 1.8 * luminance(there.rgb), 0.0, 1.0);
   outColor = vec4(developed(light) * alpha, alpha);
 }

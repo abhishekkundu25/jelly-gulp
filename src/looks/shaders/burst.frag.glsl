@@ -30,8 +30,9 @@ void main() {
   light += 0.34 * clear_ * clear_ * deep;
   // A fine deep line at its edge, a bright one in it, and the surface of the sea mirrored on its skin.
   light *= 1.0 - 0.22 * smoothstep(0.55, 0.95, turn);
-  light += sun * clear_ * 0.45 * smoothstep(0.30, 0.50, turn) * smoothstep(0.80, 0.56, turn);
-  light += uLight * (0.95 * smoothstep(0.955, 0.985, dot(n, normalize(vec3(-0.38, 0.62, 0.68)))) + 0.34 * smoothstep(0.52, 0.66, n.y) * smoothstep(0.86, 0.74, n.y) + 0.45 * netAt(0.24 * r.xz / (max(r.y, 0.0) + 0.24)) * smoothstep(0.05, 0.5, r.y));
+  light += (0.3 + 0.7 * smoothstep(0.10, 0.65, deep)) * sun * clear_ * 0.45 * smoothstep(0.30, 0.50, turn) * smoothstep(0.80, 0.56, turn);
+  // A small drop has only a glint, or nothing would be left of its colour.
+  light += smoothstep(0.10, 0.65, deep) * uLight * (0.95 * smoothstep(0.955, 0.985, dot(n, normalize(vec3(-0.38, 0.62, 0.68)))) + 0.34 * smoothstep(0.52, 0.66, n.y) * smoothstep(0.86, 0.74, n.y) + 0.45 * netAt(0.24 * r.xz / (max(r.y, 0.0) + 0.24)) * smoothstep(0.05, 0.5, r.y));
   // The water around it takes on a breath of its colour, and its light.
   vec3 mist = min(plain.rgb / plain.a, 0.985), dyed = waterAt(uView.y + vAt.y) * exp(-absorbOf(mist) * 0.10) + 0.30 * mist * mist;
   float around = 0.42 * (1.0 - exp(-2.4 * plain.a)), alpha = mix(around, 0.95, body);

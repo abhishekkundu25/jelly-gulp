@@ -16,6 +16,7 @@ flat in vec3 vTorn;
 uniform vec3 uKind;
 #endif
 out vec4 outColor;
+uniform float uStill; // how far time stands still: then all that is wet flashes
 uniform vec4 uHeart; // of its kind: where the light in its middle is, how large, and how thick it is there
 #ifndef FAR
 uniform sampler2D uBehind;
@@ -218,7 +219,7 @@ void main() {
   // Wet: the surface above lies on its back as a long line that swells and breaks, and below it a faint one of the ground.
   vec4 uneven = texture(uNoise, vec3(0.55 * vRest.x, 0.25 * vRest.y, 0.3 + vHeart.w));
   vec3 m = normalize(n + vec3(0.30, 0.34, 0.20) * (uneven.rgb - 0.5));
-  float shines = (1.0 - 0.93 * dim), line = smoothstep(0.60, 0.70, m.y) * smoothstep(0.90, 0.80, m.y) * smoothstep(0.10, 0.40, m.z), broken = 0.45 + 0.75 * smoothstep(0.40, 0.62, uneven.a);
+  float shines = (1.0 - 0.93 * dim) * (1.0 + 0.9 * uStill), line = smoothstep(0.60, 0.70, m.y) * smoothstep(0.90, 0.80, m.y) * smoothstep(0.10, 0.40, m.z), broken = 0.45 + 0.75 * smoothstep(0.40, 0.62, uneven.a);
   light += uLight * shines * mix(vec3(1.0), COLD * 0.55, cold) * (0.78 * line * broken + 0.14 * smoothstep(0.30, 0.56, m.y) * smoothstep(0.64, 0.56, m.y) * m.z);
   light += uGround * 0.13 * shines * smoothstep(-0.55, -0.72, m.y) * smoothstep(-0.94, -0.80, m.y) * smoothstep(0.1, 0.4, m.z);
   light += uLight * shines * 2.2 * smoothstep(0.9935, 0.998, dot(n, normalize(vec3(-0.36, 0.62, 0.70))));

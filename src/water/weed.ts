@@ -22,7 +22,9 @@ export function createWeeds(flow: (x: number, y: number, out: [number, number]) 
     const random = dice(seed * 31 + stretch * 7), many = random() < 0.42 ? 0 : 2 + Math.floor(random() * (BLADES - 1)), middle = (stretch + 0.2 + 0.6 * random()) * STRETCH, large = 0.55 + 0.75 * random();
     return Array.from({ length: many }, (_, i) => {
       const x = middle + 0.55 * (i - 0.5 * (many - 1)) + 0.4 * (random() - 0.5), high = Math.min(0.2 * tall, 9.5) * large * (0.55 + 0.6 * random());
-      return { x, y: groundAt(x) - 0.2, high, wide: 0.055 * high * (0.8 + 0.5 * random()) + 0.10, middle: 0, tip: 0, goesMiddle: 0, goesTip: 0, near: random() < 0.28, seed: random(), seen: 0 };
+      // Hardly any stands before the creatures, and only a low thin blade: one has to see oneself and one's food.
+      if (random() < 0.10) return { x, y: groundAt(x) - 0.2, high: 0.34 * high, wide: 0.02 * high + 0.05, middle: 0, tip: 0, goesMiddle: 0, goesTip: 0, near: true, seed: random(), seen: 0 };
+      return { x, y: groundAt(x) - 0.2, high, wide: 0.055 * high * (0.8 + 0.5 * random()) + 0.10, middle: 0, tip: 0, goesMiddle: 0, goesTip: 0, near: false, seed: random(), seen: 0 };
     });
   }
   return {

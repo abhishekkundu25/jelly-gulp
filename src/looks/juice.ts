@@ -36,15 +36,17 @@ export function createJuice() {
         waves.forEach((wave, i) => { const { often, damp, much, most } = FEEL.waves[i]!; swing(wave, clamp(much * (i ? -pushY : pushX), -most, most), often, damp, h); });
       }
       for (const event of events) if (event.kind === "gulp") {
-        const size = clamp(event.width / you.width, 0.25, 0.9);
+        const size = clamp(0.35 * (event.width / you.width) + 0.7 * event.weight, 0.25, 1);
         turn = -turn, blobs.push({ x: 0.34, y: -0.10, vx: -2.2 - 1.2 * size, vy: turn * (0.6 + 1.2 * size), age: -POPS, much: 0.75 + 0.5 * size, dye: light(juices[event.colour]!) });
         if (blobs.length > MOST) blobs.shift();
       }
+      // A sip of the juice that hangs in the water.
+      for (const event of events) if (event.kind === "sip") { blobs.push({ x: 0.5, y: 0, vx: -2, vy: 0.4, age: 0, much: 0.5, dye: light(juices[event.colour]!) }); if (blobs.length > MOST) blobs.shift(); }
       for (const blob of blobs) {
         const before = blob.age;
         if ((blob.age += dt) < 0) continue;
         // It pops: all of the juice jumps.
-        if (before < 0) waves[0]!.speed += 2.2 * blob.much, waves[1]!.speed -= 1.5 * blob.much, leanY.speed -= 2.0 * blob.much;
+        if (before < 0) waves[0]!.speed += 2.6 * blob.much, waves[1]!.speed -= 1.5 * blob.much, leanY.speed -= 2.0 * blob.much;
         // It shoots in, is slowed down, and then goes round with all the rest.
         const quiet = Math.exp(-4.2 * dt), dx = blob.x - 0.18, dy = blob.y + 0.12;
         blob.vx = blob.vx * quiet + (-0.7 * dy - 0.9 * dx - 0.05 * pushX) * dt, blob.vy = blob.vy * quiet + (0.7 * dx - 1.3 * dy) * dt, blob.x += blob.vx * dt, blob.y += blob.vy * dt;

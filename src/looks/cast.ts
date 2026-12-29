@@ -1,7 +1,9 @@
+import { BODY_ROWS } from "../body/rows.ts";
 import type { Colour, Creature, Scene, View } from "../contract.ts";
 import { ease, mix, smooth } from "../core.ts";
 import { groundAt } from "../water/weed.ts";
 import { SIGNS, type Drawn, type Shown, type Sign } from "./draw.ts";
+import { createFlashes } from "./flash.ts";
 import { createJuice } from "./juice.ts";
 import { createThick } from "./thick.ts";
 import { lookOf } from "./shapes.ts";
@@ -20,7 +22,7 @@ export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
   const known = new Map<number, { gold: number; cold: number; tail: number; beat: number; seen: number }>();
   let turn = 0;
-  const juice = createJuice(), thick = createThick();
+  const juice = createJuice(), thick = createThick(), flashes = createFlashes();
 
   /** Rock candy: small ones, and far apart from each other large ones. They come out of their place alone, so they are there again when one comes back. */
   function stones({ x, y, wide, tall }: View, grown: number): Drawn[] {
@@ -38,7 +40,7 @@ export function createCast() {
   }
 
   return (scene: Scene, grown: number, time: number): Shown => {
-    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
+    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, rows } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     const seen = (one: Creature): Drawn => {
       const isYou = one === you, want: Sign = isYou ? SIGNS.none : SIGNS[one.fit];
@@ -48,7 +50,7 @@ export function createCast() {
       is.gold = mix(is.gold, want.gold, part), is.cold = mix(is.cold, want.cold, part), is.tail = mix(is.tail, want.tail, part), is.seen = turn;
       is.beat = (is.beat + dt * (2.4 + (3.0 * one.speed) / one.width)) % 6283.1853;
       const row = solved.get(one.id)?.row, own = juices[one.colour]!;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.heading, tumbled: row === undefined ? tumbles.get(one.id) : 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, seed: one.seed, far: 0, gold: is.gold, cold: is.cold, tail: is.tail, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.heading, tumbled: row === undefined ? tumbles.get(one.id) : 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, seed: one.seed, far: 0, gold: is.gold, cold: is.cold, tail: is.tail, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }) }) };
     };
     const host = inside && creatures.find(({ id }) => id === inside.by), larger: Drawn[] = [], loose: Drawn[] = [], smaller: Drawn[] = [];
     for (const one of creatures) {
@@ -68,6 +70,6 @@ export function createCast() {
       const width = Math.min(0.52 * view.tall, 0.75 * large), part = gone / GLIDES;
       far.push({ kind: lookOf(giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? 0.04 : Math.PI - 0.04, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
-    return { far, stones: stones(view, grown), all, self, inside: juice(dt, truth, scene.events), clouds: thick(scene) };
+    return { far, stones: stones(view, grown), all, self, inside: juice(dt, truth, scene.events), clouds: thick(scene), flashes: flashes(scene) };
   };
 }
