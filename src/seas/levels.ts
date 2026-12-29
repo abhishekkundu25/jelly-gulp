@@ -24,14 +24,14 @@ const theWreck = sea("the-wreck", "The Wreck", pair(
 
 /** No ground anywhere: blue on all sides, and shoals so great that one can hide in them. */
 const openBlue = sea("open-blue", "The Open Blue", pair(
-  { id: "sunlit", tall: 60, fears: "sailfish", lives: [food("flyer", 0.45, [12, 16]), first("sailfish", ["flyer"], { half: 1.2 })] },
-  { id: "wide", tall: 80, fears: "hammerhead", lives: [food("flyer", 0.62, [14, 18]), second("hammerhead", ["sailfish", "flyer"], { half: 1.7, thick: 0.30 })] }, "lochie"),
+  { id: "sunlit", tall: 24, fears: "sailfish", lives: [food("flyer", 0.45, [5, 7]), food("flyer", 0.45, [30, 30], { habit: "swarms" }), first("sailfish", ["flyer"], { half: 1.2 })] },
+  { id: "wide", tall: 20, fears: "hammerhead", lives: [food("flyer", 0.62, [5, 7]), food("flyer", 0.55, [30, 30], { habit: "swarms" }), second("hammerhead", ["sailfish", "flyer"], { half: 1.7, thick: 0.30 })], look: LANDS.bluedeep }, "lochie"),
   { kind: "lochie", name: "lake monster", half: 1.9 }, LANDS.blue);
 
 /** Night. Only what glows is seen. */
 const midnight = sea("midnight", "Midnight", pair(
-  { id: "dusk", tall: 40, fears: "angler", lives: [food("lantern", 0.50, [7, 10], { habit: "drifts", flees: 0.1 }), first("angler", ["lantern"], { half: 0.8 })] },
-  { id: "night", tall: 60, fears: "ribbon", lives: [food("lantern", 0.70, [6, 9], { habit: "drifts", flees: 0.15 }), second("ribbon", ["angler"], { half: 2.5, thick: 0.3 })] }, "sunfish"),
+  { id: "dusk", tall: 20, fears: "angler", lives: [food("lantern", 0.50, [7, 10], { habit: "drifts", flees: 0.1 }), first("angler", ["lantern"], { half: 0.8 })] },
+  { id: "night", tall: 18, fears: "ribbon", lives: [food("lantern", 0.70, [6, 9], { habit: "drifts", flees: 0.15 }), second("ribbon", ["angler"], { half: 2.5, thick: 0.3 })], look: LANDS.moonwell }, "sunfish"),
   { kind: "sunfish", name: "sunfish", half: 0.85 }, LANDS.midnight);
 
 /** Currents that carry one, and a song from far away. */

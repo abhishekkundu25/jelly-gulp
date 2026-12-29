@@ -2,7 +2,7 @@ import { BODY_ROWS } from "../body/rows.ts";
 import type { Colour, Creature, Scene } from "../contract.ts";
 import { ease, mix, smooth } from "../core.ts";
 import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
-import { SIGNS, type Drawn, type Shown, type Sign } from "./draw.ts";
+import { SIGNS, type Drawn, type Patch, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
 import { light } from "./light.ts";
 import { standing } from "./stands.ts";
@@ -47,13 +47,13 @@ export function createCast() {
   /** How far each place of the sea is there with its far shapes, 0 to 1: they come out of the water and go back into it as one swims from one to the next. */
   let there: number[] = [], sea = "";
   const came = new Map<string, number>();
-  function stand({ dt, truth }: Scene, grown: number, time: number): { readonly far: Drawn[]; readonly near: Drawn[] } {
-    const far: Drawn[] = [], near: Drawn[] = [], now = placeAt(truth, truth.view.x);
+  function stand({ dt, truth }: Scene, grown: number, time: number): { readonly far: Drawn[]; readonly near: Drawn[]; readonly shines: Patch[] } {
+    const far: Drawn[] = [], near: Drawn[] = [], shines: ReturnType<typeof standing>["shines"] = [], now = placeAt(truth, truth.view.x);
     if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
     for (const i of truth.sea.places.keys()) {
       const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown, truth.cracks);
       if (much > 0.01) for (const one of all.far) far.push(much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
-      near.push(...all.near);
+      near.push(...all.near), shines.push(...all.shines);
     }
     // Where it bubbles there is a vent of sugar in the ground, and it shines.
     if (isHere("vent")) for (const { x, wide } of truth.springs ?? []) if (Math.abs(x - truth.view.x) < 0.5 * truth.view.wide + 2 * wide) near.push({ kind: "vent", x: x - truth.view.x, y: grown * (groundAt(x) - 0.06 * wide) - truth.view.y, width: 0.62 * wide * grown, heading: 0, roll: Math.sin(7 * x) < 0 ? -1 : 1, bend: 0, beat: 0, dye: VENTS[Math.floor(Math.abs(x)) % VENTS.length]!, seed: -1, far: 0, ...SIGNS.none });
@@ -63,7 +63,7 @@ export function createCast() {
       const part = smooth(0, 0.7, time - came.get(one.kind)!);
       if (part < 1) list[i] = { ...one, width: Math.max(1e-3, part * one.width) };
     }
-    return { far, near };
+    return { far, near, shines: shines.map((one) => { const part = smooth(0, 0.7, time - (came.get(lookOf(one.kind)) ?? time)); return { ...one, much: part * one.much, takes: part * (one.takes ?? 0) }; }) };
   }
 
   return (scene: Scene, grown: number, time: number): Shown => {
@@ -109,6 +109,6 @@ export function createCast() {
     const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
     const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
     const { finds } = scene;
-    return { far, stones: [...stones(truth, grown), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
+    return { far, stones: [...stones(truth, grown), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
   };
 }

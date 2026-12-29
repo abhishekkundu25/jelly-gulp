@@ -87,7 +87,7 @@ class Many {
   }
 }
 
-const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], COOL: Colour = [0.30, 0.62, 1.0], NOTHING = [0, 0, 0, 0] as const, NO_ARMS = [0, 0, 0] as const, NIGHT = [3.3, 4.6, 2.1] as const;
+const GOLD: Colour = [1.0, 0.66, 0.20], VIOLET: Colour = [0.46, 0.10, 1.0], DARK: Colour = [0, 0, 0], AURA: Colour = [1, 0.90, 0.78], COOL: Colour = [0.30, 0.62, 1.0], MOON: Colour = [0.50, 0.70, 1.0], NOTHING = [0, 0, 0, 0] as const, NO_ARMS = [0, 0, 0] as const, NIGHT = [3.3, 4.6, 2.1] as const;
 const mixed = (a: Colour, b: Colour, part: number): Colour => a.map((v, i) => v + (b[i]! - v) * part) as unknown as Colour;
 
 /** What is drawn, one after the other as it is given. */
@@ -152,6 +152,8 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   }
   /** In a sea of warm colours your light is cool and your rim dark, or you would be lost in it. Where all is pale the rim is dark too. */
   const isWarm = (): boolean => { const [red = 0, , blue = 0] = shared["uMiddle"]!.value as readonly number[]; return red > blue; }, isPale = (): boolean => { const [red = 0, green = 0, blue = 0] = shared["uMiddle"]!.value as readonly number[]; return 0.21 * red + 0.72 * green + 0.07 * blue > 0.58; };
+  /** How dark it is, 0 to 1: where little light comes from above your own shines wide around you, soft as that of the moon. */
+  const nightNow = (): number => { const [red = 1, green = 1, blue = 1] = shared["uLight"]!.value as readonly number[]; return smooth(0.34, 0.18, 0.21 * red + 0.72 * green + 0.07 * blue); };
   /** How pale the water is at a height beside the middle of the view, 0 to 1: as waterAt in common.glsl. */
   const paleAt = (y: number): number => {
     const of = (name: string): readonly number[] => shared[name]!.value as readonly number[], [, middle = 0, , tall = 1] = of("uView"), high = shared["uTall"]!.value as number, t = 0.42 * clamp((middle + y) / high) + 0.58 * clamp(0.5 + y / tall), bright = (name: string): number => { const [red = 0, green = 0, blue = 0] = of(name); return 0.21 * red + 0.72 * green + 0.07 * blue; };
@@ -188,7 +190,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     if (gold > 0 && spine && long > 2.2 * width) for (let i = 0; i < 6; i += 2) out.push({ x: spine[i]!, y: spine[i + 1]!, way: 0, wide: 0.42 * long + 1.5 * more, high: 0.42 * long + 1.5 * more, light: mixed(GOLD, own, 0.12), much: 0.62 * gold * breath(seed), takes: 0.28 * gold });
     else if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.05 * gold * breath(seed), takes: 0.5 * gold });
     // In dark water it is light around you, and in pale water a soft shade: white on white one would lose you.
-    if (heart) { const pale = paleAt(y); out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: (isWarm() ? 0.34 : 0.42) * (1 - 0.92 * pale), takes: Math.max(isWarm() ? 0.42 : 0, 0.50 * pale) }); }
+    if (heart) { const pale = paleAt(y); out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: (isWarm() ? 0.34 : 0.42) * (1 - 0.92 * pale), takes: Math.max(isWarm() ? 0.42 : 0, 0.50 * pale) }); const night = nightNow(); if (night > 0) out.push({ x, y, way: 0, wide: 1.6 * width + 3.6, high: 1.6 * width + 3.0, light: MOON, much: 0.26 * night });  }
     if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * tailX, y: spine ? spine[5]! : y - 0.80 * long * sin, way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
   });

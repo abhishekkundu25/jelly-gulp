@@ -2,12 +2,13 @@
 in vec2 vAt;
 out vec4 outColor;
 uniform sampler2D uBehind;
+uniform float uSnow, uFloor; // sugar snow that sinks, and how far there is a ground
 uniform float uSparks; // how much glows by itself in the dark: small living lights that come and go
 void main() {
   vec3 light = textureLod(uBehind, vAt / uView.zw + 0.5, 0.0).rgb;
   vec2 at = patternAt(vAt);
   float pixel = uPixel / uDrift.y;
-  float sugar = uView.y + vAt.y < 1.6 ? smoothstep(0.0, 0.8, (duneAt(vAt.x) - uView.y - vAt.y) / uDrift.y) : 0.0;
+  float sugar = uView.y + vAt.y < 1.6 ? smoothstep(0.0, 0.8, (duneAt(vAt.x) - uView.y - vAt.y) / uDrift.y) * uFloor : 0.0;
   if (sugar > 0.0) {
     vec2 grid = at * vec2(13.0, 17.0), cell = floor(grid);
     float a = hash12(cell), b = hash12(cell + 31.7), size = 0.14 + 0.24 * a, far = length(grid - cell - 0.5 - (1.0 - 2.0 * size) * vec2(b - 0.5, fract(61.0 * a) - 0.5)), grain = smoothstep(size + 13.0 * pixel, size * 0.4, far);
@@ -43,6 +44,12 @@ void main() {
     vec2 p = at * (0.75 + 0.55 * near) + vec2(0.06 * uTime, 0.10 * sin(0.3 * uTime + near)) + 17.0 * near, c = floor(p);
     float a = hash12(c + 9.1), b = hash12(c + 71.3), blinks = pow(0.5 + 0.5 * sin((0.5 + a) * uTime + 40.0 * b), 3.0), away = length(p - c - 0.2 - 0.6 * vec2(b, fract(37.0 * a)));
     if (a < 0.42) light += uSparks * mix(vec3(0.25, 0.85, 1.0), vec3(0.75, 0.45, 1.0), step(0.6, b)) * blinks * (1.6 * smoothstep(0.045 + pixel, 0.0, away) + 0.30 * exp(-16.0 * away));
+  }
+  if (uSnow > 0.0 && over < 0.0) for (int i = 0; i < 2; i++) {
+    float near = float(i);
+    vec2 p = at * (1.15 - 0.45 * near) + vec2(0.10 * uTime + 0.22 * sin(0.5 * uTime + at.y + 2.0 * near), (0.30 + 0.12 * near) * uTime) + 31.0 * near, c = floor(p);
+    float a = hash12(c + 3.3), b = hash12(c + 57.1), size = (0.030 + 0.045 * b) * (1.0 + 0.5 * near), away = length(p - c - 0.2 - 0.6 * vec2(b, fract(41.0 * a)));
+    if (a < 0.62) light += uSnow * uLight * (0.55 - 0.15 * near) * smoothstep(size + pixel, size * 0.25, away);
   }
   // Where the water ends: a wet bright line, light under it, and a soda that spits.
   float line = abs(over) / uDrift.y;
