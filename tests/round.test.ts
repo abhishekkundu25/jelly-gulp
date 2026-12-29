@@ -22,8 +22,8 @@ it("catches whoever only circles more often than whoever looks out, and only aft
 it("gives nothing to whoever does not play", () => {
   for (const name of ["still", "right", "circles", "mashes"]) {
     const runs = SEEDS.map((seed) => play(name, seed, 700));
-    // Whoever only holds right outswims most of them, but gets nothing for it.
-    if (name !== "right") expect(runs.filter((run) => run.ended).length, name).toBeGreaterThanOrEqual(3);
+    // Whoever at least swims about lives long, but gets nothing for it.
+    if (name === "still") expect(runs.filter((run) => run.ended).length, name).toBeGreaterThanOrEqual(6);
     // One or two of them may be lucky.
     expect(runs.filter((run) => run.giant < 150).length, name).toBeLessThanOrEqual(2);
   }

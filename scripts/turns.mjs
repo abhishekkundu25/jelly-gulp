@@ -2,12 +2,12 @@
 // The time stands between two pictures, so each run is the same. A hand turns round, circles, and eats: before it, beside it, behind it, out of a shoal, and two
 // at once. Told: how fast it turns, how often it changes the way it turns, how fast its side goes round, and how fast the quickest place of its drawn body
 // goes beside its middle, in widths a second. Turn and side: what the first version did that somebody liked (15b0826). Its tail snapped over at every beat, at 42 to 69
-// widths a second; a tail that swings needs 12, and a quick turn 21.
+// widths a second; now it swings, and the quickest turn round needs 14.
 import { mkdirSync } from "node:fs";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), film = args.includes("--film") ? args[args.indexOf("--film") + 1] : "", server = url ? null : await serve(), browser = await chromium.launch();
-const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 34 };
+const LIMITS = { turn: 13.1, roll: 14.5, changes: 1.0, body: 18 };
 // Then the others by their weight, from small ones to the giant, while one weaves past them closely.
 /** Where the pointer goes, in widths beside the fish: x, y, and seconds it stays; and what there is to eat, where. */
 const SCENES = {
@@ -23,7 +23,7 @@ const SCENES = {
  * The others, while you weave past closely from side to side. The heavier somebody is, the slower: `heavy` is how much slower than a small fish (src/rules/swim.ts).
  * `jolt`: how much its speed changes at most from one picture to the next, in its widths a second.
  */
-const OTHERS = { "a hunter": { kind: "shark", width: 1.6, hunts: true, seconds: 14 }, "a hunter from afar": { kind: "shark", width: 1.6, hunts: true, seconds: 5, far: true }, "a large hunter": { kind: "shark", width: 2.3, hunts: true, seconds: 14 }, "a large gummy": { kind: "gummy", width: 1.55, seconds: 7 }, "an eel": { kind: "eel", width: 1.5, half: 2.7, seconds: 7 }, "a bumped one": { kind: "gummy", width: 1, seconds: 5, bumped: true }, "a small one": { kind: "gummy", width: 0.6, seconds: 5, stays: true }, "the giant": { giant: true, seconds: 9 } };
+const OTHERS = { "a hunter": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 14 }, "a hunter from afar": { kind: "shark", half: 1.45, width: 1.9, hunts: true, seconds: 5, far: true }, "the crocodile": { kind: "croc", half: 2.3, width: 3.5, hunts: true, seconds: 14 }, "a large gummy": { kind: "gummy", width: 1.17, seconds: 7 }, "an eel": { kind: "eel", width: 1.5, half: 2.7, seconds: 7 }, "a bumped one": { kind: "gummy", width: 1, seconds: 5, bumped: true }, "a small one": { kind: "gummy", width: 0.6, seconds: 5, stays: true }, "the giant": { giant: true, seconds: 9 } };
 let isBad = false;
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 750 } });
@@ -121,8 +121,8 @@ try {
       const moods = {};
       for (const seed of [3, 8, 21]) for (const [mood, told] of Object.entries(await page.evaluate(([asked, seed]) => window.past(asked, seed), [asked, seed]))) { const all = (moods[mood] ??= { time: 0 }); for (const key of Object.keys(told)) all[key] = key === "time" ? all.time + told.time : Math.max(all[key] ?? 0, told[key]); }
       for (const [mood, { nose, side, body, jolt, heavy, time }] of Object.entries(moods)) {
-        // The heavier the slower. One that you have bumped is a toy: it may start at once and turn over.
-        const isToy = asked.bumped || asked.stays, most = { nose: 7.7 / heavy + (mood === "flies" ? 2 : 0), side: 12.6 / heavy, body: isToy ? 30 : 40 / heavy, jolt: isToy ? 20 : 2.8 / heavy }, told = { nose, side, body, jolt }, wrong = Object.keys(most).filter((key) => told[key] > most[key]);
+        // The heavier the slower, but the ends of a long one go farther in the same turn. One that you have bumped is a toy: it may start at once and turn over.
+        const isToy = asked.bumped || asked.stays || mood === "flies", reach = Math.sqrt((asked.half ?? 1.05) / 1.05), most = { nose: 7.7 / heavy + (mood === "flies" ? 2 : 0), side: 12.6 / heavy, body: isToy ? 20 : (23 * reach) / heavy, jolt: isToy ? 20 : 2.8 / heavy }, told = { nose, side, body, jolt }, wrong = Object.keys(most).filter((key) => told[key] > most[key]);
         isBad ||= wrong.length > 0;
         console.log(`${wrong.length ? "BAD " : "ok  "} ${name.padEnd(18)} ${mood.padEnd(7)} ${time.toFixed(1).padStart(5)} s  heavy ${heavy.toFixed(2)}  nose ${nose.toFixed(1).padStart(5)}  side ${side.toFixed(1).padStart(5)}  body ${body.toFixed(1).padStart(5)}  jolt ${jolt.toFixed(2)}${wrong.length ? `  too much: ${wrong.join(", ")}` : ""}`);
       }

@@ -31,17 +31,15 @@ struct Pose {
 #[derive(Clone, Copy)]
 struct Body {
     stiffness: Stiffness,
-    /// How hard the core holds on to the spine, and how much of its own swing that takes.
-    holds: f32,
-    damps: f32,
+    /// How much a second the water takes of what the flesh does beside its spine.
+    quiets: f32,
+    /// Its clock, in radians a second.
+    pace: f32,
     /// How wide it is, for limits.
     width: f32,
-    /// 1 while it is in use, and 2 in its first step.
+    /// 1 while it is in use.
     is_on: u32,
-    /// What pushes all of it, for each second.
-    flow: [f32; 3],
-    /// How much heavier the flesh is than its spine: so many times it feels each jolt of that.
-    heavy: f32,
+    spare: [f32; 4],
     /// Rest sizes of each slab: along, to the side and up.
     size: [[f32; 3]; SLICES],
     /// From nose to tail, where the slices end, 0 to 1.
@@ -49,7 +47,7 @@ struct Body {
     /// How much of the flesh one sees, and how far it may ever stand off, in widths.
     shows: f32,
     limit: f32,
-    unused: f32,
+    last: f32,
 }
 
 /// Something that pushes the flesh for a moment: around a slice, all of it one way, and away from its middle.
@@ -73,14 +71,10 @@ static mut FROM: [Pose; SLICES * BODIES] = [Pose { at: V::ZERO, side: V::ZERO, b
 static mut TO: [Pose; SLICES * BODIES] = [Pose { at: V::ZERO, side: V::ZERO, back: V::ZERO }; SLICES * BODIES];
 static mut BODY: [Body; BODIES] = unsafe { core::mem::zeroed() };
 static mut PAIR: [[u32; 4]; PAIRS] = [[0; 4]; PAIRS];
-/// How fast each slice of the spine went, and how it is flung about, smoothly.
-static mut GOES: [V; SLICES * BODIES] = [V::ZERO; SLICES * BODIES];
-static mut FLUNG: [V; SLICES * BODIES] = [V::ZERO; SLICES * BODIES];
+/// What pushes each node just now, for each second.
+static mut PUSH: [V; ALL] = [V::ZERO; ALL];
 static mut KICK: Kick = unsafe { core::mem::zeroed() };
 /// For the picture: how far each place of the skin is from where the spine has it, and before them the middle of each station.
-/// How the picture had it last.
-static mut LAST: [[[V; AROUND + 1]; SLICES]; BODIES] = [[[V::ZERO; AROUND + 1]; SLICES]; BODIES];
-static mut SOFT: [[[V; AROUND + 4]; SLICES]; BODIES] = [[[V::ZERO; AROUND + 4]; SLICES]; BODIES];
 static mut OUT: [[V; ALONG * (AROUND + 1)]; BODIES] = [[V::ZERO; ALONG * (AROUND + 1)]; BODIES];
 /// How hard two have pressed on each other in the last run.
 static mut PRESSED: [f32; PAIRS] = [0.0; PAIRS];
@@ -120,47 +114,22 @@ impl Pose {
     }
 }
 
-/// How firmly a node holds on to the spine: the core does, a little above the middle, and what is far out hangs free.
-const HOLD: [f32; PER] = {
-    let mut hold = [0.0; PER];
-    let mut n = 0;
-    while n < PER {
-        let (j, k) = (n % ROW, n / ROW);
-        let (a, b) = (if j < 2 { 2 - j } else { j - 2 }, if k < 2 { 2 - k } else { k - 2 });
-        hold[n] = match (a, b) {
-            (0, 0) => 1.0,
-            (0, 1) | (1, 0) => 0.03,
-            (1, 1) => 0.004,
-            _ => 0.0,
-        };
-        // The belly is the softest.
-        if k < 2 {
-            hold[n] *= 0.55;
-        }
-        n += 1;
-    }
-    hold
-};
+/// The core: the middle of a slice and what is next to it. It has no motion of its own, it is where the spine is. So nothing of it can ring, and what swings is
+/// only the flesh around it.
+const fn is_core(n: usize) -> bool {
+    let (j, k) = (n % ROW, n / ROW);
+    (j == 2 && k >= 1 && k <= 3) || (k == 2 && j >= 1 && j <= 3)
+}
 
-/// In so many seconds a jolt gets through to the flesh, and the picture follows that: jelly swings, it does not snap.
-const JOLT: f32 = 0.045;
-const FOLLOWS: f32 = 0.030;
-/// Widths a second.
-const FASTEST: [f32; 2] = [1.9, 1.45];
-
-/// How much of a jolt a node feels beside what its spine does: what lies far out more, and the belly most.
-const HEAVY: [f32; PER] = {
-    let mut heavy = [0.0; PER];
-    let mut n = 0;
-    while n < PER {
-        let (j, k) = (n % ROW, n / ROW);
-        let (a, b) = (if j < 2 { 2 - j } else { j - 2 }, if k < 2 { 2 - k } else { k - 2 });
-        let far = if a > b { a } else { b };
-        heavy[n] = [0.15, 0.6, 1.0][far] * [1.35, 1.2, 1.0, 0.85, 0.75][k];
-        n += 1;
+/// A slice thinner than this, from its middle to its back in widths, is all core: there is no room in it for anything that swings.
+const THIN: f32 = 0.19;
+#[inline(always)]
+unsafe fn is_thin(b: usize, s: usize) -> bool {
+    unsafe {
+        let p = &TO[SLICES * b + s];
+        2.0 * long(p.back).min(long(p.side)) < THIN * BODY[b].width
     }
-    heavy
-};
+}
 
 /// One over the mass of each node, from the jelly in the cells around it.
 unsafe fn weigh(b: usize) {
@@ -168,6 +137,7 @@ unsafe fn weigh(b: usize) {
         let size = &BODY[b].size;
         for i in 0..SLICES {
             let room = |s: usize| size[s][0] * size[s][1] * size[s][2] / 8.0;
+            let thin = is_thin(b, i);
             let slab = if i > 0 { room(i - 1) } else { 0.0 } + if i + 1 < SLICES { room(i) } else { 0.0 };
             for k in 0..ROW {
                 for j in 0..ROW {
@@ -178,7 +148,8 @@ unsafe fn weigh(b: usize) {
                         }
                     }
                     let n = NODES * b + PER * i + ROW * k + j;
-                    X[n] = X[n] * XYZ + V::new(0.0, 0.0, 0.0, 1.0 / (slab * part));
+                    // What cannot be moved is told as endlessly heavy.
+                    X[n] = X[n] * XYZ + V::new(0.0, 0.0, 0.0, if thin || is_core(ROW * k + j) { 0.0 } else { 1.0 / (slab * part) });
                 }
             }
         }
@@ -196,15 +167,8 @@ pub extern "C" fn flesh_lay(b: usize, finds: u32) {
             X[base + i] = goal(i) + if finds == 0 { turned(b, i) } else { V::ZERO };
             SPEED[base + i] = V::ZERO;
         }
-        GOES[SLICES * b..SLICES * (b + 1)].fill(V::ZERO);
-        FLUNG[SLICES * b..SLICES * (b + 1)].fill(V::ZERO);
-        SOFT[b] = [[V::ZERO; AROUND + 4]; SLICES];
-        LAST[b] = [[V::ZERO; AROUND + 1]; SLICES];
         CREEP[SLICES * b..SLICES * (b + 1)].fill([V::ZERO; 32]);
         weigh(b);
-        if BODY[b].is_on != 0 {
-            BODY[b].is_on = 2;
-        }
         if finds == 0 {
             return;
         }
@@ -214,9 +178,8 @@ pub extern "C" fn flesh_lay(b: usize, finds: u32) {
         for step in 0..700 {
             for i in 0..NODES {
                 let n = base + i;
-                let firm = if i / PER < 3 { 1.6 } else { 1.0 };
                 PREV[n] = X[n];
-                SPEED[n] = SPEED[n] * 0.985 + (goal(i) - X[n]) * XYZ * ((own.holds * HOLD[i % PER] * firm).min(0.25 / (dt * dt)) * dt);
+                SPEED[n] = if X[n].w() == 0.0 { V::ZERO } else { SPEED[n] * 0.985 };
                 X[n] += SPEED[n] * dt;
             }
             for s in 0..SLICES - 1 {
@@ -256,8 +219,13 @@ fn ahead(p: &Pose) -> V {
 }
 #[inline(always)]
 unsafe fn turned(b: usize, i: usize) -> V {
+    unsafe { turned_of(&TO[SLICES * b + i / PER], b, i) }
+}
+/// How a node lies beside its place on a slice that lies so.
+#[inline(always)]
+unsafe fn turned_of(p: &Pose, b: usize, i: usize) -> V {
     unsafe {
-        let (p, s) = (&TO[SLICES * b + i / PER], STILL[NODES * b + i]);
+        let s = STILL[NODES * b + i];
         p.side * s.x() + p.back * s.y() + ahead(p) * (s.z() * BODY[b].width)
     }
 }
@@ -292,12 +260,6 @@ pub extern "C" fn flesh_scale(by: f32, x: f32, y: f32) {
         for i in 0..ALL {
             X[i] = X[i] * k + d;
             SPEED[i] = SPEED[i] * V::new(by, by, by, 0.0);
-        }
-        for v in GOES.iter_mut().chain(FLUNG.iter_mut()) {
-            *v = *v * by;
-        }
-        for v in SOFT.iter_mut().flatten().flatten().chain(LAST.iter_mut().flatten().flatten()) {
-            *v = *v * by;
         }
         for p in FROM.iter_mut().chain(TO.iter_mut()) {
             *p = Pose { at: p.at * by * XYZ + d, side: p.side * by, back: p.back * by };
@@ -349,83 +311,80 @@ unsafe fn on_skin(first: usize, m: usize) -> V {
     }
 }
 
-/// Two that touch: both are pressed flat where they meet, the smaller one more.
-unsafe fn meet(a: usize, b: usize, dt: f32) -> f32 {
+/// How hard the flesh of two that touch pushes, as times what would make it swing by its clock.
+const PUSHES: f32 = 2.2;
+
+/// Two that touch: both are pressed flat where they meet, the smaller one more. It is a soft force that grows with how deep they are in each other, and it
+/// comes out of all slices that are near, not out of the nearest two: so neither how hard it is nor where it goes ever jumps.
+unsafe fn meet(a: usize, b: usize) -> f32 {
     unsafe {
-        let middle = |b: usize, i: usize| X[NODES * b + PER * i + PER / 2];
-        let mut near = (f32::MAX, 0, 0);
+        let middle = |b: usize, i: usize| X[NODES * b + PER * i + PER / 2] * XYZ;
+        let mut near = [[0.0f32; SLICES]; SLICES];
+        let mut least = f32::MAX;
         for i in 0..SLICES {
             for j in 0..SLICES {
                 let d = middle(b, j) - middle(a, i);
                 // Two slices that are thick meet before two that are thin.
                 let thick = long(TO[SLICES * a + i].back) + long(TO[SLICES * b + j].back);
-                let far = d.dot(d) / (thick * thick);
-                if far < near.0 {
-                    near = (far, i, j);
-                }
+                near[i][j] = d.dot(d) / (thick * thick) + 0.05;
+                least = least.min(near[i][j]);
             }
         }
-        let (far, i, j) = near;
-        if far > 9.0 {
+        if least > 9.0 {
             return 0.0;
         }
-        // Softly over the slices around the nearest two.
-        let around = |b: usize, i: usize| {
-            let (p, q) = (i.saturating_sub(1), (i + 1).min(SLICES - 1));
-            middle(b, p) * 0.25 + middle(b, i) * 0.5 + middle(b, q) * 0.25
-        };
-        let mut n = (around(b, j) - around(a, i)) * XYZ;
-        n = n * V::new(1.0, 1.0, 0.25, 0.0);
+        let (mut from, mut to, mut all) = (V::ZERO, V::ZERO, 0.0);
+        let (mut ours, mut theirs) = ([0.0f32; SLICES], [0.0f32; SLICES]);
+        for i in 0..SLICES {
+            for j in 0..SLICES {
+                let part = least / near[i][j];
+                let part = part * part * part;
+                from += middle(a, i) * part;
+                to += middle(b, j) * part;
+                ours[i] += part;
+                theirs[j] += part;
+                all += part;
+            }
+        }
+        let n = (to - from) * (1.0 / all) * V::new(1.0, 1.0, 0.25, 0.0);
         let size = long(n);
-        if size < 1e-6 {
-            return 0.0;
-        }
-        n = n * (1.0 / size);
-        let part = |b: usize, i: usize| (SLICES * b + i.saturating_sub(4)..SLICES * b + (i + 5).min(SLICES), ());
-        let ((ours, _), (theirs, _)) = (part(a, i), part(b, j));
-        let (mut out, mut back) = (f32::MIN, f32::MAX);
-        for s in ours.clone() {
-            for m in 0..AROUND {
-                out = out.max(on_skin(PER * s, m).dot(n));
-            }
-        }
-        for s in theirs.clone() {
-            for m in 0..AROUND {
-                back = back.min(on_skin(PER * s, m).dot(n));
-            }
-        }
-        if out <= back {
-            return 0.0;
-        }
         let (wa, wb) = (BODY[a].width, BODY[b].width);
-        // The plane between them. A large one hardly gives.
-        let plane = out - (out - back) * (wb / (wa + wb));
-        for (range, way, b) in [(ours, 1.0f32, a), (theirs, -1.0, b)] {
-            // Each slice gives as a whole and softly, most where it is pressed and nothing in its middle, or its skin would get corners.
-            let mut deep = [0.0f32; SLICES + 2];
-            for s in range.clone() {
-                let mut far = 0.0f32;
-                for m in 0..AROUND {
-                    far = far.max((on_skin(PER * s, m).dot(n) - plane) * way);
-                }
-                deep[s - SLICES * b + 1] = far;
-            }
-            let most = 1.6 * BODY[b].width * dt;
+        // One that is before the middle of the other has no side to be pressed from.
+        let clear = (size / (0.30 * wa.min(wb)) - 0.4).clamp(0.0, 1.0);
+        if clear <= 0.0 {
+            return 0.0;
+        }
+        let n = n * (1.0 / size);
+        let (mut out, mut back) = (0.0f32, 0.0f32);
+        // How far each reaches to the other one, as a mean over its near slices.
+        for (b, share, way, reach) in [(a, &ours, 1.0f32, &mut out), (b, &theirs, -1.0, &mut back)] {
             for s in 0..SLICES {
-                let give = 0.25 * deep[s] + 0.5 * deep[s + 1] + 0.25 * deep[s + 2];
-                if give <= 0.0 {
-                    continue;
+                let mut far = f32::MIN;
+                for m in 0..AROUND {
+                    far = far.max(on_skin(NODES * b + PER * s, m).dot(n) * way);
                 }
-                let first = NODES * b + PER * s;
-                // Of what lies at the plane all of it gives, and of what is half its width behind that nothing.
-                let half = 0.5 * BODY[b].width;
-                for i in 0..PER {
-                    let u = (1.0 + (X[first + i].dot(n) - plane) * way / half).clamp(0.0, 1.2);
-                    X[first + i] += n * (-way * (0.6 * give).min(most) * u * u);
+                *reach += far * share[s] / all;
+            }
+        }
+        let deep = out + back;
+        if deep <= 0.0 {
+            return 0.0;
+        }
+        let plane = out - deep * (wb / (wa + wb));
+        for (b, share, way) in [(a, &ours, 1.0f32), (b, &theirs, -1.0)] {
+            let own = &BODY[b];
+            let half = 0.5 * own.width;
+            let most = share.iter().fold(0.0f32, |most, s| most.max(*s));
+            for s in 0..SLICES {
+                let hard = PUSHES * own.pace * own.pace * clear * (share[s] / most);
+                for n_ in NODES * b + PER * s..NODES * b + PER * (s + 1) {
+                    // What stands over the plane between them is pushed back, and softly also what is a little behind it.
+                    let over = ((X[n_].dot(n) - plane) * way + 0.12 * own.width).clamp(0.0, half);
+                    PUSH[n_] += n * (-way * hard * over);
                 }
             }
         }
-        (out - back) / wa.min(wb)
+        deep / wa.min(wb)
     }
 }
 
@@ -438,27 +397,9 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
                 weigh(b);
             }
         }
-        let all = steps as f32 * dt;
-        for b in 0..BODIES {
-            if BODY[b].is_on == 0 {
-                continue;
-            }
-            let most = 70.0 * BODY[b].width;
-            for s in SLICES * b..SLICES * (b + 1) {
-                let goes = (TO[s].at - FROM[s].at) * (1.0 / all);
-                // Just put there it has not been thrown.
-                if BODY[b].is_on == 2 {
-                    GOES[s] = goes;
-                }
-                let mut flung = (goes - GOES[s]) * (1.0 / all) * XYZ;
-                let size = long(flung);
-                if size > most {
-                    flung = flung * (most / size);
-                }
-                GOES[s] = goes;
-                FLUNG[s] += (flung - FLUNG[s]) * (all / (all + JOLT));
-            }
-            BODY[b].is_on = 1;
+        PUSH.fill(V::ZERO);
+        for p in 0..pairs {
+            PRESSED[p] = meet(PAIR[p][0] as usize, PAIR[p][1] as usize);
         }
         for step in 0..steps {
             let part = (step + 1) as f32 / steps as f32;
@@ -467,30 +408,23 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
                 if own.is_on == 0 {
                     continue;
                 }
-                let flow = V::new(own.flow[0], own.flow[1], own.flow[2], 0.0);
+                let quiet = 1.0 - own.quiets * dt;
                 for s in 0..SLICES {
                     let (from, to) = (&FROM[SLICES * b + s], &TO[SLICES * b + s]);
                     let goal = Pose::between(from, to, part);
                     let goes = Pose { at: to.at - from.at, side: to.side - from.side, back: to.back - from.back };
                     let per = 1.0 / (steps as f32 * dt);
-                    // The head is led more firmly than the rest.
-                    let firm = if s < 3 { 1.6 } else { 1.0 };
-                    let limit = own.limit * own.width;
-                    // The beat of its tail hardly shakes it, a stop does.
-                    let jolt = FLUNG[SLICES * b + s];
-                    let hard = long(jolt);
-                    let jolt = jolt * (-own.heavy * hard / (hard + 14.0 * own.width));
                     for n in 0..PER {
                         let i = NODES * b + PER * s + n;
                         let (j, k) = (n % ROW, n / ROW);
-                        let off_ = (goal.node(j, k) - X[i]) * XYZ;
-                        let speed = goes.node(j, k) * XYZ * per;
-                        let far = off_.dot(off_) / (limit * limit);
-                        let hold = own.holds * (HOLD[n] * firm + 0.10 * far * far.min(9.0));
-                        let damp = own.damps * (HOLD[n] * firm + 0.02 + 0.10 * far.min(4.0));
-                        let v = SPEED[i] + (off_ * hold.min(0.25 / (dt * dt)) + (speed - SPEED[i]) * damp.min(0.4 / dt) + jolt * HEAVY[n] + flow) * dt;
                         PREV[i] = X[i];
-                        X[i] += v * V::new(dt, dt, dt, 0.0);
+                        if X[i].w() == 0.0 {
+                            X[i] = goal.node(j, k) * XYZ + turned_of(&goal, b, PER * s + n);
+                        } else {
+                            // The water goes along with the body: what it holds back is only what the flesh does beside that.
+                            let goes = goes.node(j, k) * XYZ * per;
+                            X[i] += (goes + (SPEED[i] - goes) * quiet + PUSH[i] * dt) * V::new(dt, dt, dt, 0.0);
+                        }
                     }
                 }
                 let forth = step & 1 == 0;
@@ -500,10 +434,6 @@ pub extern "C" fn flesh_run(steps: u32, dt: f32, pairs: usize) {
                         sweep(NODES * b + PER * s, own.size[s], if forth { q } else { 3 - q }, X.as_mut_ptr(), PREV.as_ptr(), CREEP[SLICES * b + s].as_mut_ptr(), &own.stiffness, dt);
                     }
                 }
-            }
-            for p in 0..pairs {
-                let hard = meet(PAIR[p][0] as usize, PAIR[p][1] as usize, dt);
-                PRESSED[p] = PRESSED[p].max(hard);
             }
             for b in 0..BODIES {
                 if BODY[b].is_on == 0 {
@@ -569,7 +499,7 @@ fn smooth<const N: usize>(all: &mut [[V; N]; SLICES], times: usize) {
 
 /// How far the flesh is from where the spine has it, on the grid of the picture.
 #[unsafe(no_mangle)]
-pub extern "C" fn flesh_show(dt: f32) {
+pub extern "C" fn flesh_show() {
     unsafe {
         for b in 0..BODIES {
             let own = &BODY[b];
@@ -606,14 +536,6 @@ pub extern "C" fn flesh_show(dt: f32) {
                     let here = here - to * (here.dot(to) * (1.0 - SLIDES));
                     let middle = middle - to * (middle.dot(to) * (1.0 - SLIDES));
                     slice[s][m + 1] = here - middle - back * (2.0 * TURN[m].0) - side * (2.0 * TURN[m].1);
-                }
-            }
-            let soon = dt / (dt + FOLLOWS);
-            for s in 0..SLICES {
-                let soft = &mut SOFT[b][s];
-                for (n, now) in whole[s].iter_mut().chain(slice[s][1..].iter_mut()).enumerate() {
-                    soft[n] += (*now - soft[n]) * soon;
-                    *now = soft[n];
                 }
             }
             // What one is to see are waves as long as the body: a smooth line through all slices. Of what is shorter only a part is left, softly, or it would be corners.
@@ -656,20 +578,6 @@ pub extern "C" fn flesh_show(dt: f32) {
                     let belly = 0.5 * (1.0 - c);
                     let shape = (p.back * c + p.side * a) * (2.0 * swells) + (up * (BELLY * high) + to * (0.45 * BELLY * forth)) * (belly * belly * round.max(0.0));
                     slice[s][m + 1] = slice[s][m + 1] * 0.6 + middle + back * (2.0 * c) + side * (2.0 * a) + shape;
-                }
-            }
-            // No place on it ever goes faster than this: jelly has no snap.
-            for s in 0..SLICES {
-                let middle = slice[s][0];
-                for m in 0..=AROUND {
-                    // Its skin beside its middle, and that by itself.
-                    let (most, to) = if m == 0 { (FASTEST[0], middle) } else { (FASTEST[1], slice[s][m] - middle) };
-                    let most = most * own.width * dt;
-                    let last = &mut LAST[b][s][m];
-                    let go = to - *last;
-                    let far = long(go);
-                    *last = if far > most { *last + go * (most / far) } else { to };
-                    slice[s][m] = if m == 0 { *last } else { *last + slice[s][0] };
                 }
             }
             for i in 0..ALONG {

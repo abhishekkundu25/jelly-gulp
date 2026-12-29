@@ -1,10 +1,12 @@
 // Cuts you and a bean out of the real first picture, and takes the colours of the water behind them, for the loading screen: node scripts/first.mjs
-// Run it again whenever you, a bean or the water look different. Writes src/page/loading/first.ts, and .shots/first.png to look at.
-import { mkdirSync, writeFileSync } from "node:fs";
+// Run it again whenever you, a bean or the water look different: `node scripts/first.mjs --check` says when, and is part of `npm run check`. Writes src/page/loading/first.ts, and .shots/first.png to look at.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { serveSource } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
+const isCheck = process.argv.includes("--check"), server = process.env.URL ? null : await serveSource();
 const RATIO = 1.05, browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: RATIO });
 page.on("pageerror", (error) => console.log(String(error)));
-await page.goto(`${process.env.URL ?? "http://localhost:5291/"}?still&seed=7`), await page.waitForFunction(() => window.gulp);
+await page.goto(`${process.env.URL ?? server.url}?still&seed=7`), await page.waitForFunction(() => window.gulp);
 const told = await page.evaluate(async () => {
   const { rules, step, draw, picture, bodies } = window.gulp, canvas = document.querySelector("#scene"), gl = canvas.getContext("webgl2"), { truth } = rules;
   while (picture.prepare() < 1) await new Promise((next) => setTimeout(next, 4));
@@ -36,11 +38,25 @@ const told = await page.evaluate(async () => {
     return { url: sheet.toDataURL("image/webp", 0.5), wide: wide / unit, tall: tall / unit };
   });
   /** The water at some heights: of a whole row what lies in the middle, so that weed and light do not count. */
-  const water = () => { const all = take(); return Array.from({ length: 7 }, (_, k) => { const row = Math.min(height - 1, Math.round((1 - k / 6) * (height - 1))), points = Array.from({ length: width }, (_, i) => [...all.subarray(4 * (row * width + i), 4 * (row * width + i) + 3)]).sort((a, b) => a[2] - a[1] - (b[2] - b[1])), some = points.slice(0.5 * width, 0.8 * width); return `#${[0, 1, 2].map((c) => Math.round(some.reduce((sum, v) => sum + v[c], 0) / some.length).toString(16).padStart(2, "0")).join("")}`; }); };
+  const water = () => { const all = take(); return Array.from({ length: 7 }, (_, k) => { const row = Math.min(height - 1, Math.round((1 - k / 6) * (height - 1))), points = Array.from({ length: width }, (_, i) => [...all.subarray(4 * (row * width + i), 4 * (row * width + i) + 3)]).sort((a, b) => a[2] - a[1] - (b[2] - b[1])), some = points.slice(0.75 * width, 0.95 * width); return `#${[0, 1, 2].map((c) => Math.round(some.reduce((sum, v) => sum + v[c], 0) / some.length).toString(16).padStart(2, "0")).join("")}`; }); };
   // Each sea has its own water. One that was left there waits in it.
   const waters = SEAS.map((sea) => ((truth.sea = { ...truth.sea, look: sea(1).look }), water()));
   return { cuts, waters, bean: [bean.x - you.x, bean.y - you.y] };
 });
+if (isCheck) {
+  // The kept pictures beside what the game looks like now. The same page gives the same to the last bit; a little is let through for another chip.
+  const kept = readFileSync("src/page/loading/first.ts", "utf8"), read = (name) => JSON.parse(new RegExp(`export const ${name}[^=]*= (.*);`).exec(kept)[1]), was = [read("YOU"), read("BEAN")];
+  const off = await page.evaluate(async ([was, now]) => {
+    const points = async ({ url }) => { const image = await createImageBitmap(await (await fetch(url)).blob()), pen = new OffscreenCanvas(200, 140).getContext("2d"); pen.fillStyle = "#4eabbb", pen.fillRect(0, 0, 200, 140), pen.drawImage(image, 0, 0, 200, 140); return pen.getImageData(0, 0, 200, 140).data; };
+    const out = [];
+    for (let k = 0; k < was.length; k++) { const a = await points(was[k]), b = await points(now[k]); let sum = 0; for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]); out.push(sum / (0.75 * a.length)); }
+    return out;
+  }, [was, told.cuts]);
+  const place = Math.hypot(read("FIRST")[0] - told.bean[0], read("FIRST")[1] - told.bean[1]), water = Math.max(...read("WATER").flat().map((colour, i) => { const now = told.waters.flat()[i]; return now ? Math.max(...[1, 3, 5].map((k) => Math.abs(parseInt(colour.slice(k, k + 2), 16) - parseInt(now.slice(k, k + 2), 16)))) : 255; }));
+  const wrong = [off[0] > 3 && "you look different", off[1] > 3 && "the bean looks different", place > 0.1 && "the first bean lies elsewhere", (water > 6 || read("WATER").length !== told.waters.length) && "the water has other colours"].filter(Boolean);
+  console.log(`${wrong.length ? "BAD " : "ok  "} the loading fish beside the first picture: you ${off[0].toFixed(1)}, bean ${off[1].toFixed(1)}, its place ${place.toFixed(2)}, water ${water} of 255${wrong.length ? `. ${wrong.join(", ")}: run node scripts/first.mjs` : ""}`);
+  await browser.close(), await server?.close(), process.exit(wrong.length ? 1 : 0);
+}
 writeFileSync("src/page/loading/first.ts", `// Made by scripts/first.mjs out of the first picture of the game. Not to be changed by hand.
 /** A picture, and how far it reaches from its middle, in widths of you. */
 export interface Cut { readonly url: string; readonly wide: number; readonly tall: number }
@@ -51,7 +67,10 @@ export const FIRST: readonly [number, number] = ${JSON.stringify(told.bean.map((
 /** The water of each sea, from above to below. */
 export const WATER: readonly (readonly string[])[] = ${JSON.stringify(told.waters)};
 `);
+// The style sheet has the first one already, before any script.
+const sheet = "src/page/loading/loading.css";
+writeFileSync(sheet, readFileSync(sheet, "utf8").replace(/background: linear-gradient\([^)]*\)/, `background: linear-gradient(${told.waters[0].join(", ")})`));
 mkdirSync(".shots", { recursive: true });
 const show = await browser.newPage({ viewport: { width: 1200, height: 500 } });
 await show.setContent(`<body style="margin:0">${told.waters.map((water) => `<div style="height:250px;background:linear-gradient(${water.join()})">${told.cuts.map(({ url }) => `<img src="${url}">`).join("")}</div>`).join("")}`), await show.waitForTimeout(100), await show.screenshot({ path: ".shots/first.png" });
-await browser.close(), console.log(told.cuts.map(({ url, wide, tall }) => `${(url.length / 1000).toFixed(1)} kB ${wide.toFixed(2)}x${tall.toFixed(2)}`), told.waters, told.bean);
+await browser.close(), await server?.close(), console.log(told.cuts.map(({ url, wide, tall }) => `${(url.length / 1000).toFixed(1)} kB ${wide.toFixed(2)}x${tall.toFixed(2)}`), told.waters, told.bean);

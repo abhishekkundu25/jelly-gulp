@@ -5,6 +5,8 @@ import { CROWD, FIT, HALF, quick, short } from "./numbers.ts";
 import { wander } from "./mind.ts";
 import { between, fitOf, type Shoal, type World } from "./world.ts";
 
+/** The first beans and the first shoal of a life have one colour, so the first row of five comes by itself. */
+const TAUGHT = 1;
 type Role = "food" | "even" | "large" | "hunter";
 const middle = ({ sizes }: Lives): number => 0.5 * (sizes[0] + sizes[1]);
 
@@ -41,7 +43,7 @@ export function createCrowd(world: World) {
     if (how) best = 9, x = view.x + goes * (wide + room), y = clamp(you.y + (role === "large" ? 0.2 : role === "hunter" ? 2.5 : 0.4), 1.5 * size, sea.tall - 2 * size);
     if (best < 1.5) return 0;
     // Across the picture, not at you.
-    const isOn = how === "ahead" && role === "large", heading = isOn ? (goes > 0 ? 0 : Math.PI) : x > view.x + 0.6 * wide ? Math.PI : x < view.x - 0.6 * wide ? 0 : random() < 0.5 ? 0 : Math.PI, colours = sea.look.juices.length, colour = Math.floor(random() * colours), other = Math.floor(random() * colours);
+    const isOn = how === "ahead" && role === "large", heading = isOn ? (goes > 0 ? 0 : Math.PI) : x > view.x + 0.6 * wide ? Math.PI : x < view.x - 0.6 * wide ? 0 : random() < 0.5 ? 0 : Math.PI, colours = sea.look.juices.length, colour = how && role === "food" ? TAUGHT : Math.floor(random() * colours), other = Math.floor(random() * colours);
     const shoal: Shoal = { x, y, heading, toHeading: heading, speed: isOn ? 2.4 * quick(size) : (role === "food" ? 0.9 : role === "hunter" ? 2 : 1.2) * quick(size) * (0.8 + 0.5 * random()), next: how ? 20 : 2 + 2 * random() };
     shoals.push(shoal), (since[role] = 0);
     let first = 0;
@@ -64,7 +66,7 @@ export function createCrowd(world: World) {
       const { you, truth: { sea } } = world, lives = sea.lives[0]!;
       for (let i = 0; i < many; i++) {
         const shoal: Shoal = { x: you.x + 0.36 * short() + 5.2 * i, y: you.y + (i % 2 ? -0.7 : 0.6), heading: Math.PI, toHeading: Math.PI, speed: 0.1, next: 30 };
-        shoals.push(shoal), world.creatures.push(world.make({ kind: lives.kind, x: shoal.x, y: shoal.y, width: middle(lives), colour: 1, shoal, fit: "food" }));
+        shoals.push(shoal), world.creatures.push(world.make({ kind: lives.kind, x: shoal.x, y: shoal.y, width: middle(lives), colour: TAUGHT, shoal, fit: "food" }));
       }
     },
     /** `only`: in a lesson nobody else comes but food. */

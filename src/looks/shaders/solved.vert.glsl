@@ -2,7 +2,6 @@
 in vec3 position, normal;
 in vec4 paint, finish;
 in vec2 place;
-in vec4 eachLook, eachDye, eachHeart; // the last number of the dye is 1 for you: you stay clear, whatever you have swallowed
 out vec3 vNormal, vDye, vRest, vWay;
 out vec4 vFinish;
 out vec2 vAt;
@@ -19,7 +18,7 @@ flat out vec2 vInner; // how far its heart is left behind, on the straight body
 flat out vec3 vTorn; // whether it is stretched over somebody, how near it is to bursting, and how far it has burst
 uniform int uBody;
 uniform vec3 uOwn; // the juice that is its own: what differs from that has just been swallowed
-uniform vec3 uKind;
+uniform float uShows; // how far it is the solver that has it: whom that takes or leaves goes over from the way in which it bends by itself
 void main() {
   Bent b = bent(position, normal, place, uBody);
   vec3 ahead = -b.frame[0] / max(length(b.frame[0]), 1e-5), at = b.at, up = b.normal;
@@ -27,6 +26,10 @@ void main() {
   float shows = uKind.z * (1.0 - abs(b.frame[1].z) / max(length(b.frame[1]), 1e-5)), s = sin(shows), c = cos(shows), along = dot(up, ahead);
   at.xy -= ahead.xy * (at.z - b.spine.z) * s;
   up += ahead * ((c - 1.0) * along - s * up.z), up.z += (c - 1.0) * up.z + s * along;
+  if (uShows < 1.0) {
+    Swum is = swims(position, normal, finish, false);
+    at.xy = mix(eachPlace.xy + eachPlace.z * is.at.xy, at.xy, uShows), up = normalize(mix(is.up, up, uShows) + 1e-5);
+  }
   vNormal = up, vRest = position, vFinish = finish, vLook = eachLook, vHeart = eachHeart, vCalm = max(uKind.x - position.x, 0.0) / uKind.y;
   vDye = mix(paint.rgb, mix(eachDye.rgb, b.dye, smoothstep(0.05, 0.40, distance(b.dye, uOwn)) * (eachDye.a == 1.0 ? 0.16 : 1.0)), paint.a);
   vWay = vec3(normalize(ahead.xy + 1e-5), b.wide), vMouth = vec3(b.ring, max(b.covers, 0.0) * (1.0 - b.ring), b.open), vGlow = b.glow + 0.35 * max(-b.covers, 0.0), vTorn = vec3(b.isSock ? 1.0 : 0.0, b.strain, b.bursts);

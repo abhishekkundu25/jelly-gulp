@@ -112,9 +112,10 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     let open = 0;
     if (one.fit === "sock" && !you.sockOf) {
       // Its tail, seen from your mouth.
-      const tailX = mouthX - one.half * one.width * noseX(one), tailY = mouthY - one.half * one.width * noseY(one), near = Math.hypot(tailX, tailY), isBehind = Math.abs(wrap(you.heading - one.heading)) < SOCK.aside;
+      const tailX = mouthX - one.half * one.width * noseX(one), tailY = mouthY - one.half * one.width * noseY(one), near = Math.hypot(tailX, tailY), isBehind = Math.abs(wrap(you.heading - one.heading)) < SOCK.aside, isStill = you.side === one.side && you.turning > SWIM.through * you.heavy;
       if (isBehind) open = clamp(1 - (near / w - SOCK.near) / 1.4);
-      if (isBehind && near < SOCK.near * w * wide + 0.12 * one.width) {
+      // Not while you still turn round: in the middle of that your two sides would change places under the skin.
+      if (isBehind && isStill && near < SOCK.near * w * wide + 0.12 * one.width) {
         (you.sockOf = one.id), (you.sock = 0), (fromX = you.x - one.x), (fromY = you.y - one.y), tell({ kind: "sock", id: one.id, state: "begins" });
         return 1;
       }
@@ -156,7 +157,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
 
   // ---- In a belly
   /** Not while it is still turning round: its mouth is not there yet. */
-  const isCaught = (one: Swimmer): boolean => one.mood === "rushes" && one.turning > SWIM.through && one.shown > HUNT.stays && Math.hypot(one.x + HUNT.mouth * one.width * noseX(one) - you.x, one.y + HUNT.mouth * one.width * noseY(one) - you.y) < HUNT.catches * one.width + HUNT.wider * you.width;
+  const isCaught = (one: Swimmer): boolean => one.mood === "rushes" && one.turning > SWIM.through && one.shown > HUNT.stays && Math.hypot(one.x + (one.half - HUNT.mouth) * one.width * noseX(one) - you.x, one.y + (one.half - HUNT.mouth) * one.width * noseY(one) - you.y) < HUNT.catches * one.width + HUNT.wider * you.width;
   function swallowed(one: Swimmer): void {
     if (you.sockOf) tell({ kind: "sock", id: you.sockOf, state: "lost" }), (you.sockOf = 0), (you.sock = 0);
     const isFirst = bellies++ === 0, needs = isFirst ? BELLY.first : Math.min(BELLY.most, Math.round(BELLY.least + BELLY.more * (one.width / you.width - FIT.even) + BELLY.again * tired + BELLY.harder * world.much));

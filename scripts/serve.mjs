@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { gzipSync } from "node:zlib";
-import { build } from "vite";
+import { build, createServer as createVite } from "vite";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm", ".json": "application/json" };
 /** `sent` is what went over the line until now, in bytes. */
 export async function serve() {
@@ -20,4 +20,10 @@ export async function serve() {
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   return Object.assign(told, { url: `http://127.0.0.1:${server.address().port}/` });
+}
+/** Serves the source as it is, for scripts that need parts of it by name. */
+export async function serveSource() {
+  const vite = await createVite({ logLevel: "error", server: { port: 0, host: "127.0.0.1", hmr: false, watch: null } });
+  await vite.listen();
+  return { url: `http://127.0.0.1:${vite.httpServer.address().port}/`, close: () => vite.close() };
 }

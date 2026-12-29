@@ -138,24 +138,26 @@ export function createWater(): Clouds {
     else if (event.kind === "rush") pushes.push({ x: you.x, y: you.y, strong: 3 * you.width, wide: you.width, age: 0 });
   }
   // ---- What the current does to small ones, and to weed
-  const weed = createWeeds(flow), tumbles = new Map<number, number>(), spins = new Map<number, number>();
-  function tumble({ creatures, you }: Truth, dt: number): void {
+  const weed = createWeeds(flow), tumbles = new Map<number, number>(), spins = new Map<number, number>(), /** To which side each looked as that began: turning round meanwhile does not turn it over to the other side. */ ways = new Map<number, number>();
+  function tumble({ creatures }: Truth, dt: number): void {
     const isCalm = draw.much < 0.05 && !large.width;
     if (isCalm && !tumbles.size) return;
     for (const one of creatures) {
       if (one.heldBy || one.fit !== "food") continue;
       flow(one.x, one.y, speeds);
-      const strong = clamp((Math.hypot(...speeds) / you.width - 1.6) / 3), was = tumbles.get(one.id) ?? 0;
+      // Crumbs only: whoever is as large as you were when the sea began keeps its way.
+      const strong = clamp((Math.hypot(...speeds) - 1.6) / 3) * clamp((1.05 - one.width) / 0.25), was = tumbles.get(one.id) ?? 0;
       if (!strong && !was) continue;
       let spin = spins.get(one.id) ?? 0;
+      const way = ways.get(one.id) ?? (one.roll < 0 ? -1 : 1);
       // Over and over as long as it is strong, and then upright again, the short way.
       const upright = 6.2832 * Math.round(was / 6.2832);
-      spin += (strong > 0.05 ? (Math.sign(speeds[0]) * -(5 + 6 * one.seed) * strong - spin) * 3 : 26 * (upright - was) - 6 * spin) * dt;
+      spin += (strong > 0.05 ? (Math.sign(speeds[0]) * way * -(5 + 6 * one.seed) * strong - spin) * 3 : 26 * (upright - was) - 6 * spin) * dt;
       const now = was + spin * dt;
-      if (!strong && Math.abs(now - upright) < 0.02 && Math.abs(spin) < 0.1) tumbles.delete(one.id), spins.delete(one.id);
-      else tumbles.set(one.id, now), spins.set(one.id, spin);
+      if (!strong && Math.abs(now - upright) < 0.02 && Math.abs(spin) < 0.1) tumbles.delete(one.id), spins.delete(one.id), ways.delete(one.id);
+      else tumbles.set(one.id, now), spins.set(one.id, spin), ways.set(one.id, way);
     }
-    if (tumbles.size > 60) tumbles.clear(), spins.clear();
+    if (tumbles.size > 60) for (const id of [...tumbles.keys()]) if (!creatures.some((one) => one.id === id)) tumbles.delete(id), spins.delete(id), ways.delete(id);
   }
   const speeds: [number, number] = [0, 0];
   function move(list: Floats, dt: number, follows: number, rises: number): void {

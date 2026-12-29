@@ -13,7 +13,8 @@ const inside: Plugin = {
   transformIndexHtml: {
     order: "pre",
     async handler(html) {
-      const [tag, , file] = /<script data-inline="(\/?)([^"]+)"><\/script>/.exec(html)!;
+      const [tag, , file] = /<script data-inline="(\/?)([^"]+)"><\/script>/.exec(html) ?? [];
+      if (!tag) return html;
       const bundle = await rolldown({ input: join(ROOT, file!), platform: "browser" });
       const { output: [{ code }] } = await bundle.generate({ format: "iife", minify: true });
       return html.replace(tag, () => `<script>${code.replaceAll("</script", "<\\/script")}</script>`);

@@ -1,6 +1,6 @@
 import type { Creature, Wish } from "../contract.ts";
 import { clamp, ease, smooth, wrap } from "../core.ts";
-import { quick } from "./numbers.ts";
+import { HALF, quick } from "./numbers.ts";
 
 /** How you swim. Lengths in your own widths, seconds. */
 export const SWIM = {
@@ -24,11 +24,12 @@ export const SWIM = {
 } as const;
 
 /**
- * The larger somebody is, the heavier: all turning takes so many times as long as for a small fish. That is the one rule for everybody, nobody passes numbers
- * of their own. You are lighter than the others of your size, but you too get heavier as you grow.
+ * The larger somebody is, the heavier: all turning takes so many times as long as for you when you are small. That is the one rule for everybody, nobody passes
+ * numbers of their own. How large somebody is goes by how wide and how long it is. Nobody is as light as you, but you too get heavier as you grow.
  */
-export const HEAVY = { /** As wide as this one is light. */ light: 0.6, grows: 0.5, you: 0.3, /** So softly a heavy one begins and ends to tip its nose, for each time that it is heavier. */ softly: 0.06 } as const;
-export const heavyOf = (width: number): number => Math.max(1, width / HEAVY.light) ** HEAVY.grows;
+export const HEAVY = { /** As wide as this one is light, and so light at least. */ light: 0.6, least: 1.4, grows: 0.5, you: 0.42, /** So softly a heavy one begins and ends to tip its nose, for each time that it is heavier. */ softly: 0.06 } as const;
+/** `half`: how far it reaches from its middle to its tail, in its widths. */
+export const heavyOf = (width: number, half = HALF): number => Math.max(HEAVY.least, ((width / HEAVY.light) * Math.sqrt(half / HALF)) ** HEAVY.grows);
 
 type Swims = { -readonly [K in "x" | "y" | "heading" | "pitch" | "roll" | "speed" | "bend" | "width"]: Creature[K] } & { vx: number; vy: number; /** To which side it looks or is turning, 1 or -1, and seconds since that began. */ side: number; turning: number; /** How heavy it is, see HEAVY, and how fast its nose goes up just now. */ heavy: number; tipping: number };
 
@@ -44,7 +45,7 @@ export function lies(one: Swims, x: number, y: number, dt: number): void {
   const wanted = clamp(((to - one.pitch) * ease(dt, far > 1e-6 ? SWIM.tips * heavy : SWIM.levels)) / dt, -SWIM.tipsMost / heavy, SWIM.tipsMost / heavy);
   one.tipping += (wanted - one.tipping) * ease(dt, HEAVY.softly * (heavy - 1) + 1e-6), one.pitch += one.tipping * dt;
   one.roll = -one.side * Math.cos(Math.PI * smooth(0, SWIM.through * heavy, one.turning));
-  one.bend += ((one.side * (one.pitch - before)) / dt - one.bend) * ease(dt, 0.05);
+  one.bend += ((one.side * (one.pitch - before)) / dt - one.bend) * ease(dt, 0.16);
 }
 
 /** Its head goes to where it swims, softly. What one sees of that is how it lies. */

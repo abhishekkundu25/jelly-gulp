@@ -62,9 +62,9 @@ export const HUNT = {
   shown: 0.4, stays: 1, slow: { winds: 2, rush: 7, shown: 2.2 },
   /** Whoever swims towards it is met sooner: so many seconds of how fast they come together. */
   meets: 0.75,
-  tired: 1.5, calm: [5.5, 10], sooner: 0.45, rushes: 3,
-  /** Its mouth is so far before its middle and catches your middle in so much of its width and of yours. */
-  mouth: 0.6, catches: 0.36, wider: 0.42,
+  tired: 1.5, calm: [7.5, 13], sooner: 0.45, rushes: 3,
+  /** Its mouth is so much of its width behind the tip of its nose, and catches your middle in so much of its width and of yours. No less: where two bodies touch (0.34 and 0.42 from there) they push each other away, and it would never get hold of you. */
+  mouth: 0.45, catches: 0.36, wider: 0.42,
 } as const;
 export const BELLY = {
   long: 3.5,
@@ -83,7 +83,7 @@ export const BELLY = {
   /** You shoot out so fast and cannot be caught for a while. */
   shoots: 13, safe: 1.8,
   /** Nobody hunts you for so long after you got out by yourself, and after you were spat out. */
-  rest: [6, 12],
+  rest: [9, 16],
 } as const;
 export const GIANT = {
   /** Seconds until the first shadow of a sea, from then on between two visits, and when it can be had. */
@@ -111,7 +111,7 @@ export const CROWD = {
   /** Nobody hunts you who is more than so many times as wide as you, so the greatest come only when you have grown. */
   dares: 2.6,
   /** Seconds from the beginning of a run until the first of them, and between two that come. */
-  from: { even: 7, large: 13, hunter: 18 }, gap: { food: 0.4, even: 3.2, large: 13, hunter: 7 },
+  from: { even: 7, large: 13, hunter: 18 }, gap: { food: 0.4, even: 3.2, large: 13, hunter: 9.5 },
   /** From this level on two hunt at a time, and so much sooner they come then. */
   second: 0.2, sooner: 2.5,
 } as const;

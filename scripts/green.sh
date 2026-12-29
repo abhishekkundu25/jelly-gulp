@@ -10,5 +10,7 @@ part large node scripts/pace.mjs large
 part scale node scripts/scale.mjs
 part swell node scripts/swell.mjs
 part turns node scripts/turns.mjs
+part calm node scripts/calm.mjs
+part first node scripts/first.mjs --check
 part tests npx vitest run --maxWorkers=4
 echo "ALL GREEN"

@@ -28,7 +28,7 @@ export function think(world: World, one: Swimmer, dt: number): void {
   const { you, truth: { view, inside, sea } } = world, w = you.width, own = quick(one.width), dx = you.x - one.x, dy = you.y - one.y, far = Math.hypot(dx, dy) || 1e-6;
   one.age += dt, one.left -= dt, one.calm -= dt;
   if (one.isDrawn) return void (one.isDrawn = false);
-  one.fit = fitOf(one.width / you.width, one.fit), one.heavy = heavyOf(one.width);
+  one.fit = fitOf(one.width / you.width, one.fit), one.heavy = heavyOf(one.width, one.half);
   // What has pushed it, it takes up softly.
   const soon = ease(dt, 0.1 * one.heavy), shoveX = one.pushX * soon, shoveY = one.pushY * soon;
   one.vx += shoveX, one.vy += shoveY, one.pushX -= shoveX, one.pushY -= shoveY;
