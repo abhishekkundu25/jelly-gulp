@@ -44,14 +44,14 @@ export function voices(ctx: BaseAudioContext) {
   const active: Voice[] = [];
   let most = 0;
 
-  function release(voice: Voice, time: number) {
+  function release(voice: Voice, time: number, fade = .009) {
     const at = Math.max(time, voice.at);
-    voice.amp.gain.cancelAndHoldAtTime(at).linearRampToValueAtTime(0, at + .009);
-    voice.source.stop(at + .01);
-    voice.end = at + .01;
+    voice.amp.gain.cancelAndHoldAtTime(at).linearRampToValueAtTime(0, at + fade);
+    voice.end = at + fade + .001;
+    voice.source.stop(voice.end);
   }
 
-  function place(source: AudioScheduledSourceNode, node: AudioNode, at: number, x: number, level: number, attack: number, decay: number) {
+  function place<S extends AudioScheduledSourceNode>(source: S, node: AudioNode, at: number, x: number, level: number, attack: number, decay: number) {
     const peak = at + attack, end = peak + 5 * decay;
     if (active.length === LIMIT) {
       let least = Infinity, index = 0;
