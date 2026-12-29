@@ -307,6 +307,8 @@ try {
     const levels = Array.from({ length: 13 }, (_, to) => loudness(4 * to + .2, 2.6));
     console.log("Crossing and all twelve forms in LUFS", levels);
     const great = [4, 7, 10, 12], small = levels.filter((_, i) => i && !great.includes(i));
+    assert(small.every(n => Math.abs(n + 19) < .8));
+    assert(great.every(i => Math.abs(levels[i] + 17) < .8));
     assert(levels[0] + 3 < Math.min(...small));
     assert(Math.max(...small) + 1.5 < Math.min(...great.map(i => levels[i])));
   }
