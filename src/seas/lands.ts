@@ -170,7 +170,7 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   /** Storm over the last sea: slate, rain and lightning, a lighthouse no higher than you, and ships as small as toys. */
   storm: { ...DAY, water: [[0.52, 0.54, 0.65], [0.27, 0.26, 0.39], [0.12, 0.09, 0.19]], light: [0.94, 0.94, 1.0], ground: [0.36, 0.32, 0.42], hills: [[0.36, 0.30, 0.46], [0.42, 0.34, 0.44], [0.30, 0.30, 0.44], [0.44, 0.36, 0.50]], weed: [[0.40, 0.36, 0.56], [0.50, 0.36, 0.50]], sky: GLOOM, clouds: [[0.58, 0.58, 0.68], [0.20, 0.19, 0.30]], beams: 0.4, rise: 0, storm: 1, stands: [
     { kind: "columns", each: 17, often: 0.8, high: [9, 13], dyes: [DARK], far: 0.62 }, { kind: "school", each: 33, often: 0.8, high: [7, 10], dyes: [DARK], far: 0.55, drifts: 1.4 }, range(10.5, 0.3),
-    { kind: "lighthouse", each: 47, often: 0.9, high: [1.25, 1.4], dyes: [CREAM], hangs: true, haze: 0.5, shines: [{ x: 0, y: 0.94, wide: 3.4, high: 0.9, light: MOON, much: 0.40 }] },
+    { kind: "lighthouse", each: 47, often: 0.9, high: [1.25, 1.4], dyes: [[0.44, 0.49, 0.66]], hangs: true, haze: 0.30, shines: [{ x: 0, y: 0.94, wide: 3.4, high: 0.9, light: MOON, much: 0.40 }] },
     { kind: "yacht", each: 19, often: 0.7, high: [0.26, 0.34], dyes: [CREAM], hangs: true }, { kind: "yacht", each: 29, often: 0.6, high: [0.40, 0.46], dyes: [CREAM], hangs: true },
     { kind: "fan", each: 9, often: 0.8, high: [2.0, 4.6], dyes: [[0.56, 0.44, 0.86], [0.40, 0.56, 0.84], [0.76, 0.44, 0.74]], sways: 0.09 }, { kind: "branch", each: 8, often: 0.6, high: [1.0, 2.0], dyes: [[0.40, 0.56, 0.84], [0.76, 0.44, 0.74]], sways: 0.03 },
     { kind: "columns", each: 23, often: 0.7, high: [1.0, 1.5], dyes: [CREAM] },
@@ -184,7 +184,7 @@ export const LANDS: Readonly<Record<LandId, SeaLook>> = {
   /** The evening after the storm, when all is won: a mild sky with a rainbow, rose light in clear turquoise, boats on their way home, and great shoals. */
   evening: { ...DAY, water: [[0.48, 0.78, 0.80], [0.22, 0.53, 0.70], [0.14, 0.26, 0.54]], light: [1.0, 0.91, 0.85], ground: [0.80, 0.76, 0.86], hills: [[0.66, 0.60, 0.86], [0.80, 0.62, 0.78], [0.54, 0.68, 0.86], [0.84, 0.72, 0.80]], weed: [[0.40, 0.72, 0.70], [0.80, 0.56, 0.72]], sky: [[1.00, 0.82, 0.64], [0.98, 0.68, 0.70], [0.52, 0.60, 0.86]], clouds: [[1.00, 0.90, 0.84], [0.78, 0.62, 0.80]], beams: 1.7, rise: 0, rainbow: 1, stands: [
     { kind: "school", each: 27, often: 0.8, high: [6, 9], dyes: [DARK], far: 0.70, drifts: 0.3 }, range(8.5, 0.55),
-    { kind: "lighthouse", each: 47, often: 0.9, high: [1.25, 1.4], dyes: [CREAM], hangs: true, haze: 0.25, shines: [{ x: 0, y: 0.94, wide: 1.6, high: 0.8, light: MOON, much: 0.22 }] }, { kind: "yacht", each: 11, often: 0.85, high: [0.26, 0.40], dyes: [CREAM], hangs: true },
+    { kind: "lighthouse", each: 47, often: 0.9, high: [1.25, 1.4], dyes: [[0.46, 0.60, 0.80]], hangs: true, haze: 0.28, shines: [{ x: 0, y: 0.94, wide: 1.6, high: 0.8, light: MOON, much: 0.22 }] }, { kind: "yacht", each: 11, often: 0.85, high: [0.26, 0.40], dyes: [CREAM], hangs: true },
     { kind: "fan", each: 9, often: 0.75, high: [1.4, 3.2], dyes: [LILAC, [0.40, 0.76, 0.92], ROSE], sways: 0.03 }, { kind: "tubes", each: 14, often: 0.6, high: [1.0, 2.0], dyes: [LILAC, [0.40, 0.76, 0.92]], sways: 0.01 },
   ] },
 };

@@ -56,7 +56,8 @@ void show(vec3 light, float alpha) {
 #else
   // Plants stand in the sugar of the ground.
   if (vHeart.w < 0.0) alpha *= smoothstep(-0.65, -0.05, (uView.y + vAt.y - duneAt(vAt.x)) / uDrift.y);
-  if (vHeart.w < 0.0) light = mix(light, waterAt(uView.y + vAt.y), vLook.w);
+  // Water lies before what stands there, and the more the deeper a rock goes down.
+  if (vHeart.w < 0.0) light = mix(light, waterAt(uView.y + vAt.y), vFinish.y < 0.1 && vFinish.x > 1.5 ? max(vLook.w, vFinish.x - 2.0) : vLook.w);
   outColor = vec4(developed(inDark(light, vAt, burns)) * alpha, alpha);
 #endif
 }
@@ -274,7 +275,7 @@ void main() {
     return;
   }
 
-  float deep = vFinish.x, thick = 2.0 * deep * face, turn = 1.0 - face, points = size / uPixel;
+  float deep = vHeart.w < 0.0 ? min(vFinish.x, 0.3) : vFinish.x, thick = 2.0 * deep * face, turn = 1.0 - face, points = size / uPixel;
   // What is larger is as dark as blackberries.
   takes = mix(takes, 0.45 * vec3(takes.rg, min(takes.b, 1.0)) + uNight, cold);
   // It is poured, so it is not the same all the way through.

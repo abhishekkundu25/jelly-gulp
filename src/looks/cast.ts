@@ -1,13 +1,13 @@
 import { BODY_ROWS } from "../body/rows.ts";
-import type { Colour, Creature, Scene } from "../contract.ts";
-import { ease, mix, smooth } from "../core.ts";
+import type { Colour, Creature, Scene, Stand, Truth } from "../contract.ts";
+import { clamp, ease, mix, smooth } from "../core.ts";
 import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Patch, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
 import { light } from "./light.ts";
 import { driftAt } from "../rules/currents.ts";
 import { lightAt } from "../rules/dark.ts";
-import { standing, type Around } from "./stands.ts";
+import { REACHES, standing, type Around } from "./stands.ts";
 import { createThick } from "./thick.ts";
 import { isMade, lookOf } from "./shapes.ts";
 
@@ -32,6 +32,10 @@ const INSIDE = 0.68;
 /** How a meal lies that points somewhere. As long as it has a face its back is up: to the left it is mirrored and not turned over, and then `heading` only says how far its nose is up. */
 const lying = (turn: number, hasFace: boolean): { heading: number; roll: number } => (hasFace && Math.cos(turn) < 0 ? { heading: Math.PI - turn, roll: -1 } : { heading: turn, roll: 1 });
 
+/** How far one is on the way to the next sea, 0 to 1, and how high the water stands there: it rises until it is that of the new one. */
+export const wayOf = ({ sea, next, pull }: Pick<Truth, "sea" | "next" | "pull">): number => (next ? clamp(-Math.log(pull) / Math.log((sea.scale.grows * sea.scale.start) / next.scale.start)) : 0);
+export const tallOf = (truth: Pick<Truth, "sea" | "next" | "pull" | "tall" | "you">): number => (truth.next ? truth.tall * ((truth.next.places[0]!.tall * truth.you.width) / truth.tall) ** wayOf(truth) : truth.tall);
+
 /** Whom one sees, and how: out of what is true, in the order in which they lie over each other. */
 export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
@@ -54,10 +58,12 @@ export function createCast() {
   function stand({ dt, truth }: Scene, grown: number, time: number): { readonly far: Drawn[]; readonly near: Drawn[]; readonly shines: Patch[] } {
     const far: Drawn[] = [], near: Drawn[] = [], shines: ReturnType<typeof standing>["shines"] = [], now = placeAt(truth, truth.view.x);
     if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
-    const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined };
+    // On the way to the next sea what reaches the waves goes first, before its end comes into the picture. Where there is no ground any more all goes together with it.
+    const { next, pull } = truth, endsAll = !!next && lookIn(next, 0).floor === 0, leaves = next ? (of: Stand): number => (REACHES.has(of.kind) ? smooth(1, 0.80, pull) : endsAll ? smooth(1, 0.66, pull) : 0) : undefined;
+    const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined, leaves };
     const isBare = truth.sea.places.some((_, i) => lookIn(truth.sea, i).floor === 0);
     for (const i of truth.sea.places.keys()) {
-      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown, around);
+      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, tallOf(truth), time, (x) => placeAt(truth, x) === i, grown, around);
       if (much > 0.01) for (const one of all.far) far.push(much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
       // Where a sea has no ground in one of its places, what stands in the other comes and goes together with its ground, or it would hang in the water.
       if (much > 0.01) for (const one of all.near) near.push(!isBare || much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
@@ -70,7 +76,7 @@ export function createCast() {
     for (const list of [far, near]) for (const [i, one] of list.entries()) {
       if (!came.has(one.kind)) came.set(one.kind, time);
       const part = smooth(0, 0.7, time - came.get(one.kind)!);
-      if (part < 1) list[i] = { ...one, width: Math.max(1e-3, part * one.width) };
+      if (part < 1 && !REACHES.has(one.kind)) list[i] = { ...one, width: Math.max(1e-3, part * one.width) };
     }
     return { far, near, shines: shines.map((one) => { const part = smooth(0, 0.7, time - (came.get(lookOf(one.kind)) ?? time)); return { ...one, much: part * one.much, takes: part * (one.takes ?? 0) }; }) };
   }
