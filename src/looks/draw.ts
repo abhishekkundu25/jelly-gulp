@@ -3,6 +3,7 @@ import cracks from "../body/cracks.glsl?raw";
 import mouth from "../body/mouth.glsl?raw";
 import belly from "../body/juice.glsl?raw";
 import { JUICE } from "../body/juice.ts";
+import { clamp, mix, smooth } from "../core.ts";
 import { BODY_ROWS, MOST_BODIES } from "../body/rows.ts";
 import type { Bodies, Colour } from "../contract.ts";
 import { BYTES, FLOATS, HALVES, Mesh, type Gpu, type Uniforms } from "../picture/gl.ts";
@@ -135,6 +136,12 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
   };
   /** In a sea of warm colours your light is cool and your rim dark, or you would be lost in it. Where all is pale the rim is dark too. */
   const isWarm = (): boolean => { const [red = 0, , blue = 0] = shared["uMiddle"]!.value as readonly number[]; return red > blue; }, isPale = (): boolean => { const [red = 0, green = 0, blue = 0] = shared["uMiddle"]!.value as readonly number[]; return 0.21 * red + 0.72 * green + 0.07 * blue > 0.58; };
+  /** How pale the water is at a height beside the middle of the view, 0 to 1: as waterAt in common.glsl. */
+  const paleAt = (y: number): number => {
+    const of = (name: string): readonly number[] => shared[name]!.value as readonly number[], [, middle = 0, , tall = 1] = of("uView"), high = shared["uTall"]!.value as number, t = 0.42 * clamp((middle + y) / high) + 0.58 * clamp(0.5 + y / tall), bright = (name: string): number => { const [red = 0, green = 0, blue = 0] = of(name); return 0.21 * red + 0.72 * green + 0.07 * blue; };
+    // Under the surface the light of the waves comes to it.
+    return smooth(0.20, 0.44, 0.30 * Math.exp(-0.7 * Math.max(0, high - middle - y)) + mix(mix(bright("uLow"), bright("uMiddle"), smooth(0, 0.40, t)), bright("uHigh"), smooth(0.28, 0.80, t)));
+  };
   /** The light of what fits swells and sinks softly, for eyes that do not tell gold from grey. */
   const breath = (seed: number): number => 0.84 + 0.16 * Math.sin((1.7 + 0.5 * seed) * (shared["uTime"]!.value as number) + 6.283 * seed);
   /** Those of a kind that follow each other go in one go, but for those that are solved. */
@@ -161,7 +168,8 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms) {
     // Somebody long who bends has its light where it lies.
     if (gold > 0 && spine && long > 2.2 * width) for (let i = 0; i < 6; i += 2) out.push({ x: spine[i]!, y: spine[i + 1]!, way: 0, wide: 0.42 * long + 1.5 * more, high: 0.42 * long + 1.5 * more, light: mixed(GOLD, own, 0.12), much: 0.62 * gold * breath(seed), takes: 0.28 * gold });
     else if (gold > 0) out.push({ ...at, wide: long + 1.7 * more, high: 0.5 * width + 2.0 * more, light: mixed(GOLD, own, 0.12), much: 1.05 * gold * breath(seed), takes: 0.5 * gold });
-    if (heart) out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: isWarm() ? 0.34 : 0.42, takes: isWarm() ? 0.42 : 0 });
+    // In dark water it is light around you, and in pale water a soft shade: white on white one would lose you.
+    if (heart) { const pale = paleAt(y); out.push({ ...at, wide: 1.7 * long, high: 1.7 * width, light: isWarm() ? COOL : AURA, much: (isWarm() ? 0.34 : 0.42) * (1 - 0.92 * pale), takes: Math.max(isWarm() ? 0.42 : 0, 0.50 * pale) }); }
     if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * tailX, y: spine ? spine[5]! : y - 0.80 * long * sin, way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
   });

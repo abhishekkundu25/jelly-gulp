@@ -8,7 +8,7 @@ export interface Bar { readonly from: number; readonly to: number; readonly y: n
  */
 export const SOLIDS: Readonly<Record<KindId, readonly Bar[]>> = {
   table: [{ from: -0.95, to: 0.95, y: 0.865, half: 0.10 }],
-  hollow: [{ from: -0.95, to: 0.95, y: 0.72, half: 0.28 }],
+  hollow: [{ from: -1.02, to: 1.02, y: 0.74, half: 0.26 }],
 };
 /** How much room there is under the roof of one that is so high. */
 export const roomUnder = (kind: KindId, high: number): number => { const bar = SOLIDS[kind]?.[0]; return bar ? high * (bar.y - bar.half) : Infinity; };

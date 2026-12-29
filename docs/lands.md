@@ -25,7 +25,7 @@ A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line
 ## Solid, and room for the small
 `SOLIDS` in `src/seas/solids.ts` tells what nobody gets through: bars along the ground, in heights of the thing. Two have a roof, and one sees at once who fits under it:
 - `table`: a flat plate on one foot, room below it for 0.76 of its height, 1.9 heights wide
-- `hollow`: a rock of round corals with a dark hollow, room for 0.44 of its height, 1.9 heights wide
+- `hollow`: a rock of round corals with a dark hollow, open to the left and right, room for 0.48 of its height, 2 heights wide
 
 `roomUnder(kind, high)` gives that in units. Feet, fans, arches and all else stand behind everybody. `nearest(look, "throne", x)` tells where the resting place of the Royal Seahorse is: two tall fans, and between them a stalk with a loop for its tail, at 0.37 of its height.
 

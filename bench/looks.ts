@@ -1,5 +1,5 @@
 // A bench for looks alone, without any rules: scripts/still.mjs, sign.mjs and looks-cost.mjs draw with `window.bench`. Needs `npx vite --port 5293 --strictPort`.
-import type { Colour, Scene, Sea, Weed } from "../src/contract.ts";
+import type { Colour, Scene, Sea, SeaLook, Weed } from "../src/contract.ts";
 import { createLooks, madeShown, SIGNS, weedShown, type Drawn } from "../src/looks/draw.ts";
 import { numbersOf, SEA_NUMBERS } from "../src/looks/light.ts";
 import { noise } from "../src/looks/noise.ts";
@@ -29,14 +29,14 @@ type Asked = Partial<Drawn> & { kind: LookId; x: number; y: number; width: numbe
 /** Places in the sea become places beside the middle of the view. */
 const put = (all: readonly Asked[], [vx, vy]: readonly number[]): Drawn[] => all.map(({ sign = "none", juice = "clear", x, y, ...one }) => ({ heading: 0, roll: 1, bend: 0, beat: 1, far: 0, dye: JUICES[juice]!, ...SIGNS[sign], ...one, x: x - vx!, y: y - vy! }));
 
-function draw({ land, bare = false, x, y, tall, time = 0, far = [], stones = [], weeds = [], all, sea = "tide-pool", high = 90, bubbles = [], drops = [], clouds = [], juice = null, drift = x }: { /** One of src/seas/lands.ts, with all that stands there. */ land?: LandId; /** Without all that stands there. */ bare?: boolean; sea?: string; /** Where the pattern of the sea has come to. */ drift?: number; /** How high the water stands. */ high?: number; /** Each: where, how large, and its colour. */ bubbles?: number[][]; drops?: number[][]; clouds?: number[][]; /** Above for it, two waves, how high it stands, and the colours in it. */ juice?: { slosh: number[]; level: number; blobs: number[]; dyes: number[] } | null; x: number; y: number; tall: number; time?: number; weeds?: Weed[]; all: Asked[] } & Partial<Record<"far" | "stones", Asked[]>>): void {
+function draw({ look, land, bare = false, x, y, tall, time = 0, far = [], stones = [], weeds = [], all, sea = "tide-pool", high = 90, bubbles = [], drops = [], clouds = [], juice = null, drift = x }: { /** Any look at all. */ look?: SeaLook; /** One of src/seas/lands.ts, with all that stands there. */ land?: LandId; /** Without all that stands there. */ bare?: boolean; sea?: string; /** Where the pattern of the sea has come to. */ drift?: number; /** How high the water stands. */ high?: number; /** Each: where, how large, and its colour. */ bubbles?: number[][]; drops?: number[][]; clouds?: number[][]; /** Above for it, two waves, how high it stands, and the colours in it. */ juice?: { slosh: number[]; level: number; blobs: number[]; dyes: number[] } | null; x: number; y: number; tall: number; time?: number; weeds?: Weed[]; all: Asked[] } & Partial<Record<"far" | "stones", Asked[]>>): void {
   const width = Math.round(innerWidth * devicePixelRatio), height = Math.round(innerHeight * devicePixelRatio), wide = (tall * width) / height, pixel = tall / height, at = [x, y], tell = (name: string, value: number | number[]): void => void (uniforms[name]!.value = value);
   if (canvas.width !== width || canvas.height !== height) canvas.width = width, canvas.height = height;
   looks.resize(width, height);
   tell("uView", [x, y, wide, tall]), tell("uSea", [2 / wide, 2 / tall]), tell("uDrift", [drift, 1]), tell("uGroundAt", [0.31 * x, 0.83 * x + 1, 1]), tell("uTime", time), tell("uPixel", pixel);
   tell("uTall", high);
-  for (const [name, value] of Object.entries(numbersOf(land ? LANDS[land] : SEAS.find(({ id }) => id === sea)!.look, undefined, 0))) uniforms[name]!.value = value;
-  const stood = land && !bare ? standing(LANDS[land], { x, y, wide, tall }, high, time) : null;
+  for (const [name, value] of Object.entries(numbersOf(look ? look : land ? LANDS[land] : SEAS.find(({ id }) => id === sea)!.look, undefined, 0))) uniforms[name]!.value = value;
+  const stood = (look || land) && !bare ? standing(look ?? LANDS[land!], { x, y, wide, tall }, high, time) : null;
   const list = (all: number[][]) => ({ data: Float32Array.from(all.flatMap(([x, y, size, r = 1, g = 1, b = 1], i) => [x!, y!, 0, 0, size!, 0.4, 1, r, g, b, (0.37 * i) % 1].slice(0, EACH))), count: all.length }), none = list([]);
   const scene = { truth: { view: { x, y, wide, tall } }, water: { weeds, clouds: none, drops: list(drops), bubbles: list(bubbles), grains: none, rings: none } } as unknown as Scene;
   const you = all.find(({ kind }) => kind === "you"), self = all.filter((one) => one === you || (one.seed ?? 0) > 1);
