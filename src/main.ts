@@ -1,5 +1,6 @@
 import { createBodies } from "./body/index.ts";
-import { LOOKS } from "./looks/shapes.ts";
+import { loadForms } from "./looks/index.ts";
+import { bring, LOOKS } from "./looks/shapes.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import { createHand } from "./hand/index.ts";
 import { firstWords, load, save } from "./page/keep.ts";
@@ -8,6 +9,7 @@ import { createSigns } from "./page/signs.ts";
 import { createPicture } from "./picture/index.ts";
 import { seaOf } from "./seas/index.ts";
 import { createRules, SMALL } from "./rules/index.ts";
+import { kindsIn } from "./seas/stands.ts";
 import { createSound } from "./sound/index.ts";
 import { createWater } from "./water/index.ts";
 
@@ -75,6 +77,7 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
   // What the bodies told the last time goes to the water.
   water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
+  if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ahead();
   const all = [...events, ...bodies.beats];
   sound.hear(truth, all), signs.show(dt, truth, all);
   // Whoever closes the page now goes on at the beginning of this sea, too.
@@ -84,21 +87,37 @@ function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
 const draw = (dt: number, events: readonly GameEvent[] = []): void => picture.draw({ dt, truth: rules.truth, bodies, water, events });
 /** Milliseconds between two pictures while the fish only waits for somebody, and how long nobody may have touched anything before that begins: a fast screen would show it. */
 const RESTS = 30, AWAKE = 10000;
+/** What is still to be done for those who come later, in small pieces: so many milliseconds of that with each picture. */
+const coming: (() => void)[] = [], MUCH = 1;
+function makes(much: number): void { for (const start = performance.now(); coming.length && performance.now() - start < much; ) coming.shift()!(); }
+/** Fetches who lives in the next level and makes them ready while one plays: their shape, how their body moves, and then the chip gets them. */
+async function expect(kinds: readonly string[]): Promise<void> {
+  for (const kind of await bring(kinds)) { const measures = (): void => { if (!bodies.prepare([kind])) coming.unshift(measures); }; coming.push(measures, () => picture.meets(kind)); }
+}
+/** What you become, this sea, and then the next one. Whoever cannot be fetched is asked for again in the next sea, and looks like a gummy fish until then. */
+const ahead = (): Promise<void> => { const { sea, depth } = rules.truth; return Promise.all([loadForms(), expect(kindsIn(sea))]).then(() => expect(kindsIn(seaOf(depth + 1, sea.seed)))).catch(() => { /* Without a net. */ }); };
+/** The juice that flies about when somebody bursts, and nobody does in the first seconds. */
+async function fetchWater(): Promise<void> {
+  const rehearses = (): void => { if (!water.prepare()) coming.unshift(rehearses); };
+  await water.load().then(() => coming.unshift(rehearses), () => { /* Then whoever bursts leaves only drops. */ });
+}
 /** Makes a little more of all that is needed once: shaders, shapes, and what the solver has to know of them. Tells how much of that is there, up to 1. */
 function prepare(): number {
   const start = performance.now();
   if (ready < 1) ready = picture.prepare();
   // While the chip still compiles, the processor has nothing else to do.
-  while (!isRehearsed && performance.now() - start < 5) if (!isMeasured) isMeasured = bodies.prepare(LOOKS); else isRehearsed = water.prepare();
-  return isRehearsed ? ready : Math.min(ready, 0.99);
+  while (!isMeasured && performance.now() - start < 5) isMeasured = bodies.prepare(LOOKS);
+  if (!isMeasured || ready < 1) return Math.min(ready, 0.99);
+  makes(5);
+  return coming.length ? 0.99 : 1;
 }
-let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false, isRehearsed = false;
+let last = -1, isStale = true, isOpen = false, ready = 0, isMeasured = false;
 /** All of that behind the loading screen, and then the first picture. */
 function open(): void {
   const part = prepare();
   window.loading?.at(part);
   if (part < 1) return;
-  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now());
+  draw(0, step(1 / 60, null)), (isOpen = true), (touched = performance.now()), void ahead(), void fetchWater();
   sound.load(page);
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
@@ -115,9 +134,15 @@ function frame(now: number): void {
   last = now;
   // A picture that stands is drawn once.
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
-  if (dt > 0) draw(dt, step(dt));
+  if (dt <= 0) return;
+  draw(dt, step(dt));
+  // After the picture, so that nothing of it can be on it.
+  if (phase !== "pulling" && !rules.truth.inside) makes(MUCH);
 }
-if (query.has("still")) isOpen = true, sound.load(page), window.loading?.done();
+// A run that goes on in a later sea begins as what one is there, with those who live there.
+if (rules.truth.depth) await Promise.all([loadForms(), expect(kindsIn(rules.truth.sea))]).catch(() => { /* Without a net. */ });
+// A script finds all of it there at once, and with ?first no more than somebody waits for who comes for the first time.
+if (query.has("still")) { if (!query.has("first")) await Promise.all([loadForms(), fetchWater(), sound.load(page)]), void ahead(); (isOpen = true), window.loading?.done(); }
 else requestAnimationFrame(frame);
 declare global { interface Window { gulp: unknown } }
-window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, step, draw };
+window.gulp = { get isPaused() { return isPaused; }, rules, hand, picture, bodies, water, prepare, expect, step, draw };

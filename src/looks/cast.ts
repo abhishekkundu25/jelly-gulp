@@ -1,9 +1,11 @@
 import { BODY_ROWS } from "../body/rows.ts";
 import type { Colour, Creature, Scene } from "../contract.ts";
 import { ease, mix, smooth } from "../core.ts";
-import { groundAt, stonesIn, tablesIn } from "../seas/ground.ts";
+import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Shown, type Sign } from "./draw.ts";
 import { createFlashes } from "./flash.ts";
+import { light } from "./light.ts";
+import { standing } from "./stands.ts";
 import { createThick } from "./thick.ts";
 import { lookOf } from "./shapes.ts";
 
@@ -11,6 +13,13 @@ import { lookOf } from "./shapes.ts";
 const CLEAR: Colour = [0.90, 0.985, 0.99], HEART: Colour = [1.25, 0.27, 0.12];
 /** So many seconds until one sign has become another one, and so many seconds the shadow of the giant takes across the picture. */
 const TURNS = 0.16, GLIDES = 5.6;
+/**
+ * Around you, when you hide, the light of the sea goes: so wide, in units, so much of it, and so much of the sea's own deep water comes for it. Between the stems of a
+ * grove it is dim, and below a coral only a soft cool shade, in which the sand stays sand.
+ */
+const SHADES = { grove: { wide: 15, takes: 0.85, much: 0.12 }, roof: { wide: 9.5, takes: 0.50, much: 0.42 } } as const;
+/** So many seconds the far shapes of a place take to come out of the water. */
+const COMES = 1.2;
 /** So much of its size a meal has in the belly, which leaves room for the heart. */
 const INSIDE = 0.68;
 
@@ -27,15 +36,34 @@ export function createCast() {
   /** Rock candy: small ones, large ones, and pairs of them. */
   function stones(truth: Scene["truth"], grown: number): Drawn[] {
     const { x, y, wide, tall } = truth.view, pixel = tall / 900;
-    const tables = tablesIn(truth, x - 0.5 * wide - 9, x + 0.5 * wide + 9).map(({ x: at, room, thick }): Drawn => ({ kind: lookOf("table"), x: at - x, y: -y, width: (room + thick) * grown, heading: 0, roll: 1, bend: 0, beat: 0, dye: CLEAR, seed: -1, far: 0, ...SIGNS.none }));
-    return tables.concat(stonesIn(truth, x - 0.5 * wide - 9, x + 0.5 * wide + 9).filter(({ width }) => width >= 12 * pixel).sort((a, b) => b.width - a.width).map(({ x: at, width: rests, lean, of }) => {
+    return stonesIn(truth, x - 0.5 * wide - 9, x + 0.5 * wide + 9).filter(({ width }) => width >= 12 * pixel).sort((a, b) => b.width - a.width).map(({ x: at, width: rests, lean, of }) => {
       const width = rests * grown;
       return { kind: lookOf(of), x: at - x, y: grown * groundAt(at) - 0.12 * width - y, width, heading: 0.12 * lean, roll: 1, bend: 0, beat: 0, dye: CLEAR, seed: -1, far: 0, ...SIGNS.none };
-    }));
+    });
+  }
+
+  /** How far each place of the sea is there with its far shapes, 0 to 1: they come out of the water and go back into it as one swims from one to the next. */
+  let there: number[] = [], sea = "";
+  const came = new Map<string, number>();
+  function stand({ dt, truth }: Scene, grown: number, time: number): { readonly far: Drawn[]; readonly near: Drawn[] } {
+    const far: Drawn[] = [], near: Drawn[] = [], now = placeAt(truth, truth.view.x);
+    if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
+    for (const i of truth.sea.places.keys()) {
+      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, truth.tall, time, (x) => placeAt(truth, x) === i, grown);
+      if (much > 0.01) for (const one of all.far) far.push(much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
+      near.push(...all.near);
+    }
+    // Whatever has only just been fetched grows out of the ground.
+    for (const list of [far, near]) for (const [i, one] of list.entries()) {
+      if (!came.has(one.kind)) came.set(one.kind, time);
+      const part = smooth(0, 0.7, time - came.get(one.kind)!);
+      if (part < 1) list[i] = { ...one, width: Math.max(1e-3, part * one.width) };
+    }
+    return { far, near };
   }
 
   return (scene: Scene, grown: number, time: number): Shown => {
-    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, trembles, startled, rows } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
+    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, trembles, startled, rows, self: form } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     const seen = (one: Creature): Drawn => {
       const isYou = one === you, want: Sign = isYou || (one.heldBy && one.heldBy !== you.id) ? SIGNS.none : one.isPast && one.fit === "sock" ? SIGNS.former : SIGNS[one.fit];
@@ -47,7 +75,7 @@ export function createCast() {
       // Over whom you are being pulled: that one pours from its own sign into the look that it has in your belly.
       const pours = one.id === you.sockOf ? smooth(0.05, 0.95, you.sock) : 0;
       const { row, shows } = solved.get(one.id) ?? {}, own = juices[one.colour]!;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
     };
     const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], smaller: Drawn[] = [];
     for (const one of creatures) {
@@ -66,11 +94,14 @@ export function createCast() {
     if (turn % 300 === 0) for (const [id, { seen }] of known) if (seen < turn - 2) known.delete(id);
 
     // Before the giant comes, its shadow glides over the sea, far behind the hills and the way that it is going to swim.
-    const far: Drawn[] = [], gone = giant.state === "shadow" ? giant.since : giant.state === "current" ? 3 + giant.since : -1;
+    const stood = stand(scene, grown, time), far = stood.far, gone = giant.state === "shadow" ? giant.since : giant.state === "current" ? 3 + giant.since : -1;
     if (gone >= 0) {
       const isGiant = giant.of === giantKind, up = (isGiant && truth.sea.giant.stands) || 0.04, width = isGiant ? Math.min(0.52 * view.tall, 0.75 * large) : 0.2 * view.tall, part = gone / GLIDES;
       far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: 0.20 * view.tall, width, heading: giant.side > 0 ? up : Math.PI - up, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
-    return { far, stones: stones(truth, grown), under, all, self, clouds: thick(scene), flashes: flashes(scene) };
+    // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
+    const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
+    const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
+    return { far, stones: [...stones(truth, grown), ...stood.near], under, all, self, clouds: thick(scene), flashes: { ...lights, patches: [...lights.patches, ...hidden] } };
   };
 }

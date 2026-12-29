@@ -2,6 +2,7 @@
 const AREA = 215, X = 100, some = (n) => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
 const groundAt = (x) => 0.9 + 0.35 * Math.sin(0.31 * x) + 0.2 * Math.sin(0.83 * x + 1);
 const weedsOf = (from, to, count, seed) => Array.from({ length: count }, (_, i) => { const a = some(i + 17 * seed), b = some(i + 31 * seed), high = 3.0 + 4.6 * a, x = from + ((to - from) * (i + 0.7 * b)) / count; return { x, y: groundAt(x) - 0.2, high, wide: 0.055 * high + 0.1, middle: 0.10 * high * (b - 0.5), tip: 0.34 * high * (a - 0.5), near: i % 5 === 4, seed: b }; });
+export const weedsAt = weedsOf;
 const beans = (x, y, places, juice, size = 1, kind = "bean") => places.map(([a, b], i) => ({ kind, x: x + a * size, y: y + b * size, width: size * (0.46 + 0.05 * (i % 3)), sign: "food", juice, beat: 1.7 * i, seed: (0.37 * i) % 1, heading: 0.14 * Math.sin(2 * i) }));
 const SHOAL = [[0, 0], [1.15, 0.55], [1.35, -0.62], [2.45, 0.05], [-1.05, 0.72], [0.35, 1.25], [-0.95, -0.60]];
 /** You with three meals in your belly, which are drawn into the sea behind you. */
@@ -99,4 +100,33 @@ export function leap(shape) {
   for (let i = 0; i < 9; i++) { const side = (i - 4) / 4; spot(from + 1.0 * side, high - 0.30 - 0.42 * (1 - side * side), 0.55, 0.40, i); }
   const under = [{ kind: "croc", x: X + 0.27 * wide, y: high - 0.19 * tall, width: 0.95, heading: Math.PI - 0.12, roll: -1, sign: "large", juice: "lime", beat: 2 }, ...beans(X - 0.40 * wide, high - 0.17 * tall, SHOAL.slice(0, 4), "lemon", 0.62, "pearl")];
   return { sea: "soda-springs", high, x: X, y, tall, time: 7, drift: 540, clouds, drops, juice: juiceOf([-0.55, 0.8], [0.13, -0.07], 0.02), all: [...under, you] };
+}
+
+/** All that you become, one line for each great form, and the last one beside the hunter whose colour lies nearest to it. */
+export function forms(shape, flat = false, grown = 1) {
+  const all = Array.from({ length: 13 }, (_, i) => { const row = i < 4 ? 0 : i < 7 ? 1 : i < 10 ? 2 : 3, k = i - [0, 4, 7, 10][row]; return { kind: "you", self: { form: i, grown, part: 0 }, x: X - [15.5, 13.6, 13.4, 11.6][row] + [8.2, 12.6, 13.2, 14.6][row] * k, y: 25.6 - [0, 5.6, 12.0, 18.6][row], width: [1.6, 1.9, 2.2, 2.0][row], beat: 1 + i, heart: [1.25, 0.27, 0.12] }; });
+  return { x: X, y: 17, tall: 28, high: 300, time: 7, ...(flat ? { all: [], far: all.map(({ heart, ...one }) => ({ ...one, far: 0 })) } : { all }) };
+}
+export const formsFlat = (shape) => forms(shape, true);
+export const formsYoung = (shape) => forms(shape, false, 0);
+/** The first step beside itself at the size at which one plays, and the king beside a corsair. */
+export const formsBeside = () => ({ x: X, y: 20, tall: 14.3, high: 300, time: 7, all: [
+  ...[[0, 1, -8.6, 24], [1, 0, -3.8, 24], [1, 1, 2.2, 24]].map(([form, grown, x, y], i) => ({ kind: "you", self: { form, grown, part: 0 }, x: X + x, y, width: 1.3, beat: 1 + i, heart: [1.25, 0.27, 0.12] })),
+  { kind: "you", self: { form: 12, grown: 1, part: 0 }, x: X - 2.4, y: 17.4, width: 2.2, beat: 2, heart: [1.25, 0.27, 0.12] }, { kind: "corsair", x: X + 6.2, y: 17.2, width: 2.4, beat: 1, sign: "large", juice: "grape" }] });
+/** The giants of the last levels, all in the scale in which they are the great fish, beside you as a level begins and as it ends. */
+export function giants() {
+  const of = (kind, x, y, width, more = {}) => ({ kind, x: X + x, y: 60 + y, width, sign: "none", juice: "sky", ...more }), left = { heading: Math.PI, roll: -1 };
+  return { sea: "deep", x: X, y: 60, tall: 27, time: 7, high: 115, all: [
+    of("blue", -11.5, 10, 3.0, { juice: "sky", beat: 0.4, sign: "large" }), of("serpent", -13.5, 2.5, 3.6, { juice: "currant", beat: 1, sign: "large" }), of("squid", 13.5, 9.5, 3.6, { juice: "sky", beat: 1, sign: "large" }), of("kraken", 9.0, -4.0, 5.0, { juice: "currant", beat: 2, sign: "sock" }),
+    of("ship", -1.4, 10.4, 0.8, { juice: "orange", sign: "food" }), of("submarine", -1.2, 6.6, 1.2, { juice: "lemon", sign: "food" }), of("calf", -14, -4.5, 0.9, { juice: "sky", beat: 2, sign: "food" }), of("calf", -10.8, -5.8, 0.8, { juice: "sky", beat: 3, sign: "food" }), of("squid", -16, -9.5, 1.3, { juice: "sky", beat: 3 }),
+    of("you", -5.4, -8.5, 1.0, { heart: [1.25, 0.27, 0.12], beat: 1 }), of("you", -1.2, -8.5, 2.1, { heart: [1.25, 0.27, 0.12], beat: 2 }),
+  ] };
+}
+/** One of the giants large, over some time of its beat: `kind`, its width, its sign, and in which light. */
+export const giantNear = (_, kind = "blue", tall = 6, sign = "large", beat = 1, juice = "sky", y = 60, off = 0, up = 0) => ({ sea: "deep", x: X + off, y: y + up, tall, time: 7 + beat, high: 115, all: [{ kind, x: X, y, width: 1, sign, juice, beat }] });
+/** The great fish of the first eight levels as they come back later: ordinary ones above, and food below. */
+export function later(shape) {
+  const kinds = [["puffer", "lemon"], ["carp", "orange"], ["seahorse", "raspberry"], ["turtle", "lime"], ["narwhal", "sky"], ["manta", "grape"], ["sunfish", "orange"], ["silver", "sky"]], { you, meals } = youAt(X, 3.6, { width: 1.0 });
+  const one = ([kind, juice], i, y, width, sign) => ({ kind, juice, x: X - 7.7 + 2.2 * i, y: y + (i % 2 ? 0.55 : -0.55), width, sign, beat: 0.9 * i, bend: 0.2, ...(kind === "seahorse" && { heading: 1.36 }) });
+  return { x: X, y: 6.5, tall: 11, time: 7, sea: "tide-pool", all: [...kinds.map((kind, i) => one(kind, i, 9.4, 1.2, "even")), ...kinds.map((kind, i) => one(kind, i, 6.0, 0.8, "food")), you, ...meals] };
 }

@@ -9,5 +9,5 @@ export const silver = (): Form => new Form()
   .petal([-0.48, 0.02, 0], { way: 2.52, long: 0.50, spread: 0.36, foot: 0.03, curl: 0.12, wave: 0, rays: 3, hangs: 0, rows: 10, steps: 4 })
   .petal([-0.48, -0.02, 0], { way: -2.52, long: 0.50, spread: 0.36, foot: 0.03, curl: -0.12, wave: 0, rays: 3, hangs: 0, rows: 10, steps: 4 })
   .petal([0.06, 0.155, 0], { way: 2.10, long: 0.22, spread: 0.3, foot: 0.09, curl: 0.5, wave: 0, rays: 3, rows: 10, steps: 4 })
-  .skin(26, 20, skin, DEEP, (_, a) => ({ dye: SHINE, share: 0.35 + 0.65 * smooth(0.25, 0.75, Math.abs(Math.cos(a))) * (Math.cos(a) > 0 ? 1 : 0.4), milk: 0.30 * smooth(0.6, 0.2, Math.abs(Math.cos(a))) }))
-  .eye([0.80, 0.045, -0.085], 0.050).eye([0.78, 0.045, 0.105], 0.056);
+  .skin(26, 20, skin, DEEP, (_, a) => ({ dye: SHINE, share: 0.35 + 0.65 * smooth(0.25, 0.75, Math.abs(Math.cos(a))) * (Math.cos(a) > 0 ? 1 : 0.4), milk: 0.55 * smooth(0.45, 0.05, Math.abs(Math.cos(a) - 0.08)) }))
+  .eye([0.785, 0.045, -0.165], 0.050).eye([0.785, 0.045, 0.165], 0.050);

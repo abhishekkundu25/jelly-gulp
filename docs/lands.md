@@ -1,0 +1,46 @@
+# The places and what stands in them
+`src/seas/lands.ts` holds how each of the twelve levels looks, `LANDS`, as a `SeaLook`: colours, light and `stands`. A sea or a place takes one as its `look`. `node scripts/moods.mjs` draws all of them on one sheet, in colour and in grey; `node scripts/moods.mjs 2 reef` only that one, larger.
+
+## Rules
+- No two neighbours alike: not in colour, not in how light they are, not in what one sees standing there. A child tells them apart in half a second, also in grey.
+- You stand out in each. In warm and in pale water your rim gets dark (`isWarm`, `isPale` in draw.ts).
+- Gold is for food alone. Nothing yellow or golden stands around, and no round golden lights.
+- Large soft things are never rose or red: they look like a mouth or like skin. Rose is for small ones and for fans.
+
+## What stands around
+One `Stand` for each sort: `kind`, one may stand in each stretch of `each` units, as often as `often`, `high` units high, in one of `dyes`.
+
+| Field | What it says |
+|---|---|
+| `far` | Only a shape in the water behind the near hills, 0 to 1: the more the farther, and the slower it goes by |
+| `sways` | How far the water moves it, as a part of its height |
+| `hangs` | From the surface down |
+| `haze` | How much of the water lies before it |
+| `sinks` | How much of its height lies in the ground, 0.03 as usual |
+| `clears` | Nothing else stands so near to it, in its heights |
+
+They are drawn in the order in which they are told, so the large ones come first. All comes out of the place alone (`standsIn`), so it is there again when one comes back. `rise` is how high the hills stand, `sparks` how much glows by itself in the dark, `storm` high waves, rain and a soft lightning about every seven seconds, which one sees below too.
+
+A thing is a file in `src/looks/lands` with its foot at 0 and 1 high, and a line in `LATER` in shapes.ts. It is fetched a sea ahead (`ahead` in main.ts, `kindsIn`), and until it is there nothing stands in its place.
+
+## Solid, and room for the small
+`SOLIDS` in `src/seas/solids.ts` tells what nobody gets through: bars along the ground, in heights of the thing. Two have a roof, and one sees at once who fits under it:
+- `table`: a flat plate on one foot, room below it for 0.76 of its height, 2.8 heights wide
+- `hollow`: a rock of round corals with a dark hollow, open to the left and right, room for 0.48 of its height, 2 heights wide
+
+The rules read just these (`roofsIn` in stands.ts), so what holds is what one sees. `roomUnder(kind, high)` gives the room in units. Feet, fans, arches and all else stand behind everybody. The bed of the Royal Seahorse is a `throne`: two tall fans, and between them a stalk with a loop for its tail, at 0.47 of its height. As soon as it fits it lies down at the next one out of sight (`nextOf`).
+
+## Finds that tell how small one is
+1: an empty snail shell, a shell with a pearl. 2: a lost ring, a bottle with a letter in it, half sunk in the sand and longer than two of you. They are never golden.
+
+## To look at it
+`node scripts/lands.mjs 1 16 9`: the second sea in the game itself, a picture every 16 units. `node scripts/lands-cost.mjs coral reef`: what it costs.
+
+## You are seen everywhere
+`node scripts/seen.mjs`, part of the check: you at the top, in the middle and at the ground of every place and every land, and how far your outline is from the water around it. At least 8; in the blue it was 7.4 when that was said to be good. `.shots/seen.jpg` shows them all. Two things make that: the water is never pale (its upper colour stays below about 0.8 in its brightest part), and in pale water there is a soft shade around you, not light (`paleAt` in draw.ts).
+
+`tests/solids.test.ts` holds what is solid and what is seen to the same outline.
+
+While you hide (`Truth.shade`) it gets dim around you, in the deep colour of the sea itself (`SHADES` in cast.ts): much of it in a grove, and below a coral only a soft cool shade.
+`node scripts/crossing.mjs`, part of the check, plays the way from sea 1 to 2 and from 2 to 3 as the game really runs, and holds that nothing in the picture is black.
+`node scripts/levelend.mjs 1` films how a hand of code swallows the great fish of a level at its bed.

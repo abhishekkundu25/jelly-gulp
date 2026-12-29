@@ -20,6 +20,9 @@ void main() {
   light += sun * pale * 0.30 * smoothstep(0.60, 0.78, abs(v)) * smoothstep(0.96, 0.84, abs(v)) + uLight * 0.34 * smoothstep(0.55, 0.68, dot(n.xy, vec2(-0.75, 0.66))) * smoothstep(0.90, 0.76, dot(n.xy, vec2(-0.75, 0.66)));
   // Those that are farther stand in more water.
   light = mix(light, waterAt(uView.y + beside.y), (1.0 - vSeed.y) * (0.10 + 0.30 * fract(13.0 * vSeed.x)));
+  // Where light is taken away it gets dim: around whoever hides between them.
+  vec4 near_ = glowAt(beside);
+  light = light * (1.0 - 0.85 * min(near_.a, 0.75)) + 0.35 * near_.rgb;
   float alpha = smoothstep(1.0, 1.0 - 1.5 * max(fwidth(v), 0.02), abs(v)) * smoothstep(-0.65, -0.05, (uView.y + beside.y - duneAt(beside.x)) / uDrift.y);
   // Whoever swims behind one that is near is still seen.
   alpha *= mix(1.0, 0.62 + 0.30 * smoothstep(0.55, 0.95, abs(v)), vSeed.y);

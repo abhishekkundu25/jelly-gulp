@@ -10,6 +10,7 @@ uniform vec3 uGroundAt; // where its waves are in the middle of the view, and ho
 uniform vec2 uDrift; // where the pattern of the sea has come to in the middle of the view, and how large one unit of it is just now
 uniform vec3 uHigh, uMiddle, uLow, uGround, uLight; // the water, the sugar on the ground and the light, as light
 uniform vec3 uSky[3], uClouds[2]; // the sky just over the horizon, in the middle and high up, and its clouds in the sun and in the shade
+uniform float uStorm; // how much of a storm there is above
 uniform float uFizz, uTerraces; // how much it is a soda, and how far its hills are terraces
 uniform sampler3D uNoise;
 // The light comes from the upper left and a little from the eye.
@@ -58,12 +59,18 @@ vec4 glowAt(vec2 beside) { return textureLod(uGlow, beside / uView.zw + 0.5, 0.0
 #endif
 
 uniform vec4 uWaves[6]; // what stands out of the surface or runs over it: where beside the middle of the view, how wide, how high, and how far a ring has run
+// Lightning: about every seven seconds a soft double flash, and where across the picture it is, 0 to 1.
+vec2 boltAt() {
+  float each = uTime / 6.7, n = floor(each), a = hash12(vec2(n, 3.7)), since = 6.7 * fract(each) - 0.8 - 3.6 * a;
+  float flash = since < 0.0 ? 0.0 : smoothstep(0.0, 0.07, since) * (0.75 * exp(-5.0 * since) + 0.9 * smoothstep(0.24, 0.31, since) * exp(-3.4 * max(since - 0.31, 0.0)));
+  return vec2(uStorm * flash, 0.12 + 0.76 * hash12(vec2(n, 9.1)));
+}
 // How high the water stands beside the middle of the view: it swings a little.
 float surfaceAt(float beside) {
   float more = 0.0;
   for (int i = 0; i < 6; i++) if (uWaves[i].z > 0.0) { float off = (abs(beside - uWaves[i].x) - uWaves[i].w) / uWaves[i].y; more += uWaves[i].z * exp(-off * off); }
   float x = uDrift.x + beside / uDrift.y;
-  return uTall + more + uDrift.y * (0.14 * sin(0.9 * x + 0.8 * uTime) + 0.08 * sin(2.1 * x - 1.1 * uTime + 1.0) + 0.03 * sin(5.3 * x + 1.9 * uTime));
+  return uTall + more + (1.0 + 1.6 * uStorm) * uDrift.y * (0.14 * sin(0.9 * x + 0.8 * uTime) + 0.08 * sin(2.1 * x - 1.1 * uTime + 1.0) + 0.03 * sin(5.3 * x + 1.9 * uTime));
 }
 // The sky without clouds, `over` the water in heights of the view.
 vec3 skyAt(float over) { return mix(mix(uSky[0], uSky[1], smoothstep(0.02, 0.34, over)), uSky[2], smoothstep(0.26, 0.95, over)); }

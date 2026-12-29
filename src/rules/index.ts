@@ -9,7 +9,7 @@ import { createLesson } from "./lesson.ts";
 import { createPlaces, hereOf, leastOf } from "./places.ts";
 import { createLevel } from "./level.ts";
 import { think } from "./mind.ts";
-import { BELLY, BUMP, EAT, FIT, GIANT, HALF, HUNT, PLACES, LEVEL, quick, SOCK, within } from "./numbers.ts";
+import { BELLY, BUMP, EAT, FIT, GIANT, HALF, THICK, HUNT, PLACES, LEVEL, quick, SOCK, within } from "./numbers.ts";
 import { lies, swim, SWIM, turn } from "./swim.ts";
 import { createTables } from "./tables.ts";
 import { createView, VIEW } from "./view.ts";
@@ -29,7 +29,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
     pitch: 0, side: Math.cos(more.heading ?? 0) < 0 ? -1 : 1, turning: 9, heavy: 1, tipping: 0, pushX: 0, pushY: 0, aims: 0, isSet: false,
     id: ++ids, kind: "bean", x: 0, y: 0, heading: 0, roll: 1, width: 1, speed: 0, bend: 0, colour: 0, fit: "food", mood: "swims", part: 0, heldBy: 0, held: 0, mouth: 0, seed: world.random(),
     rests: more.width ?? 1, blows: 1, habit: undefined, eats: [], prey: 0, isLucky: false, meal: 2 + 4 * world.random(), isPast: false, shock: 0, hop: 0, cover: null, hasLooked: false, looks: 0, isBehind: false, blown: 0, stands: 0, home: null,
-    vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, shown: 0, isSlow: false, isDrawn: false, ...more,
+    vx: 0, vy: 0, age: 0, shoal: null, offX: 0, offY: 0, left: 0, long: 1, calm: 0, rushes: 0, hunts: false, flees: 0, half: HALF, thick: THICK, shown: 0, isSlow: false, isDrawn: false, ...more,
   });
   const { creatures } = world, truth = { inside: null, giant: { id: 0, state: "far", since: 0, side: 1, of: "" }, best, view: lens.view, creatures } as unknown as Open<Truth>;
   Object.assign(world, { truth, make, flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
@@ -135,7 +135,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept 
       }
     }
     // Two bodies, each a short rod with a round skin: they push each other away softly.
-    const along = clamp(-dx * noseX(one) - dy * noseY(one), (0.43 - one.half) * one.width, (one.half - 0.55) * one.width), gapX = -dx - along * noseX(one), gapY = -dy - along * noseY(one), gap = Math.hypot(gapX, gapY) || 1e-6, deep = 0.42 * w + 0.44 * one.width - gap;
+    const along = clamp(-dx * noseX(one) - dy * noseY(one), (one.thick - 0.01 - one.half) * one.width, (one.half - one.thick - 0.11) * one.width), gapX = -dx - along * noseX(one), gapY = -dy - along * noseY(one), gap = Math.hypot(gapX, gapY) || 1e-6, deep = 0.42 * w + one.thick * one.width - gap;
     if (deep > 0) {
       const share = one.width ** 2 / (one.width ** 2 + w ** 2), x = gapX / gap, y = gapY / gap, hits = (one.vx - you.vx) * x + (one.vy - you.vy) * y, by = Math.min(deep * ease(dt, 0.05), 6 * w * dt), gives = Math.min(by * (1 - share), 0.7 * w * dt);
       you.x += x * by * share, you.y += y * by * share, one.x -= x * gives, one.y -= y * gives;

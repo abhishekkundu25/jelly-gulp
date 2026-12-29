@@ -2,7 +2,7 @@ import { clamp } from "../core.ts";
 import { groundAt, homesIn } from "../seas/ground.ts";
 import type { Habit, Lives } from "../contract.ts";
 import type { Lesson } from "./lesson.ts";
-import { CROWD, FIT, HALF, quick, short } from "./numbers.ts";
+import { CROWD, FIT, HALF, THICK, quick, short } from "./numbers.ts";
 import { wander } from "./mind.ts";
 import { fitTo, hereOf } from "./places.ts";
 import { between, type Shoal, type World } from "./world.ts";
@@ -75,7 +75,7 @@ export function createCrowd(world: World) {
     }
     return first;
   }
-  const ways = ({ habit, eats = [], blows = 1, stands = 0 }: Lives) => ({ habit, eats, blows, stands });
+  const ways = ({ habit, eats = [], blows = 1, stands = 0, thick = THICK }: Lives) => ({ habit, eats, blows, stands, thick });
   /** Whoever is at home between two stones is there before one sees them. */
   function settle(): void {
     const { truth, creatures, random } = world, { view, sea } = truth, lives = hereOf(world).lives.find(({ habit }) => habit === "peeks");

@@ -1,8 +1,9 @@
 // The outlines of kinds, black on white and nothing else, at the size that they have in the game: node scripts/outlines.mjs [name] [kind:width ...] → .shots/<name>.png
 // Whoever is not known by that alone is like somebody else.
 import { mkdirSync } from "node:fs";
-import { kindOf, shapeOf } from "../src/looks/shapes.ts";
+import { bring, COMING, kindOf, shapeOf } from "../src/looks/shapes.ts";
 import { chromium } from "./silent.mjs";
+await bring(COMING);
 const [name = "outlines", ...asked] = process.argv.slice(2), all = (asked.length ? asked : ["you:2.2", "bean:0.5", "shrimp:0.75", "gummy:1.2", "shark:1.9", "eel:1.5", "corsair:2.5", "croc:3.6", "whale:3.6", "lochie:3.6", "|", "puffer:1.3", "puffer:1.7", "carp:3.6", "seahorse:3.6", "turtle:3.6", "|", "silver:1.6", "narwhal:3.6", "manta:3.6", "sunfish:3.6"]);
 /** Points of the page for one unit, when you are nearly as large as you get in a sea. */
 const UNIT = 34, WIDE = 1440;

@@ -91,7 +91,8 @@ function bendingOf(skin: Skin): { readonly gives: Float64Array; readonly most: n
 }
 
 export class Body {
-  readonly skin: Skin;
+  /** Yours is another one after each great fish. */
+  skin: Skin;
   /** Where the joints are, x and y in turn. */
   readonly at = new Float64Array(2 * JOINTS);
   /** Up or down, that each joint points, without the wave. */
@@ -237,6 +238,7 @@ export class Body {
     for (let i = 0; i < this.at.length; i++) this.at[i]! /= by;
     for (let i = 0; i < JOINTS; i++) this.deep[i]! /= by;
     for (const one of [this.size, ...this.runs, ...this.beside]) one.at /= by, one.speed /= by;
+    this.lipX /= by, this.lipY /= by;
   }
 
   private times(): void { this.clock = clockOf(this.width), this.slow = this.clock / 2.8; }
@@ -254,8 +256,7 @@ export class Body {
     follow(runs[0], lead.x, heavy, dt), follow(runs[1], lead.y, heavy, dt);
     this.pushX = (k * k * (lead.x - runs[0].at) - 2 * k * runs[0].speed) / w, this.pushY = (k * k * (lead.y - runs[1].at) - 2 * k * runs[1].speed) / w;
     const cos = noseX(lead), sin = noseY(lead), forward = this.pushX * cos + this.pushY * sin, { long, flat, inside, mouth } = FEEL;
-    const { ball } = this.skin;
-    if (ball) swing(this.puff, this.puffs, FEEL.puff.often * clock, FEEL.puff.damp, dt);
+    if (this.skin.opens) swing(this.puff, this.puffs, FEEL.puff.often * clock, FEEL.puff.damp, dt);
     swing(this.stretch, clamp(long.much * forward + FEEL.press.long * this.dash, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, 0, clock, flat.damp, dt);
     swing(this.lags[0], clamp(-inside.much * this.pushX * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt), swing(this.lags[1], clamp(-inside.much * this.pushY * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt);
     this.keeps = Math.max(0, this.keeps - dt), this.dashes = this.dash > 0.02 ? this.dashes + dt : 0;
@@ -519,7 +520,7 @@ export class Body {
     to[a + 16] = this.tucks, to[a + 17] = this.glow, to[a + 20] = this.lags[0].at * w, to[a + 21] = this.lags[1].at * w, [to[a + 22], to[a + 23]] = this.lips();
     const { open, gape, pout, beam, cheeks, lookX, lookY, wide: stares, shut, happy, bulges } = this.looks;
     to[a + 24] = open, to[a + 25] = gape, to[a + 26] = beam, to[a + 27] = cheeks, to[a + 28] = lookX, to[a + 29] = lookY, to[a + 30] = stares, to[a + 31] = Math.cos(this.rounds[0]!), to[a + 32] = shut, to[a + 33] = happy, to[a + 34] = pout, to[a + 35] = this.dash;
-    to.set(bulges, a + 40);
+    to.set(bulges, a + 40), to[a + 44] = this.puff.at;
     // Its lips are where its flesh has the skin there.
     const { lips, nose, long, radius, ball } = this.skin;
     if (!lips) return;

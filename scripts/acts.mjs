@@ -51,7 +51,7 @@ export const acts = () => {
     hand.hold("dash", false);
     return told;
   };
-  window.past = ({ kind, width, hunts = false, half = 1.05, seconds, bumped = false, stays = false, giant = false, far = false }, seed) => {
+  window.past = ({ kind, width, hunts = false, half = 1.05, seconds, bumped = false, stays = false, giant = false, far = false, blows = 1 }, seed) => {
     // At the last place of the sea, where there is room, and the giant comes.
     rules.restart(seed), rules.press(), Object.assign(truth, { place: truth.sea.places.length - 1, borders: truth.sea.places.slice(1).map(() => [1, -1]), tall: truth.sea.places.at(-1).tall });
     const { you } = rules.truth, moods = {};
@@ -61,8 +61,10 @@ export const acts = () => {
     for (let n = 0; n < 1500 && !(giant ? truth.giant.state === "body" : (one = truth.creatures.find((other) => !other.heldBy && other.shoal) ?? null)); n++) point(truth.you.x + 0.1, truth.you.y), (truth.you.safe = 9), step(dt), giant && alone();
     if (giant) one = truth.creatures.find(({ id }) => id === truth.giant.id);
     const me = truth.you, w = me.width;
+    // Whoever blows itself up for its hunt dares that only where it is the one to be feared.
+    if (blows > 1) truth.sea = { ...truth.sea, places: truth.sea.places.map((place) => ({ ...place, fears: kind })) };
     // With a number of its own, or the solver would go on with the body of whoever it was before.
-    if (!giant) Object.assign(one, { id: 1e6 + one.id, kind, half, hunts, flees: 0, habit: undefined, home: null, eats: [], isPast: false, isOutgrown: false, blows: 1, width: width * w, rests: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99, low: 0, high: 1e9, scare: 0 }, offX: 0, offY: 0 });
+    if (!giant) Object.assign(one, { id: 1e6 + one.id, kind, half, hunts, flees: 0, habit: undefined, home: null, eats: [], isPast: false, isOutgrown: false, blows, width: width * w, rests: width * w, x: me.x + (bumped ? 2.2 : far ? 8.5 : 4.2) * w, y: me.y + 0.4 * w, vx: 0, vy: 0, calm: -1, rushes: 0, left: 0, mood: "swims", shoal: { x: me.x + 4 * w, y: me.y, heading: Math.PI, toHeading: Math.PI, speed: 0.75 * w, next: 99, low: 0, high: 1e9, scare: 0 }, offX: 0, offY: 0 });
     for (let i = 0; i < 40; i++) alone(), point(me.x, me.y), (me.safe = 9), step(dt);
     for (let i = 0; i < seconds * 60; i++) {
       alone(), (me.safe = 9), (me.pearls = 3);

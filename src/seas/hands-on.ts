@@ -2,7 +2,7 @@ import type { Lives, Place, Sea } from "../contract.ts";
 
 /** Whoever hunted you in one place is everyday food in the next, the very same one and as large as it was. */
 const LATER = { shoal: [4, 6], often: 3, flees: 0.6, habit: "schools" } as const;
-const tamed = (one: Lives, by = 1): Lives => ({ kind: one.kind, sizes: [one.sizes[0] / by, one.sizes[1] / by], half: one.half, stands: one.stands, ...LATER, ...one.later, wasFeared: true });
+const tamed = (one: Lives, by = 1): Lives => ({ kind: one.kind, sizes: [one.sizes[0] / by, one.sizes[1] / by], half: one.half, thick: one.thick, stands: one.stands, ...LATER, ...one.later, wasFeared: true });
 /** How much of a kind comes one sea later, two seas later and so on. Then no more. */
 const FADES = [1, 0.5, 0.15] as const;
 /** Smaller than this, in your widths at the beginning of a sea, nobody is worth a bite. */

@@ -13,8 +13,9 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 .first p { margin: .5em 0 0; font-size: clamp(18px, 2.6vw, 26px) }
 #page.title .first, #page[data-phase="over"] .end, #page[data-phase$="belly"] .press { opacity: 1 }
 #page .say { bottom: 17%; font-size: clamp(18px, 2.4vw, 24px) }
-#page .say.on { opacity: 1 }
+#page .say.on, #page .name.on { opacity: 1 }
 #page .say.near { left: 0; right: auto; top: 0; bottom: auto; width: max-content; max-width: 88vw; font-size: clamp(16px, 2vw, 21px) }
+#page .name { left: 0; top: 0; right: auto; font-size: clamp(18px, 2.2vw, 23px); transition: opacity .3s }
 #page[data-phase$="belly"] .say, #page[data-phase="over"] .say { opacity: 0 }
 /* On a phone, for one hand: on the side away from the thumb that steers. */
 #page .dash { display: none; left: auto; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffffff8c, #ffffff2e 46%, #ffffff1c); box-shadow: inset 0 0 0 1.5px #ffffff80, inset 0 -6px 14px #ffffff2e; transition: opacity .25s, transform .12s }

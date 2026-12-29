@@ -4,10 +4,11 @@
 // - the smallest radius of its outline in widths: how sharp a corner it has, over a sixth of a turn, tail and lips apart
 // - how much its height swings
 import { skinOf } from "../src/body/skin.ts";
-import { kindOf, shapeOf } from "../src/looks/shapes.ts";
+import { bring, COMING, kindOf, shapeOf } from "../src/looks/shapes.ts";
 import { acts, SCENES } from "./acts.mjs";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
+await bring(COMING);
 const args = process.argv.slice(2), url = args.find((one) => one.startsWith("http")), server = url ? null : await serve(), browser = await chromium.launch();
 /** Longer than high in calm and at least; shorter than that only for a real moment, and so long; no corner sharper than this; and how far its height may swing as usual. */
 const LIMITS = { calm: 1.4, least: 1.35, seconds: 0.25, share: 0.28, radius: 0.2, swing: 0.085 };

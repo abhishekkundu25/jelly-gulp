@@ -1,6 +1,7 @@
 import { clamp, ease } from "../core.ts";
 import type { Truth } from "../contract.ts";
-import { groundAt, tablesIn } from "../seas/ground.ts";
+import { groundAt, lookIn } from "../seas/ground.ts";
+import { nextOf, roofsIn } from "../seas/stands.ts";
 import { hereOf } from "./places.ts";
 import { FIT, GIANT, HALF, quick } from "./numbers.ts";
 import { face, heavyOf, turn, upright } from "./swim.ts";
@@ -13,11 +14,13 @@ export function createGiant(world: World) {
   const say = (state: Truth["giant"]["state"]): void => { truth.giant = { id: body?.id ?? 0, state, since: 0, side, of: hereOf(world).shadow, ...(state === "rests" && { bed }) }, world.told.push({ kind: "giant", state }); };
   const born = (x: number, y: number): Swimmer => { const { giant: { kind, width, half = HALF, stands = 0 } } = truth.sea; return world.make({ kind, x, y, width, half, stands, pitch: stands, heading: side > 0 ? 0 : Math.PI, roll: side, fit: isReady ? "sock" : "large", colour: 4 }); };
   /** From there on away from you the first place without a roof near it. */
-  const freeFrom = (x: number): number => { for (let i = 0; i < 12 && tablesIn(truth, x - 9, x + 9).some((one) => Math.abs(one.x - x) < one.long + GIANT.free); i++) x += 3 * side; return x; };
+  const freeFrom = (x: number): number => { for (let i = 0; i < 12 && roofsIn(truth, x - 9, x + 9).some((one) => Math.abs(one.x - x) < one.long + GIANT.free); i++) x += 3 * side; return x; };
+  /** Where it lies down: a sea may have beds that everybody sees (`throne`), then at the next one out of sight, else anywhere. */
+  const bedFrom = (x: number): number => nextOf(lookIn(truth.sea, truth.sea.places.length - 1), "throne", x, side)?.x ?? freeFrom(x);
   /** Its bed is on the ground just out of sight, where you swim to. Whoever is there already glides down to it. */
   function rest(): void {
     const { you } = world, { view } = truth, large = truth.sea.giant.width;
-    side = you.vx > 0.5 ? 1 : you.vx < -0.5 ? -1 : world.random() < 0.5 ? 1 : -1, bed = freeFrom(view.x + side * (0.5 * view.wide + GIANT.off * large)), aside = 0;
+    side = you.vx > 0.5 ? 1 : you.vx < -0.5 ? -1 : world.random() < 0.5 ? 1 : -1, bed = bedFrom(view.x + side * (0.5 * view.wide + GIANT.off * large)), aside = 0;
     if (body && (Math.abs(body.x - view.x) > 0.5 * view.wide + 1.4 * large || Math.abs(body.y - view.y) > 0.5 * view.tall + large)) world.creatures.splice(world.creatures.indexOf(body), 1), body = null;
     if (!body) world.creatures.push((body = born(bed, lies(bed))));
     say("rests");
@@ -31,7 +34,7 @@ export function createGiant(world: World) {
     if (!isSeen) {
       // Its tail lies to where you come from, and you never have to go far.
       side = Math.sign(dx) || 1;
-      if (Math.abs(dx) > GIANT.most) return void (one.x = bed = freeFrom(view.x + side * (0.5 * view.wide + GIANT.off * large)), one.y = lies(bed), truth.giant = { ...truth.giant, bed, side });
+      if (Math.abs(dx) > GIANT.most) return void (one.x = bed = bedFrom(view.x + side * (0.5 * view.wide + GIANT.off * large)), one.y = lies(bed), truth.giant = { ...truth.giant, bed, side });
     }
     // Close to its face it moves aside a little, and back again.
     const ahead = one.stands ? -dy : -side * dx, isAhead = ahead > 0 && far < 0.8 * large + 0.6 * you.width;
@@ -40,7 +43,7 @@ export function createGiant(world: World) {
     one.vx += ((wayX / way) * fast - one.vx) * ease(dt, 0.6), one.vy += ((wayY / way) * fast - one.vy) * ease(dt, 0.6), one.x += one.vx * dt, one.y = clamp(one.y + one.vy * dt, 0.45 * large, truth.tall - 0.45 * large), one.heavy = heavyOf(large, one.half);
     // On its way it looks where it goes, and at rest to its side.
     if (one.stands) upright(one, one.stands, dt), one.speed = 0.5;
-    else if (way > 1.5 * large) turn(one, dt);
+    else if (way > 1.5 * large) { const up = clamp(Math.asin(clamp(one.vy / (Math.hypot(one.vx, one.vy) || 1), -1, 1)), -GIANT.tips, GIANT.tips); face(one, wayX >= 0 ? up : Math.PI - up, dt); }
     else one.vx *= 1 - ease(dt, 2), face(one, side > 0 ? 0 : Math.PI, dt), one.speed = 0.5;
   }
   return {

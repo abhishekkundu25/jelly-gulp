@@ -2,8 +2,9 @@
 import { expect, it } from "vitest";
 import { fitTo } from "../src/rules/places.ts";
 import { createRules } from "../src/rules/index.ts";
-import { grovesIn, tablesIn } from "../src/seas/ground.ts";
+import { grovesIn } from "../src/seas/ground.ts";
 import { seaOf } from "../src/seas/index.ts";
+import { roofsIn } from "../src/seas/stands.ts";
 import { HANDS } from "./hands.ts";
 import { stays } from "./places.ts";
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -57,15 +58,15 @@ it("lets a table shelter whoever is small enough, and nobody else gets in", () =
   for (const [width, isIn] of [[1, true], [1.98, false]] as const) {
     const rules = createRules({ seed: 7, aspect: 1.6, kept: { ...kept, width } }), { truth } = rules, you = truth.you as { x: number; y: number };
     rules.press(), rules.step(1 / 60, null);
-    const { x, room, long } = tablesIn(truth, truth.view.x - 90, truth.view.x + 90)[0]!;
+    const { x, under, long } = roofsIn(truth, truth.view.x - 90, truth.view.x + 90)[0]!;
     you.x = x - long - 1.5 * width, you.y = 0.5 * width;
     for (let i = 0; i < 300; i++) (truth.creatures as unknown[]).length = 0, rules.step(1 / 60, { x: Math.max(-1, Math.min(1, x - you.x)), y: -0.4 });
-    expect(Math.abs(you.x - x) < 0.8 && you.y < room, `${width} wide`).toBe(isIn);
+    expect(Math.abs(you.x - x) < 0.8 && you.y < under, `${width} wide`).toBe(isIn);
     if (!isIn) continue;
     // There nobody gets you, for a whole minute.
     for (let i = 0; i < 3600; i++) {
       for (const event of rules.step(1 / 60, { x: Math.max(-1, Math.min(1, x - you.x)), y: -0.3 })) if (event.kind === "seen") rushes++; else expect(event.kind).not.toBe("swallowed");
-      for (const one of truth.creatures) if (truth.sea.places[truth.place]!.fears === one.kind) near++, expect(Math.abs(one.x - x) < long && one.y < room, "a hunter below the table").toBe(false);
+      for (const one of truth.creatures) if (truth.sea.places[truth.place]!.fears === one.kind) near++, expect(Math.abs(one.x - x) < long && one.y < under, "a hunter below the table").toBe(false);
     }
   }
   expect(near).toBeGreaterThan(300), expect(rushes).toBe(0);

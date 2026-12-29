@@ -22,7 +22,10 @@ flat in vec2 vInner;
 flat in vec3 vTorn;
 #endif
 out vec4 outColor;
-uniform vec4 uKeeps; // of a great fish: the light that is its own, and how much of its colour it keeps although it is larger than you
+uniform vec2 uChange; // how far a light has run through you, and how strong that is
+uniform float uOwnFins; // how far your fins shine in their own colour: clear ones have that of the water, which would make rose grey and gold green
+uniform vec4 uShimmer, uTraits; // of yours: what shimmers in its back, and how much there is of shields, spots, a glow from within, and lamps along its side
+uniform vec4 uKeeps; // of a great fish: the light in which its fins and its milk shine by themselves, and how much of its colour it keeps although it is larger than you
 uniform float uMyRim; // how far your own rim is dark
 uniform float uStill; // how far time stands still: then all that is wet flashes
 uniform vec4 uHeart; // of its kind: where the light in its middle is, how large, and how thick it is there
@@ -45,9 +48,48 @@ void show(vec3 light, float alpha) {
 #else
   // Plants stand in the sugar of the ground.
   if (vHeart.w < 0.0) alpha *= smoothstep(-0.65, -0.05, (uView.y + vAt.y - duneAt(vAt.x)) / uDrift.y);
+  if (vHeart.w < 0.0) light = mix(light, waterAt(uView.y + vAt.y), vLook.w);
   outColor = vec4(developed(light) * alpha, alpha);
 #endif
 }
+
+#ifndef FAR
+// How near a place is to the edge of its hexagon, 0 there and 0.5 in the middle, and a number of that one.
+vec2 hexAt(vec2 p) {
+  const vec2 r = vec2(1.0, 1.7320508), h = 0.5 * r;
+  vec2 a = mod(p, r) - h, b = mod(p - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b;
+  return vec2(0.5 - max(abs(g.x), dot(abs(g), 0.5 * r)), hash12(floor((p - g) * 4.0 + 0.5)));
+}
+// What you have swallowed melts, and its light rises in you like a tide: out of the belly, through all of the body and into the fins, and there it sinks in.
+vec3 changed(vec3 light, float lit) {
+  float far = length(vRest.xy - vec2(0.10, -0.08)), front = 3.4 * uChange.x, d = (far - front) / 0.34, much = smoothstep(front, front - 0.55, far) * smoothstep(0.0, 0.06, uChange.x) * smoothstep(1.0, 0.60, uChange.x);
+  vec3 own = uShimmer.rgb * uShimmer.rgb;
+  return mix(light, own * (0.30 + 1.05 * luminance(light)), 0.72 * uChange.y * much) + own * lit * 0.55 * uChange.y * exp(-d * d) * smoothstep(0.0, 0.10, uChange.x) * smoothstep(1.0, 0.75, uChange.x);
+}
+// What you have taken from the great fish lies in your jelly as light.
+vec3 traitsAt(vec3 n, vec3 sun, float turn) {
+  float back = uKind.x - vRest.x, ends = smoothstep(0.18, 0.75, back) * smoothstep(uKind.y * 0.86, uKind.y * 0.55, back), high = smoothstep(-0.10, 0.30, vRest.y / (0.5 + 1e-3)), at = atan(vRest.z, max(vRest.y, 0.02));
+  vec2 scales = hexAt(vec2(7.0 * vRest.x, 3.2 * at + 0.15 * vRest.x));
+  // Each scale gives light for a moment as the sun or the body goes on.
+  float glints = pow(0.5 + 0.5 * cos(TAU * (scales.y + 0.10 * uTime) + 9.0 * n.x + 5.0 * n.y), 10.0), shimmers = uShimmer.a * ends * high * (0.16 * smoothstep(0.0, 0.10, scales.x) * (1.0 - turn) + 0.75 * glints * smoothstep(0.02, 0.22, scales.x));
+  vec3 light = uShimmer.rgb * shimmers * (0.6 + 0.4 * sun);
+  if (uTraits.x > 0.0) {
+    vec2 one = hexAt(vec2(3.0 * vRest.x + 0.2, 1.45 * at));
+    light += uTraits.x * ends * high * (uShimmer.rgb * (0.65 * smoothstep(0.11, 0.03, one.x) + 0.22 * smoothstep(0.05, 0.40, one.x) * (0.5 + one.y)));
+  }
+  if (uTraits.y > 0.0) {
+    vec2 grid = vec2(4.2 * vRest.x, 4.2 * vRest.y + 2.1 * step(0.5, fract(2.1 * vRest.x))), cell = floor(grid);
+    float a = hash12(cell + 3.0), far = length(grid - cell - 0.5 - 0.3 * vec2(a - 0.5, fract(7.0 * a) - 0.5));
+    light += uTraits.y * ends * vec3(1.0, 0.86, 0.72) * 0.75 * smoothstep(0.10 + 0.16 * a, 0.04 + 0.10 * a, far) * step(0.35, a);
+  }
+  light += uTraits.z * uShimmer.rgb * (0.10 + 0.34 * (1.0 - turn) * (1.0 - turn)) * (0.9 + 0.1 * sin(1.1 * uTime));
+  if (uTraits.w > 0.0) {
+    float row = 6.5 * back, k = floor(row), lamp = length(vec2((row - k - 0.5) / 6.5, vRest.y - 0.02 - 0.10 * sin(1.4 * back)));
+    light += uTraits.w * smoothstep(0.45, 0.62, back) * smoothstep(uKind.y * 0.95, uKind.y * 0.75, back) * uShimmer.rgb * (1.7 * smoothstep(0.034, 0.018, lamp) + 0.40 * exp(-260.0 * lamp * lamp)) * (0.75 + 0.25 * sin(2.4 * uTime - 0.9 * k));
+  }
+  return light;
+}
+#endif
 
 void main() {
   float what = vFinish.y, size = vWay.z, tail = vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
@@ -65,12 +107,16 @@ void main() {
 #endif
 #ifdef FAR
   // Somebody large far away: only as dark as the water between lets it be, with light along the back.
-  float face_ = what < 0.75 ? max(n.z, 0.0) : 1.0, edge_ = what < 0.75 ? smoothstep(0.0, 0.30, face_) : smoothstep(0.0, 0.30, what - 1.0) * smoothstep(0.0, 0.35, vFinish.w);
+  float face_ = what < 0.75 ? max(n.z, 0.0) : 1.0, edge_ = what < 0.75 ? smoothstep(0.0, 0.30, face_) : smoothstep(0.0, vHeart.w < 0.0 ? 0.05 : 0.30, what - 1.0) * smoothstep(0.0, vHeart.w < 0.0 ? 0.02 : 0.35, vFinish.w);
   if (what > 4.5) discard;
+  if (what > 3.2 && what < 3.5) { show(vDye * vDye * (0.70 + 0.80 * n.z) * (1.0 - 0.5 * vLook.w), smoothstep(0.0, 0.25, n.z)); return; }
   if (what > 2.5) { show(mix(water, sun, 0.55 * smoothstep(0.80, 0.95, dot(n, normalize(vec3(-0.4, 0.5, 0.76))))), 0.50 * edge_); return; }
   if (what < 0.75 && n.z <= 0.0) discard;
-  float above = what < 0.75 ? smoothstep(0.10, 1.0, n.y) : 0.0;
+  // The far shapes of a land have no light of the waves on them.
+  float above = what < 0.75 && vHeart.w >= 0.0 ? smoothstep(0.10, 1.0, n.y) : 0.0;
   vec3 deep_ = mix(water * vec3(0.30, 0.46, 0.58), water, vLook.w);
+  // Icing is seen far away too.
+  if (vHeart.w < 0.0 && vFinish.z > 0.97 && what < 0.75) deep_ = mix(water * 1.9 + 0.16 * sun, water, 0.6 * vLook.w);
   if (what < 2.5 && what > 0.75) deep_ *= 1.0 - 0.10 * smoothstep(0.1, 0.8, vFinish.w);
   deep_ += sun * above * (0.14 + 0.16 * netAt(0.08 * vec2(at.x + 0.3 * at.y, 0.3 * at.y + 2.0 * n.z))) + uLow * 0.10 * (1.0 - face_) * smoothstep(0.2, -0.8, n.y);
   show(deep_, edge_);
@@ -110,14 +156,19 @@ void main() {
     vec3 own = exp(-takes * 0.34), pale = exp(-takes * 0.12), sheen = 0.5 + 0.5 * cos(TAU * (0.55 * out_ + 0.8 * n.x + 0.3 * vFinish.x + vec3(0.0, 0.33, 0.67)));
     vec3 light = behindAt(vAt - 0.35 * size * n.xy - 0.05 * size * vec2(ray)) * own * 0.95;
     light += sun * lit * (own * (0.16 + 0.10 * fine) + pale * (0.34 * ray * (1.0 - 0.5 * out_) + 0.62 * edge)) + sun * 0.13 * sheen * out_ + near.rgb * own * 0.5;
-    light += vHeart.rgb * pale * (0.75 * (1.0 - out_) * (0.4 + 0.6 * ray));
+    // A fan coral has a light of its own.
+    if (vHeart.w < 0.0) light = mix(light, sun * exp(-takes * 0.26) * (0.42 + 0.30 * ray + 0.18 * fine + 0.45 * edge) + 0.16 * water, 0.62);
+    light += max(vHeart.rgb, 0.0) * pale * (0.75 * (1.0 - out_) * (0.4 + 0.6 * ray));
     vec3 night = behindAt(vAt - 0.35 * size * n.xy) * exp(-takes * 0.9) * 0.55 + sun * exp(-takes * 0.8) * (0.06 + 0.12 * fine * out_ + 0.16 * ray) + vHeart.rgb * (0.10 + 0.75 * (1.0 - out_) * (0.4 + ray)) + COLD * 0.50 * edge * edge * edge;
     light = mix(light, night, cold);
     // Of a great fish it shines by itself, or the water behind it would take its colour.
     light = mix(light, light * 0.42 + uKeeps.rgb * (0.50 + 0.75 * ray * (1.0 - 0.4 * out_) + 0.75 * edge) + COLD * 0.55 * larger * edge * edge * edge, 0.85 * step(1e-3, uKeeps.a) * (1.0 - 0.6 * dim));
     light = mix(light, light * 0.55 + GOLD * pale * (0.34 + 0.40 * ray + 0.52 * edge), 0.95 * gold);
     light = mix(light, water * mix(vec3(1.0), pale, 0.7) * (0.80 + 0.12 * ray), 0.88 * dim);
-    if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.62 * uMyRim * smoothstep(0.16, 0.03, rim));
+    light = mix(light, vec3(1.42, 0.92, 0.08) * (0.30 + 0.34 * ray + 0.55 * edge), 0.86 * tail);
+    if (vYou > 0.5) light = mix(light, light * 0.40 + vDye * vDye * (0.42 + 0.34 * ray * (1.0 - 0.4 * out_) + 0.55 * edge) * (0.55 + 0.45 * sun), uOwnFins);
+    if (vYou > 0.5) light = changed(light, 0.6 + 0.4 * ray);
+    if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.84 * uMyRim * smoothstep(0.22, 0.03, rim));
 #ifdef SOLVED
     // Those beside a belly are no more than a veil while somebody sits in there.
     sharp *= 1.0 - 0.85 * vMouth.y * smoothstep(0.12, 0.30, abs(vRest.z));
@@ -131,6 +182,18 @@ void main() {
   if (what > 3.2) {
     // A light under its skin: cold, and brighter when its heart is.
     vec3 dye = vDye * vDye;
+    // In a row of them the light runs from the head to the tail.
+    if (vFinish.w > 0.0) dye *= 0.45 + 2.4 * pow(0.5 + 0.5 * cos(TAU * (1.5 * vFinish.w - 0.42 * uTime)), 5.0);
+    // Or it fills from the tail to the head as it winds up, so that one can read when it will rush.
+    if (vFinish.w < 0.0) {
+      float lit = 0.0, first = 0.0, seen = alpha * smoothstep(0.0, 0.55, face);
+#ifdef SOLVED
+      float goes = 1.15 * vMouth.z + vFinish.w;
+      lit = smoothstep(-0.10, 0.03, goes), first = lit * exp(-40.0 * goes * goes), seen *= 1.0 - 0.6 * vMouth.y;
+#endif
+      show(mix(dye * 0.30, vec3(1.05, 0.98, 0.86) + 0.8 * first, lit) * (0.55 + 0.6 * face * face), seen * (0.55 + 0.45 * lit));
+      return;
+    }
     show(dye * (0.42 + 1.1 * face * face) * (0.55 + 5.0 * luminance(vHeart.rgb)) + vec3(0.8) * pow(face, 9.0) * (0.4 + 4.0 * luminance(vHeart.rgb)), alpha * smoothstep(0.0, 0.55, face)
 #ifdef SOLVED
       * (1.0 - 0.6 * vMouth.y)
@@ -203,6 +266,8 @@ void main() {
   vec3 left = exp(-dense * mix(0.06 + 0.80 * thick * thick, 0.30 + 0.90 * thick, cold)), pale = exp(-dense * (0.26 + 0.30 * thick)), net = netAt(0.13 * vec2(at.x + SLANT * at.y, 0.4 * at.y + 1.6 * size / scale * n.z)) * smoothstep(0.0, 0.8, n.y);
   vec3 light = 0.95 * behind * left + 0.42 * caught + sun * pale * (0.80 * gathers + 0.34 * net) + near.rgb * pale * (0.35 + 0.65 * turn);
   light = mix(light, exp(-takes * 0.30) * (sun * (0.20 + 0.50 * max(dot(n, LIGHT), 0.0) + 0.4 * net) + 0.35 * water), 0.8 * vFinish.z);
+  // A coral has a light of its own, or it would be only grey in blue water.
+  if (vHeart.w < 0.0) light += vFinish.z * exp(-takes * 0.40) * sun * (0.22 + 0.42 * face);
   light += uKeeps.rgb * (1.0 - 0.8 * dim) * (0.10 + 0.95 * vFinish.z) * (0.45 + 0.55 * face);
 
   float full = 0.0; // how far one looks into juice here
@@ -250,14 +315,17 @@ void main() {
   light *= mix(vec3(1.0), vec3(1.0, 0.36, 0.26), step(1e-3, vHeart.r) * (1.0 - cold) * min(1.15 * heart, 1.0));
   light += vHeart.rgb * (1.30 * heart * (1.0 + 0.3 * cold) + 0.08 * (1.0 - turn * turn) + 0.35 * gathers + 1.2 * core) + vHeart.r * vec3(0.55, 0.62, 0.20) * core * (1.0 - cold);
 
+  if (vYou > 0.5) light = changed(light + traitsAt(n, sun, turn), 0.35 + 0.65 * face);
   // Yours is the brightest thing in you, through all of the juice.
   if (vYou > 0.5) { float ember = exp(-3.4 * dot(off, off)) * beats; light = mix(light, vec3(1.0, 0.125, 0.045) + vec3(0.30, 0.28, 0.08) * core * core, 0.96 * ember); }
 
   // It fits: a lamp shines in it, in its own colour. It stays clear.
   if (gold > 0.0) {
     vec3 own = exp(-dense * (0.24 + 0.30 * thick)), lamp = light * 0.95 + own * vec3(1.22, 1.00, 0.60) * (0.07 + 0.16 * face * face + 0.62 * focus * focus * focus) * gold;
-    lamp += max(0.80 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.12), vec3(1.15, 0.90, 0.50), 0.22) * (0.25 + 0.75 * face * face);
+    lamp += max(0.80 * around - luminance(lamp), 0.0) * mix(own / max(luminance(own), 0.12), vec3(1.15, 0.90, 0.50), 0.22 + 0.55 * tail) * (0.25 + 0.75 * face * face);
     light = mix(light, lamp, min(1.0, 1.4 * gold));
+    // Where one can begin with somebody large, however dark it is: honey.
+    light = mix(light, vec3(1.42, 0.92, 0.08) * (0.34 + 0.40 * face + 0.55 * focus * focus) + 0.30 * sun * net, 0.88 * tail);
   }
   // It is as large as you: as light as the water is there and nearly of its colour. Grey would be brown in a warm sea.
   if (dim > 0.0) { vec3 grey = mix(light, luminance(light) * water / max(around, 1e-3), 0.58); light = mix(light, mix(grey * (0.72 * around / max(luminance(grey), 1e-3)), behind * mix(vec3(1.0), mix(vec3(luminance(pale)), pale, 0.45), 0.6) * 0.80, 0.50), 0.92 * dim); }
@@ -327,7 +395,7 @@ void main() {
     vec3 rose = mix(mix(light, vShade.rgb * vShade.rgb * 0.98, 0.80), mix(vShade.rgb, vec3(0.5, 0.3, 1.0), 0.5) * 0.55, cold);
     light = mix(rose, light + vMouth.x * mix(vec3(0.34, 0.12, 0.08), vec3(0.34, 0.12, 0.80), cold), opens), alpha *= mix(shade, vLips.y, opens);
 #else
-    light *= vDye * vDye;
+    light = mix(light, vDye * vDye, 0.8);
 #endif
   }
   if (vHeart.w > 1.5) alpha *= 0.86 - 0.75 * vLook.w * vLook.w;

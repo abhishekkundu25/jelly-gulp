@@ -2,7 +2,7 @@
 Out of Jelly Snake 0.5.0, Pudding Panic 0.3.0 and Jelly Lab (its own drawing layer), each measured there. **Here**: yes, no, or part. **Who** as in [frame.md](frame.md).
 
 ## Aims
-Graphics 5 ms at 1440 x 900 double and 4 ms at 390 x 844 triple, at the dearest moment. Script 4 ms, and under 16 ms on a processor four times slower. No single script over 8 ms, also when a sea changes. First load under 150 kB. Nothing of the look may be lost to the eye.
+Graphics 5 ms at 1440 x 900 double and 4 ms at 390 x 844 triple, at the dearest moment. Script 4 ms, and under 16 ms on a processor four times slower. No single script over 8 ms, also when a sea changes. First load at most 145 kB, up to the first picture. Nothing of the look may be lost to the eye.
 
 `node scripts/late.mjs webkit` plays in real time and finds the pictures that come late. `node scripts/budget.mjs` plays a run, holds all of that and names the dearest and the late pictures. `node scripts/compare.mjs <commit> now --look` plays the same run in two versions: every point of the picture, and the time of both in turns. **Whoever changes a shader or a solver runs it before a merge.**
 

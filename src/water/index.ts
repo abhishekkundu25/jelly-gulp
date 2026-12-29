@@ -1,13 +1,15 @@
 import type { Colour, Creature, GameEvent, Spring, Truth, Water } from "../contract.ts";
 import { clamp, dice, ease, noseX, noseY } from "../core.ts";
 import { closing, SIDES } from "../rules/boost.ts";
-import { BURST, Juice } from "./juice.ts";
+import type { Juice } from "./juice.ts";
 import { groundAt } from "../seas/ground.ts";
 import { createWeeds } from "./weed.ts";
 
 /** The ribbons of a dash: points along each, seconds that they last, and how wide they are, in your widths. */
 export const RIBBON = { joints: 24, lasts: 0.46, wide: 0.105 } as const;
 const FOAM: Colour = [0.86, 0.97, 1.0], SAND: Colour = [1.0, 0.90, 0.72], SPECK: Colour = [0.95, 1.0, 0.92];
+/** Drops of juice that fly about when somebody bursts. */
+const DROPS = 1000;
 /** So many clouds of juice, drops of it and bubbles there may be at once. */
 export const MOST = { clouds: 260, drops: 110, spray: 300, bubbles: 240, grains: 170, rings: 26 } as const;
 /** Numbers of each: where, how fast, how large, how old, how long it lives, its colour, and one of its own. */
@@ -16,7 +18,8 @@ export const EACH = 11;
 
 export interface Floats { readonly data: Float32Array; count: number }
 export interface Clouds extends Water {
-  readonly juice: Juice;
+  /** What flies about when somebody bursts. It is fetched while one plays: nobody bursts in the first seconds. */
+  readonly juice: Juice | null;
   /** What is drawn, `EACH` numbers for one. */
   readonly clouds: Floats;
   readonly drops: Floats;
@@ -35,7 +38,7 @@ export function createWater(): Clouds {
   const random = dice(97), of = (most: number): Floats => ({ data: new Float32Array(EACH * most), count: 0 }), clouds = of(MOST.clouds), drops = of(MOST.drops), spray = of(MOST.spray), bubbles = of(MOST.bubbles), grains = of(MOST.grains), rings = of(MOST.rings);
   /** Water that was pushed away from somewhere, and somebody that drags it along. */
   const pushes: { x: number; y: number; strong: number; wide: number; age: number }[] = [], swimmers: { x: number; y: number; vx: number; vy: number; width: number }[] = [];
-  const juice = new Juice();
+  let juice: Juice | null = null, rehearsing: Juice | null = null;
   /** Rings that run over the surface from where somebody went through it, and what stands out of it (`Water.waves`). */
   const rippled: { x: number; strong: number; size: number; age: number }[] = [], waves = new Float32Array(24);
   let springs: readonly Spring[] = [], tall = 1e9, tint: Colour = FOAM;
@@ -81,7 +84,7 @@ export function createWater(): Clouds {
   /** Whoever bursts leaves its juice in the water: that flies about in tongues and drops, in its colour and what lies beside that, and hangs there for seconds. */
   function burst(x: number, y: number, width: number, colour: number, heading: number, juices: readonly Colour[], view: Truth["view"]): void {
     const n = juices.length, beside = (step: number): number => (colour + step + n) % n;
-    pushes.push({ x, y, strong: 5 * width, wide: 0.9 * width, age: 0 }), juice.wear(juices), juice.burst({ x, y, width, heading, colours: [beside(-1), colour, colour, beside(1), beside(2)], drops: BURST.greatest }, view);
+    pushes.push({ x, y, strong: 5 * width, wide: 0.9 * width, age: 0 }), juice?.wear(juices), juice?.burst({ x, y, width, heading, colours: [beside(-1), colour, colour, beside(1), beside(2)], drops: DROPS }, view);
     for (let i = 0; i < 14; i++) bubble(x + 0.6 * width * (random() - 0.5), y + 0.5 * width * (random() - 0.5), width * (0.03 + 0.07 * random()));
   }
   /** Water flies up where somebody goes through the surface: a crown to both sides, that leans to where it goes, and a tongue in the middle. */
@@ -228,14 +231,17 @@ export function createWater(): Clouds {
   }
 
   return {
-    prepare: () => juice.prepare(),
-    ribbons, juice, clouds, drops, spray, waves, bubbles, flow, grains, rings, weeds: weed.shown, tumbles,
+    async load() { const { Juice } = await import("./juice.ts"); if (!juice) rehearsing ??= new Juice(); },
+    // Nobody sees it, and the game does not move it, until its rehearsal is over.
+    prepare() { if (rehearsing?.prepare()) (juice = rehearsing), (rehearsing = null); return !rehearsing; },
+    get juice() { return juice; },
+    ribbons, clouds, drops, spray, waves, bubbles, flow, grains, rings, weeds: weed.shown, tumbles,
     step(dt, truth, events) {
       const { you } = truth;
       if (events.some(({ kind }) => kind === "arrived")) {
         const by = unit / you.width;
         for (const { data, count } of [clouds, drops, bubbles, grains, rings]) for (let i = 0; i < count; i++) for (const k of [X, Y, VX, VY, SIZE]) data[EACH * i + k]! /= by;
-        pushes.length = 0, juice.shrinks(by);
+        pushes.length = 0, juice?.shrinks(by);
       }
       time += dt, unit = you.width;
       springs = truth.springs ?? [], tall = truth.tall, tint = truth.sea.look.water[0].map((v) => 0.45 * v + 0.55) as unknown as Colour;
@@ -266,7 +272,7 @@ export function createWater(): Clouds {
       for (; trail > 1; trail--) bubble(you.x - 0.9 * you.width * noseX(you), you.y - 0.9 * you.width * noseY(you), you.width * (0.02 + 0.045 * random()));
       move(clouds, dt, 0.16, 0.05), move(drops, dt, 0.24, -0.25), move(bubbles, dt, 0.20, 1.3), rains(dt), surface(dt, springs.filter(({ x }) => Math.abs(x - truth.view.x) < 0.8 * truth.view.wide)), wets(dt, truth), move(grains, dt, 0.10, -0.10), move(rings, dt, 0.5, 0);
       streams(truth, dt);
-      juice.step(dt, view, flow, swimmers.map((one) => ({ ...one, radius: 0.5 * one.width, joined: false })));
+      juice?.step(dt, view, flow, swimmers.map((one) => ({ ...one, radius: 0.5 * one.width, joined: false })));
       weed.step(dt, truth, swimmers), tumble(truth, dt);
     },
   };

@@ -4,8 +4,9 @@ import { createBodies } from "../src/body/index.ts";
 import { BODY_ROWS } from "../src/body/rows.ts";
 import { skinOf } from "../src/body/skin.ts";
 import type { Creature, GameEvent, Truth } from "../src/contract.ts";
-import { shapeOf } from "../src/looks/shapes.ts";
+import { bring, COMING, shapeOf } from "../src/looks/shapes.ts";
 import { tidePool } from "../src/seas/tide-pool.ts";
+await bring(COMING);
 
 const DT = 1 / 60;
 type Open = { -readonly [K in keyof Creature]: Creature[K] };
@@ -14,8 +15,10 @@ const make = (id: number, kind: string, width: number, x: number): Open => ({ id
 function rings(kind: string, width: number, happens: (one: Open, you: Open) => GameEvent, times = 1): number[] {
   const bodies = createBodies(), you = Object.assign(make(1, "you", kind === "you" ? width : 0.6 * width, 0), { pearls: 3, row: 0, rush: 0, safe: 0, sockOf: 0, sock: 0, dash: 0, breath: 0 }), one = kind === "you" ? you : make(2, kind, width, 5 * width), sea = tidePool(7), creatures = kind === "you" ? [] : [one];
   const truth = { phase: "running", sea, place: 0, borders: [], tall: 115, you, creatures, inside: null, trail: [], giant: { id: 0, state: "far", since: 0, side: 1 }, view: { x: one.x, y: 30, wide: 30 * width, tall: 20 * width } } as unknown as Truth, { radius } = skinOf(shapeOf(kind));
+  /** Where along it the body is highest. */
+  const i = Array.from({ length: 32 }, (_, at) => at).reduce((most, at) => (radius[12 * at]! + radius[12 * at + 6]! > radius[12 * most]! + radius[12 * most + 6]! ? at : most), 0);
   const high = (): number => {
-    const { rows } = bodies, first = 128 * BODY_ROWS * bodies.solved.get(one.id)!.row, i = 9, at = (row: number, k: number): number => rows[first + 128 * row + 4 * i + k]!, taller = 1 + rows[first + 128 * 3 + 4 * 2 + 1]!;
+    const { rows } = bodies, first = 128 * BODY_ROWS * bodies.solved.get(one.id)!.row, at = (row: number, k: number): number => rows[first + 128 * row + 4 * i + k]!, taller = 1 + rows[first + 128 * 3 + 4 * 2 + 1]!;
     const reach = (k: number): number => { const r = radius[12 * i + k]! + at(4 + k, 0); return (taller * r * at(0, 3) * Math.abs(at(1, 1)) + (k ? -1 : 1) * at(4 + k, 2) * r * (1 + (r / 0.62) ** 4) ** -0.25) / width; };
     return reach(0) + reach(6);
   };
