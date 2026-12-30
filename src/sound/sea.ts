@@ -45,26 +45,44 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     answer = 0;
   }
 
+  // The Crown stands open before the body reports "evolved". Start low,
+  // then bring the tips in from both sides, all reaching full light together.
+  const crown = [
+    // Start, degree in the evening scale, pan, level
+    [.46, 0, .12, .103], [.78, 3, -.39, .081], [1.08, 5, .53, .074],
+    [1.38, 7, -.67, .065], [1.65, 8, .75, .054], [1.86, 10, -.84, .039],
+  ] as const;
+
+  function openCrown(at: number, elapsed: number) {
+    const part = crown[note];
+    if (!part || elapsed < part[0]) return;
+    const [, degree, x, level] = part, hz = pitch(degree);
+    const rise = Math.max(.04, 2.22 - elapsed);
+    if (!note) tone(at, 0, root / 2, .112, rise, 1.04, root * .34, .42);
+    tone(at, x, hz, level, rise, .99 - .06 * note, hz * .97, .12);
+    if (note >= 3) tone(at, -x, hz * 1.002, level * .52, rise, .67);
+    note++;
+  }
+
   // The colour travels from the belly out to both fin tips.
   // The body supplies the final beat when the fins finish opening.
   function open(at: number) {
-    const long = lasts(form) > 1, wide = long || form === 12;
-    const x = (.15 + .15 * note) * (wide ? 1.18 : .87) * (note % 2 ? -1 : 1);
+    const long = lasts(form) > 1;
+    const x = (.15 + .15 * note) * (long ? 1.18 : .87) * (note % 2 ? -1 : 1);
     const hz = pitch(chord[note]!);
-    const level = long ? (.10 + .009 * note) * (196 / root) ** .17 : (won ? .069 : wide ? .14 : .118) * (1 - .083 * note);
+    const level = long ? (.10 + .009 * note) * (196 / root) ** .17 : .118 * (1 - .083 * note);
     const attack = long ? .5 - .025 * note : .34;
     tone(at, x, hz, level, attack, long ? 1.03 : .76, hz * .94, .105);
     tone(at + .058, -x, hz * 1.003, level * .72, attack + .04, long ? .96 : .67, hz * 1.035, .12);
-    if (wide && note === 0) tone(at, 0, root / 2, won ? .081 : .167, long ? 1.98 : .91, 1.03, root * .4, .29);
+    if (long && note === 0) tone(at, 0, root / 2, .167, 1.98, 1.03, root * .4, .29);
     note++;
   }
 
   function opened(at: number, to: number) {
-    const long = lasts(to) > 1, level = long ? .16 : won ? .072 : to === 12 ? .142 : .1;
+    const long = lasts(to) > 1, level = long ? .16 : .1;
     tone(at, 0, root, level, long ? .09 : .19, .72);
     tone(at, -.81, pitch(3), level * .73, long ? .09 : .18, .69);
     tone(at + (long ? .02 : .055), .81, pitch(5), level * .69, long ? .09 : .21, .73);
-    if (to === 12) tone(at + .29, -.37, pitch(13), won ? .028 : .052, .12, .96);
     reveal = -1;
   }
 
@@ -253,12 +271,13 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           break;
         }
         case "evolve":
+          if (e.to <= truth.depth) break;
           reveal = at;
           form = e.to;
           note = 0;
           break;
         case "evolved":
-          opened(at, e.form);
+          if (!won && reveal >= 0) opened(at, e.form);
           break;
         case "pull":
           eating.clear();
@@ -310,7 +329,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     if (answer && at - crossed >= .04) answerCross(Math.max(at, crossed + .086));
     if (quiet || won) {
       bed.play(at, 12, 0);
-      if (phase !== "pulling") return;
+      if (won && reveal >= 0) openCrown(at, at - reveal);
+      return;
     }
     if ((holding || you.dash > .1) && !inside && phase === "running") jet(at, you.dash, you.breath);
     if (phase === "running" && !inside && !you.sockOf) {
@@ -337,7 +357,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     if (reveal >= 0 && phase === "pulling") {
       // Only the opening stretches. The first colour still appears at 0.2 s.
       const elapsed = at - reveal, stretch = lasts(form);
-      if (note < chord.length && elapsed >= (won ? .29 + .84 * when[note]! : .2 + stretch * (when[note]! - .2))) open(at);
+      if (note < chord.length && elapsed >= .2 + stretch * (when[note]! - .2)) open(at);
       if (!hasBeats && elapsed >= .2 + 1.45 * stretch) opened(at, form);
     }
   }
