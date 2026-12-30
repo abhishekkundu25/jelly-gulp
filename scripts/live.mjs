@@ -1,5 +1,5 @@
 // The built page as somebody has it, in real time: node scripts/live.mjs [webkit|firefox]. Ten seconds of play with a picture, mouse, keys, a finger, a run that ends, and again.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
 const kind = process.argv[2] ?? "chromium", server = await serve(), browser = await browsers[kind].launch(), wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -40,6 +40,20 @@ try {
   }
   const later = await colours(seen, `${kind}-later`), after = await seen.evaluate(() => window.gulp.rules.truth.size);
   check("there is a picture", Math.min(first, later) > 200, `${first} and ${later} colours in the middle`), check("ten seconds of play make one larger", after > small, `${(1000 * small).toFixed(1)} to ${(1000 * after).toFixed(1)} mm`), check("by then the juice of a burst is ready", await seen.evaluate(() => !!window.gulp.water.juice)), await seen.close();
+  // Whoever left a run in a version that was published goes on with it (tests/kept, tests/kept.test.ts).
+  for (const file of readdirSync("tests/kept")) for (const { name, was, storage } of JSON.parse(readFileSync(`tests/kept/${file}`, "utf8"))) {
+    const back = await browser.newPage({ viewport: { width: 1200, height: 760 } });
+    watch(back), await back.addInitScript((storage) => { if (!localStorage.getItem("jelly-gulp")) for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value); }, storage);
+    await back.goto(server.url), await back.waitForFunction(() => window.gulp?.finds && !document.querySelector("#wake"), null, { timeout: 30000 }).catch(() => {});
+    const words = await back.evaluate(() => document.querySelector(".first")?.textContent ?? "");
+    await back.mouse.move(700, 380), await back.mouse.click(700, 380), await wait(1500);
+    const read = () => back.evaluate(() => { const { rules, finds } = window.gulp ?? {}; return rules ? { phase: rules.truth.phase, depth: rules.truth.depth, place: rules.truth.place, form: rules.truth.form, size: rules.truth.size, found: finds?.kept.found ?? [] } : null; });
+    const now = await read(), isSame = (one) => !!one && ["depth", "place", "form"].every((key) => one[key] === was[key]) && one.size >= 0.999 * was.size && was.found.every((id) => one.found.includes(id));
+    check(`goes on with a run of ${file.replace(".json", "")}: ${name}`, isSame(now) && now.phase !== "waiting" && words.includes("Press to go on"), `${JSON.stringify(now)} ${words}`);
+    // And it is kept again by this version, and found again.
+    await back.reload(), await back.waitForFunction(() => window.gulp?.finds && !document.querySelector("#wake"), null, { timeout: 30000 }).catch(() => {});
+    check("  and once more after leaving", isSame(await read())), await back.close();
+  }
   const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
   watch(page), await page.goto(`${server.url}?seed=5`), await page.waitForFunction(() => window.gulp && !document.querySelector("#wake")), await wait(300);
   check("waits with the line", (await state(page)).phase === "waiting");

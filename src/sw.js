@@ -23,8 +23,9 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(version), isPage = request.mode === "navigate";
     const kept = await cache.match(isPage ? "./" : request, { ignoreVary: true, ignoreSearch: isPage });
-    // What you have become is only a picture for the loading screen, and is kept as soon as it is yours.
-    if (request.url.includes("/you/") && !kept) return fetch(request).then((answer) => (answer.ok && cache.put(request, answer.clone()), answer));
+    // What you have become is only a picture for the loading screen, and is kept as soon as it is yours. So is the icon, and without a net nobody misses it.
+    const isIcon = request.url.includes("/icon-");
+    if ((isIcon || request.url.includes("/you/")) && !kept) return fetch(request).then((answer) => (answer.ok && cache.put(request, answer.clone()), answer)).catch((error) => { if (isIcon) return new Response(null, { status: 204 }); throw error; });
     if (!isPage) return kept || fetch(request);
     const fresh = fetch(request, { cache: "no-cache" }).then((answer) => (answer.ok ? answer : Promise.reject(answer)));
     if (!kept) return fresh.catch((answer) => (answer instanceof Response ? answer : Response.error()));
