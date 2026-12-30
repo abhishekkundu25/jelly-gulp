@@ -424,11 +424,9 @@ export interface Floating {
   readonly colour: number;
   readonly x: number;
   readonly y: number;
-  readonly z: number;
-  /** How high it is now, how it has turned, and how much of it has melted, 0 to 1. */
+  /** How high it is now, and how it has turned. */
   readonly width: number;
   readonly turn: number;
-  readonly melted: number;
   /** Once it is in it is a plain sweet: without a face, and rounder and rounder until it is a ball, 1. */
   readonly round: number;
   /** As it is sucked in it is pulled: which way, and so many times as long as usual. 0 when it is not. */
@@ -458,6 +456,8 @@ export interface Bodies {
   readonly startled: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
+  /** Whom you have just swallowed whole, like a sock: each still has the body that it had, behind your skin, and is drawn inwards until it has melted. `age` in seconds. The creature is as it was last. */
+  readonly taken: readonly { readonly one: Creature; readonly age: number }[];
   /** Measures the skin and the flesh of these kinds, a little in each call. True when all are done. */
   prepare(kinds: readonly KindId[]): boolean;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;

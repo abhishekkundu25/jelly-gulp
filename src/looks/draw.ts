@@ -50,7 +50,7 @@ export interface Drawn extends Sign {
   readonly heart?: Colour;
   /** Its own small differences, 0 to 1. What stands on the ground has -1, and a meal 2 more. That has no eyes, and `bend` says how round it is. */
   readonly seed?: number;
-  /** How far away it is, 0 to 1: that much of it is water. Of a meal: how much of it has melted. Of all that are near: how much taller it is just now, as it trembles. */
+  /** How far away it is, 0 to 1: that much of it is water. Of all that are near: how much taller it is just now, as it trembles. */
   readonly far: number;
   /** The solver has bent it: its rows, and the juice that is its own there. */
   readonly row?: number;

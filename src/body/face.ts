@@ -18,7 +18,7 @@ export const GULP = { snap: 0.155, down: 0.23, each: 0.05, least: 0.66 } as cons
 const LEAST = 0.08, MOST = 0.24, FAR = 2.6, SHOAL = 5, OVER = 0.42;
 
 /** Seconds after a great fish is in you: it melts, and then you go over into your next form for so long, and look at yourself. */
-export const EVOLVES = { melts: 0.15, begins: 0.2, goes: 1.45, looks: 1.4 } as const;
+export const EVOLVES = { begins: 0.2, goes: 1.45, looks: 1.4 } as const;
 
 /** So far at the most its mouth turns to what comes, in radians. */
 const AIMS = 0.07;
