@@ -126,7 +126,7 @@ Files of their own in `src/looks/deep`, each with a line in `LATER`. `node scrip
 
 `src/body/hunted.ts` and `src/looks/shoals.ts` only draw: who escapes and who is caught, and where food can be bitten, is as the rules have it. Both files are fetched while one plays the first place.
 
-- **Caught**: tail first through its lips. `Bodies.aside.gate` tells where those are. You are drawn twice as long as you are between: what is outside before the hunter, what is in behind its skin, cut at the rim and as narrow as that (`uGate` in `solved.vert.glsl`). In there nothing of you gets out through the skin (`uRoom`).
+- **Caught**: tail first through its lips. `Bodies.aside.gate` tells where those are as they are drawn. First you are folded to them, before its cheek and whole; only then does the near lip hide you, as the half oval that one sees (`uGate`, `uGateHow`, `uEnds` in `solved.vert.glsl`), and what is in already is seen through the skin, which gets clear meanwhile. The last of you is drawn in before they shut. In there nothing of you gets out through the skin (`uRoom`).
 - **Missed**: a hunter whose way does not lead to your middle is drawn aside of its way, always to one side, so that there is water between its head and you.
 - **The lure**: the rod bows to your lips, the light stays there, the rod whips back. Until then its owner is hardly more than a shade.
 - **Shoals**: small ones keep to rows and turn one after the other, the farther from you the later. Near your mouth each is where it is.

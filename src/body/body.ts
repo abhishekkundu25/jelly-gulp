@@ -149,7 +149,7 @@ export class Body {
   private readonly meals: Meal[] = [];
   private readonly pokes: Poke[] = [];
   /** Who sits in it: where along it, how far to the back, and how large, in its widths. */
-  within: { readonly s: number; readonly up: number; readonly radius: number } | null = null;
+  within: { readonly s: number; readonly up: number; readonly radius: number; /** How clear the skin around whoever is in there is by now. */ readonly clear: number } | null = null;
   /** Its face while it pulls itself over somebody, 0 to 1: both eyes together on the forehead, wide with effort, and so far behind the lip. */
   private face = 0;
   private slides = 0.34;
@@ -417,7 +417,7 @@ export class Body {
     if (within) {
       const up = within.up;
       // Whoever is in there is seen clearly: around it is only a thin wall.
-      for (let i = 0; i < ALONG; i++) this.covers[i] = Math.max(this.covers[i]!, 0.80 * smooth(0.62, 0.45, Math.abs(i / (ALONG - 1) - within.s) * 1.6));
+      for (let i = 0; i < ALONG; i++) this.covers[i] = Math.max(this.covers[i]!, 0.80 * within.clear * smooth(0.62, 0.45, Math.abs(i / (ALONG - 1) - within.s) * 1.6));
       for (let i = 0; i < ALONG; i++) {
         const away = (i / (ALONG - 1) - within.s) * skin.long / 1.15, there = within.radius ** 2 - away * away;
         if (there > 0) for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k; held[j] = Math.max(held[j]!, Math.sqrt(there) + up * COS[k]! + 0.05 - skin.radius[j]!); }

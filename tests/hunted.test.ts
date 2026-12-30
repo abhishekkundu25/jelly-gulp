@@ -15,7 +15,7 @@ test("a hunter that gets you takes you in through its lips, whatever happens on 
   for (const [depth, seed] of [[1, 7], [1, 12], [2, 4], [6, 5], [7, 6], [8, 3]] as const) {
     const rules = createRules({ seed, aspect: 1.6, kept: { seed, depth, unit: 0.1 * 1.95 ** depth, time: 0, size: 0.1, width: 1.1, y: 9, pearls: 3, colour: 1, row: 0, hand: 0 }, runs: 9 }), { truth } = rules, bodies = createBodies(), by = HANDS["middle"]!(seed);
     rules.press();
-    let since = -1;
+    let since = -1, wasCut = false;
     for (let i = 0; i < 60 * 32 && truth.depth === depth && truth.phase === "running"; i++) {
       // Whoever hangs still before a hunter is caught.
       const events = rules.step(DT, truth.creatures.some(({ mood }) => mood === "winds" || mood === "rushes") && !truth.inside ? null : by(rules, DT));
@@ -25,6 +25,20 @@ test("a hunter that gets you takes you in through its lips, whatever happens on 
       if (events.some(({ kind }) => kind === "swallowed")) since = 0, caught++; else if (since >= 0) since += DT;
       expect(!!gate, "the lips are told as long as somebody has you").toBe(!!inside);
       if (inside && since > 0.45) expect(gate!.isOpen, "you are in").toBe(false);
+      if (gate) {
+        const { much, floor, ceil, wide, tilt, isCut, isOpen } = gate;
+        // Whatever lies before its cheek is folded to the lips before they hide anything, and when they shut nothing is left outside.
+        if (isCut && !wasCut) expect(much, "folded").toBeGreaterThan(0.99), expect(floor, "not beyond them yet").toBeLessThan(0.1 * wide);
+        if (!isOpen) expect(ceil, "the last of you is behind the near lip").toBeLessThan(-tilt * wide);
+      }
+      if (gate) {
+        // What hides you is the rim that one sees, in this picture and not in the one before: rows tell where its lips are drawn.
+        const first = 4 * (32 * (BODY_ROWS * bodies.solved.get(inside!.by)!.row + 3) + 9), lipX = rows[first]! + truth.view.x, lipY = rows[first + 1]! + truth.view.y;
+        expect(Math.hypot(gate.x - lipX, gate.y - lipY) / gate.wide, "the gate is at the lips").toBeLessThan(0.55);
+        // They look ahead: the gate is never behind them.
+        expect(((gate.x - lipX) * gate.outX + (gate.y - lipY) * gate.outY) / gate.wide).toBeGreaterThan(-0.05);
+      }
+      wasCut = !!gate?.isCut;
       if (!inside) since = -1;
     }
   }

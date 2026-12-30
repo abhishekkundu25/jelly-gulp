@@ -19,7 +19,8 @@ flat out vec2 vInner; // how far its heart is left behind, on the straight body
 flat out vec3 vTorn; // whether it is stretched over somebody, how near it is to bursting, and how far it has burst
 uniform int uBody;
 uniform vec3 uOwn; // the juice that is its own: what differs from that has just been swallowed
-uniform vec4 uGate, uGateHow, uRoom; // lips through which it goes into somebody: where, and which way is out; how wide, how much of that there is, how far behind them it is cut, and which side of that is drawn. And the room in there
+uniform vec4 uGate, uGateHow, uRoom; // lips through which it goes into somebody (`aside.gate` in contract.ts): where, and which way is out; how wide, how much it is held to them, their tilt, and which side of them is drawn, 2 all of it. And the room in there
+uniform vec2 uEnds; // how deep in and how far out it may be
 out float vGate;
 uniform float uShows; // how far it is the solver that has it: whom that takes or leaves goes over from the way in which it bends by itself
 void main() {
@@ -52,17 +53,26 @@ void main() {
     Swum is = swims(position, normal, finish, false);
     at.xy = mix(eachPlace.xy + eachPlace.z * is.at.xy, at.xy, uShows), up = normalize(mix(is.up, up, uShows) + 1e-5);
   }
-  // What is near those lips gets as narrow as they are, before them and a little behind.
+  // It is folded to those lips: nothing of it is deeper in or farther out than it may be by now. What would be is laid closer together, never flat, or one would see a cut:
+  // as long as it is at the lips along the near one of them, which hides it, and farther in round like a drop.
   vec2 off = at.xy - uGate.xy, aside = vec2(-uGate.w, uGate.z);
-  float along_ = dot(off, uGate.zw), beside = dot(off, aside), room = uGateHow.x * (1.0 + 0.9 * abs(along_) / max(uGateHow.x, 1e-3));
-  at.xy += aside * (room * tanh(beside / max(room, 1e-3)) - beside) * uGateHow.y, vGate = (along_ + uGateHow.z) * uGateHow.w;
+  float along_ = dot(off, uGate.zw), beside = dot(off, aside), R = max(uGateHow.x, 1e-4), was = along_, half_w = max(0.5 * b.wide, 1e-4), near_ = uEnds.y - half_w;
+  // As narrow as they are, all of it round its own middle, so that it stays a fish: its spine goes through the middle of them.
+  float deep_ = max(along_, -uEnds.x), mid = dot(b.spine.xy - uGate.xy, aside), room = 0.92 * R + (deep_ > 0.0 ? 0.9 : 0.5) * abs(deep_), to = mid * (1.0 - 1.0 / (1.0 + deep_ * deep_ / (4.0 * R * R))) + (beside - mid) * room / sqrt(room * room + half_w * half_w);
+  to = room * tanh(to / room);
+  float lip_ = -uGateHow.z * sqrt(max(R * R - to * to, 0.0)), floor_ = max(uEnds.x * (1.0 - 0.75 * to * to / (room * room)), 0.03 * R);
+  if (along_ < lip_) along_ = lip_ + floor_ * (exp(max((along_ - lip_) / floor_, -30.0)) - 1.0);
+  if (along_ > near_) along_ = uEnds.y - half_w * exp(max((near_ - along_) / half_w, -30.0));
+  at.xy += ((along_ - was) * uGate.zw + (to - beside) * aside) * uGateHow.y, along_ = mix(was, along_, uGateHow.y);
+  // The near lip is what hides it: half an oval, as one sees that ring from the side.
+  vGate = uGateHow.w > 1.5 ? 1.0 : (along_ - lip_) * uGateHow.w;
   // A rod that is bowed: the more the nearer to its end.
   if (uRoom.z < 0.0) { float t = clamp((position.y - uRoom.w) / 0.4, 0.0, 1.0); at.xy += uRoom.xy * t * t; }
   // In there nothing gets out through the skin.
   if (uRoom.z > 0.0) {
     off = at.xy - uRoom.xy;
     float far = length(vec2(dot(off, uGate.zw) / uRoom.w, dot(off, aside) / uRoom.z));
-    at.xy -= off * (1.0 - tanh(far) / max(far, 1e-3)) * (uGateHow.w == 0.0 ? 1.0 : smoothstep(0.0, uRoom.z, -along_));
+    at.xy -= off * (1.0 - tanh(far) / max(far, 1e-3)) * mix(1.0, smoothstep(0.0, uRoom.z, -along_), uGateHow.y);
   }
   vNormal = up, vRest = position, vFinish = finish, vLook = eachLook, vHeart = eachHeart, vCalm = max(uKind.x - position.x, 0.0) / uKind.y;
   vDye = mix(paint.rgb, mix(eachDye.rgb, b.dye, smoothstep(0.05, 0.40, distance(b.dye, uOwn)) * (eachDye.a == 1.0 ? 0.16 : 1.0)), paint.a);

@@ -23,12 +23,14 @@ const EARLY = 2.4, MOST = 1.3, GIVES = 3.6;
 export function createHunted(drawn: Aside) {
   /** The last push from inside. */
   const push = { x: 0, y: 0, age: 9 };
-  /** Who has swallowed you, how long since, where you were before its lips and beside them, how wide it is in there, and how far you have to turn. */
-  const entry = { by: 0, age: 9, along: 0, aside: 0, room: 0, turn: 0 };
+  /** Who has swallowed you, how long since, where you were before its lips and beside them, how wide it is in there, how far you have to turn, and how clear the skin around you is. */
+  const entry = { by: 0, age: 9, along: 0, aside: 0, room: 0, turn: 0, clear: 0 };
   /** The lure that you have just bitten: whose, how long since, where it hangs beside that one, and how far its rod was bowed as you pinched off the light. */
   const lure = { id: 0, age: 9, x: 0, y: 0, bowX: 0, bowY: 0 };
   /** On which side of its way it passes you, 1 to its back: as long as it rushes that stays. */
   let side = 0, pushes = 0;
+  /** Whose lips the gate is, and where they were as it was worked out. */
+  let lips: { readonly host: Body; readonly x: number; readonly y: number } | null = null;
   const goes: readonly [Swing, Swing] = [{ at: 0, speed: 0 }, { at: 0, speed: 0 }];
 
   /** Whoever rushes past you without getting you is drawn as far aside as there has to be for a thin line of water between its head and you. */
@@ -84,16 +86,24 @@ export function createHunted(drawn: Aside) {
       Object.assign(entry, { by: inside!.by, age: 0, along: x * outX + y * outY, aside: y * outX - x * outY, turn: 0, room: host.skin.radius.reduce((most, one) => Math.max(most, one), 0) });
     }
     const goes = (entry.age += dt) / ENTERS, there = smooth(0, 0.26, goes), through = smooth(0.12, 0.92, goes), small = Math.min(1, Math.max(0.42, (2.6 * Math.min(host.narrow, 0.25) * host.width) / you.width));
-    drawn.fits = mix(1, small, there) * mix(1, 1 / small, smooth(0.78, 1.5, goes)), host.passes = smooth(0.05, 0.25, goes) * smooth(0.92, 0.72, goes);
-    if (hasLips) host.looks.open = Math.max(host.looks.open, smooth(0.96, 0.82, goes));
+    drawn.fits = mix(1, small, there) * mix(1, 1 / small, smooth(0.78, 1.5, goes)), host.passes = smooth(0.05, 0.25, goes) * smooth(0.94, 0.80, goes);
+    if (hasLips) host.looks.open = Math.max(host.looks.open, smooth(0.96, 0.84, goes));
     const size = (0.5 * you.width * drawn.fits) / host.width, much = push.age < 0.4 ? Math.sin(Math.PI * clamp(push.age / 0.26)) : 0, [bellyX, bellyY] = host.place(IN), room = Math.max(0.05, 0.42 - 0.75 * size) * host.width;
     // Along the way out of its mouth: first to before the lips, then to the belly. And beside that.
     const deep = Math.hypot(bellyX - mouthX, bellyY - mouthY) || 1, along = mix(mix(entry.along, 0.42 * me.long * drawn.fits, there), -deep, through), down = clamp(-along / deep), aside = entry.aside * (1 - there);
-    host.within = down <= 0 ? null : { s: mix(0.04, IN, down), up: 0.10 * push.y * much, radius: Math.min(0.46, 1.04 * size) }, host.strain += (inside!.presses / inside!.needs - host.strain) * (1 - Math.exp(-dt / 0.06));
+    // Its skin gets clear as the first of you gets in there, and not at a stroke. What you press it out by comes with your middle.
+    entry.clear = goes > 0.26 ? Math.min(1, entry.clear + dt / 0.14) : 0;
+    host.within = !entry.clear ? null : { s: mix(0.04, IN, down), up: 0.10 * push.y * much, radius: Math.min(0.46, 1.04 * size) * smooth(0, 0.3, down), clear: smooth(0, 1, entry.clear) }, host.strain += (inside!.presses / inside!.needs - host.strain) * (1 - Math.exp(-dt / 0.06));
     drawn.x = mix(mouthX + outX * Math.max(0, along) - outY * aside, bellyX + push.x * much * room, down) - you.x, drawn.y = mix(mouthY + outY * Math.max(0, along) + outX * aside, bellyY + push.y * much * room, down) - you.y;
     entry.turn += wrap(Math.atan2(outY, you.roll < 0 ? -outX : outX) - you.pitch - entry.turn), drawn.turns = entry.turn * smooth(0, 0.32, goes) * smooth(1.7, 0.9, goes);
     const [inX, inY] = host.place(0.45);
-    drawn.gate = { x: mouthX, y: mouthY, outX, outY, wide: 0.92 * Math.max(0.10, host.throat, Math.min(host.narrow, 0.25)) * host.width, much: there, cut: 1.6 * you.width * (1 - there), isOpen: goes < 1.05, room: [inX, inY, 0.95 * entry.room * host.width, 0.50 * host.long] };
+    // The ring of its lips as mouth.glsl draws it: it looks a little down and to whoever looks, so the near lip is seen farther in than the far one.
+    const { open, gape, pout } = host.looks, w = host.width, [noseX, noseY] = host.place(0), [neckX, neckY] = host.place(3 / 31), long = Math.hypot(noseX - neckX, noseY - neckY) || 1, { ox, oy, oz } = host.frame(1 / 31), toX = (0.90 * (noseX - neckX)) / long - 0.16 * ox, toY = (0.90 * (noseY - neckY)) / long - 0.16 * oy, toZ = 0.44 - 0.16 * oz, flat = Math.hypot(toX, toY) || 1, size_ = Math.hypot(flat, toZ);
+    // As wide as they are open, also when they shut behind you: that must not press you together in there.
+    const wide = Math.max(0.05, Math.min(gape, host.narrow * (1 + 0.55 * host.passes))) * w, far = ((0.045 + 0.05 * pout) * clamp(host.narrow / 0.22, 0.3, 1) * w * open) / size_, tilt = Math.max(0, toZ / size_);
+    // First nothing of you is beyond them: you are folded to them, before its cheek. Then you go in as far as you will, and in the end the last of you is drawn in, before they shut.
+    lips = { host, x: mouthX, y: mouthY };
+    drawn.gate = { x: mouthX + far * toX, y: mouthY + far * toY, outX: toX / flat, outY: toY / flat, wide, tilt, much: there * smooth(1.5, 1.0, goes), floor: 3 * w * smooth(0.30, 0.62, goes), ceil: mix(1.5 * me.long, -(tilt + 0.35) * wide, smooth(0.45, 0.80, goes)), isCut: goes >= 0.26, isOpen: goes < 0.95, room: [inX, inY, 0.95 * entry.room * w, 0.50 * host.long] };
   }
 
   return {
@@ -103,6 +113,13 @@ export function createHunted(drawn: Aside) {
       if (host) enters(truth, me, host, events, dt);
       else drawn.gate = null, drawn.turns *= less, drawn.x *= less, drawn.y *= less, entry.by = 0, drawn.fits += (1 - drawn.fits) * (1 - less);
       passes(truth, me, bodyOf, dt);
+    },
+    /** All bodies are where this picture has them: so is the gate. Whoever rushes has gone on since, and a rim beside the one that is seen would cut you in the open. */
+    holds(): void {
+      const { gate } = drawn;
+      if (!gate || !lips) return;
+      const { host, x, y } = lips, [frontX, frontY] = host.place(0), dx = (host.skin.lips ? host.lipX : frontX) - x, dy = (host.skin.lips ? host.lipY : frontY) - y, [inX, inY, ...large] = gate.room;
+      drawn.gate = { ...gate, x: gate.x + dx, y: gate.y + dy, room: [inX + dx, inY + dy, ...large] }, lips = null;
     },
   };
 }
