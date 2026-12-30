@@ -7,7 +7,7 @@ import { follow, type Swing } from "./clock.ts";
 // What one sees of a hunter and you beside what the rules say: how it misses you, how you get in through its lips, and how you bite off a light. It is fetched while one plays the first place.
 
 /** How far you are drawn aside, how far turned, how much of your size there is; and who misses you, and how far that one is drawn aside. */
-export interface Aside { by: number; x: number; y: number; turns: number; fits: number; /** Turned beside that, in radians: you, and whoever has just spat you out. */ leans: number; spat: number; shakes: number; spits: Bodies["aside"]["spits"]; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"] }
+export interface Aside { by: number; x: number; y: number; turns: number; fits: number; /** Turned beside that, in radians: you, and whoever has just spat you out. */ leans: number; /** And how far it is held on the side to which the lips look, as a part of `roll`. */ rolls: number; spat: number; shakes: number; spits: Bodies["aside"]["spits"]; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"] }
 
 /** Seconds from the bite to the belly, for the eye: the rules are quicker. */
 const ENTERS = 0.40;
@@ -97,6 +97,12 @@ export function createHunted(drawn: Aside) {
     lips = { host, x: mouthX, y: mouthY };
     drawn.gate = { x: mouthX + far * toX, y: mouthY + far * toY, outX: toX / flat, outY: toY / flat, wide, tilt, much, floor: floor * w, ceil: ceil(-(tilt + 0.35) * wide, wide), isCut, isOpen, room: [inX, inY, 0.95 * entry.room * w, 0.50 * host.long] };
   }
+  /** You look out of its lips: up or down as they do, and to their side, so much of that. Never by one angle all round, or whoever steers back would turn over in one picture. */
+  let looksTo = 1;
+  function looksOut({ pitch, roll }: Truth["you"], outX: number, outY: number, much: number): void {
+    if (Math.abs(outX) > 0.15) looksTo = Math.sign(outX);
+    drawn.leans = (Math.atan2(outY, Math.abs(outX)) - pitch) * much, drawn.rolls = (looksTo - roll) * much;
+  }
   const smallIn = (host: Body, width: number): number => Math.min(1, Math.max(0.42, (2.6 * Math.min(host.narrow, 0.25) * host.width) / width));
   /** So far behind its lips your middle is as your nose is just there, but never deeper than its belly. */
   const waitsAt = (host: Body, me: Body, deep: number): number => Math.min(deep, 0.52 * me.long + 0.14 * host.width);
@@ -118,7 +124,7 @@ export function createHunted(drawn: Aside) {
     entry.clear = goes > 0.26 ? Math.min(1, entry.clear + dt / 0.14) : 0;
     host.within = !entry.clear ? null : { s: mix(0.04, IN, down), up: 0, radius: Math.min(0.46, 1.04 * size) * smooth(0, 0.3, down) * (1 + 0.45 * full), clear: smooth(0, 1, entry.clear) };
     drawn.x = mix(mouthX + outX * Math.max(0, along) - outY * aside, bellyX, down) - you.x, drawn.y = mix(mouthY + outY * Math.max(0, along) + outX * aside, bellyY, down) - you.y;
-    entry.turn += wrap(Math.atan2(outY, you.roll < 0 ? -outX : outX) - you.pitch - entry.turn), drawn.turns = entry.turn * smooth(0, 0.32, goes) * smooth(1.7, 0.9, goes), drawn.leans = entry.turn * back;
+    entry.turn += wrap(Math.atan2(outY, you.roll < 0 ? -outX : outX) - you.pitch - entry.turn), drawn.turns = entry.turn * smooth(0, 0.32, goes) * smooth(1.7, 0.9, goes), looksOut(you, outX, outY, back);
     // First nothing of you is beyond them: you are folded to them, before its cheek. Then you go in as far as you will, and in the end the last of you is drawn in, before they shut. On the way back nothing of you is out yet.
     const isBack = back > 0;
     holdsTo(host, isBack ? back : there * smooth(1.5, 1.0, goes), 3 * smooth(0.30, 0.62, goes), (behind) => isBack ? behind : mix(1.5 * me.long, behind, smooth(0.45, 0.80, goes)), goes >= 0.26, goes < 0.95);
@@ -138,7 +144,7 @@ export function createHunted(drawn: Aside) {
     if (t >= SPITS) return void (exit.isOut = true, drawn.by = 0, host.within = null);
     const long = you.width * me.skin.long, x = you.x - mouthX, y = you.y - mouthY, along = mix(-exit.from, 0.95 * long, part), aside = (y * outX - x * outY) * smooth(0.35, 1, part), deep = Math.hypot(host.place(IN)[0] - mouthX, host.place(IN)[1] - mouthY) || 1, down = clamp(-along / deep), size = (0.5 * you.width * drawn.fits) / host.width;
     drawn.x = mouthX + outX * along - outY * aside - you.x, drawn.y = mouthY + outY * along + outX * aside - you.y;
-    drawn.leans = wrap(Math.atan2(outY, you.roll < 0 ? -outX : outX) - you.pitch) * smooth(1, 0.5, part);
+    looksOut(you, outX, outY, smooth(1.25, 0.5, part));
     // The skin holds you until your middle is through.
     host.within = along < 0 ? { s: mix(0.04, IN, down), up: 0, radius: Math.min(0.46, 1.04 * size) * smooth(0, 0.3, down) * (1 + 0.45 * smooth(0.5, 0, part)), clear: smooth(1, 0.6, part) } : null;
     // At first nothing of you is out, then as much as comes, and what is out unfolds.
@@ -150,7 +156,7 @@ export function createHunted(drawn: Aside) {
     if (far) drawn.x *= 1 - less / far, drawn.y *= 1 - less / far;
     // As a drop that comes off: long at first, then round, and once more a little.
     drawn.fits = 1 + (drawn.fits - 1) * Math.exp(-dt / 0.05) + (t < 0.9 ? 0.55 * dt * Math.cos(17 * t) * Math.exp(-t / 0.22) * 4 : 0);
-    drawn.leans *= Math.exp(-dt / 0.06), me.looks.shut = Math.max(me.looks.shut, smooth(0.30, 0.16, t));
+    drawn.leans *= Math.exp(-dt / 0.08), drawn.rolls *= Math.exp(-dt / 0.08), me.looks.shut = Math.max(me.looks.shut, smooth(0.30, 0.16, t));
   }
   /** It has had you: it shakes itself, its eyes narrow, and its mouth is a sour one. */
   function sour(host: Body): void {
@@ -175,7 +181,7 @@ export function createHunted(drawn: Aside) {
       const { inside } = truth, host = inside && bodyOf(inside.by);
       bites(truth, me, events, dt), lets(truth, me, bodyOf, events);
       drawn.spat = drawn.shakes = drawn.by = 0, drawn.gate = null;
-      if (events.some(({ kind }) => kind === "start")) drawn.x = drawn.y = drawn.leans = 0, drawn.fits = 1, drawn.spits = null, exit.age = 9, exit.isOut = true;
+      if (events.some(({ kind }) => kind === "start")) drawn.x = drawn.y = drawn.leans = drawn.rolls = 0, drawn.fits = 1, drawn.spits = null, exit.age = 9, exit.isOut = true;
       const last = exit.age < 4 && inside?.by !== exit.by ? bodyOf(exit.by) : undefined;
       if (host) drawn.by = inside.by, exit.age += dt, enters(truth, me, host, dt);
       else {

@@ -72,7 +72,9 @@ test("each of them spits you out through its lips, head first and whole, and not
     for (let i = 0; i < 40; i++) bodies.step(DT, seen, []);
     truth.inside = { by: 2, left: 1.1 }, you.heldBy = 2;
     const middle = (): readonly [number, number, number] => { const first = 4 * (32 * BODY_ROWS * bodies.solved.get(1)!.row + 12); return [bodies.rows[first]!, bodies.rows[first + 1]!, bodies.rows[first + 3]!]; };
-    let was = middle(), out = -1, wasOpen = 0, through = -1, most = 0, opens = 0, wide = 0;
+    /** Three more places of your spine beside its middle: that shows whether you turn over. */
+    const shape = (): number[] => { const first = 4 * 32 * BODY_ROWS * bodies.solved.get(1)!.row, [x, y] = middle(); return [2, 7, 24].flatMap((k) => [bodies.rows[first + 4 * k]! - x, bodies.rows[first + 4 * k + 1]! - y]); };
+    let was = middle(), lay = shape(), turns = 0, out = -1, wasOpen = 0, through = -1, most = 0, opens = 0, wide = 0;
     for (let i = 0; i < 60 * 2.6; i++) {
       one.x += 2 * DT;
       const events: { kind: string; id?: number; by?: number; pearls?: number }[] = i ? [] : [{ kind: "swallowed", by: 2 }];
@@ -89,10 +91,13 @@ test("each of them spits you out through its lips, head first and whole, and not
         const tail = 4 * (32 * BODY_ROWS * bodies.solved.get(1)!.row + 31), lips = 4 * (32 * (BODY_ROWS * bodies.solved.get(2)!.row + 3) + 9);
         expect(bodies.rows[tail]! - bodies.rows[lips]!, `${name}: its lips are behind your tail`).toBeGreaterThan(-0.15);
       }
-      was = now, wasOpen = open;
+      const now_ = shape();
+      if (i > 60 * 0.6) turns = Math.max(turns, ...now_.map((v, k) => Math.abs(v - lay[k]!)));
+      lay = now_, was = now, wasOpen = open;
     }
     expect(through, `${name}: through`).toBeGreaterThan(0.1), expect(through, name).toBeLessThan(0.26);
-    if (process.env["TELL"]) console.log(`${name.padEnd(20)} moves ${most.toFixed(2)} width ${wide.toFixed(3)} mouth ${opens.toFixed(2)} rest ${Math.hypot(bodies.aside.x, bodies.aside.y).toFixed(3)}`);
+    if (process.env["TELL"]) console.log(`${name.padEnd(20)} moves ${most.toFixed(2)} width ${wide.toFixed(3)} mouth ${opens.toFixed(2)} turns ${turns.toFixed(2)} rest ${Math.hypot(bodies.aside.x, bodies.aside.y).toFixed(3)}`);
+    expect(turns, `${name}: you turn over in one picture`).toBeLessThan(0.4);
     expect(most, `${name}: you move so far in one picture`).toBeLessThan(0.6), expect(wide, `${name}: you grow in one picture`).toBeLessThan(0.05), expect(opens, `${name}: its mouth`).toBeLessThan(0.4);
     expect(Math.hypot(bodies.aside.x, bodies.aside.y), `${name}: where the rules have you`).toBeLessThan(0.05);
   }

@@ -24,7 +24,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   /** The one that you stretch over. */
   let sock: Creature | null = null;
   /** How you are drawn beside what the rules say as somebody has you or tries to: how far aside, how far turned, how much of your size there is; and whom you are missed by, and how far that one is drawn aside. All of that is in hunted.ts, which comes while one plays. */
-  const drawn: Aside = { by: 0, x: 0, y: 0, turns: 0, fits: 1, leans: 0, spat: 0, shakes: 0, spits: null, past: 0, pastX: 0, pastY: 0, gate: null, bite: null };
+  const drawn: Aside = { by: 0, x: 0, y: 0, turns: 0, fits: 1, leans: 0, rolls: 0, spat: 0, shakes: 0, spits: null, past: 0, pastX: 0, pastY: 0, gate: null, bite: null };
   let hunted: ReturnType<typeof import("./hunted.ts").createHunted> | null = null;
   let tremble: ReturnType<NonNullable<typeof withForms.here>["createTrembles"]> | null = null;
   /** What is soft in all of them. The page may say how much of that one sees: ?jelly=0 to 1. */
@@ -81,7 +81,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   /** As wide as one sees you: you get larger with the pop in your belly, and not evenly over the time. Never more than so much behind. */
   let worn = 0;
   const BEHIND = 0.08;
-  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? drawn.x : one.id === drawn.past ? drawn.pastX : 0), y: one.y + (one.id === self ? drawn.y : one.id === drawn.past ? drawn.pastY : 0), vx: speedX, vy: speedY, pitch: one.pitch + (one.id === self ? lift.at + drawn.turns + drawn.leans : one.id === drawn.spat ? drawn.shakes : 0), roll: one.roll, bend: one.bend, width: one.id === self ? worn * drawn.fits : /* A ball is made by the skin. */ skinOf(shape(one.kind)).opens ? one.rests ?? one.width : one.width, isLed: one.id === self, mouth: one.id === self ? 0 : one.mouth * 0.9, gape: 0.34, aims: 0 });
+  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? drawn.x : one.id === drawn.past ? drawn.pastX : 0), y: one.y + (one.id === self ? drawn.y : one.id === drawn.past ? drawn.pastY : 0), vx: speedX, vy: speedY, pitch: one.pitch + (one.id === self ? lift.at + drawn.turns + drawn.leans : one.id === drawn.spat ? drawn.shakes : 0), roll: one.roll + (one.id === self ? drawn.rolls : 0), bend: one.bend, width: one.id === self ? worn * drawn.fits : /* A ball is made by the skin. */ skinOf(shape(one.kind)).opens ? one.rests ?? one.width : one.width, isLed: one.id === self, mouth: one.id === self ? 0 : one.mouth * 0.9, gape: 0.34, aims: 0 });
 
   /** It has melted in your belly, and its place is free. */
   const gone = ({ one, body, row }: (typeof taken)[number]): void => { body.goesOut(), solved.delete(one.id), flesh.leaves(row), free.push(row); };
@@ -181,7 +181,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       touching(all.map(({ its }) => its), you, host);
       for (let n = 1; n <= steps; n++) {
         const part = n / steps;
-        for (const { one, its: { body }, was, now, jumps, vx, vy } of all) body.step({ x: jumps ? now.x : was.x + (now.x - was.x) * part, y: jumps ? now.y : was.y + (now.y - was.y) * part, vx: was.vx + (vx - was.vx) * part, vy: was.vy + (vy - was.vy) * part, pitch: was.pitch + wrap(one.pitch + (one.id === self ? drawn.leans : one.id === drawn.spat ? drawn.shakes : 0) - was.pitch) * part, roll: was.roll + (one.roll - was.roll) * part, bend: was.bend + (one.bend - was.bend) * part, width: was.width + (one.width - was.width) * part, mouth: was.mouth + (now.mouth - was.mouth) * part, gape: now.gape, aims: now.aims, isLed: now.isLed }, h);
+        for (const { one, its: { body }, was, now, jumps, vx, vy } of all) body.step({ x: jumps ? now.x : was.x + (now.x - was.x) * part, y: jumps ? now.y : was.y + (now.y - was.y) * part, vx: was.vx + (vx - was.vx) * part, vy: was.vy + (vy - was.vy) * part, pitch: was.pitch + wrap(one.pitch + (one.id === self ? drawn.leans : one.id === drawn.spat ? drawn.shakes : 0) - was.pitch) * part, roll: was.roll + (one.roll + (one.id === self ? drawn.rolls : 0) - was.roll) * part, bend: was.bend + (one.bend - was.bend) * part, width: was.width + (one.width - was.width) * part, mouth: was.mouth + (now.mouth - was.mouth) * part, gape: now.gape, aims: now.aims, isLed: now.isLed }, h);
         for (const { body, lead } of taken) body.step(lead, h);
         if (n === 1) for (const { its, jumps } of all) if (jumps) flesh.lay(its.solved.row);
         // A meal that gets to the belly makes all of it swing: out, and to the way that it came.
