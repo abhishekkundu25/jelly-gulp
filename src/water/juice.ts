@@ -1,5 +1,5 @@
-import type { Colour, View } from "../contract.ts";
-import { dice } from "../core.ts";
+import type { Colour, Creature, View } from "../contract.ts";
+import { dice, noseX, noseY } from "../core.ts";
 import { unpack } from "./juice-module.ts";
 
 // Juice that flies about in the water: it hangs together in tongues, tears into drops, curls with the water, runs around bodies, hangs there for
@@ -25,6 +25,8 @@ const BEYOND = 1.25, TURNS = 4;
 const SPOT = { wide: 3.3, much: 0.26 } as const;
 /** Hidden steps before the first picture, two at a time. */
 const REHEARSALS = 14;
+/** The thread of a dash: so many drops, raspberry as the first pearl. */
+const THREAD = 9, PEARL: Colour = [1, 0.16, 0.42];
 /** So long a burst needs to get from the middle of who bursts to where it really is. */
 const OPENS = 0.085;
 /** Drops in a usual burst, and in the greatest. */
@@ -125,6 +127,15 @@ export class Juice {
       const a = way + wide * (random() - 0.5), go = (fast / unit) * (0.5 + 0.7 * random()), r = (0.5 * size * Math.sqrt(random())) / unit, t = 6.283 * random();
       code.throw(colour, 0.5 + 0.5 * random(), (x - this.x) / unit + r * Math.cos(t), (y - this.y) / unit + r * Math.sin(t), r * (random() - 0.5), go * Math.cos(a), go * Math.sin(a), 0.3 * go * (random() - 0.5), lasts * (0.6 + 0.8 * random()));
     }
+  }
+
+  /**
+   * The first squeeze of a dash presses a short thread out of the belly, drops that hang together: its end stays in the water, where the first pearl is going to be, and its beginning goes
+   * along with you. `aside` in your widths.
+   */
+  thread(you: Creature, aside: number, add: (x: number, y: number, vx: number, vy: number, size: number, life: number, dye: Colour) => void): void {
+    const cos = noseX(you), sin = noseY(you), off = aside * you.width;
+    for (let i = 0; i < THREAD; i++) { const u = i / (THREAD - 1), back = (0.16 - 0.05 * u) * you.width, fast = 7.6 * u * Math.sqrt(you.width); add(you.x - back * cos + off * sin, you.y - back * sin - off * cos, fast * cos, fast * sin, (0.085 - 0.050 * u) * you.width, 0.20 + 0.10 * (1 - u), PEARL); }
   }
 
   /** Goes on. `flow` tells how fast the water goes at a place of the sea, and `bodies` what lies in the way. */

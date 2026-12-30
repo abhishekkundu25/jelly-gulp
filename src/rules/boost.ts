@@ -110,7 +110,7 @@ export function createBoost(world: World) {
       // What was pressed before a run or in a belly has to be let go first.
       if (!asks) isSpent = false; else if (!isFree) isSpent = true;
       const holds = isFree && !isSpent && (asks || (isOn && held < BOOST.least));
-      if (holds && !held) has > 0 ? ((isOn = true), /* The first pearl comes with the first push. */ (since = BOOST.every), say("begins")) : say("empty");
+      if (holds && !held) has > 0 ? ((isOn = true), say("begins")) : say("empty");
       held = holds ? held + dt : 0;
       if (isOn && !holds) isOn = false, say("ends");
       if (isOn && has <= 0) isOn = false, say("empty");

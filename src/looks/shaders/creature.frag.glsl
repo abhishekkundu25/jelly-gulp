@@ -110,6 +110,10 @@ vec3 traitsAt(vec3 n, vec3 sun, float turn) {
 }
 #endif
 
+#ifdef SOLVED
+/** Whether somebody else's skin lies over this place, 0 to 1. */
+float underSkin() { return (1.0 - vYou) * smoothstep(0.15, 0.34, vGlow); }
+#endif
 void main() {
   float what = vFinish.y, size = vWay.z, tail = vLook.z < 0.0 ? -vLook.z * smoothstep(0.18, 0.09, vCalm) : vLook.z * smoothstep(0.52, 0.74, vCalm), gold = max(max(vLook.x, 0.0), tail), larger = vLook.y * (1.0 - tail), cold = larger * (1.0 - uKeeps.a), dim = max(-vLook.x, 0.0);
   float world = uView.y + vAt.y, scale = uDrift.y;
@@ -207,6 +211,8 @@ void main() {
     if (vYou > 0.5) light = mix(light, vec3(0.10, 0.07, 0.24), 0.84 * uMyRim * smoothstep(0.22, 0.03, rim));
 #endif
 #ifdef SOLVED
+    // Of whoever lies under your skin the thin parts would drown in that: there they have their own full colour, never a dark one, and a fine light rim.
+    light = mix(light, vDye * vDye * (0.86 + 0.30 * ray) + 0.7 * vDye * edge * edge, 0.8 * underSkin());
     // Those beside a belly are no more than a veil while somebody sits in there.
     sharp *= 1.0 - 0.85 * vMouth.y * smoothstep(0.12, 0.30, abs(vRest.z));
 #endif
@@ -434,6 +440,8 @@ void main() {
   alpha *= mix(1.0, smoothstep(0.22, 0.60, vEnd), smoothstep(0.03, 0.15, vMouth.z));
   // Before what goes in only that is drawn of them which is not simply clear.
   if (uPart == 1) alpha *= (isLips ? smoothstep(-0.05, 0.35, vNear) * smoothstep(0.10, 0.40, vLips.x) : lip) * clamp((isLips ? 0.55 : 0.13) + 0.62 * wet + 0.75 * glint, 0.0, 1.0);
+  // Under your skin its trunk keeps a breath of a contour.
+  light = mix(light, vDye * vDye, 0.4 * underSkin() * edge);
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
   light += (1.0 - vYou) * vGlow * (0.45 * pale + 0.12);
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));
