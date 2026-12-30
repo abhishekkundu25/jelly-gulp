@@ -5,7 +5,7 @@ import { solidsIn, type Solid } from "../seas/stands.ts";
 import { quick, SHADE } from "./numbers.ts";
 import type { Swimmer, World } from "./world.ts";
 
-/** Whoever holds against a wall is drawn along it to its nearest cave: after so many seconds, fully after so many more, and at most so fast, in units a second. */
+/** Whoever holds against a wall is drawn along it to a cave: after so many seconds, fully after so many more, and at most so fast, in units a second. */
 const CAVES = { after: 0.3, grows: 0.6, fast: 2.6 } as const;
 
 /** Roofs over the ground. You slip in below as long as you are small enough, and there nobody gets you. Whoever hunts or is large has to go over it. */
@@ -38,7 +38,9 @@ export function createTables(world: World) {
     if (cave === null) {
       const bars = near.filter(({ kind, x }) => WALLS.has(kind) && Math.abs(x - wall.x) < 0.1).sort((a, b) => a.under - b.under), caves = bars.slice(1).map(({ under }, i) => 0.5 * (bars[i]!.under + bars[i]!.thick + under));
       if (!caves.length) return;
-      cave = caves.reduce((best, one) => (Math.abs(one - you.y) < Math.abs(best - you.y) ? one : best));
+      // The one that lies the way they lean, also when another is nearer: what they are after may be in it.
+      const leans = Math.abs(you.vy) > 0.1 * Math.abs(you.vx) ? Math.sign(you.vy) : 0, ahead = caves.filter((one) => leans * (one - you.y) > -0.5 * you.width);
+      cave = (ahead.length ? ahead : caves).reduce((best, one) => (Math.abs(one - you.y) < Math.abs(best - you.y) ? one : best));
     }
     const fast = CAVES.fast * quick(you.width);
     you.y += (clamp(4 * (cave - you.y), -fast, fast) - you.vy) * smooth(CAVES.after, CAVES.after + CAVES.grows, holds) * dt;

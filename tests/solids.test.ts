@@ -64,6 +64,17 @@ it("takes everybody through a wall who only holds against it, from whatever heig
   }
   expect(Math.max(...seconds)).toBeLessThan(5);
 });
+it("takes whoever leans down as they hold to the lower cave, and whoever leans up to the upper one", () => {
+  for (const [y, up, low, high] of [[9.5, -0.3, 3.6, 6.8], [7.6, 0.3, 10.8, 14.2]] as const) {
+    const rules = createRules({ seed: 7, aspect: 1.6, kept: { seed: 7, depth: 10, unit: 0.1, time: 0, size: 0.1, width: 1, y, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, { you } = truth as { you: { x: number; y: number; safe: number } };
+    rules.press(), rules.step(1 / 60, null);
+    const wall = solidsIn(truth, you.x, you.x + 40).filter(({ kind, x }) => kind === "wall" && x > you.x).sort((a, b) => a.x - b.x)[0]!;
+    // Just before its middle block, nearer to the other cave.
+    you.x = wall.x - wall.long - 0.6, you.y = y;
+    for (let time = 0; you.x < wall.x && time < 12; time += 1 / 60) you.safe = 9, rules.step(1 / 60, { x: 1, y: up });
+    expect(you.x, `from ${y}`).toBeGreaterThanOrEqual(wall.x), expect(you.y, `from ${y}`).toBeGreaterThan(low), expect(you.y, `from ${y}`).toBeLessThan(high);
+  }
+});
 it("lets nobody sink into the ground under a wall", () => {
   const sunk = new Set<string>();
   for (const seed of [3, 5]) {
