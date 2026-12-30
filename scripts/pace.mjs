@@ -29,12 +29,12 @@ try {
     return { you, view, zoom, jerk };
   }
   const runs = [];
-  // The same seed gives 0.53 at one time and 0.58 at another, since no two runs see the same pictures. So the middle speeds are those of the middle one of three.
+  // The same seed gives 0.53 at one time and 0.58 at another, since no two runs see the same pictures. So the middle speeds and the highest one are those of the middle one of three.
   for (let i = 0; i < 3; i++) runs.push(await run());
-  const { you, view, zoom, jerk } = runs[0], half = (list) => [...list].sort((a, b) => a - b)[list.length >> 1], usual = (what) => half(runs.map((one) => half(one[what])));
+  const { you, view, zoom, jerk } = runs[0], half = (list) => [...list].sort((a, b) => a - b)[list.length >> 1], usual = (what) => half(runs.map((one) => half(one[what]))), most = half(runs.map((one) => Math.max(...one.you)));
   const at = (list, part) => [...list].sort((a, b) => a - b)[Math.floor(part * (list.length - 1))], tell = (what, much, isGood, wanted) => { isBad ||= !isGood; console.log(`${isGood ? "ok  " : "BAD "} ${what.padEnd(30)}${much.toFixed(2).padStart(7)}   ${wanted}`); };
   const near = (much, wanted) => Math.abs(much / wanted - 1) <= 0.1;
-  tell("you, middle", usual("you"), dashes || near(usual("you"), WANTED.middle), `${WANTED.middle.toFixed(2)} give or take a tenth`), tell("you, 95 of 100", at(you, 0.95), true, "0.54 then"), tell("you, most", at(you, 1), at(you, 1) <= WANTED.most, `up to ${WANTED.most}`);
+  tell("you, middle", usual("you"), dashes || near(usual("you"), WANTED.middle), `${WANTED.middle.toFixed(2)} give or take a tenth`), tell("you, 95 of 100", at(you, 0.95), true, "0.54 then"), tell("you, most", most, most <= WANTED.most, `up to ${WANTED.most}`);
   tell("the view, middle", usual("view"), dashes || near(usual("view"), WANTED.view), `${WANTED.view.toFixed(2)} give or take a tenth`), tell("the view, 95 of 100", at(view, 0.95), true, "0.68 then");
   tell("zoom, 95 of 100", at(zoom, 0.95), at(zoom, 0.95) <= WANTED.zoom, `up to ${WANTED.zoom}`), tell("zoom, most", at(zoom, 1), at(zoom, 1) <= 1.05 * WANTED.zoom, `up to ${WANTED.zoom}, but for a belly and a sock`);
   tell("jerk, 95 of 100", at(jerk, 0.95), at(jerk, 0.95) <= WANTED.jerk, `up to ${WANTED.jerk.toFixed(1)}`), tell("jerk, most", at(jerk, 1), at(jerk, 1) < WANTED.worst, `under ${WANTED.worst}`);

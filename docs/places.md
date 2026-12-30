@@ -67,3 +67,6 @@ From the fourth level on most is said by the short words of [place.ts](../src/se
 
 ## Whenever a version is published
 Before: `node scripts/changeover.mjs <build that is online> <its number>` and once more with `webkit`: players come from there, in the middle of a run. After: `node scripts/keeps.mjs <number> <the new build>` writes down what that version keeps in the browser (`tests/kept`). Those files are never changed again: `tests/kept.test.ts` and `live.mjs` open all of them, with every later version.
+
+## Whenever branches are joined
+`node scripts/lost.mjs` after each merge: every line in `src` that one side had brought and that is nowhere in the game now. A line that was changed on purpose shows up too, so read it, do not count it. A merge once lost the one line by which others drift aside on the way to the next sea, and every test stayed green.
