@@ -83,8 +83,7 @@ export class Mine {
         aimsAt(event.x - you.x, event.y - you.y);
         const size = event.width / w, quick = Math.max(GULP.least, 1 - GULP.each * event.row), snap = Math.max(GULP.snap * quick * (0.9 + 0.25 * size), (1 - this.way) * MOUTH.opens);
         begins.push({ event, size, snap, pop: snap + GULP.down * quick * (0.8 + 0.5 * Math.min(size, 1)), turn: lay.get(event.id) ?? you.heading, meets: Math.min(0.75, 0.45 + 0.12 * nth), nth, age: 0, isAmong: false, hasSnapped: false, hasPopped: false });
-      } else if (event.kind === "burst" && event.of !== "") this.joy = 2.2;
-      else if (event.kind === "sock" && event.state === "done") this.joy = 1.6, this.isFed = phase !== "pulling";
+      } else if (event.kind === "sock" && event.state === "done") this.joy = 1.6, this.isFed = phase !== "pulling";
     }
     gulps.push(...begins);
     const beatOf = ({ event: { row, colour, isFeast }, size }: Gulp) => ({ row, colour, isFeast, weight: clamp((size - 0.3) / 0.7) });

@@ -17,7 +17,6 @@ export function blind(level: number, name: "first" | "clumsy", isTall: boolean, 
   rules.press();
   for (let i = 0; i < seconds / step; i++) {
     const wish = by(rules, step);
-    if (truth.inside && i % 12 === 0) rules.press();
     const events = rules.step(step, wish), { you } = truth;
     if (events.some(({ kind }) => kind === "pull")) { over = i * step; break; }
     if (truth.phase !== "running" || truth.inside || you.sockOf) { now = 0; continue; }

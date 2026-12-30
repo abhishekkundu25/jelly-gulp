@@ -23,27 +23,25 @@ describe("the fight with the kraken", () => {
   it("lasts about a minute for a middle hand, and a beginner wins it too", () => {
     const middle = Array.from({ length: 7 }, (_, i) => fight(HANDS.middle!(70 + i), 70 + i)), beginner = Array.from({ length: 5 }, (_, i) => fight(HANDS.beginner!(70 + i), 70 + i));
     expect(at(middle.map(({ won }) => won))).toBeGreaterThan(50), expect(at(middle.map(({ won }) => won))).toBeLessThan(105);
-    for (const { bites, won } of [...middle, ...beginner]) won < Infinity && expect(bites).toBe(KRAKEN.bites);
+    for (const { bites, won } of [...middle, ...beginner]) won < Infinity && expect(bites).toBeGreaterThanOrEqual(KRAKEN.bites);
     expect(beginner.filter(({ won }) => won < Infinity).length).toBeGreaterThanOrEqual(4);
   }, 60000);
-  it("lets go of whoever presses: at least 7 of 10 at four presses a second, and takes no pearl for that", () => {
-    let out = 0; const tries = 10;
-    for (let seed = 0; seed < tries; seed++) {
-      const rules = createRules({ seed: 40 + seed, aspect: 1.6, runs: 9, kept: keptAt(40 + seed) }), { truth } = rules;
+  it("grabs for a moment, takes one pearl for that, and lets go; and the fight goes on", () => {
+    for (let seed = 40; seed < 46; seed++) {
+      const rules = createRules({ seed, aspect: 1.6, runs: 9, kept: keptAt(seed) }), { truth } = rules;
       rules.press();
-      let was = -1, since = 0;
-      for (let time = 0; time < 60; time += 1 / 60) {
+      let had = -1, out = -1, comes = false;
+      for (let time = 0; time < 60 && !comes; time += 1 / 60) {
         // Until it has one, one stands still.
-        const isPressed = !!truth.inside && (since += 1 / 60) > 0.25;
-        if (isPressed) since = 0, rules.press();
-        const events = rules.step(1 / 60, null);
-        if (events.some(({ kind }) => kind === "swallowed")) was = truth.you.pearls;
-        if (events.some(({ kind }) => kind === "spat")) { out++, expect(truth.you.pearls).toBe(was); break; }
-        if (events.some(({ kind }) => kind === "over")) break;
+        for (const event of rules.step(1 / 60, null)) {
+          expect(event.kind).not.toBe("swallowed");
+          if (event.kind === "arm" && event.state === "holds" && had < 0) had = time;
+          else if (event.kind === "spat" && out < 0) out = time, expect(event.pearls).toBe(2), expect(truth.you.pearls).toBe(2);
+          else if (event.kind === "arm" && event.state === "comes" && out > 0) comes = true;
+        }
       }
-      expect(was).toBeGreaterThan(-1);
+      expect(had).toBeGreaterThan(0), expect(out - had).toBeGreaterThan(0.6), expect(out - had).toBeLessThan(1.2), expect(comes).toBe(true);
     }
-    expect(out).toBeGreaterThanOrEqual(7);
   }, 60000);
   it("begins again, and not the level, when one has lost it", () => {
     const rules = createRules({ seed: 5, aspect: 1.6, runs: 9, kept: { ...keptAt(5), pearls: 1 } }), { truth } = rules;

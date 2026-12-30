@@ -21,8 +21,8 @@ export const KRAKEN = {
   /** Each in its turn: from the left, from above, slowly from below, with two feints, and the last one quickly. */
   ways: [{ from: 0.10, winds: 1.45, reach: 0.52 }, { from: -1.50, winds: 1.35, reach: 0.50 }, { from: 1.45, winds: 1.9, reach: 0.80 }, { from: -0.75, winds: 1.15, reach: 0.48, feints: 2 }, { from: 0.25, winds: 1.05, reach: 0.34 }] as readonly Way[],
   arm: { width: 1.9, half: 5.6, /** Seconds in which it comes in, and so far from you it stops, in units, and never nearer than that and half of you. */ comes: 1.3, stops: 4.7, least: 1.8, /** The middle of the curl is so far inside of the picture at least, and so far behind the tip and beside it. */ curl: 2.2, curls: [1.05, 0.92], /** It needs so much room between you and the edge. */ room: 4.4, /** So much of the time in which it rolls up it follows you. */ sets: 0.80, looks: 0.18, leads: 1.1, /** So far beyond where you are it reaches. */ beyond: 1.3, /** So near to its tip it gets hold of you, in units and in your widths. */ grabs: 0.50, wider: 0.42, /** When you flee from it it ends so far inside of the picture. */ ends: 0.9, /** And as it lies there it stays so far inside. */ drifts: 1.4, /** It lies there for so long, and so much of its length is gold. */ lies: 2.6, gold: 0.11, goes: 15, /** Unseen for so long it draws back. */ leaves: 0.8, /** So far beyond the edge its root is at least: it bends, and is thick there. */ hides: 5, /** So fast a feint, and so far. */ twitch: 0.42, feint: 1.3 },
-  /** It has you: so long until its mouth is there. */
-  pulls: 0.95,
+  /** It has you: so long until it lets go. */
+  has: 0.85,
   /** Without its arms it reaches only so far from its middle to its end, in its widths: there one begins to stretch over it. */
   bare: 0.36,
   /** You have its tip between your lips: so long until it snaps off. */
@@ -34,7 +34,7 @@ export const KRAKEN = {
   flinch: 0.7, ends: 1.6,
 } as const;
 type State = "off" | "comes" | "winds" | "feints" | "reaches" | "lies" | "nips" | "goes" | "holds";
-export interface Hooks { tell(event: GameEvent): void; /** You swallow the tip. */ eats(one: Swimmer): void; /** It has you in its mouth. */ swallows(one: Swimmer): void; /** It is beaten: from now on it is a great fish like any other. */ beaten(one: Swimmer): void }
+export interface Hooks { tell(event: GameEvent): void; /** You swallow the tip. */ eats(one: Swimmer): void; /** Its arm lets go of you, to there. */ lets(arm: Swimmer, x: number, y: number): void; /** It is beaten: from now on it is a great fish like any other. */ beaten(one: Swimmer): void }
 
 export function createKraken(world: World, hooks: Hooks) {
   const { truth } = world, { arm: ARM } = KRAKEN;
@@ -129,7 +129,7 @@ export function createKraken(world: World, hooks: Hooks) {
       // It is held there and pulled along, a moment later it gives way.
       const mouthX = you.x + 0.5 * you.width * noseX(you), mouthY = you.y + 0.5 * you.width * noseY(you);
       x += (mouthX - x) * ease(dt, 0.07), y += (mouthY - y) * ease(dt, 0.07), one.held = clamp(since / KRAKEN.nips);
-      if (truth.inside || you.sockOf) return (one.held = 0), goes("lies");
+      if (you.sockOf) return (one.held = 0), goes("lies");
       if (since >= KRAKEN.nips) one.held = 0, bite();
     } else if (state === "goes") {
       const fast = ARM.goes * smooth(0, 0.35, since);
@@ -141,7 +141,7 @@ export function createKraken(world: World, hooks: Hooks) {
   function isBitten(): boolean {
     const { you } = world, long = 2 * ARM.half * ARM.width * ARM.gold, cos = Math.cos(way), sin = Math.sin(way), mouthX = you.x + 0.45 * you.width * noseX(you), mouthY = you.y + 0.45 * you.width * noseY(you), along = clamp((x - mouthX) * cos + (y - mouthY) * sin, 0, long), dx = x - along * cos - mouthX, dy = y - along * sin - mouthY, far = Math.hypot(dx, dy);
     const ahead = (dx * noseX(you) + dy * noseY(you)) / (far || 1);
-    return (ahead > -0.5 || far < 0.3 * you.width) && far < 0.55 * you.width + 0.25 && !truth.inside && !you.sockOf;
+    return (ahead > -0.5 || far < 0.3 * you.width) && far < 0.55 * you.width + 0.25 && !you.sockOf;
   }
   function bite(): void {
     const { you } = world, one = body!;
@@ -151,7 +151,7 @@ export function createKraken(world: World, hooks: Hooks) {
     world.creatures.push(tip), hooks.eats(tip), x -= 2 * ARM.half * ARM.width * ARM.gold * Math.cos(way), y -= 2 * ARM.half * ARM.width * ARM.gold * Math.sin(way), leaves(true), (waits = KRAKEN.pause);
     if (lost >= KRAKEN.bites) isOver = true, ended = 0;
   }
-  function holds(): void { mercy = Math.min(KRAKEN.mercy.most, mercy + 1), goes("holds"), arm!.mood = "hunts", arm!.part = 0, fromX = body!.x, fromY = body!.y, toX = world.you.x, toY = world.you.y, tell("holds"); }
+  function holds(): void { mercy = Math.min(KRAKEN.mercy.most, mercy + 1), goes("holds"), arm!.mood = "hunts", arm!.part = 0, tell("holds"); }
 
   /** It hangs at its side with its face to you, and breathes. */
   function hangs(dt: number): void {
@@ -159,15 +159,10 @@ export function createKraken(world: World, hooks: Hooks) {
     hurt += dt, one.age += dt, one.left -= dt, one.heavy = heavyOf(one.width, one.half);
     const { width: nominal } = truth.sea.giant, whole = nominal * mix(KRAKEN.swollen, 1, one.arms! ? (0.6 * lost) / KRAKEN.bites : 1);
     one.width += (whole - one.width) * ease(dt, KRAKEN.shrinks);
-    if (truth.inside?.by === one.id) { one.vx *= 1 - ease(dt, 0.4), one.vy *= 1 - ease(dt, 0.4), one.x += one.vx * dt, one.y += one.vy * dt; one.mouth *= 1 - ease(dt, 0.1); return; }
     // On a narrow page one sees little more of it than its face.
     const least = 0.95 * one.width + 0.65 * you.width, beside = Math.max(least, Math.min(one.half * one.width + KRAKEN.gap, 0.5 * truth.view.wide - 0.3 * one.width));
-    let wantX = you.x + side * (beside + KRAKEN.draws * lost + flinches), wantY = clamp(you.y - KRAKEN.below + 0.35 * Math.sin(0.9 * one.age), 0.62 * one.width, truth.tall - 0.7 * one.width), mouth = 0, fast: number = KRAKEN.fast, soft: number = KRAKEN.soft;
-    if (state === "holds") {
-      // It comes with its mouth open and fetches you.
-      const reach = (one.half - 0.35) * one.width, part = smooth(0, 1, since / KRAKEN.pulls);
-      wantX = mix(fromX, toX + side * reach, part), wantY = mix(fromY, toY, part), mouth = smooth(0.1, 0.6, part), one.x += (wantX - one.x) * ease(dt, 0.03), one.y += (wantY - one.y) * ease(dt, 0.03), one.vx = one.vy = 0;
-    } else {
+    let wantX = you.x + side * (beside + KRAKEN.draws * lost + flinches), wantY = clamp(you.y - KRAKEN.below + 0.35 * Math.sin(0.9 * one.age), 0.62 * one.width, truth.tall - 0.7 * one.width), fast: number = KRAKEN.fast, soft: number = KRAKEN.soft;
+    {
       const k = 1 / soft, dx = (wantX - one.x) * k, dy = (wantY - one.y) * k, far = Math.hypot(dx, dy), most = Math.min(1, (fast * quick(1)) / (far || 1));
       one.vx += (dx * most - one.vx) * ease(dt, 0.25), one.vy += (dy * most - one.vy) * ease(dt, 0.25), one.x += one.vx * dt, one.y += one.vy * dt;
       // Whoever swims at it only drives it ahead of them: nobody swims through it.
@@ -179,7 +174,7 @@ export function createKraken(world: World, hooks: Hooks) {
       const dx = other.x - one.x, dy = other.y - one.y, far = Math.hypot(dx / (1.15 * one.width + 0.6 * other.width), dy / (0.62 * one.width + 0.6 * other.width));
       if (far < 1) other.vx += ((dx / one.width) + 0.3 * -side) * (1.2 - far) * 40 * dt, other.vy += (Math.sign(dy) || 1) * (1.2 - far) * 40 * dt;
     }
-    one.speed = Math.hypot(one.vx, one.vy), one.heading = side > 0 ? Math.PI : 0, one.mouth += (mouth - one.mouth) * ease(dt, 0.06), lies(one, -side, clamp(0.12 * (you.y - one.y), -0.25, 0.25), dt);
+    one.speed = Math.hypot(one.vx, one.vy), one.heading = side > 0 ? Math.PI : 0, one.mouth += (0 - one.mouth) * ease(dt, 0.06), lies(one, -side, clamp(0.12 * (you.y - one.y), -0.25, 0.25), dt);
   }
   return {
     /** All of that is as before the first arm. */
@@ -201,11 +196,13 @@ export function createKraken(world: World, hooks: Hooks) {
       }
       truth.giant = { ...truth.giant, since: truth.giant.since + dt }, hangs(dt);
       if (state === "holds") {
-        since += dt, arm!.age += dt, roll += (0.3 - roll) * ease(dt, 0.12), lay(dt);
-        if (since > KRAKEN.pulls) arm && creatures.splice(creatures.indexOf(arm), 1), (arm = null), goes("off"), (waits = KRAKEN.after), hooks.swallows(body);
+        since += dt, arm!.age += dt, roll += (0.6 - roll) * ease(dt, 0.12), lay(dt);
+        // It draws you along a little, and flings you off to where it came to.
+        const [px, py] = inside(x, y, ARM.ends);
+        x += (px - x) * ease(dt, 0.2), y += (py - y) * ease(dt, 0.2);
+        if (since > KRAKEN.has) { const one = arm!; leaves(false), hurt = 0, waits = KRAKEN.after, hooks.lets(one, Math.cos(way), Math.sin(way)); }
         return true;
       }
-      if (truth.inside) return true;
       if (arm) reaches(dt), arm && (state as State) !== "holds" && lay(dt);
       else if (isOver) {
         // The last two let go by themselves, and it sinks.
@@ -214,7 +211,5 @@ export function createKraken(world: World, hooks: Hooks) {
       } else if ((waits -= dt) < 0 && you.safe <= 0) begins();
       return true;
     },
-    /** You are out of its belly: it lets go of you, and hurries back to its side. */
-    frees(): void { hurt = 0, waits = KRAKEN.after; },
   };
 }

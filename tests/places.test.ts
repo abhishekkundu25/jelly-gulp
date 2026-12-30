@@ -94,7 +94,6 @@ it("hides whoever is calm in a grove, and not whoever darts about in it", () => 
         for (let k = truth.creatures.length - 1; k >= 0; k--) if (truth.creatures[k]!.kind !== truth.sea.places[truth.place]!.fears) (truth.creatures as unknown[]).splice(k, 1);
         const side = isCalm ? x - you.x : Math.floor(i / 34) % 2 ? 1 : -1;
         for (const event of rules.step(1 / 60, truth.inside ? null : { x: Math.max(-0.5, Math.min(0.5, side)) * (isCalm ? 1 : 2), y: Math.max(-0.4, Math.min(0.4, 7 - you.y)) })) if (event.kind === "seen" && i > 120) rushes++;
-        if (truth.inside && i % 8 === 0) rules.press();
         if (Math.abs(you.x - x) > half) you.x = x;
         shade += truth.shade / (3600 * SEEDS.length);
       }

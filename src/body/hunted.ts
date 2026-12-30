@@ -7,12 +7,12 @@ import { follow, type Swing } from "./clock.ts";
 // What one sees of a hunter and you beside what the rules say: how it misses you, how you get in through its lips, and how you bite off a light. It is fetched while one plays the first place.
 
 /** How far you are drawn aside, how far turned, how much of your size there is; and who misses you, and how far that one is drawn aside. */
-export interface Aside { x: number; y: number; turns: number; fits: number; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"]; /** Where you have pressed last in a belly: how far along it, and to which side. There it bursts. */ pushAt: number; pushTo: number }
+export interface Aside { x: number; y: number; turns: number; fits: number; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"]; }
 
 /** Seconds from the bite to the belly, for the eye: the rules are quicker. */
 const ENTERS = 0.40;
-/** Where one sits in a belly, as a part of its length, and which ways one pushes, one after the other: to its back, down, to whoever looks. */
-const IN = 0.36, PUSHES = [0.3, 2.9, 1.2, 5.9, 3.5, 1.9];
+/** Where one sits in a belly, as a part of its length. */
+const IN = 0.36;
 /** Seconds from the bite until the light is off its rod, and until that hangs still again. */
 const PINCHES = 0.13, SWINGS = 1.0;
 /** How far around you there is something of you, from nose to tail, and around the head of a hunter, in widths. So much water is between them. */
@@ -21,14 +21,12 @@ const YOURS = [[0.06, 0.26], [0.3, 0.44], [0.55, 0.36], [0.78, 0.28], [1, 0.30]]
 const EARLY = 2.4, MOST = 1.3, GIVES = 3.6;
 
 export function createHunted(drawn: Aside) {
-  /** The last push from inside. */
-  const push = { x: 0, y: 0, age: 9 };
   /** Who has swallowed you, how long since, where you were before its lips and beside them, how wide it is in there, how far you have to turn, and how clear the skin around you is. */
   const entry = { by: 0, age: 9, along: 0, aside: 0, room: 0, turn: 0, clear: 0 };
   /** The lure that you have just bitten: whose, how long since, where it hangs beside that one, and how far its rod was bowed as you pinched off the light. */
   const lure = { id: 0, age: 9, x: 0, y: 0, bowX: 0, bowY: 0 };
   /** On which side of its way it passes you, 1 to its back: as long as it rushes that stays. */
-  let side = 0, pushes = 0;
+  let side = 0;
   /** Whose lips the gate is, and where they were as it was worked out. */
   let lips: { readonly host: Body; readonly x: number; readonly y: number } | null = null;
   const goes: readonly [Swing, Swing] = [{ at: 0, speed: 0 }, { at: 0, speed: 0 }];
@@ -74,12 +72,8 @@ export function createHunted(drawn: Aside) {
     drawn.bite = { id: lure.id, x: lure.bowX * swings, y: lure.bowY * swings, lit: one && after < 0 ? 1 - 0.8 * smooth(-0.06, 0, after) : 0 };
   }
 
-  /** Into somebody's belly: tail first when you flee, so that you look out until the end, and head first when you swim straight at it. You turn to the lips, get through them bit by bit, narrow as they are, and unfold. In there every press is a push against the skin, now here, now there. */
-  function enters({ you, inside }: Truth, me: Body, host: Body, events: readonly GameEvent[], dt: number): void {
-    for (const event of events) if (event.kind === "press") {
-      const turn = PUSHES[pushes++ % PUSHES.length]!;
-      drawn.pushAt = IN + 0.16 * Math.sin(2.4 * pushes), drawn.pushTo = turn, host.poke(drawn.pushAt, turn, 1), push.x = Math.sin(turn + 9 * pushes) * 0.5, push.y = Math.cos(turn), push.age = 0, me.poke(0.1, 0, -0.4);
-    }
+  /** Into somebody's belly: tail first when you flee, so that you look out until the end, and head first when you swim straight at it. You turn to the lips, get through them bit by bit, narrow as they are, and unfold. */
+  function enters({ you, inside }: Truth, me: Body, host: Body, dt: number): void {
     const hasLips = !!host.skin.lips, [frontX, frontY] = host.place(0), [behindX, behindY] = host.place(0.14), mouthX = hasLips ? host.lipX : frontX, mouthY = hasLips ? host.lipY : frontY, ahead = Math.hypot(frontX - behindX, frontY - behindY) || 1, outX = (frontX - behindX) / ahead, outY = (frontY - behindY) / ahead;
     if (entry.by !== inside!.by) {
       const x = you.x + drawn.x - mouthX, y = you.y + drawn.y - mouthY;
@@ -88,13 +82,13 @@ export function createHunted(drawn: Aside) {
     const goes = (entry.age += dt) / ENTERS, there = smooth(0, 0.26, goes), through = smooth(0.12, 0.92, goes), small = Math.min(1, Math.max(0.42, (2.6 * Math.min(host.narrow, 0.25) * host.width) / you.width));
     drawn.fits = mix(1, small, there) * mix(1, 1 / small, smooth(0.78, 1.5, goes)), host.passes = smooth(0.05, 0.25, goes) * smooth(0.94, 0.80, goes);
     if (hasLips) host.looks.open = Math.max(host.looks.open, smooth(0.96, 0.84, goes));
-    const size = (0.5 * you.width * drawn.fits) / host.width, much = push.age < 0.4 ? Math.sin(Math.PI * clamp(push.age / 0.26)) : 0, [bellyX, bellyY] = host.place(IN), room = Math.max(0.05, 0.42 - 0.75 * size) * host.width;
+    const size = (0.5 * you.width * drawn.fits) / host.width, [bellyX, bellyY] = host.place(IN);
     // Along the way out of its mouth: first to before the lips, then to the belly. And beside that.
     const deep = Math.hypot(bellyX - mouthX, bellyY - mouthY) || 1, along = mix(mix(entry.along, 0.42 * me.long * drawn.fits, there), -deep, through), down = clamp(-along / deep), aside = entry.aside * (1 - there);
-    // Its skin gets clear as the first of you gets in there, and not at a stroke. What you press it out by comes with your middle.
+    // Its skin gets clear as the first of you gets in there, and not at a stroke. What you hold it out by comes with your middle.
     entry.clear = goes > 0.26 ? Math.min(1, entry.clear + dt / 0.14) : 0;
-    host.within = !entry.clear ? null : { s: mix(0.04, IN, down), up: 0.10 * push.y * much, radius: Math.min(0.46, 1.04 * size) * smooth(0, 0.3, down), clear: smooth(0, 1, entry.clear) }, host.strain += (inside!.presses / inside!.needs - host.strain) * (1 - Math.exp(-dt / 0.06));
-    drawn.x = mix(mouthX + outX * Math.max(0, along) - outY * aside, bellyX + push.x * much * room, down) - you.x, drawn.y = mix(mouthY + outY * Math.max(0, along) + outX * aside, bellyY + push.y * much * room, down) - you.y;
+    host.within = !entry.clear ? null : { s: mix(0.04, IN, down), up: 0, radius: Math.min(0.46, 1.04 * size) * smooth(0, 0.3, down), clear: smooth(0, 1, entry.clear) };
+    drawn.x = mix(mouthX + outX * Math.max(0, along) - outY * aside, bellyX, down) - you.x, drawn.y = mix(mouthY + outY * Math.max(0, along) + outX * aside, bellyY, down) - you.y;
     entry.turn += wrap(Math.atan2(outY, you.roll < 0 ? -outX : outX) - you.pitch - entry.turn), drawn.turns = entry.turn * smooth(0, 0.32, goes) * smooth(1.7, 0.9, goes);
     const [inX, inY] = host.place(0.45);
     // The ring of its lips as mouth.glsl draws it: it looks a little down and to whoever looks, so the near lip is seen farther in than the far one.
@@ -109,8 +103,8 @@ export function createHunted(drawn: Aside) {
   return {
     step(truth: Truth, me: Body, bodyOf: (id: number) => Body | undefined, events: readonly GameEvent[], dt: number): void {
       const host = truth.inside && bodyOf(truth.inside.by), less = Math.exp(-dt / 0.08);
-      push.age += dt, bites(truth, me, events, dt);
-      if (host) enters(truth, me, host, events, dt);
+      bites(truth, me, events, dt);
+      if (host) enters(truth, me, host, dt);
       else drawn.gate = null, drawn.turns *= less, drawn.x *= less, drawn.y *= less, entry.by = 0, drawn.fits += (1 - drawn.fits) * (1 - less);
       passes(truth, me, bodyOf, dt);
     },

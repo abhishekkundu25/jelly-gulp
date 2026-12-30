@@ -41,7 +41,7 @@ addEventListener("resize", resize), resize();
 // ---- Hands
 const calm = (event: Event): void => void (event.cancelable && event.preventDefault());
 let touched = 0, isPaused = false;
-/** Whatever a press means now: go on, begin, or push from inside. */
+/** Whatever a press means now: go on, or begin. */
 function press(): void { if (isOpen) isPaused ? pause(false) : rules.press(); }
 for (const name of ["pointerdown", "pointermove", "keydown"]) addEventListener(name, ({ timeStamp }) => (touched = timeStamp), { capture: true });
 addEventListener("pointermove", (event) => {

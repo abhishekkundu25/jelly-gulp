@@ -12,10 +12,10 @@ const NAMED = 1.5, FOUND = 2.3, FADES = 0.3, ABOVE = 0.78, TOP = 112;
 
 /** At least one, and one of them is a minute. */
 const minutes = (seconds: number): string => { const many = Math.max(1, Math.round(seconds / 60)); return `${many} ${many === 1 ? "minute" : "minutes"}`; };
-/** The few words over the sea: the line at the start, how large you are, your pearls, what to do in a belly, and the end. */
+/** The few words over the sea: the line at the start, how large you are, your pearls, what to do, and the end. */
 export function createSigns(page: HTMLElement, kept: Kept) {
   const make = (name: string, inside = ""): HTMLElement => { const one = document.createElement("div"); one.className = name, one.innerHTML = inside, page.append(one); return one; };
-  const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), name = make("name"), dash = make("dash", "<i></i>"), press = make("press", "<b>Press! Press!</b><u><i></i></u>"), way = make("way", `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 26 20 15 31" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`), end = make("end", `<b></b><p></p><button class="on">Go on</button><button class="new">New</button>`), bar = press.querySelector("i")!;
+  const size = make("size"), pearls = make("pearls", "<i></i><i></i><i></i>"), say = make("say"), name = make("name"), dash = make("dash", "<i></i>"), way = make("way", `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 26 20 15 31" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`), end = make("end", `<b></b><p></p><button class="on">Go on</button><button class="new">New</button>`);
   make("pause", "<b>Press to go on</b>");
   page.classList.add("title");
   let text = "", left = 0, quiet = 0, hasTitle = true, shown = "", points = false, named = -FADES, isHeld = false, /** A find that is over the water: its name stands below you then. */ isUnder = false;
@@ -47,7 +47,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
   function teaches(dt: number, truth: Truth, events: readonly GameEvent[]): void {
     const { phase, you, inside, creatures } = truth, near = (one: { readonly x: number; readonly y: number }): number => Math.hypot(one.x - you.x, one.y - you.y) / you.width, isHunted = creatures.some(({ mood }) => mood === "hunts" || mood === "winds" || mood === "rushes");
     quiet -= dt, calm = phase === "running" && !inside && !you.sockOf && !isHunted ? calm + dt : 0;
-    for (const event of events) if (event.kind === "burst" || event.kind === "spat") isTested = true; else if (event.kind === "bump" && creatures.find(({ id }) => id === event.id)?.fit === "sock") bounced++;
+    for (const event of events) if (event.kind === "spat") isTested = true; else if (event.kind === "bump" && creatures.find(({ id }) => id === event.id)?.fit === "sock") bounced++;
     // Somebody has rushed past you.
     if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
     for (const { id, isDone, isPlace } of only) if (!knows(id) && (!isPlace || heard.has(id)) && isDone(truth, events)) learnt(id), over(id);
@@ -70,7 +70,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     /** Somebody plays with fingers. The one that steers has come down so far to the right, 0 to 1: the button lies on the other side. */
     touched(at: number | null): void { page.classList.add("touch"), at !== null && (dash.dataset["side"] = at < 0.5 ? "right" : "left"); },
     show(dt: number, truth: Truth, events: readonly GameEvent[]): void {
-      const { phase, you, inside, creatures } = truth, state = `${phase}${inside ? " belly" : ""}`;
+      const { phase, you, inside, creatures } = truth, state = phase;
       if (state !== shown) page.dataset["phase"] = shown = state;
       // The line stands until the first meal, or until one has swum for a while.
       if (hasTitle && ((phase !== "waiting" && (truth.since > 5 || !!kept.run)) || events.some(({ kind }) => kind === "gulp"))) hasTitle = false, page.classList.remove("title");
@@ -91,9 +91,9 @@ export function createSigns(page: HTMLElement, kept: Kept) {
         name.style.transform = `translate(${(midX + room * aside * (1.6 * you.width * unit + 60)).toFixed(1)}px, ${Math.max(TOP, over).toFixed(1)}px) translate(-50%, -50%)`;
       }
       for (const event of events) {
-        if (event.kind === "press") bar.style.transform = `scaleX(${event.part})`;
-        else if (event.kind === "swallowed") (bar.style.transform = "scaleX(0)"), press.style.setProperty("--long", `${inside?.left ?? 3}s`);
-        else if (event.kind === "sock" && event.state === "done") learnt("sock"), over("tail");
+        if (event.kind === "sock" && event.state === "done") learnt("sock"), over("tail");
+        // Said once in a life, to whoever has just been caught for the first time.
+        else if (event.kind === "spat" && event.pearls > 0 && !knows("away") && !truth.sea.isFight) learnt("away"), tell("away", "It draws back: dash away", 5);
         else if (event.kind === "dash" && event.state === "begins") learnt("dash"), over("dash");
         // Gold is what one can bite. Said once, while it lies there for the first time.
         else if (event.kind === "arm" && event.state === "misses" && !knows("tip")) tell("tip", "Golden tip: bite it off", 2.4);

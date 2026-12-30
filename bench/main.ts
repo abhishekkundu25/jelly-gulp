@@ -64,17 +64,13 @@ function leaps(): { x: number; y: number } | null {
   // On the way there it leaps by itself, like a dolphin.
   return Math.floor(time / 0.75) % 2 ? { x: 0.75, y: 1.1 } : { x: 0.9, y: -0.6 };
 }
-let nextPress = 0.55;
 function inBelly(): GameEvent[] {
   const host = creatures[0]!, inside = truth.inside!, set = (to: unknown): void => { (truth as { inside: unknown }).inside = to; };
   host.vx += (0.5 - host.vx) * 0.02, host.vy = 0.12 * Math.sin(2 * time), host.x += host.vx * TICK, host.y += host.vy * TICK, turn(host, TICK);
   Object.assign(you, { x: host.x, y: host.y, speed: 0 }), view.x += (host.x - view.x) * 0.05, view.y += (host.y - view.y) * 0.05;
-  if (time < nextPress) return [];
-  nextPress += 0.16;
-  const presses = inside.presses + 1;
-  if (presses < inside.needs) return set({ ...inside, presses }), [{ kind: "press", part: presses / inside.needs }];
-  set(null), creatures.shift(), Object.assign(you, { heldBy: 0, held: 0, vx: 8, vy: 3.4, width: 1.25, colour: 1 });
-  return [{ kind: "press", part: 1 }, { kind: "burst", id: host.id, of: host.kind, colour: host.colour, x: host.x, y: host.y, width: host.width }];
+  if (inside.left > TICK) return set({ ...inside, left: inside.left - TICK }), [];
+  set(null), Object.assign(you, { heldBy: 0, held: 0, x: host.x + host.width, vx: 8, vy: 3.4 });
+  return [{ kind: "spat", id: host.id, pearls: 2 }];
 }
 const SOCK = 0.55;
 function rules(): GameEvent[] {

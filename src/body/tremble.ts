@@ -1,4 +1,4 @@
-import type { GameEvent, Truth } from "../contract.ts";
+import type { Truth } from "../contract.ts";
 import { clamp } from "../core.ts";
 
 /** How often the small ones swing, how soon that dies, and how far at most: as a part of their height. */
@@ -16,10 +16,9 @@ export function createTrembles() {
     out: out as ReadonlyMap<number, number>,
     /** A wave from a place in the sea. `shake` is told whom of the large ones it passes. */
     wave(x: number, y: number, much: number, reach: number): void { waves.push({ x, y, much, far: 0, reach }); },
-    step(dt: number, { you, creatures, giant }: Truth, events: readonly GameEvent[], soft: number, shake: (id: number, x: number, y: number, much: number) => void): void {
+    step(dt: number, { you, creatures, giant }: Truth, soft: number, shake: (id: number, x: number, y: number, much: number) => void): void {
       turn++, time += dt;
       const h = dt / 2, w = 6.2832 * OFTEN;
-      for (const event of events) if (event.kind === "burst") waves.push({ x: event.x, y: event.y, much: 1, far: 0, reach: 6 * event.width });
       const large = creatures.find(({ id }) => id === giant.id);
       for (const one of creatures) {
         let is = all.get(one.id);

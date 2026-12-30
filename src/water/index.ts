@@ -11,8 +11,6 @@ export const RIBBON = { joints: 24, lasts: 0.46, wide: 0.105 } as const;
 /** Plum, dark cherry and ember. */
 const CHERRY: readonly Colour[] = [[0.20, 0.03, 0.17], [0.22, 0.025, 0.10], [0.95, 0.42, 0.14]];
 const FOAM: Colour = [0.86, 0.97, 1.0], SAND: Colour = [1.0, 0.90, 0.72], SPECK: Colour = [0.95, 1.0, 0.92];
-/** Drops of juice that fly about when somebody bursts. */
-const DROPS = 1000;
 /** So many clouds of juice, drops of it and bubbles there may be at once. */
 export const MOST = { clouds: 260, drops: 110, spray: 300, bubbles: 240, grains: 170, rings: 26 } as const;
 /** Numbers of each: where, how fast, how large, how old, how long it lives, its colour, and one of its own. */
@@ -61,7 +59,6 @@ export function createWater(): Clouds {
     if (count * EACH >= data.length) { let oldest = -1; at = 0; for (let i = 0; i < count; i++) { const old = data[EACH * i + AGE]! / data[EACH * i + LIFE]!; if (old > oldest) (oldest = old), (at = i); } } else to.count++;
     data.set([x, y, vx, vy, size, 0, life, r, g, b, random()], EACH * at);
   }
-  const drop = (x: number, y: number, vx: number, vy: number, size: number, life: number, dye: Colour): void => add(drops, x, y, vx, vy, size, life, dye);
   const bubble = (x: number, y: number, size: number): void => add(bubbles, x + size * (random() - 0.5), y, (random() - 0.5) * unit, random() * unit, size, 3 + 3 * random(), [1, 1, 1]);
 
   function flow(x: number, y: number, out: [number, number]): void {
@@ -87,12 +84,6 @@ export function createWater(): Clouds {
     out[0] = u, out[1] = v;
   }
 
-  /** Whoever bursts leaves its juice in the water: that flies about in tongues and drops, in its colour and what lies beside that, and hangs there for seconds. */
-  function burst(x: number, y: number, width: number, colour: number, heading: number, juices: readonly Colour[], view: Truth["view"]): void {
-    const n = juices.length, beside = (step: number): number => (colour + step + n) % n;
-    pushes.push({ x, y, strong: 5 * width, wide: 0.9 * width, age: 0 }), juice?.wear(juices), juice?.burst({ x, y, width, heading, colours: [beside(-1), colour, colour, beside(1), beside(2)], drops: DROPS }, view);
-    for (let i = 0; i < 14; i++) bubble(x + 0.6 * width * (random() - 0.5), y + 0.5 * width * (random() - 0.5), width * (0.03 + 0.07 * random()));
-  }
   /** Water flies up where somebody goes through the surface: a crown to both sides, that leans to where it goes, and a tongue in the middle. */
   function crown(x: number, width: number, speed: number, vx: number): void {
     const hard = clamp(speed / (14 * width), 0.15, 1.15), tongues = 5 + Math.round(4 * hard), each = Math.round(5 + 11 * hard), high = Array.from({ length: tongues }, () => 0.55 + 0.45 * random());
@@ -159,7 +150,7 @@ export function createWater(): Clouds {
   const ring = (x: number, y: number, size: number, life: number): void => add(rings, x, y, 0, 0, size, life, FOAM);
   const grain = (x: number, y: number, vx: number, vy: number, size: number, life: number, dye: Colour): void => add(grains, x, y, vx, vy, size, life, dye);
 
-  function happens(event: GameEvent, { view, you, creatures, inside, sea: { look: { juices } } }: Truth): void {
+  function happens(event: GameEvent, { view, you, sea: { look: { juices } } }: Truth): void {
     if (event.kind === "dash" && event.state === "begins") juice?.thread(you, SIDES.aside, add.bind(null, drops));
     else if (event.kind === "snap") {
       // A bubble or two get out between the lips as they close.
@@ -174,11 +165,6 @@ export function createWater(): Clouds {
       // The juice of liquorice: dark cherry with plum and a spark of ember in it, round and thick. Never red alone.
       pushes.push({ x: event.x, y: event.y, strong: 4 * you.width, wide: 0.8 * you.width, age: 0 }), juice?.wear([...juices.slice(0, 5), ...CHERRY]), juice?.burst({ x: event.x, y: event.y, width: 0.7 * you.width, heading: you.heading, colours: [5, 6, 5, 6, 6, 7], drops: 220, fast: 10, lasts: 1.6 }, view);
       for (let i = 0; i < 14; i++) bubble(event.x, event.y, you.width * (0.03 + 0.07 * random()));
-    } else if (event.kind === "burst") burst(event.x, event.y, event.width, event.colour, you.heading, juices, view);
-    else if (event.kind === "press") {
-      // A little of its juice is pressed out through the cracks.
-      const one = inside && creatures.find(({ id }) => id === inside.by);
-      if (one) for (let i = 0; i < 2 + 7 * event.part ** 2; i++) { const way = 6.2832 * random(); drop(one.x + 0.5 * one.width * Math.cos(way), one.y + 0.5 * one.width * Math.sin(way), 2.6 * one.width * Math.cos(way), 2.6 * one.width * Math.sin(way), one.width * (0.02 + 0.03 * random()), 0.7 + 0.5 * random(), juices[one.colour]!); }
     } else if (event.kind === "sock" && event.state === "done") {
       const [x, y] = nose(you);
       pushes.push({ x, y, strong: 2.5 * you.width, wide: 0.6 * you.width, age: 0 });

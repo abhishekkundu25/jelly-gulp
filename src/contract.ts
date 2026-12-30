@@ -93,13 +93,10 @@ export interface You extends Creature {
 /** A pearl of jelly with a drop of your own juice in it, that hangs in the water behind a dash. You can have it back, small ones eat it, and hunters stop for a sip. `left` goes from 1 to 0. */
 export interface Drop { readonly x: number; readonly y: number; readonly radius: number; readonly colour: number; readonly left: number; readonly seed: number }
 
-/** You are in somebody's belly. */
+/** You are in somebody's belly, for a moment. There is nothing to do in there. */
 export interface Inside {
   readonly by: number;
-  /** Presses so far, and how many it takes. */
-  readonly presses: number;
-  readonly needs: number;
-  /** Seconds until it spits you out. */
+  /** Seconds until you are out. */
   readonly left: number;
 }
 
@@ -160,8 +157,6 @@ export interface Truth {
   readonly pull: number;
   /** How fast time runs, 1 as usual: for a moment after a gulp it almost stands. The rules slow down by themselves, bodies and water go on. */
   readonly pace: number;
-  /** What hangs in the water of somebody whom you have burst: swimming through it feeds you. `left` goes from 1 to 0. */
-  readonly juice: { readonly x: number; readonly y: number; readonly radius: number; readonly colour: number; readonly left: number } | null;
   /** What you have lost by dashing, the oldest first. */
   readonly trail: readonly Drop[];
   /** How large one really is just now, in metres: without a stretch or a swell. It falls only when one loses something. */
@@ -223,10 +218,7 @@ export type GameEvent =
   /** Somebody has seen you. */
   | { readonly kind: "seen"; readonly id: number }
   | { readonly kind: "swallowed"; readonly by: number }
-  /** A press from inside, `part` of all that it takes. */
-  | { readonly kind: "press"; readonly part: number }
-  /** You burst out, and its meals are yours. Or it was too slow, and a pearl is gone. */
-  | { readonly kind: "burst"; readonly id: number; readonly of: KindId; readonly colour: number; readonly x: number; readonly y: number; readonly width: number }
+  /** You are out again, or an arm has let go of you, and a pearl is gone: so many are left. */
   | { readonly kind: "spat"; readonly id: number; readonly pearls: number }
   | { readonly kind: "giant"; readonly state: Giant["state"] }
   /** Its tail glows from now on. */
@@ -266,7 +258,7 @@ export interface Rules {
   readonly truth: Truth;
   /** Any time in seconds: it goes in whole steps of its own. The same seed and wishes give the same game. */
   step(dt: number, wish: Wish | null): readonly GameEvent[];
-  /** A press of a finger, a button or a key. Only in a belly and before and after a run it means something. */
+  /** A press of a finger, a button or a key. Only before and after a run it means something. */
   press(): void;
   /** The page has another shape. */
   shape(aspect: number): void;
@@ -454,8 +446,6 @@ export interface Bodies {
   readonly beats: readonly GameEvent[];
   /** How near those are to going into your mouth who are just about to, 0 to 1. */
   readonly startled: ReadonlyMap<number, number>;
-  /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
-  readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
   /** What is drawn beside what the rules say (src/body/hunted.ts). */
   readonly aside: {
     /**

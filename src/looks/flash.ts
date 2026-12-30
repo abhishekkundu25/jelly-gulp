@@ -9,7 +9,7 @@ const WHITE: Colour = [1, 0.95, 0.82];
 const SOCK = 0.401;
 interface Flash { readonly x: number; readonly y: number; readonly size: number; readonly much: number; readonly light: Colour; readonly long: number; age: number }
 
-/** Light that is there for a moment, for what does not happen all the time: somebody who is knocked, a sock, and most of all a burst. */
+/** Light that is there for a moment, for what does not happen all the time: somebody who is knocked, and a sock. */
 export function createFlashes() {
   const all: Flash[] = [];
   let still = 0, rises = 0, edge = { x: 0, y: 0, way: 0 };
@@ -18,7 +18,6 @@ export function createFlashes() {
     const add = (x: number, y: number, size: number, much: number, long: number, light: Colour): void => void all.push({ x, y, size, much, long, light, age: 0 });
     for (const event of events) {
       if (event.kind === "knock") add(event.x, event.y, 1.5 * (creatures.find(({ id }) => id === event.on)?.width ?? you.width), 0.55, 0.28, WHITE);
-      else if (event.kind === "burst") add(event.x, event.y, 4.2 * event.width, 1.1, 0.42, WHITE);
       else if (event.kind === "sock" && event.state === "done") add(you.x, you.y, 1.9 * you.width, 0.34, SOCK, WHITE);
     }
     for (const one of all) one.age += dt;

@@ -93,7 +93,7 @@ export function createCast() {
 
   return (scene: Scene, grown: number, exists: number, time: number): Shown => {
     if (scene.instead) return scene.instead;
-    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, taken, trembles, startled, rows, self: form } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
+    const { dt, truth, water: { tumbles }, bodies: { solved, floating, taken, trembles, startled, rows, self: form } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     // The new part takes the light of whoever melts in you, also when the next sea is there already.
     const great = form.part ? undefined : creatures.find(({ id }) => id === giant.id);
@@ -140,7 +140,6 @@ export function createCast() {
       const through = (side: number): Drawn[] => self.filter((one) => side !== 1 || one.row !== undefined).map((one) => (one.row === undefined || !gate ? one : { ...one, gate: [gate.x - view.x, gate.y - view.y, gate.outX, gate.outY, gate.wide, gate.much, gate.tilt, side, ...(side > 0 ? [0, 0, 0, 0] : [inX - view.x, inY - view.y, ...large]), gate.floor, gate.ceil] }));
       self.splice(0, self.length, ...(!gate?.isOpen ? [...through(0), its] : [...(gate.isCut ? [...through(-1), its, ...through(1)] : [its, ...through(2)]), { ...its, part: 1 as const }]));
     }
-    for (const { row, kind, colour } of torn) all.push({ kind: lookOf(kind), x: 0, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: juices[colour]!, far: 0, row, own: juices[colour]!, ...SIGNS.none });
     if (turn % 300 === 0) for (const [id, { seen }] of known) if (seen < turn - 2) known.delete(id);
 
     // Before the giant comes, its shadow glides over the sea, far behind the hills and the way that it is going to swim. Never out of the water.

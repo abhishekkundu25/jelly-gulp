@@ -70,25 +70,16 @@ export const HUNT = {
   /** Its mouth is so much of its width behind the tip of its nose, and catches your middle in so much of its width and of yours. No less: where two bodies touch (0.34 and 0.42 from there) they push each other away, and it would never get hold of you. */
   mouth: 0.45, catches: 0.36, wider: 0.42,
 } as const;
+/** You are caught: a short moment in a belly, in which there is nothing to do, and you are out again. It always costs one pearl and some of your size. */
 export const BELLY = {
-  long: 3.5,
-  /**
-   * So many presses, fewer in each later sea and for whoever is larger, and fewer with each time that one has not got out, but never less than `least`: whoever
-   * presses four or five times a second and does not give up gets out. The very first time in a life it takes only a few, however long that lasts.
-   */
-  presses: 8, later: 0.4, larger: 1.5, eases: 2, least: 4, first: 4,
-  /** Two presses count when there is so much between them. */
-  apart: 0.075,
-  /** By area so much of it is yours after bursting out, but never more than so many times your width. */
-  gives: 0.05, mostly: 1.10,
-  /** Its juice hangs there for so many seconds, so many times as wide as it was, and gives so much more to whoever swims in it, within so many seconds. */
-  juice: { long: 7, wide: 1.25, gives: 0.07, takes: 2.2 },
-  /** Spat out you are so much of what you were, never less than the place has as its least. */
-  spat: 0.90, /** What you lose hangs around you in so many pearls, for so many seconds. */ pearls: 12, stays: 9,
+  /** Seconds from the bite until you are out. */
+  long: 1.1,
+  /** You are so much of what you were then, never less than the place has as its least. */
+  leaves: 0.90, /** What you lose hangs around you in so many pearls, for so many seconds. */ pearls: 12, stays: 9,
   /** You shoot out so fast and cannot be caught for a while. */
   shoots: 13, safe: 1.8,
-  /** Nobody hunts you for so long after you got out by yourself, and after you were spat out. */
-  rest: [9, 16],
+  /** Nobody hunts you for so long after that, or for as long as the place gives when that is more. */
+  rest: 16,
 } as const;
 export const GIANT = {
   /** Seconds until the first shadow of a sea, and from then on between two visits. */
@@ -108,7 +99,7 @@ export const GIANT = {
 export const hard = (depth: number, width: number, giant: number): number => 0.2 * depth + (0.5 * Math.log(Math.max(1, width))) / Math.log(giant / FIT.sock);
 /** What the hand makes of it: a little more for whatever goes well, and by itself in each second, less when it does not. */
 export const LEVEL = {
-  least: -0.32, most: 0.3, creeps: 0.0005, takes: 2.5, dodged: 0.015, sock: 0.015, burst: -0.04, spat: -0.18,
+  least: -0.32, most: 0.3, creeps: 0.0005, takes: 2.5, dodged: 0.015, sock: 0.015, caught: -0.06,
   /** Never less than so much of the most in this run, nor than so much for each sea, and never more than the last. */
   keeps: 0.55, floor: 0.16, end: 2.4,
 } as const;

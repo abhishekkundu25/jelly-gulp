@@ -124,7 +124,7 @@ export function createShelf({ page, kept, get, opens, changed }: { readonly page
     scene(dt: number, truth: Truth): Pick<Scene, "truth" | "instead" | "dt" | "events"> {
       time += dt, hops += dt;
       const view = { x: truth.view.x, y: HIGH, wide: (TALL * innerWidth) / innerHeight, tall: TALL }, sea: Sea = (is ??= { ...truth.sea, id: "shelf", look: LOOK, places: [{ ...truth.sea.places[0]!, look: LOOK }] });
-      return { dt, events: [], instead: shown(dt), truth: { ...truth, view, sea, next: null, pull: 1, place: 0, borders: [], tall: 2 * HIGH, inside: null, creatures: [], trail: [], springs: [], juice: null, shade: 0 } };
+      return { dt, events: [], instead: shown(dt), truth: { ...truth, view, sea, next: null, pull: 1, place: 0, borders: [], tall: 2 * HIGH, inside: null, creatures: [], trail: [], springs: [], shade: 0 } };
     },
   };
 }

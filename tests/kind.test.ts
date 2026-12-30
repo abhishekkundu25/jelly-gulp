@@ -4,7 +4,6 @@ import type { Kept, Truth } from "../src/contract.ts";
 import { fitTo } from "../src/rules/places.ts";
 import { createRules } from "../src/rules/index.ts";
 import { seaOf, SEAS } from "../src/seas/index.ts";
-import { dice } from "../src/core.ts";
 import { HANDS } from "./hands.ts";
 
 const DT = 1 / 60, SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -33,21 +32,26 @@ it("lets whoever has lost go on at the beginning of the same sea, in the form th
     rules.restart(9), expect(truth.depth).toBe(0), expect(truth.size).toBeCloseTo(0.03, 5);
   }
 }, 120000);
-it("lets whoever presses four to five times a second out of every hunter, in every sea", () => {
-  for (const [depth] of SEAS.entries()) for (const [n, { fears, from }] of seaOf(depth, 7).places.entries()) {
+it("lets everybody out of every hunter after a moment, for a pearl and some of their size, whatever one presses in there", () => {
+  for (const [depth] of SEAS.entries()) for (const { fears, from } of seaOf(depth, 7).places) {
     // Where nobody hunts there is only the great one at the end, and that has tests of its own (kraken.test.ts).
     if (!fears) continue;
-    let out = 0;
-    const needs: number[] = [];
-    for (const seed of SEEDS) {
-      const rules = createRules({ seed, aspect: 1.6, runs: 9, kept: keptAt(depth, seed, Math.max(1, 1.02 * from)) }), { truth } = rules, random = dice(seed);
-      rules.press(), expect(truth.place).toBe(n), expect(feeds(rules, fears), `${fears}`).toBe(true), needs.push(truth.inside!.needs);
-      // Half a second to a second of surprise, then four to five a second, unevenly.
-      let next = 0.5 + 0.5 * random(), time = 0, isOut = false;
-      while (truth.inside) { if ((time += DT) > next) rules.press(), (next = time + (0.75 + 0.5 * random()) / (4 + random())); isOut = rules.step(DT, null).some(({ kind }) => kind === "burst"); }
-      if (isOut) out++;
+    for (const seed of SEEDS.slice(0, 4)) {
+      const rules = createRules({ seed, aspect: 1.6, runs: 9, kept: keptAt(depth, seed, Math.max(1, 1.02 * from)) }), { truth } = rules, who = `${fears} in sea ${depth + 1}`;
+      rules.press(), expect(feeds(rules, fears), who).toBe(true);
+      const { full } = truth.you as unknown as { full: number };
+      // A run that is left in there has paid as well.
+      expect(rules.keep()!.pearls, who).toBe(2);
+      let time = 0, left = -1;
+      while (truth.inside && time < 9) { rules.press(), time += DT; for (const event of rules.step(DT, { x: 0, y: 1 })) if (event.kind === "spat") left = event.pearls; }
+      const { you } = truth, { full: is, safe } = you as unknown as { full: number; safe: number };
+      expect(time, who).toBeGreaterThan(0.95), expect(time, who).toBeLessThan(1.25), expect(left, who).toBe(2), expect(you.pearls, who).toBe(2), expect(is, who).toBeLessThanOrEqual(full), expect(is, who).toBeGreaterThan(0.89 * full), expect(safe, who).toBeGreaterThan(1.5);
+      if (is < 0.95 * full) expect(truth.trail.length, who).toBeGreaterThan(8);
+      // One steers from the first moment on.
+      const { y } = you;
+      for (let i = 0; i < 30; i++) rules.step(DT, { x: 0, y: 1 });
+      expect(truth.inside, who).toBeNull(), expect(Math.max(you.y - y, (you as unknown as { vy: number }).vy), who).toBeGreaterThan(0.2);
     }
-    expect(out, `${fears} in sea ${depth + 1}, ${needs}`).toBeGreaterThanOrEqual(7);
   }
 }, 120000);
 it("has nobody about who looks like food and is not", () => {

@@ -227,13 +227,6 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           band.inside(close, true);
           break;
         }
-        case "press":
-          tone(at, .19 * (random() - .5), 139 + 242 * e.part, .31, .012, .063, 91 + 65 * e.part, .024);
-          break;
-        case "burst":
-          splash(at, 0, 1);
-          bed.hush(at);
-          break;
         case "spat":
           small.cue(at, e, 0);
           plop(at, 0, .77, .4);

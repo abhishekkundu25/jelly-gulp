@@ -25,7 +25,6 @@ const at = (time: number) => () => (stage: Stage): boolean => stage.time >= time
 const on = (test: (event: GameEvent, truth: Truth) => boolean) => () => ({ events, truth }: Stage): boolean => events.some((event) => test(event, truth));
 const isGiant = (truth: Truth, id: number): boolean => truth.giant.id === id;
 const hunter = ({ creatures }: Truth): Creature | undefined => creatures.find(({ mood }) => mood === "winds" || mood === "rushes");
-const holder = ({ creatures, inside }: Truth): Creature | undefined => creatures.find(({ id }) => id === inside?.by);
 const arm = ({ creatures }: Truth): Creature | undefined => creatures.find(({ kind }) => kind === "arm");
 const giant = ({ creatures, giant: { id } }: Truth): Creature | undefined => creatures.find((one) => one.id === id);
 const right = { x: 1, y: 0 }, left = { x: -1, y: 0 };
@@ -46,8 +45,8 @@ export const ACTS: readonly Act[] = [
       for (const one of creatures) { if (one.mood === "rushes" && !were.has(one.id) && time - since > 1.3) (since = time), (id = one.id), (least = 9); one.mood === "rushes" ? were.add(one.id) : were.delete(one.id); }
       const it = creatures.find((one) => one.id === id); if (inside || you.sockOf || !it) id = 0; else least = Math.min(least, Math.hypot(it.x - you.x, it.y - you.y));
       return id > 0 && least < 2.1 && Math.abs(time - since - 1.2) < 1 / 120; }; } },
-  { name: "07-caught-and-out", says: "A hunter swallows you. Inside you press against its skin, it cracks, and bursts. Event: it bursts.", depth: 1, width: 1.1, seed: 7, clip: [4.2, 2.3], room: 0.5, rows: [[-1.95, "it swallows you"], [-0.07, "it bursts"]], it: holder,
-    hand: () => { let press = 0; return ({ rules, truth }) => { if (truth.inside && (press += 1 / 60) > 0.24) press = 0, rules.press(); return truth.time < 1 ? right : null; }; }, is: on(({ kind }) => kind === "burst") },
+  { name: "07-caught-and-out", says: "A hunter swallows you, and a moment later you are out again, a pearl poorer. What you have lost hangs around you. Event: you are out.", depth: 1, width: 1.1, seed: 7, clip: [2.4, 2.4], room: 0.5, rows: [[-1.15, "it swallows you"], [-0.1, "and out"]], it: hunter,
+    hand: () => ({ truth }) => (truth.time < 1 ? right : truth.you.safe > 0 ? { x: -0.6, y: 0.8 } : null), is: on(({ kind }) => kind === "spat") },
   ...([["08-carp-and-1-to-2", 0, 2.8, 7, "The first great fish, a carp: you stretch over it, swallow it, and become the second form"], ["09-evolution-2-to-3", 1, 1.83, 7, "The seahorse is swallowed from below, and you become the third form"], ["10-evolution-3-to-4", 2, 1.83, 7, "The turtle is swallowed, and you become the fourth form"], ["21-narwhal", 4, 1.83, 7, "The narwhal is swallowed, with its horn"], ["22-manta", 5, 1.83, 7, "The manta is swallowed"], ["23-serpent", 9, 1.83, 7, "The sea serpent is swallowed"], ["24-great-squid", 10, 1.83, 7, "The great squid is swallowed"], ["25-crocodile", 3, 1.83, 7, "The crocodile is swallowed"], ["26-lake-monster", 6, 1.83, 7, "The lake monster is swallowed, with its long neck"], ["27-sunfish", 7, 1.83, 7, "The sunfish is swallowed"], ["28-whale", 8, 1.83, 7, "The whale is swallowed"]] as const).map(([name, depth, width, seed, says]): Act => (
     { name, says: `${says}, while the picture goes back. Event: it is swallowed.`, depth, width, seed, clip: [3.2, 5], rows: [[-0.23, "over it, and in"], [0.1, "it swells"]], room: 0.1, it: giant, hand: plays_("good", seed), is: on(({ kind }) => kind === "pull") })),
   { name: "11-leap", says: "Up from below, out of the water, and back in with a splash. Event: you are out.", depth: 3, width: 1.5, seed: 7, calm: true, clip: [2, 3], rows: [[-0.1, "out of the water"]],

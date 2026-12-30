@@ -40,7 +40,6 @@ export function middle(level: number, seed: number, turns: boolean, isTall = fal
       const x = great!.x - you.x, y = great!.y - you.y, far = Math.hypot(x, y);
       wish = far > 8 ? { x: x / far, y: y / far } : null, you.safe = Math.max(you.safe, 1);
     } else wish = by(rules, step);
-    if (truth.inside && Math.round(time * 60) % 9 === 0) rules.press();
     if (rules.step(step, wish).some(({ kind }) => kind === "pull")) return isPut ? { takes: touched < 0 ? 0 : time - touched, from } : null;
   }
   return null;
