@@ -12,9 +12,9 @@ const CAVES = { after: 0.3, grows: 0.6, fast: 2.6 } as const;
 export function createTables(world: World) {
   let near: Solid[] = [], groves: Grove[] = [], left = 0, holds = 0, cave: number | null = null;
   const { truth } = world;
-  /** Pushes somebody softly out of a roof, or, when nobody of that kind gets in below, out of all that lies under it too. */
+  /** Pushes somebody softly out of a roof, or, when there is no way below it for them, out of all that lies under it too. */
   function keepsOut({ x, under, long, thick }: Solid, one: Swimmer, isShut: boolean, dt: number, softly = 0): void {
-    const half = 0.42 * one.width, low = isShut ? -1 : under, high = under + thick, alongX = clamp(one.x, x - long, x + long), alongY = clamp(one.y, low, high), dx = one.x - alongX, dy = one.y - alongY, far = Math.hypot(dx, dy);
+    const half = 0.42 * one.width, low = isShut ? Math.min(-1, under) : under, high = under + thick, alongX = clamp(one.x, x - long, x + long), alongY = clamp(one.y, low, high), dx = one.x - alongX, dy = one.y - alongY, far = Math.hypot(dx, dy);
     if (far >= half) return;
     const part = ease(dt, 0.05 + softly);
     if (far > 1e-6) return void (one.x += (dx / far) * (half - far) * part, one.y += (dy / far) * (half - far) * part, one.vy -= dy * one.vy < 0 ? 0.5 * one.vy * part : 0);
@@ -31,7 +31,7 @@ export function createTables(world: World) {
   }
   /** Nobody has to know that there are caves: who only holds towards what is behind the wall gets to one. Who swims up or down along it goes where they want. */
   function guides(dt: number): void {
-    const { you } = world, wall = near.find(({ kind, x, long, under, thick }) => WALLS.has(kind) && you.y > under && you.y < under + thick && Math.abs(you.x - x) > long && Math.abs(you.x - x) < long + 0.6 * you.width && you.vx * (x - you.x) > 0 && Math.abs(you.vx) > Math.max(0.4 * quick(you.width), 0.8 * Math.abs(you.vy)));
+    const { you } = world, wall = near.find(({ kind, x, long, under, thick }) => WALLS.has(kind) && you.y > under - 0.42 * you.width && you.y < under + thick + 0.42 * you.width && Math.abs(you.x - x) > long && Math.abs(you.x - x) < long + 0.6 * you.width && you.vx * (x - you.x) > 0 && Math.abs(you.vx) > Math.max(0.4 * quick(you.width), 0.8 * Math.abs(you.vy)));
     holds = wall ? holds + dt : Math.max(0, holds - 3 * dt);
     if (!holds) cave = null;
     if (!wall) return;
@@ -54,10 +54,11 @@ export function createTables(world: World) {
       const isCalm = Math.hypot(you.vx, you.vy) < SHADE.calm * quick(you.width) && you.dash < 0.3, isIn = isCalm && groves.some(({ x, half }) => Math.abs(you.x - x) < half - 0.3 * you.width);
       let isUnder = false;
       for (const table of near) {
-        if (!truth.inside && !you.sockOf) keepsOut(table, you, table.shelters && 0.92 * you.width > table.room, dt, 1.2 * fresh);
-        const isWall = WALLS.has(table.kind);
+        // Under the lowest block of a wall there is only the ground.
+        const isWall = WALLS.has(table.kind), isFoot = isWall && !near.some(({ id, under }) => id === table.id && under < table.under);
+        if (!truth.inside && !you.sockOf) keepsOut(table, you, isFoot || (table.shelters && 0.92 * you.width > table.room), dt, 1.2 * fresh);
         if ((table.shelters && Math.abs(you.x - table.x) < table.long && you.y < table.under) || (isWall && Math.abs(you.x - table.x) < table.long - 0.2 * you.width)) isUnder = true;
-        for (const one of creatures) if (!one.heldBy && one.habit !== "hangs" && (!table.shelters || one.hunts || one.fit === "large" || one.fit === "sock") && one.id !== truth.giant.id && one.id !== you.sockOf && one.id !== truth.inside?.by) isWall && one.fit !== "food" ? shuts(table, one, dt) : keepsOut(table, one, table.shelters, dt);
+        for (const one of creatures) if (!one.heldBy && one.habit !== "hangs" && (!table.shelters || one.hunts || one.fit === "large" || one.fit === "sock") && one.id !== truth.giant.id && one.id !== you.sockOf && one.id !== truth.inside?.by) isWall && one.fit !== "food" ? shuts(table, one, dt) : keepsOut(table, one, isFoot || table.shelters, dt);
       }
       if (!truth.inside && !you.sockOf) guides(dt);
       truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = world.isOut || isAmong || isUnder || truth.shade > SHADE.hides;
