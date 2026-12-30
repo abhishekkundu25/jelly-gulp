@@ -433,8 +433,6 @@ export interface Floating {
   readonly pull: readonly [number, number];
   /** It is on its way to the lips, and has not touched them yet. */
   readonly isOut?: boolean;
-  /** It lights up and flows into the colour of the body, 0 to 1. */
-  readonly glow: number;
   readonly seed: number;
 }
 

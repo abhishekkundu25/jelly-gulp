@@ -1,5 +1,6 @@
 export { createTrembles } from "../body/tremble.ts";
 export { createFlashes } from "./flash.ts";
+export { createThick } from "./thick.ts";
 import type { Dye, Form, Point } from "./form.ts";
 import { FAR, FRY, SIDE, type Look, type Part } from "./forms.ts";
 

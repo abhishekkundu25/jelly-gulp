@@ -176,7 +176,6 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         host.body.poke(IN + 0.16 * Math.sin(2.4 * pushes), turn, 1), push.x = Math.sin(turn + 9 * pushes) * 0.5, push.y = Math.cos(turn), push.age = 0, me.body.poke(0.1, 0, -0.4);
       }
       push.age += dt, me.body.dash = you.dash, me.body.tucks += ((inside ? 1 : 0.8 * you.dash) - me.body.tucks) * (1 - Math.exp(-dt / 0.08));
-      if (events.some(({ kind }) => kind === "pull")) me.belly!.flow(1.1);
       if (host) {
         const { body } = host, hasLips = !!body.skin.lips, [frontX, frontY] = body.place(0), mouthX = hasLips ? body.lipX : frontX, mouthY = hasLips ? body.lipY : frontY;
         if (entry.by !== inside.by) entry.by = inside.by, entry.age = 0, entry.x = you.x + held.x - mouthX, entry.y = you.y + held.y - mouthY;
@@ -195,7 +194,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       // Over somebody like a sock.
       const prey = you.sockOf ? kept.get(you.sockOf) : undefined, other = prey && truth.creatures.find(({ id }) => id === you.sockOf);
       if (other) sock = { ...other };
-      if (prey && !me.body.over) me.body.begins(prey.body), me.belly!.flow(0.35);
+      if (prey && !me.body.over) me.body.begins(prey.body);
       if (me.body.over && prey) me.body.over.part = clamp(you.sock);
       if (me.body.over && !prey) {
         me.body.takesOver(leadOf(you, me.lead.vx, me.lead.vy)), flesh.lay(me.solved.row), me.lead = leadOf(you, me.lead.vx, me.lead.vy);

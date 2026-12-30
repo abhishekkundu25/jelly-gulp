@@ -35,7 +35,7 @@ const forms: Look[] = [
 ];
 export const formOf = (n: number): Look => forms[Math.min(n, forms.length - 1)]!;
 export const nameOf = (n: number): string => formOf(n).name;
-/** What nobody misses in the first seconds comes with them: the light of a burst, and how the many tremble. */
+/** What nobody misses in the first seconds comes with them: the light of a burst, the clouds of juice, and how the many tremble. */
 export const withForms: { here: typeof import("./later.ts") | null } = { here: null };
 /** The others are fetched when somebody plays, and not before. */
 export const loadForms = async (): Promise<void> => { withForms.here = await import("./later.ts"); if (forms.length < 2) forms.push(...withForms.here.LATER); };

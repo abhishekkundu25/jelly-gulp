@@ -7,7 +7,7 @@ import type { Gulp } from "./face.ts";
 const MOST = 8, LIPS = 0.42;
 type Meal = { -readonly [K in keyof Floating]: Floating[K] };
 /** `u` along the body and `v` up are where it is in the belly. */
-type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; flows: number; /** So wide it may be as long as it has its shape. */ most: number; u: number; v: number; /** The story of how it is eaten. */ readonly gulp: Gulp; readonly long: number };
+type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; /** So wide it may be as long as it has its shape. */ most: number; u: number; v: number; /** The story of how it is eaten. */ readonly gulp: Gulp; readonly long: number };
 
 /** A meal that has got in bursts there: where that is along the body and up, how large it is, and its colour. */
 export interface Pop { readonly u: number; readonly v: number; readonly size: number; readonly colour: number }
@@ -22,13 +22,10 @@ export class Belly {
   /** `long` is how long its shape is, in its widths. */
   take(gulp: Gulp, by: Creature, long: number): void {
     const { random, meals } = this, { event: { of: kind, colour, x, y, width }, turn } = gulp;
-    meals.push({ by: by.id, kind, colour, x, y, width, turn, gulp, long, pull: [0, 0], round: 0, glow: 0, flows: -1, most: Math.min(0.46, 0.70 / long), seed: random(), vx: 1.2, vy: random() - 0.5, age: 0, size: width / by.width, fromX: x - by.x, fromY: y - by.y, u: 0.45, v: 0 });
+    meals.push({ by: by.id, kind, colour, x, y, width, turn, gulp, long, pull: [0, 0], round: 0, most: Math.min(0.46, 0.70 / long), seed: random(), vx: 1.2, vy: random() - 0.5, age: 0, size: width / by.width, fromX: x - by.x, fromY: y - by.y, u: 0.45, v: 0 });
     // The oldest one bursts when there are too many.
     for (const old of meals.slice(0, -MOST)) old.age = old.gulp.pop;
   }
-  /** All that is in there becomes light and colour, within so many seconds. */
-  private takes = 0.4;
-  flow(takes: number): void { this.takes = takes; for (const one of this.meals) if (one.flows < 0) one.flows = 0; }
   shrinks(by: number): void { for (const one of this.meals) one.fromX /= by, one.fromY /= by, one.x /= by, one.y /= by, one.width /= by; this.isNew = true; }
 
   step(body: Body, by: Creature, dt: number): void {
@@ -41,8 +38,6 @@ export class Belly {
       const one = meals[i]!, t = (one.age += dt);
       if (t >= one.gulp.pop) { this.pops.push({ u: one.u, v: one.v, size: one.size, colour: one.colour }), (body.glow = Math.min(1, body.glow + (0.16 + 0.28 * Math.min(one.size, 1)) * (1 + 0.10 * Math.min(6, one.gulp.event.row)))), meals.splice(i, 1); continue; }
       one.round = 0.9 * smooth(0.75 * one.gulp.snap, one.gulp.pop, t);
-      // It lights up, runs to the middle and is only colour.
-      if (one.flows >= 0) { one.flows += dt / this.takes; if (one.flows >= 1) { body.glow = Math.min(1, body.glow + 0.34), meals.splice(i, 1); continue; } one.glow = smooth(0, 0.4, one.flows); }
       const is = one.width / w, place = one;
       // Each drifts about, sinks back to the middle, and none lies on another.
       one.vx += (0.55 * back - 3.0 * place.u + 0.8 * Math.sin(1.1 * t + 6 * one.seed)) * dt, one.vy += (0.55 * down - 4.5 * place.v + 0.7 * Math.cos(0.9 * t + 9 * one.seed)) * dt;

@@ -6,7 +6,6 @@ import { createBoost } from "./boost.ts";
 import { createCrowd } from "./crowd.ts";
 import { createGiant } from "./giant.ts";
 import { createLesson } from "./lesson.ts";
-import { breaches, fly, isOut, peak } from "./leap.ts";
 import { parts } from "./parts.ts";
 import { createPlaces, hereOf, leastOf } from "./places.ts";
 import { createLevel } from "./level.ts";
@@ -343,8 +342,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     if (truth.inside) inBelly(wish, h);
     else if (you.sockOf) stretch(h);
     else if (kraken?.isHeld) you.vx *= 1 - ease(h, 0.08), you.vy *= 1 - ease(h, 0.08), you.x += you.vx * h, you.y += you.vy * h, turn(you, h);
-    else if (truth.sea.isOpen && isOut(you, truth.tall)) {
-      const fast = fly(you, wish, truth.tall, h);
+    else if (truth.sea.isOpen && parts.later!.isOut(you, truth.tall)) {
+      const fast = parts.later!.fly(you, wish, truth.tall, h);
       if (fast) tell({ kind: "splash", x: you.x, y: truth.tall, speed: fast, width: you.width });
     } else {
       const usual = (you.rush > 0 ? SWIM.rush : 1) * (isRunning ? (ice?.step(wish, h) ?? 1) : 1);
@@ -353,9 +352,9 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       you.x += flow[0] * h, you.y += flow[1] * h;
       if (truth.springs?.length) parts.later!.ride(you, truth.springs, truth.tall, h);
       if (truth.currents?.length) rides(parts.later!.carry(you, truth.currents, h));
-      if (truth.sea.isOpen && isRunning) { const fast = breaches(you, truth.tall); if (fast) tell({ kind: "leap", x: you.x, y: truth.tall, speed: fast, width: you.width }); }
+      if (truth.sea.isOpen && isRunning) { const fast = parts.later!.breaches(you, truth.tall); if (fast) tell({ kind: "leap", x: you.x, y: truth.tall, speed: fast, width: you.width }); }
     }
-    world.isOut = !!truth.sea.isOpen && isOut(you, truth.tall);
+    world.isOut = !!truth.sea.isOpen && parts.later!.isOut(you, truth.tall);
     if ((truth.phase as string) === "pulling") return;
     const low = 0.5 * you.width, high = truth.tall - 0.6 * you.width;
     if (!truth.inside && !world.isOut && (you.y < low || you.y > (truth.sea.isOpen ? truth.tall : high))) you.y = clamp(you.y, low, truth.sea.isOpen ? truth.tall : high), you.vy *= 0.8;
@@ -384,7 +383,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     truth.now = real(Math.min(you.width, you.full));
     if (isRunning) truth.size = Math.max(truth.size, truth.now);
     // One sees more of the sky while one is up there, and the view goes ahead to where a leap ends.
-    const { view, tall } = truth, top = isRunning && truth.sea.isOpen && !truth.inside ? peak(you, tall) : 0;
+    const { view, tall } = truth, top = isRunning && truth.sea.isOpen && !truth.inside ? parts.later!.peak(you, tall) : 0;
     // Something above the water that one is to see: the picture goes up there by itself, if that takes only a little.
     const needs = (looksFor -= h) > 0 ? looksTo - you.y - 0.5 * view.tall : 0;
     looked += ((needs > 0 && !top ? Math.min(needs, FINDS.looks) * smooth(2.2 * FINDS.looks, 1.7 * FINDS.looks, needs) : 0) - looked) * ease(h, 0.5);

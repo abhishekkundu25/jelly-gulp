@@ -108,7 +108,7 @@ export interface Shown {
   /** You, what is in you, and whoever has you: before the juice in the water, so that one never loses you. */
   readonly self?: readonly Drawn[];
   /** Thick juice in the water: `place` and `dye` have four numbers for each of `count` spots, see splat.vert.glsl. */
-  readonly clouds?: { readonly count: number; readonly place: Float32Array; readonly dye: Float32Array };
+  readonly clouds?: { readonly count: number; readonly place: Float32Array; readonly dye: Float32Array } | undefined;
   /** Lights of a moment, and how far time stands still just now, 0 to 1. */
   /** In a dark sea: how dark it is, and what glows. */
   readonly dark?: { readonly much: number; readonly lamps: readonly Patch[]; readonly at: (x: number, y: number) => number };
