@@ -23,15 +23,15 @@ await Promise.all([["desk", 1280, 800], ["phone", 390, 844]].map(async ([shape, 
     };
     return window.looks.map(([name]) => name);
   });
-  const LINES = { say: ["You grow into a new sea", ""], near: ["Hold to dash. It costs a little size.", "translate(50vw, 62vh) translateX(-50%)"], name: ["Veil", `translate(${width / 2}px, ${0.36 * height}px) translate(-50%, -50%)`], found: ["The Party Submarine", `translate(${width / 2}px, ${0.36 * height}px) translate(-50%, -50%)`], press: ["", ""] };
+  const LINES = { say: ["You grow into a new sea", ""], near: ["Hold to dash. It costs a little size.", "translate(50vw, 62vh) translateX(-50%)"], name: ["Veil", `translate(${width / 2}px, ${0.36 * height}px) translate(-50%, -50%)`], found: ["The Party Submarine", `translate(${width / 2}px, ${0.36 * height}px) translate(-50%, -50%)`], away: ["It draws back: dash away", ""] };
   for (const [n, place] of places.entries()) for (const [where, part] of [["ground", 0], ["middle", 0.5], ["top", 1]]) {
     await page.evaluate(([n, part]) => window.stands(n, part), [n, part]);
     for (const [line, [text, transform]] of Object.entries(LINES)) {
       const box = await page.evaluate(([line, text, transform]) => {
-        const page = document.querySelector("#page"), one = page.querySelector(line === "press" ? ".press" : line === "name" || line === "found" ? ".name" : ".say");
+        const page = document.querySelector("#page"), one = page.querySelector(line === "name" || line === "found" ? ".name" : ".say");
         for (const other of page.children) other.style.visibility = other === one ? "visible" : "hidden";
-        page.dataset.phase = line === "press" ? "running belly" : "running", one.classList.toggle("near", line === "near"), one.classList.toggle("find", line === "found"), one.classList.add("on"), (one.style.transform = transform), text && (one.textContent = text);
-        const range = document.createRange(); range.selectNodeContents(line === "press" ? one.querySelector("b") : one);
+        page.dataset.phase = "running", one.classList.toggle("near", line === "near"), one.classList.toggle("find", line === "found"), one.classList.add("on"), (one.style.transform = transform), text && (one.textContent = text);
+        const range = document.createRange(); range.selectNodeContents(one);
         const { x, y, width, height } = range.getBoundingClientRect();
         return { x, y, width, height, isIn: x >= 0 && x + width <= innerWidth };
       }, [line, text, transform]);

@@ -27,7 +27,7 @@ const told = await page.evaluate(async ([what, kind, width, pictures, apart]) =>
     const there = truth.creatures.includes(one) ? (last = one) : last;
     if (what === "eaten") point(there.x + 0.5, there.y); else if (what === "sock") point(there.x - 0.2 * width, there.y); else point(me.x + (what === "hunts" ? 0.1 : 0.1), me.y);
     const events = step(dt);
-    for (const event of events) if (["gulp", "sock", "swallowed", "caught", "burst"].includes(event.kind)) heard.push(`${event.kind} at ${(n / 60).toFixed(1)}`);
+    for (const event of events) if (["gulp", "sock", "swallowed", "caught", "spat"].includes(event.kind)) heard.push(`${event.kind} at ${(n / 60).toFixed(1)}`);
     draw(dt, events);
     // The others begin to be of interest when they are near.
     if (what === "hunts" && !shot && Math.hypot(one.x - me.x, one.y - me.y) > (window.NEAR ? 0.55 * width + 1.6 : 1.1 * width + 2.5) && n < 900) continue;

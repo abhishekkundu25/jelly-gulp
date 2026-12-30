@@ -54,7 +54,7 @@ try {
         sides.push({ own, gl, canvas, by: own.eval("hands").HANDS.good(seed), one: new Uint8Array(4) });
       }
       const wait = ({ gl, one }) => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
-      const rows = [], kept = [], known = ["burst", "pull", "swallowed", "rush", "arrived", "giant"];
+      const rows = [], kept = [], known = ["spat", "pull", "swallowed", "rush", "arrived", "giant"];
       let after = 0;
       for (let i = 0; i < 60 * seconds; i++) {
         let told = [];

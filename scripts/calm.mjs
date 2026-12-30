@@ -71,7 +71,7 @@ try {
         const { you, view } = truth, t = n * dt;
         hand.mouse(720 + 230 * Math.cos(t / 1.53), 450 + 130 * Math.sin(t / 0.99));
         const events = step(dt);
-        for (const { kind, id, on } of events) if (["bump", "knock", "burst", "gulp", "sock", "swallowed", "start"].includes(kind)) for (const one of [id, on, you.id]) quiet.set(one, n + 75);
+        for (const { kind, id, on } of events) if (["bump", "knock", "spat", "gulp", "sock", "swallowed", "start"].includes(kind)) for (const one of [id, on, you.id]) quiet.set(one, n + 75);
         for (const one of [you, ...truth.creatures]) {
           beats.set(one.id, (beats.get(one.id) ?? 6.28 * one.seed) + dt * (2.4 + (3 * one.speed) / one.width));
           const solved = bodies.solved.get(one.id), onScreen = Math.abs(one.x - view.x) < 0.5 * view.wide && Math.abs(one.y - view.y) < 0.5 * view.tall, isIn = !!solved;

@@ -20,7 +20,7 @@ await page.evaluate(([seed, knowsTail]) => {
       const was = truth.phase, events = step(1 / 60, by(rules, 1 / 60)), kindOf = (id) => truth.creatures.find((o) => o.id === id)?.kind;
       if (time > end - 1.2) draw(1 / 60, events);
       if (was === "over" && truth.phase !== "over") run++, (by = player(learner(run), seed + run, false, knowsTail)), say("begins again");
-      for (const e of events) if (!["gulp", "sip", "press", "takes", "start"].includes(e.kind) && !(e.kind === "dash" && e.state !== "begins")) say(`${e.kind} ${e.state ?? ""} ${e.of ?? kindOf(e.by ?? e.id ?? e.on) ?? ""}${e.kind === "over" ? ` size ${e.size.toFixed(3)}` : ""}`);
+      for (const e of events) if (!["gulp", "sip", "takes", "start"].includes(e.kind) && !(e.kind === "dash" && e.state !== "begins")) say(`${e.kind} ${e.state ?? ""} ${e.of ?? kindOf(e.by ?? e.id ?? e.on) ?? ""}${e.kind === "over" ? ` size ${e.size.toFixed(3)}` : ""}`);
       const now = [...document.querySelectorAll("#page > div")].filter((d) => getComputedStyle(d).opacity > 0.5 && !["size", "pearls"].includes(d.className.split(" ")[0])).map((d) => d.className.split(" ")[0] + ": " + d.textContent.trim()).join(" | ");
       if (now !== texts) (texts = now), say(`WORDS ${now || "(none)"}`);
       for (const one of truth.creatures) { const key = one.kind + " " + one.fit; if (!fits.has(key + truth.depth) && Math.abs(one.x - truth.view.x) < truth.view.wide / 2 && Math.abs(one.y - truth.view.y) < truth.view.tall / 2) fits.set(key + truth.depth, 1), say(`first sight of ${one.kind} as ${one.fit}, ${(one.width / truth.you.width).toFixed(2)} times you`); }

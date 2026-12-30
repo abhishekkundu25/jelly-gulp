@@ -7,17 +7,19 @@ import { learner, PAGE, player, plays, SKILLS } from "./hands.ts";
 
 export interface Blind { /** Seconds until the great fish was swallowed, or Infinity. */ readonly over: number; /** The longest time in which one swam against something solid without getting anywhere, and where. */ readonly against: number; readonly at: string }
 /** One run through a level by somebody who makes straight for what they want. `isTall`: on a phone held upright. */
-export function blind(level: number, name: "first" | "clumsy", isTall: boolean, seed: number, seconds = 420): Blind {
+export function blind(level: number, name: "first" | "clumsy", isTall: boolean, seed: number, seconds = 1800): Blind {
   const { width, height } = PAGE;
   isTall ? plays(390, 844) : plays(1440, 900);
-  const depth = level - 1, step = 1 / 60, rules = createRules({ seed, runs: name === "first" ? 0 : 9, aspect: PAGE.width / PAGE.height, kept: { seed, depth, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, by = player(name === "first" ? learner(0) : SKILLS.clumsy, seed, false, false);
+  const depth = level - 1, step = 1 / 60, rules = createRules({ seed, runs: name === "first" ? 0 : 9, aspect: PAGE.width / PAGE.height, kept: { seed, depth, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, handOf = (tries: number) => player(name === "first" ? learner(tries) : SKILLS.clumsy, seed + tries, false, false);
   /** Where one was in the last half of a second. */
   const past = Array.from({ length: 30 }, (): [number, number] => [1e9, 0]);
-  let against = 0, now = 0, at = "", near: Solid[] = [], over = Infinity;
+  let against = 0, now = 0, at = "", near: Solid[] = [], over = Infinity, tries = 0, by = handOf(0), was = truth.phase;
   rules.press();
   for (let i = 0; i < seconds / step; i++) {
-    const wish = by(rules, step);
-    const events = rules.step(step, wish), { you } = truth;
+    // Whoever has lost begins the level anew, and has learnt a little.
+    if (was === "over" && truth.phase !== "over") by = handOf(++tries);
+    was = truth.phase;
+    const wish = by(rules, step), events = rules.step(step, wish), { you } = truth;
     if (events.some(({ kind }) => kind === "pull")) { over = i * step; break; }
     if (truth.phase !== "running" || truth.inside || you.sockOf) { now = 0; continue; }
     if (i % 15 === 0) near = solidsIn(truth, you.x - 14, you.x + 14);

@@ -87,7 +87,7 @@ export function createHunted(drawn: Aside) {
     const deep = Math.hypot(bellyX - mouthX, bellyY - mouthY) || 1, along = mix(mix(entry.along, 0.42 * me.long * drawn.fits, there), -deep, through), down = clamp(-along / deep), aside = entry.aside * (1 - there);
     // Its skin gets clear as the first of you gets in there, and not at a stroke. What you hold it out by comes with your middle.
     entry.clear = goes > 0.26 ? Math.min(1, entry.clear + dt / 0.14) : 0;
-    host.within = !entry.clear ? null : { s: mix(0.04, IN, down), up: 0, radius: Math.min(0.46, 1.04 * size) * smooth(0, 0.3, down), clear: smooth(0, 1, entry.clear) };
+    host.within = !entry.clear ? null : { s: mix(0.04, IN, down), radius: Math.min(0.46, 1.04 * size) * smooth(0, 0.3, down), clear: smooth(0, 1, entry.clear) };
     drawn.x = mix(mouthX + outX * Math.max(0, along) - outY * aside, bellyX, down) - you.x, drawn.y = mix(mouthY + outY * Math.max(0, along) + outX * aside, bellyY, down) - you.y;
     entry.turn += wrap(Math.atan2(outY, you.roll < 0 ? -outX : outX) - you.pitch - entry.turn), drawn.turns = entry.turn * smooth(0, 0.32, goes) * smooth(1.7, 0.9, goes);
     const [inX, inY] = host.place(0.45);

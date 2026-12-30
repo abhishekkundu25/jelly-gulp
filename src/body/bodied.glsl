@@ -6,7 +6,7 @@
 uniform highp sampler2D uBodies;
 // `inside`: how far a place is behind the nose and how high, on the straight body, but with its mouth as it is.
 // `covers`: how far it lies over somebody, below 0 how far somebody lies over it. `ring`: the lip that is pulled over somebody. `glow`: light in it.
-struct Bent { float ring; float glow; vec2 inside; float covers; float open; float strain; float bursts; bool isSock; vec3 at; vec3 normal; vec3 dye; vec3 spine; float wide; mat3 frame; vec2 lags; };
+struct Bent { float ring; float glow; vec2 inside; float covers; float open; bool isSock; vec3 at; vec3 normal; vec3 dye; vec3 spine; float wide; mat3 frame; vec2 lags; };
 vec4 station(int row, int i, int body) { return texelFetch(uBodies, ivec2(clamp(i, 0, ALONG - 1), body * ROWS + row), 0); }
 // An open mouth, and one that is pulled over somebody, is one thick, even, elastic ring, `half_` as wide: all of the nose rolls up to that.
 // It lies `edge` behind the nose. Also gives its normal.
@@ -110,7 +110,7 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   o.at = spine.xyz + goes.xyz * min(p.x, 0.0) + wide * (back * q.x + side * q.y) + off * reach;
   o.normal = -normalize(normal.x * cross(dy, dz) + normal.y * cross(dz, dx) + normal.z * cross(dx, dy));
   o.dye = station(2, i - 1, body).rgb * w.x + station(2, i, body).rgb * w.y + station(2, i + 1, body).rgb * w.z;
-  o.open = max(open, four.x), o.strain = three_.z, o.bursts = three_.w, o.isSock = isSock, o.spine = spine.xyz, o.wide = wide, o.frame = mat3(-ahead * length(goes.xyz), back * wide, side * wide);
+  o.open = max(open, four.x), o.isSock = isSock, o.spine = spine.xyz, o.wide = wide, o.frame = mat3(-ahead * length(goes.xyz), back * wide, side * wide);
   // What swims in it comes later than its skin, the eyes a little.
   o.lags = six.xy;
   if (isEye) o.at.xy += 0.30 * o.lags;

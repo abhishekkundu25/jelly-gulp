@@ -1,6 +1,6 @@
 // Whether the chip meets anything for the first time while one plays: node scripts/firsts.mjs [seas, as in 1,4,9] [seconds]. Ends with an error if so. Part of `npm run check`.
 // A phone builds a pipeline for each shader with each blending into each sort of target, and it does that when it is first drawn: a jolt, if that is in the middle of play. So all of it has to
-// be drawn once while it is made ready. Here hands that dare too much play, leap and dashes, is caught and bursts out, and each such pair that was not there before is told, with when and what happened.
+// be drawn once while it is made ready. Here hands that dare too much play, leap and dashes, are caught and let out again, and each such pair that was not there before is told, with when and what happened.
 import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
@@ -35,13 +35,12 @@ const all = await Promise.all(seas.map(async (sea) => {
     probe.isOn = true, probe.when = "0.0 s", rules.press();
     for (let i = 0; i < 60 * seconds; i++) {
       const wish = by(rules, 1 / 60), { inside } = rules.truth;
-      if (inside && i % 9 === 0) rules.press();
       const events = step(1 / 60, inside ? wish : i % 900 > 820 ? { x: 0.3, y: 1, dash: true } : i % 1500 > 1200 ? null : wish);
       for (const { kind, state } of events) met.add(state ? `${kind} ${state}` : kind);
       probe.when = `${(i / 60).toFixed(1)} s, ${events.map(({ kind, state }) => (state ? `${kind} ${state}` : kind)).join(", ") || "nothing told"}`, draw(1 / 60, events);
       if (i % 30 === 0) await new Promise((done) => setTimeout(done, 0));
     }
-    return { before, found: probe.found, met: ["dash begins", "sock done", "swallowed", "burst", "pull", "bait", "leap"].filter((one) => met.has(one)) };
+    return { before, found: probe.found, met: ["dash begins", "sock done", "swallowed", "spat", "pull", "bait", "leap"].filter((one) => met.has(one)) };
   }, [sea, seconds]);
   console.log(`${told.found.length ? "BAD " : "ok  "} sea ${sea}: ${told.found.length} drawn for the first time in play, ${told.before} known before; ${told.met.join(", ")}`);
   for (const one of told.found) console.log(`       ${one}`);
@@ -49,6 +48,6 @@ const all = await Promise.all(seas.map(async (sea) => {
 }));
 await browser.close(), server.close();
 // A check that never met what it is for says nothing.
-const missed = process.argv[2] ? [] : ["dash begins", "sock done", "swallowed", "burst", "leap"].filter((one) => !all.some(({ met }) => met.includes(one)));
+const missed = process.argv[2] ? [] : ["dash begins", "sock done", "swallowed", "spat", "leap"].filter((one) => !all.some(({ met }) => met.includes(one)));
 console.log(missed.length ? `BAD  never met: ${missed.join(", ")}` : "ok   all of it was met");
 process.exitCode = missed.length || all.some(({ found }) => found.length) ? 1 : 0;

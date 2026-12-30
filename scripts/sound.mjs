@@ -69,12 +69,11 @@ if (finds) {
     const phase = t < 22 ? "running" : t < arrive ? "pulling" : "rests";
     const sea = { giant: { kind: fish[depth], width: 4 } };
     const giant = { state: "far", side: 1, of: fish[depth] };
-    frames.push([{ phase, depth, sea, you, view, inside: t < 2.8, creatures: [], giant }, []]);
+    frames.push([{ phase, depth, sea, you, view, inside: t < 1.1, creatures: [], giant }, []]);
   }
   const tell = (t, event) => frames[Math.round(t * 60)][1].push(event);
   tell(0, { kind: "swallowed", by: 7 });
-  for (let n = 1; n < 9; n++) tell(.45 + n * .26, { kind: "press", part: n / 8 });
-  tell(2.8, { kind: "burst" });
+  tell(1.1, { kind: "spat", id: 7, pearls: 2 });
   tell(4, { kind: "arrived" });
   tell(4.25, { kind: "song", x: -20, y: 6 });
   tell(9.25, { kind: "song", x: 20, y: 6 });
@@ -210,7 +209,7 @@ if (finds) {
     const { phase, place, sea, you, inside, view, giant, creatures } = rules.truth;
     for (const e of events) {
       counts[e.kind] = (counts[e.kind] ?? 0) + 1;
-      if (["seen", "swallowed", "burst", "sock", "pull", "arrived", "giant", "cross", "arm", "won"].includes(e.kind)) console.log((i * dt).toFixed(2), e.kind, e.state ?? e.to ?? "");
+      if (["seen", "swallowed", "spat", "sock", "pull", "arrived", "giant", "cross", "arm", "won"].includes(e.kind)) console.log((i * dt).toFixed(2), e.kind, e.state ?? e.to ?? "");
     }
     frames.push([{
       phase, place, depth: rules.truth.depth, since: rules.truth.since, sea: { id: sea.id, giant: sea.giant }, you: { x: you.x, width: you.width, sockOf: you.sockOf, dash: you.dash, breath: you.breath },
@@ -226,7 +225,7 @@ if (finds) {
     assert.equal(counts.won, 1);
     assert.equal(counts.evolve, 1);
   } else {
-    for (const cue of ["gulp", "bump", "seen", "swallowed", "press", "burst", "sock", "pull", "arrived"]) assert(counts[cue], cue);
+    for (const cue of ["gulp", "bump", "seen", "swallowed", "spat", "sock", "pull", "arrived"]) assert(counts[cue], cue);
     assert(frames.some(([, events]) => events.filter(e => e.kind === "gulp").length > 1), "shoal");
   }
 }

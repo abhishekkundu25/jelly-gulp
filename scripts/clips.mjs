@@ -99,7 +99,7 @@ const filming = async ([first, last, when, back, width, height, lead]) => {
     for (let p = 0; p < now.length; p += 4) { const d = Math.abs(now[p] - was[p]) + Math.abs(now[p + 1] - was[p + 1]) + Math.abs(now[p + 2] - was[p + 2]); (sum += d), d > 45 && many++; }
     was = now;
     if (i === when) level = truth.depth + 1;
-    const told = film.events.filter(({ kind }) => !["sip", "hint", "press", "seen", "light", "takes"].includes(kind)).map(({ kind, state }) => (state ? `${kind} ${state}` : kind));
+    const told = film.events.filter(({ kind }) => !["sip", "hint", "seen", "light", "takes"].includes(kind)).map(({ kind, state }) => (state ? `${kind} ${state}` : kind));
     rowsOf.push({ n, at: (i - when) / 60, x: you.x * k, y: you.y * k, camX: view.x * k, camY: view.y * k, camHigh: view.tall * k, pageX: width / 2 + (you.x - view.x) * scale, pageY: height / 2 - (you.y - view.y) * scale, pitch: (you.pitch * 180) / Math.PI, side: you.roll, width: you.width * k, mouth: you.mouth, size_: Math.max(you.width, it?.width ?? 0) * scale, pace: truth.pace, shape, itKind: it?.kind ?? "", itX: it && it.x * k, itY: it && it.y * k, itPitch: it && (it.pitch * 180) / Math.PI, itSide: it?.roll, itWidth: it && it.width * k, itPage: it && [width / 2 + (it.x - view.x) * scale, height / 2 - (it.y - view.y) * scale, (it.half ?? 1.2) * it.width * scale], differs: sum / (3 * width * height), changes: (100 * many) / (width * height), told });
     if (sent.length > 16) await Promise.all(sent.splice(0));
   }

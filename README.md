@@ -20,7 +20,7 @@ There are also 24 rare finds, from a rubber duck to a glass ship. Nobody meets a
 |---|---|
 | Swim | Point with the mouse, drag a finger, or use the arrow keys |
 | Dash | Hold the mouse button, Space or Shift. On a phone a second finger or the button in the corner. It costs some of your size |
-| Swallowed? | Press quickly to burst out again |
+| Caught? | You are out again in a second, one pearl poorer. Three pearls are a level |
 | Finds | F, or the button at the bottom |
 | Pause | P or Escape |
 | Sound | M, or the sign in the corner |

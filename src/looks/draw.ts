@@ -1,6 +1,5 @@
 import { guarded } from "../guard.ts";
 import bodied from "../body/bodied.glsl?raw";
-import cracks from "../body/cracks.glsl?raw";
 import mouth from "../body/mouth.glsl?raw";
 import belly from "../body/juice.glsl?raw";
 import { JUICE } from "../body/juice.ts";
@@ -139,7 +138,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
   const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uLamps: { value: lamps.texture }, uDark: { value: 0 }, uGate: { value: NOTHING }, uGateHow: { value: NOTHING }, uRoom: { value: NOTHING }, uEnds: { value: [0, 0] }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKeeps: { value: [0, 0, 0, 0] }, uKind: { value: [1, 2, 0] }, uArms: { value: [0, 0, 0] }, uFans: { value: 0 }, uRolls: { value: [0, 0] }, uNight: { value: NIGHT }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uShows: { value: 1 }, uLips: { value: [0, 0, 0, 0] }, uShimmer: { value: [0, 0, 0, 0] }, uTraits: { value: [0, 0, 0, 0] }, uOwnFins: { value: 0 }, uChange: { value: [0, 0] }, uTide: { value: [1, 1, 1] }, uGift: { value: [1, 1, 1] }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
   // The chip takes longest for these, so they are asked for first.
-  const solved = gpu.pass({ vertex: text(`${bodied}\n${swims}\n${mouth}\n${solvedVertex}`), fragment: text(`${cracks}\n${belly}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
+  const solved = gpu.pass({ vertex: text(`${bodied}\n${swims}\n${mouth}\n${solvedVertex}`), fragment: text(`${belly}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
   const near = gpu.pass({ vertex: text(`${swims}\n${creatureVertex}`), fragment: isBench ? text(`${belly}\n${creatureFragment}`, "SHOWN", "MINE") : text(creatureFragment, "SHOWN"), uniforms: shared, ...over }), distant = gpu.pass({ vertex: text(`${swims}\n${creatureVertex}`, "FAR"), fragment: text(creatureFragment, "FAR"), uniforms: shared, ...over });
   const whole = (own: string, more: { over?: boolean; adds?: boolean } = {}, ...defines: string[]) => gpu.pass({ vertex: text(full), fragment: text(own, ...defines), uniforms: shared, ...more });
   const netPass = whole(netFragment, {}, "TILE"), water = whole(seaFragment), ground = whole(seaFragment, { over: true }, "NEAR"), show = whole(showFragment, {}, "SHOWN"), raysPass = whole(raysFragment), lay = whole(layFragment, { adds: true });

@@ -50,9 +50,9 @@ const play = async ([seconds, seed, chip, dashes]) => {
     script.push(took), parts.rules.push(middle - from), parts.draws.push(took - middle + from), wait();
     if (events.some(({ kind }) => kind === "arrived")) arrived = i;
     // Nothing that is seen for the first time may cost anything.
-    const fresh = [...truth.creatures, ...truth.inside ? [{ kind: "a belly" }] : [], ...bodies.torn.length ? [{ kind: "somebody torn" }] : [], ...events].map(({ kind }) => kind).filter((kind) => !known.has(kind) && known.add(kind));
+    const fresh = [...truth.creatures, ...truth.inside ? [{ kind: "a belly" }] : [], ...events].map(({ kind }) => kind).filter((kind) => !known.has(kind) && known.add(kind));
     if (took > 5) late.push([took, time, middle - from, [...new Set(fresh)].join(", ")]);
-    const told = events.map(({ kind }) => kind).filter((kind) => ["burst", "pull", "swallowed", "rush", "ready", "arrived", "current", "giant"].includes(kind));
+    const told = events.map(({ kind }) => kind).filter((kind) => ["spat", "pull", "swallowed", "rush", "ready", "arrived", "current", "giant"].includes(kind));
     if (told.length) waits = 12;
     if (chip && (i % 240 === 120 || told.length || (waits > 0 && --waits === 0) || i === arrived + 60)) {
       const times = [];

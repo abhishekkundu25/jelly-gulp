@@ -25,7 +25,6 @@ uniform vec4 uRoom; // below 0 in z: a rod, and how much darker whoever holds it
 in float vGate; // below 0: beyond the lips through which it goes
 uniform int uPart; // 0 all of it, 1 only the near half of the lips, which lies before what goes in, 2 only its eyes, which lie before everything
 flat in vec2 vInner;
-flat in vec3 vTorn;
 #endif
 out vec4 outColor;
 uniform vec2 uChange; // how far a light has run through you, and how strong that is
@@ -125,9 +124,8 @@ void main() {
 
 #ifdef SOLVED
   // Only where one is going to see them.
-  vec2 torn = (what < 0.75 ? n.z > 0.0 : vTorn.z > 0.0) ? cracksAt(vRest, vTorn.y, what < 0.75 ? vTorn.z : vTorn.z > 0.0 ? max(1e-3, 1.25 * vTorn.z - 0.25) : 0.0) : vec2(0.0, 1.0);
   if (vGate < 0.0) discard;
-  if (torn.y < 0.0 || (uPart == 1 && (vMouth.x < 0.02 || vNear < -0.06 || what > 0.2) && what < 4.5) || (uPart == 2 && (what < 2.5 || what > 4.5))) discard;
+  if ((uPart == 1 && (vMouth.x < 0.02 || vNear < -0.06 || what > 0.2) && what < 4.5) || (uPart == 2 && (what < 2.5 || what > 4.5))) discard;
 #endif
   // What grows up from the ground ends at the waves, or it would be a wall in the sky.
   if (vHeart.w < 0.0 && vHeart.w > -1.5 && world > uTall - 2.0 && world > surfaceAt(vAt.x)) discard;
@@ -276,8 +274,8 @@ void main() {
       light = mix(light, mix(0.30 * water, vec3(0.040, 0.014, 0.090), cold) + 0.10 * sun * max(dot(n, LIGHT), 0.0) + COLD * 0.55 * smoothstep(0.16, 0.02, abs(high - edge - 0.06)), smoothstep(edge - wide, edge + wide, high));
     }
 #ifdef SOLVED
-    // Just before it bursts it blinks: two lids of its own jelly, and a line where they meet.
-    float shut = max(smoothstep(0.80, 0.94, vTorn.y), vMouth.x), glad = vMouth.y;
+    // It blinks: two lids of its own jelly, and a line where they meet.
+    float shut = vMouth.x, glad = vMouth.y;
     vec3 lid_ = water * 0.30 + sun * vec3(0.92, 0.95, 0.90) * (0.75 + 0.6 * max(dot(n, LIGHT), 0.0));
     if (glad > 0.01) {
       // Glad, its cheek comes up from below, round.
@@ -445,7 +443,6 @@ void main() {
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
   light += (1.0 - vYou) * vGlow * (0.45 * pale + 0.12);
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));
-  light += clamp(torn.x, 0.0, 1.0) * vec3(1.9, 1.5, 0.85);
 #endif
   // A mouth that opens is no line any more.
 #ifdef SOLVED

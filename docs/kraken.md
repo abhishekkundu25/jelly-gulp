@@ -8,7 +8,7 @@ Level 12 has two places. In the first one eats, and the kraken passes only as a 
 - Five arms, one at a time: from the left, from above, slowly from below, with two feints, and the last one quickly. "Left" is the side opposite of the kraken.
 - Each comes in, rolls up its tip for at least a second, reaches for where you are going to be, and lies there for 2.6 s with a golden tip. Gold is what one can bite.
 - Bitten off: the tip is a meal, juice like that of black cherries flies about, the kraken flinches, its ember gets brighter, it draws back a little, and it gets smaller.
-- It has got you: it fetches you with its mouth. The way out is that of every belly, but costs no pearl when one gets out by pressing. Whoever does not press loses one as anywhere.
+- It has got you: its arm holds you for a moment (`KRAKEN.has`), that costs a pearl as every catch does, and it flings you off. The fight goes on.
 - With each time that it gets you since your last bite the next arm is easier (`KRAKEN.mercy`).
 - After the fifth it lets go of the last two, shrinks to what one can swallow, sinks to its bed, and is swallowed from behind.
 - Whoever has lost all pearls begins the fight again, not the level.
@@ -24,6 +24,6 @@ Level 12 has two places. In the first one eats, and the kraken passes only as a 
 - At least two thirds of the curl are in the picture while it winds up, on narrow pages too. The curl lies behind the tip and beside it (`KRAKEN.arm.curls`). Where it comes in the edge glows (`flash.ts`).
 - An arm that has shown itself reaches, wherever one swims. When it lies there it drifts along, so that one goes on seeing its gold.
 - Nobody ever sees the root of an arm. The arm that one sees bends and lags behind the one of the rules by up to 4 units, so `KRAKEN.arm.hides` is 5.
-- At least 7 of 10 get out of its belly at four presses a second.
+- It holds nobody longer than about a second, takes one pearl for that, and comes again.
 
 `node tests/kraken.ts middle 20` plays it without pictures, `node scripts/fight.mjs middle 52` films it.

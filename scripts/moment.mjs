@@ -1,4 +1,4 @@
-// Pictures around the first time that something happens in the game: node scripts/moment.mjs <seed> <event> <from> <to> <every> <name> [size], as in 11 burst -1.2 1 0.12 burst
+// Pictures around the first time that something happens in the game: node scripts/moment.mjs <seed> <event> <from> <to> <every> <name> [size], as in 11 spat -1.2 1 0.12 caught
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { rolldown } from "rolldown";

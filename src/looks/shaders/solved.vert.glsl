@@ -16,7 +16,6 @@ out float vEnd; // 0 where the skin that has rolled in at the mouth ends
 out float vNear; // how far it lies on the side of whoever looks
 out vec2 vIn; // its place on the straight body, as the mouth is just now
 flat out vec2 vInner; // how far its heart is left behind, on the straight body
-flat out vec3 vTorn; // whether it is stretched over somebody, how near it is to bursting, and how far it has burst
 uniform int uBody;
 uniform vec3 uOwn; // the juice that is its own: what differs from that has just been swallowed
 uniform vec4 uGate, uGateHow, uRoom; // lips through which it goes into somebody (`aside.gate` in contract.ts): where, and which way is out; how wide, how much it is held to them, their tilt, and which side of them is drawn, 2 all of it. And the room in there
@@ -76,7 +75,7 @@ void main() {
   }
   vNormal = up, vRest = position, vFinish = finish, vLook = eachLook, vHeart = eachHeart, vCalm = max(uKind.x - position.x, 0.0) / uKind.y;
   vDye = mix(paint.rgb, mix(eachDye.rgb, b.dye, smoothstep(0.05, 0.40, distance(b.dye, uOwn)) * (eachDye.a == 1.0 ? 0.16 : 1.0)), paint.a);
-  vWay = vec3(normalize(ahead.xy + 1e-5), b.wide), vMouth = vec3(b.ring, max(b.covers, 0.0) * (1.0 - b.ring), b.open), vGlow = b.glow + 0.35 * max(-b.covers, 0.0), vTorn = vec3(b.isSock ? 1.0 : 0.0, b.strain, b.bursts);
+  vWay = vec3(normalize(ahead.xy + 1e-5), b.wide), vMouth = vec3(b.ring, max(b.covers, 0.0) * (1.0 - b.ring), b.open), vGlow = b.glow + 0.35 * max(-b.covers, 0.0);
   vInner = vec2(dot(b.lags, ahead.xy), dot(b.lags, b.frame[1].xy / b.wide)) / b.wide;
   vIn = vec2(uKind.x - b.inside.x, b.inside.y);
   float half_ = b.isSock ? LIP : station(3, 5, uBody).z;
@@ -98,7 +97,5 @@ void main() {
   }
   vAt = at.xy, vYou = eachDye.a > 0.5 && eachDye.a < 1.5 ? 1.0 : 0.0;
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
-  // Its face is gone when it bursts: no eye and no mouth ever flies about.
-  if (b.bursts > 0.0 && (finish.y > 2.5 || (finish.y > 0.2 && finish.y < 0.5) || isMouth)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   if (isMouth && (b.isSock || (half_ > 0.02 && uLips.w > 0.0))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
