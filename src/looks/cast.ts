@@ -24,8 +24,8 @@ const SHADES = { grove: { wide: 15, takes: 0.85, much: 0.12 }, roof: { wide: 9.5
 const VENTS: readonly Colour[] = [[1.0, 0.62, 0.74], [0.80, 0.66, 1.0], [1.0, 0.72, 0.56]];
 /** So far a current leans what sways in it, as an angle. */
 const LEANS = -0.45, flow: [number, number] = [0, 0];
-/** The light of a great fish as it runs through you: as bright as that of all others, and a little of white in it. */
-const tideOf = (kind: string): Colour | undefined => { const its = kindOf(lookOf(kind)).light, most = its && Math.max(...its); return its && (its.map((v) => mix(v / most!, 1, 0.12)) as unknown as Colour); };
+/** The light of a great fish as it runs through you: as bright as that of all others, and a little of white in it. Whoever has no light of its own has that of its juice. */
+const tideOf = (kind: string, juice: Colour): Colour => { const its = kindOf(lookOf(kind)).light ?? juice.map((v) => v ** 2.2), most = Math.max(...its); return its.map((v) => mix(v / most, 1, 0.12)) as unknown as Colour; };
 /** So many seconds the far shapes of a place take to come out of the water. */
 const COMES = 1.2;
 /** So much of its size a meal has in the belly, which leaves room for the heart. */
@@ -93,7 +93,8 @@ export function createCast() {
     const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, taken, trembles, startled, rows, self: form } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     // The new part takes the light of whoever melts in you, also when the next sea is there already.
-    if (!form.part) tide = tideOf(giantKind);
+    const great = form.part ? undefined : creatures.find(({ id }) => id === giant.id);
+    if (great) tide = tideOf(giantKind, juices[great.colour]!);
     const seen = (one: Creature): Drawn => {
       const isYou = one === you, want: Sign = isYou || (one.heldBy && one.heldBy !== you.id) ? SIGNS.none : one.isPast && one.fit === "sock" ? SIGNS.former : SIGNS[one.fit];
       let is = known.get(one.id);

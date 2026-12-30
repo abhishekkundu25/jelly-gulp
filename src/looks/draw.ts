@@ -157,10 +157,10 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
   const mine = createSelf();
   /** Your own shape is another one every now and then: only what is new of it goes to the chip. */
   function selfOf(self: Self, isTurned: boolean): Many {
-    const { skin: { position, normal, paint, finish, loose, index, turned }, made, moved } = mine.shape(self), name = isTurned ? "self turned" : "self", one = many.get(name) ?? new Many();
+    const { skin: { position, normal, paint, finish, loose, index, turned }, made, moved, isDyed } = mine.shape(self), name = isTurned ? "self turned" : "self", one = many.get(name) ?? new Many();
     many.set(name, one);
     if (one.made !== made) one.mesh.send("paint", paint, 4).send("finish", finish, 4).send("index", isTurned ? turned : index, 1), (one.made = made);
-    if (one.told !== moved) one.mesh.send("position", position, 3).send("normal", normal, 3).send("place", loose, 2), (one.told = moved);
+    if (one.told !== moved) one.mesh.send("position", position, 3).send("normal", normal, 3).send("place", loose, 2), isDyed && one.mesh.send("paint", paint, 4), (one.told = moved);
     return one;
   }
   /** In a sea of warm colours your light is cool and your rim dark, or you would be lost in it. Where all is pale the rim is dark too. */

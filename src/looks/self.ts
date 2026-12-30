@@ -9,13 +9,13 @@ export interface Self { readonly form: number; readonly grown: number; readonly 
 export interface Lit { readonly skin: Colour; readonly shimmer: readonly number[]; readonly traits: readonly number[]; readonly gift: readonly number[]; readonly shines: number; /** So high its trunk is where 1 is the length of its front. */ readonly tall: number }
 
 /** Two shapes with the same points, and when each point goes from the one to the other. */
-interface Pair { readonly from: Skin; readonly to: Skin; readonly begins: Float32Array | null }
+interface Pair { readonly from: Skin; readonly to: Skin; readonly begins: Float32Array | null; /** What both forms have gets another colour on the way. */ readonly isDyed?: boolean }
 /** A fin that opens needs so much of the whole time, and its tip comes so much later than its foot. An old one begins to fold so late. */
 const OPENS = 0.60, TIPS = 0.30, FOLDS = 0.40, /** Milliseconds for that with each picture. */ MUCH = 0.5;
 
 export function createSelf() {
   let pair: Pair | null = null, name = "", at = -1, made_ = 0, moved = 0;
-  const position = { of: new Float32Array(0) }, normal = { of: new Float32Array(0) }, loose = { of: new Float32Array(0) };
+  const position = { of: new Float32Array(0) }, normal = { of: new Float32Array(0) }, loose = { of: new Float32Array(0) }, paint = { of: new Uint8Array(0) };
   /** The shapes at both ends of what you go through as a form: young and grown up, and then this one and the young next one, each with the fins of both, folded or not. */
   const ENDS = {
     young: (n: number) => { const one = { look: formOf(n), there: 1, grown: 0 }; return [[one], one] as const; },
@@ -46,21 +46,22 @@ export function createSelf() {
     // The others are half open before the old fins go into their feet: you are never without.
     const from = endOf("leaves", form), to = endOf("arrives", form), begins = new Float32Array(from.position.length / 3), far = ({ position: p }: Skin, i: number): number => p[3 * i]! ** 2 + p[3 * i + 1]! ** 2 + p[3 * i + 2]! ** 2;
     for (let i = 0; i < begins.length; i++) { const what = from.finish[4 * i + 1]!, isFin = what > 0.75 && what < 2.5; begins[i] = !isFin ? 0.10 : far(to, i) > far(from, i) ? TIPS * from.finish[4 * i + 3]! : FOLDS; }
-    return { from, to, begins };
+    return { from, to, begins, isDyed: from.paint.some((v, i) => v !== to.paint[i]) };
   }
   const between = (a: readonly number[], b: readonly number[], part: number): number[] => a.map((v, i) => mix(v, b[i]!, part));
   return {
     /** The shape as it is now, and how often it has been made anew and its points have moved. */
-    shape(self: Self): { readonly skin: Skin; readonly made: number; readonly moved: number } {
+    shape(self: Self): { readonly skin: Skin; readonly made: number; readonly moved: number; readonly isDyed: boolean } {
       const asked = `${self.form}${self.part ? " goes over" : ""}${formOf(self.form).name}`, isNew = asked !== name;
-      if (isNew) made_++, (pair = pairOf(self)), (name = asked), (at = -1), (position.of = new Float32Array(pair.from.position)), (normal.of = new Float32Array(pair.from.normal)), (loose.of = new Float32Array(pair.from.loose));
-      const { from, to, begins } = pair!, part = self.part || self.grown, hasMoved = isNew || Math.abs(part - at) > (begins ? 0 : 0.01);
+      if (isNew) made_++, (pair = pairOf(self)), (name = asked), (at = -1), (position.of = new Float32Array(pair.from.position)), (normal.of = new Float32Array(pair.from.normal)), (loose.of = new Float32Array(pair.from.loose)), (paint.of = new Uint8Array(pair.from.paint));
+      const { from, to, begins, isDyed = false } = pair!, part = self.part || self.grown, hasMoved = isNew || Math.abs(part - at) > (begins ? 0 : 0.01);
       if (hasMoved) {
         moved++, (at = part);
         for (let i = 0; i < position.of.length; i++) { const at = (i / 3) | 0, k = begins ? smooth(0, 1, clamp((part - begins[at]!) / OPENS)) : part; if (begins && i % 3 === 0) loose.of[2 * at] = mix(from.loose[2 * at]!, to.loose[2 * at]!, k); position.of[i] = mix(from.position[i]!, to.position[i]!, k), (normal.of[i] = mix(from.normal[i]!, to.normal[i]!, k)); }
       }
+      if (hasMoved && begins && isDyed) for (let i = 0; i < paint.of.length; i++) paint.of[i] = mix(from.paint[i]!, to.paint[i]!, smooth(0, 1, clamp((part - begins[i >> 2]!) / OPENS)));
       ahead(self.form);
-      return { skin: { ...from, position: position.of, normal: normal.of, loose: loose.of }, made: made_, moved };
+      return { skin: { ...from, position: position.of, normal: normal.of, loose: loose.of, paint: paint.of }, made: made_, moved, isDyed };
     },
     lit({ form, part }: Self): Lit {
       const a: Look = formOf(form), b = formOf(form + 1), k = smooth(0.15, 0.8, part);
