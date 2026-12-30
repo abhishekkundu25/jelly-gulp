@@ -47,6 +47,8 @@ export const FEEL = {
   puff: { often: 1.5, damp: 0.42 },
   /** How quickly it gets larger. */
   grows: 1.2,
+  /** Whoever has been swallowed whole is drawn inwards within so many seconds, its tail so much later than its nose, to this place along the belly. And so long the ring of the lips needs to shut behind it. */
+  drawn: { goes: 0.52, later: 0.12, middle: 0.40, shuts: 0.16, /** And it needs so long until it is as wide and as long as it is by itself. */ settles: 0.42 },
   /** What swims in it: how far it is left behind for each width a second, squared, and how it swings after. */
   inside: { much: 0.0060, damp: 0.12, most: 0.07 },
 } as const;
@@ -173,6 +175,17 @@ export class Body {
   readonly looks = calm();
   /** The one that it is stretching itself over, and how far it has got, 0 to 1. */
   over: { readonly prey: Body; part: number; readonly from: number; /** Where on that one its lips were at first. */ readonly start: number } | null = null;
+  /**
+   * Somebody has pulled itself over it to the end: it lies in that one just as it lay under the skin, and is drawn inwards from there. Where each of its joints lies: how far along
+   * the spine of the other one, and beside that place on ahead, up and to the side, all in widths of that one. How far it has got, and as wide and long as it is at first and at last.
+   */
+  drawn: { readonly host: Body; readonly from: Float64Array; readonly wide: readonly [number, number]; age: number; part: number } | null = null;
+  /** Whom it has just swallowed whole: its skin lies around that one, and gets tighter with it. */
+  private filled: Body | null = null;
+  /** It goes over from as long and wide as it was over somebody: its eyes and its fins grow with it, and do not jump. */
+  private settles: { age: number; long: number; was: number } | null = null;
+  /** The ring of its lips still closes behind that one: 1 as wide as it was, 0 shut. */
+  private closes = 0;
   /** How often it swings by itself, and how much slower that is than one that is 1 wide. */
   clock = 1;
   private slow = 1;
@@ -231,13 +244,42 @@ export class Body {
     for (let j = 0; j < this.speed.length; j++) this.speed[j] = FEEL.strain.flies * (0.7 + 0.6 * Math.abs(Math.sin(12.9 * j)));
   }
 
-  /** It has pulled itself over the other one, and is that large from now on. Nothing moves by that. */
+  /** It has pulled itself over the other one, and is going to be that large. Nothing moves by that: from as wide and as long as it is just now it goes over to what it is by itself. */
   takesOver(lead: Lead): void {
-    const long = this.long, was = this.width;
-    this.over = null, this.size.at = lead.width, this.size.speed = 0, this.pushX = this.pushY = 0, this.stands(lead), this.isHeld = true;
-    this.stretch.at = clamp(long / (this.skin.long * lead.width) - 1, -0.22, 0.40);
-    const { out, skin, speed } = this;
-    for (let j = 0; j < out.length; j++) speed[j]! *= 0.15, out[j] = Math.max(-0.22, ((out[j]! + skin.radius[j]!) * was * Math.sqrt(1 + this.stretch.at)) / lead.width - skin.radius[j]!);
+    this.settles = { age: 0, long: this.long, was: this.width }, this.over = null, this.closes = 1, this.pushX = this.pushY = 0, this.stands(lead), this.isHeld = true;
+    for (let j = 0; j < this.speed.length; j++) this.speed[j]! *= 0.15;
+  }
+
+  /** It is in `host` from now on, and gets as wide as `ends` there. Nothing of it moves by that. */
+  goesInto(host: Body, ends: number): void {
+    const from = new Float64Array(4 * JOINTS), w = host.width;
+    for (let i = 0; i < JOINTS; i++) {
+      const x = this.at[2 * i]!, y = this.at[2 * i + 1]!, z = this.deep[i]!;
+      let s = 0, least = Infinity;
+      for (let n = 0; n <= 60; n++) { const [px, py, pz] = host.place(n / 60), far = Math.hypot(px - x, py - y, pz - z); if (far < least) least = far, s = n / 60; }
+      const [px, py, pz] = host.place(s), { ox, oy, oz, ax, ay, az } = host.frame(s), dx = (x - px) / w, dy = (y - py) / w, dz = (z - pz) / w;
+      from.set([s, dx * ax + dy * ay + dz * az, dx * ox + dy * oy + dz * oz, dx * (ay * oz - az * oy) + dy * (az * ox - ax * oz) + dz * (ax * oy - ay * ox)], 4 * i);
+    }
+    this.drawn = { host, from, wide: [this.width / w, ends], age: 0, part: 0 }, this.within = null, host.filled = this;
+  }
+  /** How much of it has melted in there, 0 to 1. */
+  melts = 0;
+  /** It has melted. */
+  goesOut(): void { if (this.drawn?.host.filled === this) this.drawn.host.filled = null; }
+  /** Along the spine of the one that it is in, nearer to its belly and shorter, its nose first and its tail last. */
+  private sinks(dt: number): void {
+    const drawn = this.drawn!, { host, from, wide: [first, last] } = drawn, { lay, tops } = this, { goes, later, middle } = FEEL.drawn;
+    drawn.age += dt, drawn.part = smooth(0, 1, drawn.age / goes);
+    const w = host.width, half = (0.5 * last * (1 - this.melts) * this.skin.long * w) / host.long, a = from[0]!, b = from[4 * (JOINTS - 1)]!;
+    this.size.at = w * mix(first, last, drawn.part) * (1 - this.melts), this.size.speed = 0, this.stretch.at *= Math.exp(-dt / (0.4 * goes)), this.stretch.speed = 0;
+    for (let i = 0; i < JOINTS; i++) {
+      const part = smooth(0, 1, (drawn.age - (later * i) / (JOINTS - 1)) / goes), s = mix(from[4 * i]!, middle + half * (2 * ((from[4 * i]! - a) / (b - a || 1)) - 1), part), [x, y, z] = host.place(s), { ox, oy, oz, ax, ay, az } = host.frame(s), k = w * (1 - part), ahead = k * from[4 * i + 1]!, up = k * from[4 * i + 2]!, side = k * from[4 * i + 3]!;
+      this.at[2 * i] = lay[3 * i] = x + ahead * ax + up * ox + side * (ay * oz - az * oy), this.at[2 * i + 1] = lay[3 * i + 1] = y + ahead * ay + up * oy + side * (az * ox - ax * oz), this.deep[i] = lay[3 * i + 2] = z + ahead * az + up * oz + side * (ax * oy - ay * ox);
+      const soon = 1 - Math.exp(-dt / 0.10);
+      tops[3 * i]! += (ox - tops[3 * i]!) * soon, tops[3 * i + 1]! += (oy - tops[3 * i + 1]!) * soon, tops[3 * i + 2]! += (oz - tops[3 * i + 2]!) * soon;
+    }
+    // Under a skin it has no face, only its colour. And its fins lie down against it, those of its tail last.
+    for (let i = 0; i < ALONG; i++) { const s = i / (ALONG - 1), want = 0.85 * smooth(0.45, 0.80, s) * smooth(0, 0.6 * goes, drawn.age - 0.6 * goes * s); this.covers[i] = -1, this.folds[i] = Math.max(this.folds[i]!, want); }
   }
 
   /** The same in a sea where all is so many times smaller. */
@@ -245,6 +287,7 @@ export class Body {
     for (let i = 0; i < this.at.length; i++) this.at[i]! /= by;
     for (let i = 0; i < JOINTS; i++) this.deep[i]! /= by;
     for (const one of [this.size, ...this.runs, ...this.beside]) one.at /= by, one.speed /= by;
+    if (this.settles) this.settles.long /= by, this.settles.was /= by;
     this.lipX /= by, this.lipY /= by;
   }
 
@@ -257,26 +300,34 @@ export class Body {
   step(lead: Lead, dt: number): void {
     this.isYours = lead.isLed;
     this.time += dt, this.glow *= Math.exp(-dt / 1.1);
-    follow(this.size, lead.width, FEEL.grows, dt), this.times();
+    if (this.settles) {
+      const { settles, stretch } = this, part = smooth(0, 1, (settles.age += dt) / FEEL.drawn.settles);
+      this.size.at = mix(settles.was, lead.width, part), this.size.speed = 0;
+      stretch.at = mix(settles.long, this.skin.long * lead.width, part) / (this.skin.long * this.size.at) - 1, stretch.speed = 0;
+      if (part >= 1) this.settles = null;
+    } else if (!this.drawn) follow(this.size, lead.width, FEEL.grows, dt);
+    this.times(), this.closes = Math.max(0, this.closes - dt / FEEL.drawn.shuts);
     // How it is flung about comes from its middle as something heavy, which the rules lead: so it is smooth, whatever they do, and no difference of two pictures is in it.
     const { over, clock, runs } = this, w = this.width, heavy = 2.4 * clock, k = 6.2832 * heavy;
     follow(runs[0], lead.x, heavy, dt), follow(runs[1], lead.y, heavy, dt);
     this.pushX = (k * k * (lead.x - runs[0].at) - 2 * k * runs[0].speed) / w, this.pushY = (k * k * (lead.y - runs[1].at) - 2 * k * runs[1].speed) / w;
     const cos = noseX(lead), sin = noseY(lead), forward = this.pushX * cos + this.pushY * sin, { long, flat, inside, mouth } = FEEL;
     if (this.skin.opens) swing(this.puff, this.puffs, FEEL.puff.often * clock, FEEL.puff.damp, dt);
-    swing(this.stretch, clamp(long.much * forward + FEEL.press.long * this.dash, -0.6 * long.most, long.most), clock, long.damp, dt), swing(this.flat, 0, clock, flat.damp, dt);
+    if (!this.settles) swing(this.stretch, clamp(long.much * forward + FEEL.press.long * this.dash, -0.6 * long.most, long.most), clock, long.damp, dt);
+    swing(this.flat, 0, clock, flat.damp, dt);
     swing(this.lags[0], clamp(-inside.much * this.pushX * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt), swing(this.lags[1], clamp(-inside.much * this.pushY * this.jelly, -inside.most, inside.most), 0.8 * clock, inside.damp, dt);
     this.keeps = Math.max(0, this.keeps - dt), this.dashes = this.dash > 0.02 ? this.dashes + dt : 0;
     swing(this.mouth, over ? 1 - smooth(0.93, 1, over.part) : this.skin.lips ? 0 : Math.max(lead.mouth, this.keeps > 0 ? 1 : 0), mouth.often, mouth.damp, dt), this.mouth.at = clamp(this.mouth.at, -0.30, 1.25);
-    this.face += ((over ? 1 : 0) - this.face) * (1 - Math.exp(-dt / (over ? 0.05 : 0.13)));
+    this.face += ((over ? 1 : 0) - this.face) * (1 - Math.exp(-dt / (over ? 0.05 : 0.17)));
     if (over) this.slides = mix(0.36, 0.60, smooth(0, 1, over.part));
     if (over) this.gape += (0.40 - this.gape) * (1 - Math.exp(-dt / 0.04));
     else if (lead.mouth > 0.02 && !this.keeps) this.gape += (Math.min(lead.gape, this.widest) - this.gape) * (1 - Math.exp(-dt / 0.02));
     swing(this.leans, over ? 0 : lead.mouth * clamp(lead.aims, -0.8, 0.8), 6, 0.6, dt);
     this.points(lead, dt);
-    if (over) this.pull(dt);
+    if (this.drawn) this.sinks(dt);
+    else if (over) this.pull(dt);
     else this.swims(lead, dt);
-    this.frames(), this.fill(), this.skins(dt), this.flows(dt);
+    this.frames(dt), this.fill(), this.skins(dt), this.flows(dt);
   }
 
   /** Where each joint points: the head as the rules say, and the others as the one before them, a little later. */
@@ -338,8 +389,8 @@ export class Body {
   private readonly lay = new Float64Array(3 * JOINTS);
 
   /** At each joint: which way it goes on ahead, and which way its back looks, with its lean. */
-  private frames(): void {
-    const { at, deep, tops, roll, backs, ways } = this;
+  private frames(dt = 0): void {
+    const { at, deep, tops, roll, backs, ways, settles } = this;
     for (let i = 0; i < JOINTS; i++) {
       const p = Math.max(0, i - 1), q = Math.min(JOINTS - 1, i + 1);
       let ax = at[2 * p]! - at[2 * q]!, ay = at[2 * p + 1]! - at[2 * q + 1]!, az = deep[p]! - deep[q]!;
@@ -354,7 +405,14 @@ export class Body {
       let bx = ay * oz - az * oy, by = az * ox - ax * oz, bz = ax * oy - ay * ox;
       const near = bz < 0 ? -1 : 1, c = Math.cos(roll[i]!), s = near * Math.sin(roll[i]!) * Math.abs(bz);
       bx *= s, by *= s, bz *= s;
-      backs[3 * i] = c * ox + bx, backs[3 * i + 1] = c * oy + by, backs[3 * i + 2] = c * oz + bz, ways[3 * i] = ax, ways[3 * i + 1] = ay, ways[3 * i + 2] = az;
+      let tx = c * ox + bx, ty = c * oy + by, tz = c * oz + bz;
+      if (settles) {
+        // Its back turns round its spine to where it belongs, from where that of the other one was, all of it the same way round. It never changes sides at once.
+        const px = backs[3 * i]!, py = backs[3 * i + 1]!, pz = backs[3 * i + 2]!, on = px * tx + py * ty + pz * tz, across = ax * (py * tz - pz * ty) + ay * (pz * tx - px * tz) + az * (px * ty - py * tx), angle = Math.atan2(across, on), turn = (angle < -2.6 ? angle + 2 * Math.PI : angle) * (1 - Math.exp(-dt / (0.32 * FEEL.drawn.settles)));
+        const cos = Math.cos(turn), sin = Math.sin(turn), dot = (px * ax + py * ay + pz * az) * (1 - cos);
+        tx = px * cos + (ay * pz - az * py) * sin + ax * dot, ty = py * cos + (az * px - ax * pz) * sin + ay * dot, tz = pz * cos + (ax * py - ay * px) * sin + az * dot;
+      }
+      backs[3 * i] = tx, backs[3 * i + 1] = ty, backs[3 * i + 2] = tz, ways[3 * i] = ax, ways[3 * i + 1] = ay, ways[3 * i + 2] = az;
     }
   }
   private readonly is = { ox: 0, oy: 0, oz: 0, ax: 0, ay: 0, az: 0 };
@@ -428,6 +486,18 @@ export class Body {
         if (Math.abs(away) < 2.2) for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k, off = Math.abs(k - poke.k) % AROUND, aside = Math.min(off, AROUND - off) / 1.9, much = high * Math.exp(-away * away - aside * aside); if (much > 0.02) held[j] = Math.max(held[j]!, much + 0.2 * Math.max(0, this.out[j]!)); }
       }
     }
+    if (this.filled) {
+      // Its skin lies close around what it has swallowed whole, wherever that is just now.
+      const prey = this.filled, { from, part } = prey.drawn!, a = mix(from[0]!, FEEL.drawn.middle, part), b = mix(from[4 * (JOINTS - 1)]!, FEEL.drawn.middle, part), half = (0.5 * prey.skin.long * prey.width * part) / this.long, first = a - half, last = b + half;
+      for (let i = 0; i < ALONG; i++) {
+        const there = (i / (ALONG - 1) - first) / (last - first || 1);
+        // Around it there is only a thin wall, so that one sees it until it has melted.
+        this.covers[i] = Math.max(this.covers[i]!, 0.80 * smooth(-0.12, 0.08, there) * smooth(1.12, 0.92, there) * (1 - 0.9 * smooth(0.2, 0.9, prey.glow)));
+        if (there < 0 || there > 1) continue;
+        const u = there * (ALONG - 1), n = Math.min(ALONG - 2, Math.floor(u)), t = u - n;
+        for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k; held[j] = Math.max(held[j]!, (mix(prey.thick(n, k), prey.thick(n + 1, k), t) * prey.width * 1.04) / w + 0.03 - skin.radius[j]!); }
+      }
+    }
     if (over) {
       const { prey, part, start } = over, rim = prey.long * mix(start, -0.03, part), long = this.long, pw = prey.width;
       for (let i = 0; i < ALONG; i++) {
@@ -463,7 +533,7 @@ export class Body {
   }
   /** The ring of its lips just now: half as wide it is, and how far behind the nose it lies. */
   lips(): readonly [half: number, back: number] {
-    const half = this.over || this.skin.lips ? 0 : clamp(this.mouth.at, 0, 1.1) * Math.min(0.40, this.gape), e = Math.min(EDGES - 1.01, half * EDGES), i = Math.floor(e), { edges } = this.skin;
+    const half = this.closes > 0 ? LIP * smooth(0, 1, this.closes) : this.over || this.skin.lips ? 0 : clamp(this.mouth.at, 0, 1.1) * Math.min(0.40, this.gape), e = Math.min(EDGES - 1.01, half * EDGES), i = Math.floor(e), { edges } = this.skin;
     return [half, edges[i]! + (edges[i + 1]! - edges[i]!) * (e - i)];
   }
   /** How much there is of its meals on their way in at a place from nose to tail, about 0 to 1. Its flesh makes room for that. */
@@ -486,7 +556,7 @@ export class Body {
   private skins(dt: number): void {
     const { out, speed, held, clock, over, within } = this;
     if (this.bursts >= 0) { for (let j = 0; j < out.length; j++) (out[j]! += speed[j]! * dt), (speed[j]! *= Math.exp(-2 * dt)); return; }
-    const full = FEEL.strain.swells * this.strain ** 1.5, isTight = !!over || !!within, one = this.cell, { ball } = this.skin;
+    const full = FEEL.strain.swells * this.strain ** 1.5, isTight = !!over || !!within || !!this.filled, one = this.cell, { ball } = this.skin;
     for (let j = 0; j < out.length; j++) {
       const least = held[j]!, to = Math.max(full + (ball ? this.puff.at * ball.out[Math.floor(j / AROUND)]! : 0), least);
       if (ball && !isTight && this.puff.at > 0.01) { out[j]! += (to - out[j]!) * (1 - Math.exp(-dt / 0.03)), (speed[j] = 0); continue; }
@@ -508,7 +578,7 @@ export class Body {
 
   /** Writes all that the shader has to know into its rows of the texture, four numbers for each station. */
   write(to: Float32Array, row: number, fromX: number, fromY: number, off: Float32Array): void {
-    const { out, dye, beat, fins, mouth } = this, wide = 4 * ALONG, first = row * BODY_ROWS * wide, w = this.width, slim = 1 / Math.sqrt(1 + (this.over ? 0 : this.stretch.at)), deep = FEEL.beat.deep * mix(0.5, 1, clamp(0.25 * Math.hypot(this.runs[0].speed, this.runs[1].speed) / w));
+    const { out, dye, beat, fins, mouth } = this, wide = 4 * ALONG, first = row * BODY_ROWS * wide, w = this.width, slim = 1 / Math.sqrt(1 + (this.over ? 0 : this.settles ? this.stretch.at * smooth(0, 1, this.settles.age / FEEL.drawn.settles) : this.stretch.at)), deep = FEEL.beat.deep * mix(0.5, 1, clamp(0.25 * Math.hypot(this.runs[0].speed, this.runs[1].speed) / w));
     // With its mouth open it turns a little to whoever looks, or one would see only the edge of it, and leans to where it goes.
     const faces = Math.max(0, mouth.at) * (0.35 + this.gape);
     for (let i = 0; i < ALONG; i++) {
