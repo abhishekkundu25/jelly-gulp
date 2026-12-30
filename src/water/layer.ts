@@ -1,5 +1,5 @@
 import type { Colour, Layer, Scene } from "../contract.ts";
-import { clamp } from "../core.ts";
+import { clamp, mix, smooth } from "../core.ts";
 import { groundAt, seenAt } from "../seas/ground.ts";
 import { Mesh, type Gpu, type Uniforms } from "../picture/gl.ts";
 import ribbonFragment from "./ribbon.frag.glsl?raw";
@@ -19,8 +19,9 @@ export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, has
   const most = MOST.clouds + MOST.drops + MOST.spray + MOST.bubbles + MOST.grains + MOST.rings + TRAIL, place = new Float32Array(4 * most), dye = new Float32Array(4 * most), look = new Float32Array(4 * most), mesh = new Mesh(), pass = gpu.pass({ vertex, fragment: own, uniforms: shared, over: true, side: "both" });
   return {
     prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachDye", dye, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 4, 1); },
-    draw({ truth: { view, trail, sea: { look: { juices } } }, water }: Scene) {
-      const { clouds, drops, bubbles, grains, rings } = water as Clouds;
+    draw({ truth: { view, trail, sea: { look: { juices } } }, water, bodies }: Scene) {
+      // The bench has no bodies.
+      const spits = bodies?.aside.spits, { clouds, drops, bubbles, grains, rings } = water as Clouds;
       let count = 0;
       ([[clouds, 0], [drops, 1], [bubbles, 2], [grains, 3], [rings, 4]] as const).forEach(([{ data, count: many }, kind]) => {
         if (!kind && !hasClouds) return;
@@ -35,8 +36,10 @@ export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, has
         }
       });
       // What you have lost: pearls of clear jelly with a drop of juice in each. They are round and shine from the first moment, and get a rim of gold once they can be eaten.
-      for (const { x: atX, y: atY, radius, colour, left, seed } of trail) {
-        const gone = 1 - left, x = atX - view.x, y = atY - view.y + 0.3 * radius * Math.sin(24 * gone + 6.28 * seed) * clamp(8 * gone), size = radius * clamp(0.10 + 80 * gone) * clamp(0.3 + 5 * left), tint = PEARLS[colour] ?? juices[colour]!;
+      for (const { x: toX, y: toY, radius, colour, left, seed, isLost, age = 9 } of trail) {
+        // What somebody has had of you comes out of its mouth after you, one after the other: first that way, and in a bend to where it stays.
+        const comes = isLost && spits && age < 1 ? smooth(0.12 + 0.22 * seed, 0.60 + 0.35 * seed, age) : 1, bends = 2 * comes * (1 - comes), stays = comes ** 2, [atX, atY] = comes < 1 ? [mix(spits!.x + bends * spits!.outX, toX, stays), mix(spits!.y + bends * spits!.outY, toY, stays)] : [toX, toY];
+        const gone = 1 - left, x = atX - view.x, y = atY - view.y + 0.3 * radius * Math.sin(24 * gone + 6.28 * seed) * clamp(8 * gone), size = radius * clamp(0.10 + 80 * gone) * clamp(10 * comes) * clamp(0.3 + 5 * left), tint = PEARLS[colour] ?? juices[colour]!;
         if (count >= most || Math.abs(x) > 0.5 * view.wide + 3 * size || Math.abs(y) > 0.5 * view.tall + 3 * size) continue;
         const i = 4 * count++;
         place[i] = x, place[i + 1] = y, place[i + 2] = 2 * size, place[i + 3] = 5;

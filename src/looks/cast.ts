@@ -113,9 +113,9 @@ export function createCast() {
       // One that waits with a light is hardly more than a shade behind it, until you have bitten.
       const bite = scene.bodies.aside.bite?.id === one.id ? scene.bodies.aside.bite : undefined, lit = bite?.lit || one.lit, shy = one.lit !== undefined && one.fit !== "food" && !one.isPast ? 0.62 * clamp(lit ?? 0) : 0;
       const roll = one.bitten && row === undefined && Math.cos(one.pitch) < 0 ? -1 : one.roll;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: isYou && row !== undefined ? rows[4 * 32 * BODY_ROWS * row + 3]! : one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: { ...form, tide } }), open: one.blown ?? 0, ...(lit !== undefined && { lit, bow: [bite?.x ?? 0, bite?.y ?? 0, -1 - shy] as const }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: turnedOf(rows, 4 * (32 * BODY_ROWS * row + 3), one.roll) }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x + (isYou ? scene.bodies.aside.x : 0), y: one.y - view.y + (isYou ? scene.bodies.aside.y : 0), width: isYou && row !== undefined ? rows[4 * 32 * BODY_ROWS * row + 3]! : one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: { ...form, tide } }), open: one.blown ?? 0, ...(lit !== undefined && { lit, bow: [bite?.x ?? 0, bite?.y ?? 0, -1 - shy] as const }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: turnedOf(rows, 4 * (32 * BODY_ROWS * row + 3), one.roll) }) };
     };
-    const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], who: Creature[] = [], smaller: Drawn[] = [], sock: Drawn[] = [];
+    const { aside } = scene.bodies, host = creatures.find(({ id }) => id === (aside.by || inside?.by)), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], who: Creature[] = [], smaller: Drawn[] = [], sock: Drawn[] = [];
     for (const one of creatures) {
       if (one === host || (one.heldBy === you.id && one.id !== you.sockOf)) continue;
       const it = guarded(`the look of ${one.kind}`, () => seen(one), null);
@@ -136,7 +136,7 @@ export function createCast() {
     if (me.row !== undefined && meals.length) self.push({ ...me, part: 2 });
     // On your way through its lips you are before whoever swallows you as far as you are not in yet, with the near half of the lips before you, and what is in already is seen through its skin. Then all of you is.
     if (host) {
-      const its = seen(host), { gate } = scene.bodies.aside, [inX, inY, ...large] = gate?.room ?? [0, 0, 0, 0];
+      const its = seen(host), { gate } = aside, [inX, inY, ...large] = gate?.room ?? [0, 0, 0, 0];
       const through = (side: number): Drawn[] => self.filter((one) => side !== 1 || one.row !== undefined).map((one) => (one.row === undefined || !gate ? one : { ...one, gate: [gate.x - view.x, gate.y - view.y, gate.outX, gate.outY, gate.wide, gate.much, gate.tilt, side, ...(side > 0 ? [0, 0, 0, 0] : [inX - view.x, inY - view.y, ...large]), gate.floor, gate.ceil] }));
       self.splice(0, self.length, ...(!gate?.isOpen ? [...through(0), its] : [...(gate.isCut ? [...through(-1), its, ...through(1)] : [its, ...through(2)]), { ...its, part: 1 as const }]));
     }
@@ -151,7 +151,7 @@ export function createCast() {
     // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
     const lights = (flashes ??= withForms.here?.createFlashes() ?? null)?.(scene) ?? none, here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
     const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
-    const { dark } = truth, night = dark && { much: dark.much, at: (x: number, y: number) => parts.later!.lightAt(dark, x + view.x, y + view.y), lamps: dark.glows.map(({ x, y, reach, much, light: [r, g, b] }) => ({ x: x - view.x, y: y - view.y, wide: reach, high: reach, way: 0, light: [r, g, b] as const, much })) };
+    const { dark } = truth, night = dark && { much: dark.much, at: (x: number, y: number) => parts.later!.lightAt(dark, x + view.x, y + view.y), lamps: dark.glows.map(({ of, x: atX, y: atY, reach, much, light: [r, g, b] }) => ({ x: atX - view.x + (of === "you" ? scene.bodies.aside.x : 0), y: atY - view.y + (of === "you" ? scene.bodies.aside.y : 0), wide: reach, high: reach, way: 0, light: [r, g, b] as const, much })) };
     const { finds } = scene;
     return { ...(night && { dark: night }), far, stones: [...stones(truth, grown, exists), ...stood.near, ...(finds?.stones ?? [])], under, all: [...all, ...(finds?.all ?? [])], self: [...self, ...(finds?.self ?? [])], clouds: (thick ??= withForms.here?.createThick() ?? null)?.(scene), flashes: { ...lights, patches: [...lights.patches, ...stood.shines, ...hidden, ...(finds?.flashes?.patches ?? [])] } };
   };
