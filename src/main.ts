@@ -135,6 +135,7 @@ function open(): void {
   const told = window.loading?.done();
   if (told?.at) hand.mouse(...told.at);
   if (told?.isPressed) rules.press();
+  document.querySelector<HTMLLinkElement>("link[rel=icon]")!.href = "./icon-48.png";
   if (import.meta.env.PROD) void navigator.serviceWorker?.register("./sw.js").catch(() => { /* Then it can only be played with a net. */ });
 }
 function frame(now: number): void {
