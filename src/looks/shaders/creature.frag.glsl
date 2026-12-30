@@ -211,7 +211,7 @@ void main() {
 #endif
 #ifdef SOLVED
     // Of whoever lies under your skin the thin parts would drown in that: there they have their own full colour, never a dark one, and a fine light rim.
-    light = mix(light, vDye * vDye * (0.86 + 0.30 * ray) + (0.25 + 0.75 * vDye) * 0.70 * edge * edge, 0.80 * underSkin());
+    light = mix(light, vDye * vDye * (0.86 + 0.30 * ray) + 0.7 * vDye * edge * edge, 0.8 * underSkin());
     // Those beside a belly are no more than a veil while somebody sits in there.
     sharp *= 1.0 - 0.85 * vMouth.y * smoothstep(0.12, 0.30, abs(vRest.z));
 #endif
@@ -436,7 +436,7 @@ void main() {
   // Before what goes in only that is drawn of them which is not simply clear.
   if (uPart == 1) alpha *= (isLips ? smoothstep(-0.05, 0.35, vNear) * smoothstep(0.10, 0.40, vLips.x) : lip) * clamp((isLips ? 0.55 : 0.13) + 0.62 * wet + 0.75 * glint, 0.0, 1.0);
   // Under your skin its trunk keeps a breath of a contour.
-  light = mix(light, 0.80 * vDye * vDye, 0.45 * underSkin() * smoothstep(0.62, 0.92, turn));
+  light = mix(light, vDye * vDye, 0.4 * underSkin() * edge);
   // Over somebody it is only a veil: its skin, its rim and what is wet on it.
   light += (1.0 - vYou) * vGlow * (0.45 * pale + 0.12);
   alpha *= 1.0 - 0.80 * vMouth.y * (1.0 - max(edge, 0.5 * line));
