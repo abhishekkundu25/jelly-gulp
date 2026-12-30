@@ -1,8 +1,8 @@
 // Who is made ready before the first picture, and that nobody else comes into the water before that.
 import { expect, it, vi } from "vitest";
 import { createRules } from "../src/rules/index.ts";
-import { SEAS, seaOf } from "../src/seas/index.ts";
-import type { Bodies, Picture, Truth } from "../src/contract.ts";
+import { ALL, SEAS, seaOf } from "../src/seas/index.ts";
+import { lasts, type Bodies, type GameEvent, type Picture, type Truth } from "../src/contract.ts";
 import { feeds, FIGHTERS, livesFrom } from "../src/seas/stands.ts";
 import { until } from "../src/late.ts";
 import { HANDS } from "./hands.ts";
@@ -81,3 +81,21 @@ it("asks again for a file that has not come", async () => {
   expect(asked).toBe(4), expect(await file).toBe("here");
   vi.useRealTimers();
 });
+
+it("makes somebody new of you with each great fish up to the last one, and only larger in the rounds after the end", () => {
+  for (const [depth, isNew] of [[3, true], [ALL, false], [ALL + 2, false]] as const) {
+    const rules = createRules({ seed: 7, aspect: 1.6, runs: 9, kept: { seed: 7, depth, unit: 1, time: 0, size: 3, width: 1.8, y: 7, pearls: 3, colour: 2, row: 0, hand: 0 } }), { truth } = rules, hand = HANDS.good!(7), told: GameEvent[] = [];
+    rules.press();
+    let from = 0;
+    for (let i = 0; i < 60 * 150 && !told.some(({ kind }) => kind === "arrived"); i++) {
+      if (truth.phase === "over" || truth.phase === "waiting" || truth.phase === "rests") rules.press();
+      const you = truth.you as typeof truth.you & { readonly full: number };
+      Object.assign(you, { pearls: 3 }, truth.phase === "running" && !truth.inside && { full: Math.max(you.full, Math.min(truth.sea.giant.width / 1.62, 1.001 * you.full)) });
+      const events = rules.step(1 / 60, hand(rules, 1 / 60)).filter(({ kind }) => kind === "pull" || kind === "evolve" || kind === "arrived");
+      if (events.length) from ||= i;
+      told.push(...events.filter(({ kind }) => kind !== "arrived" || from));
+      if (told.at(-1)?.kind === "arrived") expect((i - from) / 60, `level ${depth + 1}`).toBeCloseTo(lasts(depth + 1) * 2.6, 1);
+    }
+    expect(told.map(({ kind }) => kind), `level ${depth + 1}`).toEqual(isNew ? ["pull", "evolve", "arrived"] : ["pull", "arrived"]);
+  }
+}, 60000);

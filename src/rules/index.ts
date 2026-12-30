@@ -233,7 +233,9 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
   // ---- The giant is in: you swell, and the picture goes back
   function pull(): void {
     truth.phase = "pulling", truth.since = 0, truth.next = truth.depth + 1 === ALL && open >= ALL ? evening(now) : seaOf(truth.depth + 1, now), before = you.width, size = truth.size, after = truth.sea.scale.grows, you.rush = 0; if (truth.next.id === "evening") tell({ kind: "won", size: real(after), time: truth.time });
-    you.pearls = 3, truth.form = Math.min(FORMS, truth.depth + 1), tell({ kind: "pull", sea: truth.next }), tell({ kind: "evolve", to: truth.form });
+    you.pearls = 3, truth.form = Math.min(FORMS, truth.depth + 1), tell({ kind: "pull", sea: truth.next });
+    // In the rounds after the end one grows, and becomes nobody new.
+    if (truth.depth < FORMS) tell({ kind: "evolve", to: truth.form });
   }
   function pulling(): void {
     const { since } = truth, way = since / (VIEW.pulls * lasts(truth.depth + 1));

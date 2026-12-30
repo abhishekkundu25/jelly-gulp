@@ -48,7 +48,7 @@ export const LATER: readonly Look[] = [
     back: [{ at: [-0.10, 0.30, 0], way: 2.0, long: 0.80, spread: 0.62, foot: 0.36, curl: 0.75, wave: 0.07, rays: 12, full: 3.2, tongues: 5, lean: -0.20, rows: 64, steps: 14 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.2, long: 0.86, spread: 0.55, foot: 0.24, curl: -0.65, tongues: 3, rays: 8, wave: 0.06, rows: 40, steps: 12 }],
     far: [{ ...FAR, long: 0.70, spread: 0.6, curl: -0.4 }], near: [{ ...SIDE, long: 0.86, spread: 0.75, curl: -0.45 }], horns: [HORN] },
   { ...ROSE, traits: [0, 1, 0, 0], name: "Wings", young: 0.92, rims: [196, 150, 255], high: 0.94, long: 0.98, eyes: 0.92,
-    tail: veil(-1.19, 0.95, 1.15),
+    tail: veil(-1.19, 1.33, 1.57, 0.56),
     back: [{ at: [-0.52, 0.20, 0], way: 2.3, long: 0.44, spread: 0.62, foot: 0.18, curl: 0.5, rays: 6, tongues: 2 }], belly: [{ at: [-0.56, -0.16, 0], way: -2.4, long: 0.46, spread: 0.55, foot: 0.16, curl: -0.5, rays: 5 }],
     far: [{ at: [0.16, 0.16, -0.30], way: 1.72, long: 1.60, spread: 0.46, foot: 0.32, curl: 0.95, out: -0.2, rays: 9, full: 2.0, rows: 48, steps: 16 }], near: [{ at: [0.16, -0.14, 0.36], way: -1.75, long: 1.65, spread: 0.46, foot: 0.30, curl: -0.95, out: 0.2, rays: 9, full: 2.0, rows: 48, steps: 16 }], horns: [HORN] },
   { ...PEARL, name: "Moon", young: 0.90, high: 1.30, long: 1.00, eyes: 0.86,
