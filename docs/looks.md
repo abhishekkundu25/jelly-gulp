@@ -66,7 +66,7 @@ Puffer, silver and carp belong to the first level and are in the first load. The
 - **`night`**: how much of red, green and blue the dark jelly of a hunter swallows. Without it a hunter is as violet as blackberries; each great hunter has a night of its own, so that nobody takes one for another in a hurry.
 - **`keeps`**: how much of its colour a great fish keeps although it is larger than you. Only its rim is cold then. **`light`** is the light in its middle, and its fins and its milk have it too, or blue water would make gold green and coral grey.
 - **Paint with soft functions.** A colour that jumps between two corners has a ragged edge. Lights of scales and shields are `smooth`, and the skin over them stays even: relief breaks its reflections.
-- **Two equal eyes, far enough out** that they do not touch when it looks a little to the viewer.
+- **Two equal eyes, far enough out** that they do not touch when it looks a little to the viewer. In fright each gets half as large again as it is, whoever it belongs to. `node scripts/faces.mjs [kinds]` shows all heads beside each other, equally large: calm, in fright, and as somebody larger than you.
 - To look at one: `node scripts/outlines.mjs` puts all outlines on one picture, `node scripts/kind.mjs <kind> <width> [hunts|swims|giant]` shows it in the game, `node scripts/still.mjs <name> desk beside <kind>:<width>:<sign>:<juice> 8` beside you.
 
 ## The giants of the last levels

@@ -25,7 +25,7 @@ const AIMS = 0.07;
 /** So far gone over it begins to look at itself. And so much of growing up are the places, the rest is how wide you are. */
 const ADMIRES = 0.7, STEPS = 0.5, /** Seconds. */ RISES = 1.3;
 
-export interface Gulp { readonly event: Extract<GameEvent, { kind: "gulp" }>; /** As wide as it is, in widths of the body. */ readonly size: number; readonly snap: number; readonly pop: number; /** How it lay. */ readonly turn: number; /** Its nose is at the lips after such a part of the way to the snap. */ readonly meets: number; age: number; /** The next one is at the lips already when it is in. */ isAmong: boolean; hasSnapped: boolean; hasPopped: boolean }
+export interface Gulp { readonly event: Extract<GameEvent, { kind: "gulp" }>; /** As wide as it is, in widths of the body. */ readonly size: number; readonly snap: number; readonly pop: number; /** How it lay. */ readonly turn: number; /** Its nose is at the lips after such a part of the way to the snap. */ readonly meets: number; /** So many others are on their way in with it. */ readonly nth: number; age: number; /** The next one is at the lips already when it is in. */ isAmong: boolean; hasSnapped: boolean; hasPopped: boolean }
 
 /** Your face, and the story of each gulp. All that it does is one small play around a meal, a fright or a joy. */
 export class Mine {
@@ -79,9 +79,10 @@ export class Mine {
     if (soonest < MOUTH.sees) aimsAt(aimX, aimY);
     for (const event of events) {
       if (event.kind === "gulp") {
+        const nth = gulps.filter(({ hasSnapped }) => !hasSnapped).length + begins.length;
         aimsAt(event.x - you.x, event.y - you.y);
         const size = event.width / w, quick = Math.max(GULP.least, 1 - GULP.each * event.row), snap = Math.max(GULP.snap * quick * (0.9 + 0.25 * size), (1 - this.way) * MOUTH.opens);
-        begins.push({ event, size, snap, pop: snap + GULP.down * quick * (0.8 + 0.5 * Math.min(size, 1)), turn: lay.get(event.id) ?? you.heading, meets: Math.min(0.75, 0.45 + 0.12 * (gulps.filter(({ hasSnapped }) => !hasSnapped).length + begins.length)), age: 0, isAmong: false, hasSnapped: false, hasPopped: false });
+        begins.push({ event, size, snap, pop: snap + GULP.down * quick * (0.8 + 0.5 * Math.min(size, 1)), turn: lay.get(event.id) ?? you.heading, meets: Math.min(0.75, 0.45 + 0.12 * nth), nth, age: 0, isAmong: false, hasSnapped: false, hasPopped: false });
       } else if (event.kind === "burst" && event.of !== "") this.joy = 2.2;
       else if (event.kind === "sock" && event.state === "done") this.joy = 1.6, this.isFed = phase !== "pulling";
     }

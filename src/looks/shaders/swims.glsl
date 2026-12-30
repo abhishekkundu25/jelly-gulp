@@ -1,3 +1,4 @@
+in vec2 place; // how far out it is on something loose, and what that is; of an eye how large that is
 // How a creature lies that bends by itself: a wave runs through it from its nose to its tail, and a turn bends it like a bow. Whoever the solver takes or
 // leaves goes over from this into that (solved.vert.glsl), so it is told only here.
 in vec4 eachPlace; // beside the middle of the view, how high it is, and where it looks: 1 to the right, -1 to the left
@@ -56,8 +57,9 @@ Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
   }
   if (!isMeal) { rolls(at, up, 0.30, eachWay.w); reaches(at, eachWay.w, 0.0); }
   folds(at, finish, 0.0);
+  // In fright every eye gets half as large again as it is, whoever it belongs to. `eachDye.a` has 0.4 of that.
   // A meal has no face any more, and gets round. It is told in `eachWay` how round, and how much it glows.
-  if (!isMeal && finish.y > 2.5 && finish.y < 3.2) at += 0.12 * (eachDye.a > 1.5 ? eachDye.a - 2.0 : eachDye.a < 0.5 ? eachDye.a : 0.0) * normal;
+  if (!isMeal && finish.y > 2.5 && finish.y < 3.2) at += 1.25 * place.x * (eachDye.a > 1.5 ? eachDye.a - 2.0 : eachDye.a < 0.5 ? eachDye.a : 0.0) * normal;
   if (isMeal) {
     vec3 ball = normalize(position + 1e-4);
     at = finish.y > 2.5 ? (eachWay.z < 0.06 ? position : vec3(0.0)) : mix(position, finish.y > 0.5 ? vec3(0.0) : 0.42 * ball, eachWay.z), up = normalize(mix(normal, ball, eachWay.z));

@@ -1,7 +1,6 @@
 // A creature that the solver has bent (src/body/bodied.glsl), with the same numbers for the fragment shader as one that bends by itself.
 in vec3 position, normal;
 in vec4 paint, finish;
-in vec2 place;
 out vec3 vNormal, vDye, vRest, vWay;
 out vec4 vFinish;
 out vec2 vAt;
