@@ -46,7 +46,7 @@ export class Belly {
       one.vx *= quiet, one.vy *= quiet, place.u += one.vx * dt, place.v += one.vy * dt;
       // The wall of the belly.
       const roomU = Math.max(0.06, 0.50 - 0.4 * is), roomV = Math.max(0.05, 0.36 - 0.45 * is), out = Math.hypot(place.u / roomU, place.v / roomV);
-      if (out > 1) { place.u /= out, place.v /= out; const n = [place.u / roomU ** 2, place.v / roomV ** 2] as const, long = Math.hypot(...n) || 1, hits = (one.vx * n[0] + one.vy * n[1]) / long; if (hits > 0) one.vx -= (1.3 * hits * n[0]) / long, one.vy -= (1.3 * hits * n[1]) / long; }
+      if (out > 1) place.u /= out, place.v /= out;
       this.goes(one, body, by, mx + w * (place.u * ax + place.v * ox + 1.6 * body.lags[0].at), my + w * (place.u * ay + place.v * oy + 1.6 * body.lags[1].at));
     }
   }

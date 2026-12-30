@@ -11,7 +11,7 @@ export const VIEW = {
    * How long it is on its way to the next sea. You swell in the first part of that, while it goes back all the time: one movement, in which you get a little larger
    * on the screen and then tiny, and never fill more than two thirds of its height. Meanwhile you come to its middle.
    */
-  pulls: 2.6, swells: 0.61, there: 0.95, centres: 0.4,
+  pulls: 2.6, /** Before a great form it stays near for such a part of that, until what is new has opened. */ waits: 0.34, swells: 0.61, there: 0.95, centres: 0.4,
   /** Never more than this part of the picture is ground. */
   ground: 0.16,
 } as const;

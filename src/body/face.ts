@@ -1,4 +1,4 @@
-import { FORMS, type Creature, type GameEvent, type Truth } from "../contract.ts";
+import { FORMS, lasts, type Creature, type GameEvent, type Truth } from "../contract.ts";
 import { clamp, dice, mix, noseX, noseY, smooth } from "../core.ts";
 import { EAT, FIT } from "../rules/numbers.ts";
 import { follow, type Swing } from "./clock.ts";
@@ -118,7 +118,7 @@ export class Mine {
 
     // You grow up within a sea, and after its great fish you become something new.
     const { self } = this, was = self.part, changes = phase === "pulling" && depth < FORMS ? pulls - EVOLVES.begins : -1;
-    self.form = Math.min(FORMS, depth), self.part = clamp(changes / EVOLVES.goes);
+    self.form = Math.min(FORMS, depth), self.part = clamp(changes / (EVOLVES.goes * lasts(depth + 1)));
     // Little by little with each meal, and a good step with each place.
     const { length } = sea.places, wide = clamp((you.width - 1) / (sea.giant.width / FIT.sock - 1)), grown = length > 1 ? mix(wide, place / (length - 1), STEPS) : wide;
     if (phase === "running") self.grown += (grown - self.grown) * (1 - Math.exp(-dt / 0.45));

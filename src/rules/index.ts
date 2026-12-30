@@ -1,4 +1,4 @@
-import { FORMS } from "../contract.ts";
+import { FORMS, lasts } from "../contract.ts";
 import type { GameEvent, KindId, Kept, Rules, Truth, Wish, You } from "../contract.ts";
 import { clamp, dice, ease, mix, noseX, noseY, smooth, TICK, wrap } from "../core.ts";
 import { ALL, evening, seaOf } from "../seas/index.ts";
@@ -235,15 +235,15 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     you.pearls = 3, truth.form = Math.min(FORMS, truth.depth + 1), tell({ kind: "pull", sea: truth.next }), tell({ kind: "evolve", to: truth.form });
   }
   function pulling(): void {
-    const { since } = truth, way = since / VIEW.pulls;
+    const { since } = truth, way = since / (VIEW.pulls * lasts(truth.form));
     you.width = you.full = before * (after / before) ** smooth(0, VIEW.swells, way), you.mouth *= 1 - ease(h, 0.27);
     // So large it needs water below it.
     you.y += Math.max(0, 0.85 * you.width - you.y) * ease(h, 0.2);
     slowly += (0.3 - slowly) * ease(h, 0.12), swim(you, null, h), others(h, slowly);
     truth.now = Math.max(truth.now, mix(size, real(after), smooth(0, VIEW.swells, way)));
     truth.size = Math.max(truth.size, mix(size, real(after), smooth(0, VIEW.swells, way)));
-    truth.pull = lens.pull(way, you, after, truth.tall, truth.next!);
-    if (since < VIEW.pulls) return;
+    truth.pull = lens.pull(lasts(truth.form) > 1 ? clamp((way - VIEW.waits) / (1 - VIEW.waits)) : way, you, after, truth.tall, truth.next!);
+    if (way < 1) return;
     // One is there: all numbers become small again, and the picture stays.
     const by = you.width;
     // Everybody has one true size, so whoever is near stays, as large as it was. Only what was at home in the ground of the last sea is gone.
