@@ -27,9 +27,13 @@ export const acts = () => {
     for (let i = 0; i < 70; i++) you.y += (0.5 * truth.tall - you.y) * 0.2, you.vy = 0, you.pearls = 3, alone(), point(you.x + (i < 40 ? 1.5 : 0) * you.width, you.y), step(dt);
     // What there is to eat is taken from those that come.
     const meals = [];
-    for (let n = 0; meals.length < food.length && n < 900; n++) { step(dt), point(you.x, you.y); for (const one of truth.creatures) if (meals.length < food.length && !one.heldBy && !meals.includes(one) && one.fit === "food" && !one.hunts) meals.push(one); alone(meals); for (const one of meals) one.x = you.x + 40 * you.width; }
+    for (let n = 0; meals.length < food.length && n < 900; n++) {
+      step(dt), point(you.x, you.y);
+      // Whoever is far off for long is taken out of the sea.
+      for (let i = meals.length - 1; i >= 0; i--) if (!truth.creatures.includes(meals[i])) meals.splice(i, 1);
+      for (const one of truth.creatures) if (meals.length < food.length && !one.heldBy && !meals.includes(one) && one.fit === "food" && !one.hunts) meals.push(one); alone(meals); for (const one of meals) one.x = you.x + 40 * you.width; }
     const x0 = you.x, y0 = you.y, w = you.width;
-    meals.forEach((one, i) => { one.x = x0 + food[i][0] * w, one.y = y0 + food[i][1] * w, one.vx = one.vy = 0, one.width = one.rests = (food[i][2] ?? 0.5) * w, one.habit = undefined, one.home = null, one.kind = "gummy", one.half = 1.05; if (one.shoal) one.shoal = { x: one.x, y: one.y, heading: 0, toHeading: 0, speed: 0, next: 99, low: 0, high: 1e9, scare: 0 }, one.offX = one.offY = 0; });
+    meals.forEach((one, i) => { one.x = x0 + food[i][0] * w, one.y = y0 + food[i][1] * w, one.vx = one.vy = 0, one.width = one.rests = (food[i][2] ?? 0.5) * w, one.habit = undefined, one.home = null, one.kind = "gummy", one.half = 1.05; one.shoal = { x: one.x, y: one.y, heading: 0, toHeading: 0, speed: 0, next: 99, low: 0, high: 1e9, scare: 0 }, one.offX = one.offY = 0; });
     const told = { turn: 0, roll: 0, changes: 0, body: 0, gulps: 0, meals: meals.length, time: 0 }, lies = () => ({ h: you.heading, r: you.roll, at: places() });
     let was = lies(), sign = 0, px = x0, py = y0;
     const go = function* (toX, toY, seconds, isRound) {
