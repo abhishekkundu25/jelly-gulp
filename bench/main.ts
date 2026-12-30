@@ -28,7 +28,7 @@ if (["gulp", "grow", "hand"].includes(play)) for (let i = 0; i < 24; i++) creatu
 if (play === "mouth") for (const [i, [kind, width]] of ([["bean", 0.5], ["shrimp", 0.5], ["gummy", 0.72], ["bean", 0.35], ["gummy", 0.8]] as const).entries()) creatures.push(fresh({ kind, x: 2.4 + 2.6 * i, y: [0.05, -0.12, 0.08, 0.1, 0][i]!, width, colour: [0, 3, 4, 5, 2][i]! }));
 if (play === "giant") creatures.push(fresh({ kind: "whale", x: 9, y: 0.5, width: 10, colour: 4, vx: 3, speed: 3, fit: "sock" })), Object.assign(you, { x: -14, width: 6 });
 if (play === "bump") creatures.push(fresh({ x: 3.2, y: 0.05, width: 1.3, colour: 5, fit: "even"  }));
-if (play === "belly") creatures.push(fresh({ x: 0, y: 0, width: 2.3, colour: 4, vx: 0.6, speed: 0.6, fit: "large" })), Object.assign(you, { heldBy: creatures[0]!.id, held: 1, width: 0.95 }), ((truth as { inside: unknown }).inside = { by: creatures[0]!.id, presses: 0, needs: 9, left: 3 });
+if (play === "belly") creatures.push(fresh({ x: 0, y: 0, width: 2.3, colour: 4, vx: 0.6, speed: 0.6, fit: "large" })), Object.assign(you, { heldBy: creatures[0]!.id, held: 1, width: 0.95 }), ((truth as { inside: unknown }).inside = { by: creatures[0]!.id, left: 1.1 });
 /** So high above the ground all of it is. */
 const DEEP = isSoda ? sea.places[0]!.tall - 7 : 30;
 for (const one of [you, ...creatures]) one.y += DEEP;

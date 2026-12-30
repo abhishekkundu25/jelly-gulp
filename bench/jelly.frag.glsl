@@ -1,12 +1,10 @@
-in vec3 vNormal; in vec3 vDye; in float vThick; in float vBag; in float vEye; in float vGlow; in vec3 vRest; in float vOpen; flat in float vSock; flat in float vStrain; flat in float vBursts;
+in vec3 vNormal; in vec3 vDye; in float vThick; in float vBag; in float vEye; in float vGlow; in vec3 vRest; in float vOpen; flat in float vSock;
 out vec4 outColor;
 uniform sampler2D uBehind;
 uniform vec2 uPixels;
 const vec3 LAMP = normalize(vec3(-0.45, 0.80, 0.55));
 vec3 absorbOf(vec3 dye) { return -3.6 * log(max(dye, 0.02)); }
 void main() {
-  vec2 cracks = cracksAt(vRest, vStrain, vBursts);
-  if (cracks.y < 0.0) discard;
   vec3 n = normalize(vNormal);
   if (n.z < 0.0) n.z = -n.z;
   float front = n.z, thick = vThick, turn = 1.0 - front;
@@ -41,7 +39,5 @@ return; }
     c += exp(-takes * 0.05) * 0.45 * smoothstep(0.0, 0.035, vBag) * smoothstep(0.13, 0.035, vBag);
   }
   c += vGlow * exp(-takes * 0.10) * (0.20 + 0.35 * front);
-  // Light breaks out of the cracks, and a skin that is about to burst is thin and bright.
-  c = mix(c, vec3(1.0, 0.94, 0.68) * 1.15, clamp(cracks.x, 0.0, 1.0)) + exp(-takes * 0.05) * 0.16 * vStrain * vStrain;
   outColor = vec4(c, 1);
 }

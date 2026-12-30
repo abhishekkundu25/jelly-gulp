@@ -6,7 +6,7 @@ uniform float uDeep;
 uniform vec4 uAt, uTurn;
 uniform vec3 uDye;
 #endif
-out vec3 vNormal; out vec3 vDye; out float vThick; out float vBag; out float vEye; out float vGlow; out vec3 vRest; out float vOpen; flat out float vSock; flat out float vStrain; flat out float vBursts;
+out vec3 vNormal; out vec3 vDye; out float vThick; out float vBag; out float vEye; out float vGlow; out vec3 vRest; out float vOpen; flat out float vSock;
 void main() {
 #ifdef FLOATS
   vec3 ball = normalize(position + 1e-4), p = (paint.a < 0.5 ? vec3(0.0) : mix(position, 0.42 * ball, uTurn.z)) * uAt.w, n = normalize(mix(normal, ball, uTurn.z));
@@ -20,9 +20,9 @@ void main() {
 #endif
   vRest = position;
 #ifdef FLOATS
-  vOpen = 1.0, vGlow = uTurn.w, vStrain = vBursts = 0.0;
+  vOpen = 1.0, vGlow = uTurn.w;
 #else
-  vOpen = b.open, vGlow = b.glow + 0.35 * max(-b.covers, 0.0), vStrain = b.strain, vBursts = b.bursts;
+  vOpen = b.open, vGlow = b.glow + 0.35 * max(-b.covers, 0.0);
 #endif
   vEye = 1.0 - paint.a;
   gl_Position = vec4(p.xy * uView.zw, -(p.z + uDeep) * 0.02, 1.0);

@@ -64,7 +64,6 @@ export interface Lead {
   readonly isLed: boolean;
 }
 interface Meal { age: number; readonly radius: number; /** Whether it has got to the belly. */ isIn: boolean }
-/** Somebody pushes from inside: at a place along it, and which way as a place around it. */
 
 /** One blow makes it swing, and many quickly one after the other do not add up. */
 const strike = (one: Swing, speed: number): void => { if (Math.abs(speed) > Math.abs(one.speed) || speed * one.speed < 0) one.speed = speed; };

@@ -7,7 +7,7 @@ import { createHand } from "../src/hand/index.ts";
 // They see walls and roofs only when the later levels are there, also where a script fetches nothing but this file.
 void loadSeas();
 
-/** A hand of code: what it wishes now. It presses by itself. */
+/** A hand of code: what it wishes now. It begins and goes on by itself. */
 export type HandOf = (rules: Rules, dt: number) => Wish | null;
 /** The page that they play on. */
 export const PAGE = { width: 1440, height: 900 };
@@ -21,8 +21,6 @@ export interface Skill {
   readonly sees: number; readonly thinks: number; readonly moves: number;
   /** A way ends so much of itself too far or too short, and the hand trembles by so many points. */
   readonly over: number; readonly tremble: number;
-  /** Presses a second in a belly, after so many seconds of wondering. */
-  readonly taps: number; readonly wonders: number;
   /** They get out of the way of whoever hunts from so many units on, and of everybody large from so far. */
   readonly fears: number; readonly shuns: number;
   /** How far they go for a tail that glows, in units. 0: they do not know that. */
@@ -32,13 +30,13 @@ export interface Skill {
   /** Whether they look for five of one colour. */
   readonly sorts: boolean;
 }
-const person: Skill = { sees: 0.24, thinks: 0.3, moves: 0.3, over: 0.12, tremble: 6, taps: 5.5, wonders: 0.45, fears: 6, shuns: 0, dares: 7, guesses: 0, sorts: false };
+const person: Skill = { sees: 0.24, thinks: 0.3, moves: 0.3, over: 0.12, tremble: 6, fears: 6, shuns: 0, dares: 7, guesses: 0, sorts: false };
 export const SKILLS = {
-  /** Does not know the rules: swims to whatever looks a little smaller, wonders in the belly, does not see a hunter as one until it rushes. */
-  fresh: { ...person, sees: 0.36, thinks: 0.55, moves: 0.42, over: 0.24, tremble: 11, taps: 4, wonders: 1.3, fears: 3.5, dares: 0, guesses: 0.3 },
-  beginner: { ...person, sees: 0.32, thinks: 0.45, moves: 0.4, over: 0.22, tremble: 10, taps: 4.5, wonders: 0.8, fears: 5, dares: 2.4 },
+  /** Does not know the rules: swims to whatever looks a little smaller, does not see a hunter as one until it rushes. */
+  fresh: { ...person, sees: 0.36, thinks: 0.55, moves: 0.42, over: 0.24, tremble: 11, fears: 3.5, dares: 0, guesses: 0.3 },
+  beginner: { ...person, sees: 0.32, thinks: 0.45, moves: 0.4, over: 0.22, tremble: 10, fears: 5, dares: 2.4 },
   middle: person,
-  good: { ...person, sees: 0.18, thinks: 0.18, moves: 0.2, over: 0.06, tremble: 3, taps: 7, wonders: 0.25, fears: 6.5, dares: 11, sorts: true },
+  good: { ...person, sees: 0.18, thinks: 0.18, moves: 0.2, over: 0.06, tremble: 3, fears: 6.5, dares: 11, sorts: true },
   /** Goes for everything that glows and looks at nothing else. */
   greedy: { ...person, fears: 0, dares: 12 },
   /** Keeps off from everybody larger. */
@@ -56,7 +54,7 @@ export function learner(run: number): Skill {
 /** Somebody with a will and a pointer. Who does not know the walls makes straight for what they want, and who does not know the tail swims at the middle of the great fish that rests: only such a hand tells whether one gets through a level. */
 export function player(skill: Skill, seed: number, knowsWalls = true, knowsTail = true): HandOf {
   const random = dice(seed + 77), gauss = (): number => (random() + random() + random() + random() - 2) * 1.73, hand = createHand();
-  let time = 0, think = 0, tap = 0, x = PAGE.width / 2, y = PAGE.height / 2, fromX = x, fromY = y, toX = x, toY = y, since = 9, shakeX = 0, shakeY = 0, inside = false, goal = 0, been = 0;
+  let time = 0, think = 0, x = PAGE.width / 2, y = PAGE.height / 2, fromX = x, fromY = y, toX = x, toY = y, since = 9, shakeX = 0, shakeY = 0, goal = 0;
   const seen: { readonly time: number; readonly list: readonly Creature[] }[] = [];
   return (rules, dt) => {
     const { truth } = rules, { you, view } = truth, w = 1;
@@ -65,10 +63,6 @@ export function player(skill: Skill, seed: number, knowsWalls = true, knowsTail 
     // They see what was there a moment ago.
     seen.push({ time, list: truth.creatures.map((one) => ({ ...one })) });
     while (seen.length > 1 && seen[1]!.time <= time - skill.sees) seen.shift();
-    if (truth.inside) {
-      if (!inside) (inside = true), (tap = time + skill.wonders / (1 + 0.8 * been++));
-      if (time > tap) rules.press(), (tap = time + (1 / skill.taps) * (0.75 + 0.5 * random()));
-    } else inside = false;
     if ((think -= dt) < 0) {
       think = skill.thinks * (0.7 + 0.6 * random());
       let best = -Infinity, seaX = you.x + 4 * w * Math.cos(you.heading), seaY = you.y, awayX = 0, awayY = 0;

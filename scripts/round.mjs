@@ -14,7 +14,7 @@ for (const kind of ["chromium", "webkit"]) for (const seed of [7, 11]) {
     for (let time = 0; time < seconds; time += dt) {
       const events = rules.step(dt, by(rules, dt)), from = performance.now();
       water.step(dt, rules.truth, events), bodies.step(dt, rules.truth, events);
-      spent += performance.now() - from, count++, most = Math.max(most, bodies.solved.size + bodies.torn.length);
+      spent += performance.now() - from, count++, most = Math.max(most, bodies.solved.size);
       for (const { kind, state } of events) happened[state ? `${kind} ${state}` : kind] = (happened[state ? `${kind} ${state}` : kind] ?? 0) + 1;
       if (!broken && bodies.rows.some((v) => !Number.isFinite(v))) broken = `a number broke at ${time.toFixed(2)} s after ${JSON.stringify(events)}`;
     }
