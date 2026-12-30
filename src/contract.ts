@@ -458,8 +458,12 @@ export interface Bodies {
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
   /** What is drawn beside what the rules say (src/body/hunted.ts). */
   readonly aside: {
-    /** The lips through which you go into somebody just now: where they are, which way is out, how wide they let you through, how much of that there is, and how far beyond them one still sees you before that skin. */
-    readonly gate: { readonly x: number; readonly y: number; readonly outX: number; readonly outY: number; readonly wide: number; readonly much: number; readonly cut: number; /** Whether some of you is still outside. */ readonly isOpen: boolean; /** The room in there: its middle, and how far it goes aside and along. */ readonly room: readonly [x: number, y: number, aside: number, along: number] } | null;
+    /**
+     * The lips through which you go into somebody just now, as they are drawn: the middle of their opening, which way is out on the page, half as wide as they are open, and how much they are seen from the side:
+     * so much of that the near lip lies farther in than the middle. `much`: how far you are held to that. Nothing of you is deeper than `floor` beyond them yet, nor farther out than `ceil` any more. Once you
+     * are folded to them (`isCut`) the near lip hides you, and at last all of you is in. `room` in there: its middle, and how far it goes aside and along.
+     */
+    readonly gate: { readonly x: number; readonly y: number; readonly outX: number; readonly outY: number; readonly wide: number; readonly tilt: number; readonly much: number; readonly floor: number; readonly ceil: number; readonly isCut: boolean; readonly isOpen: boolean; readonly room: readonly [x: number, y: number, aside: number, along: number] } | null;
     /** Whoever misses you, and how far that one is drawn aside of you. */
     readonly past: number;
     readonly pastX: number;

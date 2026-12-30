@@ -135,8 +135,8 @@ export function createCast() {
     // On your way through its lips you are before whoever swallows you as far as you are not in yet, with the near half of the lips before you, and what is in already is seen through its skin. Then all of you is.
     if (host) {
       const its = seen(host), { gate } = scene.bodies.aside, [inX, inY, ...large] = gate?.room ?? [0, 0, 0, 0];
-      const through = (side: number): Drawn[] => self.filter((one) => side < 1 || one.row !== undefined).map((one) => (one.row === undefined || !gate ? one : { ...one, gate: [gate.x - view.x, gate.y - view.y, gate.outX, gate.outY, ...(side ? [gate.wide, gate.much, gate.cut, side] : [0, 0, 0, 0]), ...(side > 0 ? [0, 0, 0, 0] : [inX - view.x, inY - view.y, ...large])] }));
-      self.splice(0, self.length, ...(gate?.isOpen ? [...through(-1), its, ...through(1), { ...its, part: 1 as const }] : [...through(0), its]));
+      const through = (side: number): Drawn[] => self.filter((one) => side !== 1 || one.row !== undefined).map((one) => (one.row === undefined || !gate ? one : { ...one, gate: [gate.x - view.x, gate.y - view.y, gate.outX, gate.outY, gate.wide, gate.much, gate.tilt, side, ...(side > 0 ? [0, 0, 0, 0] : [inX - view.x, inY - view.y, ...large]), gate.floor, gate.ceil] }));
+      self.splice(0, self.length, ...(!gate?.isOpen ? [...through(0), its] : [...(gate.isCut ? [...through(-1), its, ...through(1)] : [its, ...through(2)]), { ...its, part: 1 as const }]));
     }
     for (const { row, kind, colour } of torn) all.push({ kind: lookOf(kind), x: 0, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: juices[colour]!, far: 0, row, own: juices[colour]!, ...SIGNS.none });
     if (turn % 300 === 0) for (const [id, { seen }] of known) if (seen < turn - 2) known.delete(id);
