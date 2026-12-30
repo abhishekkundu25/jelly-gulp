@@ -35,7 +35,7 @@ export function createWaterLayer(gpu: Gpu, shared: Uniforms, own = fragment, has
       });
       // What you have lost: pearls of clear jelly with a drop of juice in each. They are round and shine from the first moment, and get a rim of gold once they can be eaten.
       for (const { x: atX, y: atY, radius, colour, left, seed } of trail) {
-        const gone = 1 - left, x = atX - view.x, y = atY - view.y + 0.3 * radius * Math.sin(24 * gone + 6.28 * seed) * clamp(8 * gone), size = radius * clamp(0.35 + 70 * gone) * clamp(0.3 + 5 * left), tint = PEARLS[colour] ?? juices[colour]!;
+        const gone = 1 - left, x = atX - view.x, y = atY - view.y + 0.3 * radius * Math.sin(24 * gone + 6.28 * seed) * clamp(8 * gone), size = radius * clamp(0.10 + 80 * gone) * clamp(0.3 + 5 * left), tint = PEARLS[colour] ?? juices[colour]!;
         if (count >= most || Math.abs(x) > 0.5 * view.wide + 3 * size || Math.abs(y) > 0.5 * view.tall + 3 * size) continue;
         const i = 4 * count++;
         place[i] = x, place[i + 1] = y, place[i + 2] = 2 * size, place[i + 3] = 5;

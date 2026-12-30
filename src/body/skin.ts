@@ -12,6 +12,8 @@ export interface Skin {
   /** How far the skin is from the middle at each place of the grid. The first looks to the back, the fourth to the side of the eye. */
   readonly radius: Float32Array;
   /** So far behind the nose it is `LIP` wide: there the lip lies when it is pulled over somebody. */
+  /** It is all wings: they have to be laid together where somebody stretches over it. */
+  readonly isFlat?: boolean;
   readonly edge: number;
   /** The same for other widths, one for each `EDGES` part of a width: there the lip of an open mouth lies. */
   readonly edges: Float32Array;
@@ -59,7 +61,10 @@ const POINTS = 1500;
 function* measuring(shape: Shape): Generator<void> {
   const { position, paint, loose } = shape, radius = new Float32Array(ALONG * AROUND);
   let nose = -9, tail = 9;
-  const isBody = (i: number): boolean => (loose || paint[4 * i + 3]! > 127) && !(loose && (loose[2 * i + 1]! > 0.5 || loose[2 * i]! > 0));
+  // One that is all wings, like a manta, has no trunk of its own: then the middle of its wings is that.
+  let solid = 0;
+  if (loose) for (let i = 0; i < position.length / 3; i++) if (loose[2 * i + 1]! < 0.5 && !loose[2 * i]) solid++;
+  const isFlat = !!loose && solid < 0.06 * (position.length / 3), isBody = (i: number): boolean => (loose || paint[4 * i + 3]! > 127) && !(loose && (isFlat ? loose[2 * i + 1]! > 0.5 && (loose[2 * i + 1]! < 1.5 || loose[2 * i]! > 0.06) : loose[2 * i + 1]! > 0.5 || loose[2 * i]! > 0));
   // A veil that hangs on as a tail is no part of the skin, but the body goes on to its end.
   const isLong = (i: number): boolean => isBody(i) || (loose !== undefined && loose[2 * i + 1]! < 0.5);
   for (let i = 0; i < position.length / 3; i++) { if (isLong(i)) nose = Math.max(nose, position[3 * i]!), tail = Math.min(tail, position[3 * i]!); if (i % POINTS === 0) yield; }
@@ -103,5 +108,5 @@ function* measuring(shape: Shape): Generator<void> {
     for (let i = 0; i < ALONG; i++) out[i] = ((0.5 * shape.puffs) / most - 1) * (radius.subarray(AROUND * i, AROUND * (i + 1)).reduce((a, b) => a + b, 0) / AROUND);
     ball = { longer, out, middle: out.indexOf(Math.max(...out)) / (ALONG - 1), small: most, large: 0.5 * shape.puffs };
   }
-  known.set(shape, { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans, mouth: shape.lips ? opening(shape.lips, nose, long, radius) : 0, rolls: !!shape.rolls });
+  known.set(shape, { long, nose, radius, edge, edges, lips: shape.lips ? [shape.lips[0], shape.lips[1]] : null, ball, opens: !!ball || !!shape.fans, mouth: shape.lips ? opening(shape.lips, nose, long, radius) : 0, rolls: !!shape.rolls, isFlat });
 }

@@ -119,7 +119,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         // Whoever has burst flies apart where it was.
         const its = kept.get(event.id);
         if (!its) continue;
-        kept.delete(event.id), solved.delete(event.id), its.body.burst(), torn.push({ body: its.body, lead: its.lead, row: its.solved.row, kind: its.kind, colour: its.colour });
+        kept.delete(event.id), solved.delete(event.id), its.body.burst(IN + 0.16 * Math.sin(2.4 * pushes), PUSHES[(pushes + PUSHES.length - 1) % PUSHES.length]!), torn.push({ body: its.body, lead: its.lead, row: its.solved.row, kind: its.kind, colour: its.colour });
       }
       for (let i = torn.length - 1; i >= 0; i--) if (torn[i]!.body.bursts >= 1) free.push(torn[i]!.row), flesh.leaves(torn[i]!.row), torn.splice(i, 1);
       // Whom you have swallowed whole keeps its body, and its place there.

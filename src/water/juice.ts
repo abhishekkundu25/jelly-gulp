@@ -25,6 +25,8 @@ const BEYOND = 1.25, TURNS = 4;
 const SPOT = { wide: 3.3, much: 0.26 } as const;
 /** Hidden steps before the first picture, two at a time. */
 const REHEARSALS = 14;
+/** So long a burst needs to get from the middle of who bursts to where it really is. */
+const OPENS = 0.085;
 /** Drops in a usual burst, and in the greatest. */
 export const BURST = { usual: 400, greatest: 1000 } as const;
 
@@ -58,6 +60,8 @@ export class Juice {
   private readonly code: Exports;
   private readonly balls: Float32Array; private readonly flow: Float32Array; private readonly palette: Float32Array; private readonly row: Uint32Array;
   private readonly shown: Spots;
+  /** The last burst: where its middle is, how far it reaches, and seconds since then. */
+  private opens: { readonly x: number; readonly y: number; readonly wide: number; age: number } | null = null;
   private readonly random = dice(31);
   private readonly speed: [number, number] = [0, 0];
   private turn = 0;
@@ -105,6 +109,8 @@ export class Juice {
   burst({ x, y, width, long = 1.6 * width, heading = 0, colours, drops = BURST.usual, vx = 0, vy = 0, fast = 6, lasts = 1.5 }: Burst, view: View): void {
     const volume = FILLS * 0.524 * long * width * width;
     this.look(view, Math.cbrt(volume / drops) / GAP);
+    // It comes out of a middle: for a few pictures it is not yet as far as it is.
+    if (fast) this.opens = { x, y, age: 0, wide: 3 * long };
     const { unit, code } = this, size = Math.cbrt(FILLS), a = (0.5 * size * long) / unit, b = (0.5 * size * width) / unit;
     // They lie as close as in liquid. A small one in the midst of a large one has fewer.
     const count = Math.min(drops, Math.max(12, Math.round(volume / (unit * GAP) ** 3)));
@@ -124,6 +130,7 @@ export class Juice {
   /** Goes on. `flow` tells how fast the water goes at a place of the sea, and `bodies` what lies in the way. */
   step(dt: number, view: View, flow: (x: number, y: number, out: [number, number]) => void, bodies: readonly Round[] = []): void {
     const { balls, speed, code } = this;
+    if (this.opens) this.opens.age += dt;
     if (!code.flying()) return;
     this.look(view);
     const { unit } = this, apart = BEYOND * Math.max(view.wide / (NX - 1), view.tall / (NY - 1));
@@ -137,6 +144,10 @@ export class Juice {
   spots(view: View): Spots {
     const { shown, unit, code } = this;
     shown.count = code.flying() ? code.spots(this.x - view.x, this.y - view.y, unit, SPOT.wide, SPOT.much, 0.5 * view.wide, 0.5 * view.tall) : 0;
+    if (this.opens && this.opens.age < OPENS) {
+      const { place } = shown, part = 0.25 + 0.75 * Math.sin((0.5 * Math.PI * (this.opens.age + 0.012)) / OPENS), x = this.opens.x - view.x, y = this.opens.y - view.y;
+      if (part < 1) for (let i = 0; i < 4 * shown.count; i += 4) { const dx = place[i]! - x, dy = place[i + 1]! - y; if (Math.hypot(dx, dy) < this.opens.wide) place[i] = x + dx * part, place[i + 1] = y + dy * part, place[i + 2]! *= 0.55 + 0.45 * part; }
+    }
     return shown;
   }
 }

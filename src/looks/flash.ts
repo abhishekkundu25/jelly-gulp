@@ -19,7 +19,7 @@ export function createFlashes() {
     for (const event of events) {
       if (event.kind === "knock") add(event.x, event.y, 1.5 * (creatures.find(({ id }) => id === event.on)?.width ?? you.width), 0.55, 0.28, WHITE);
       else if (event.kind === "burst") add(event.x, event.y, 4.2 * event.width, 1.1, 0.42, WHITE);
-      else if (event.kind === "sock" && event.state === "done") add(you.x, you.y, 2.6 * you.width, 0.9, SOCK, WHITE);
+      else if (event.kind === "sock" && event.state === "done") add(you.x, you.y, 1.9 * you.width, 0.34, SOCK, WHITE);
     }
     for (const one of all) one.age += dt;
     for (let i = all.length - 1; i >= 0; i--) if (all[i]!.age >= all[i]!.long) all.splice(i, 1);
