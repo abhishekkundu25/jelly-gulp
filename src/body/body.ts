@@ -11,7 +11,7 @@ import { ALONG, AROUND, EDGES, LIP, type Skin } from "./skin.ts";
 // (longer, flatter, and what swims in it), all of them by the clock of its size (clock.ts). The shader (bodied.glsl) bends any shape along with that.
 
 /** Joints of a spine, and how often a second one comes to lie along somebody whom it is pulled over. */
-const JOINTS = 13, PULLS = 1.2;
+const JOINTS = 13, PULLS = 1.6;
 
 /** Everything that can be tuned, in widths and seconds. */
 export const FEEL = {
@@ -186,6 +186,8 @@ export class Body {
   private settles: { age: number; long: number; was: number } | null = null;
   /** The ring of its lips still closes behind that one: 1 as wide as it was, 0 shut. */
   private closes = 0;
+  /** Where its nose is held, and how firmly, 0 to 1. */
+  pulled: { readonly x: number; readonly y: number; readonly much: number } | null = null;
   /** How often it swings by itself, and how much slower that is than one that is 1 wide. */
   clock = 1;
   private slow = 1;
@@ -372,6 +374,11 @@ export class Body {
       }
       lay[3 * i] = x, lay[3 * i + 1] = y, lay[3 * i + 2] = z;
     }
+    if (this.pulled) {
+      // Somebody has its nose between the lips: that goes there, and what is behind it bends after.
+      const { x, y, much } = this.pulled, dx = much * (x - (lay[0]! + lead.x - midX)), dy = much * (y - (lay[1]! + lead.y - midY));
+      for (let i = 0; i < JOINTS; i++) { const near = Math.max(0, 1 - i / 5) ** 2; lay[3 * i]! += dx * near, lay[3 * i + 1]! += dy * near; }
+    }
     for (let i = 0; i < JOINTS; i++) lay[3 * i]! += lead.x - midX, lay[3 * i + 1]! += lead.y - midY, lay[3 * i + 2]! -= midZ;
     this.lies(1.3 * this.clock, dt);
   }
@@ -380,7 +387,8 @@ export class Body {
     const { at, deep, beside, lay } = this;
     for (let i = 0; i < JOINTS; i++) for (let k = 0; k < 3; k++) {
       const one = beside[3 * i + k]!, to = lay[3 * i + k]!;
-      if (this.isHeld) (one.at = (k === 2 ? deep[i]! : at[2 * i + k]!) - to), (one.speed = 0);
+      // Whoever begins to stretch over somebody goes on as fast as it came.
+      if (this.isHeld) (one.at = (k === 2 ? deep[i]! : at[2 * i + k]!) - to), (one.speed = this.over && k < 2 ? this.runs[k]!.speed : 0);
       else if (one.at) follow(one, 0, often, dt), Math.abs(one.at) < 1e-5 && (one.at = one.speed = 0);
       k === 2 ? (deep[i] = to + one.at) : (at[2 * i + k] = to + one.at);
     }
@@ -439,9 +447,9 @@ export class Body {
   }
 
   /** It begins to stretch over another one, from where its lips are now. */
-  begins(prey: Body): void {
-    let start = 1, least = Infinity;
-    for (let s = 0.55; s <= 1.0001; s += 0.03) { const [x, y] = prey.place(s), far = Math.hypot(x - this.at[0]!, y - this.at[1]!); if (far < least) least = far, start = s; }
+  begins(prey: Body, /** So far along the other one its body goes: one that has lost its arms is shorter than its spine. */ ends = 1): void {
+    let start = ends, least = Infinity;
+    for (let s = 0.55; s <= ends + 1e-4; s += 0.03) { const [x, y] = prey.place(s), far = Math.hypot(x - this.at[0]!, y - this.at[1]!); if (far < least) least = far, start = s; }
     this.over = { prey, part: 0, from: this.long, start }, this.isHeld = true;
   }
 

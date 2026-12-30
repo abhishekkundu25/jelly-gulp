@@ -24,7 +24,7 @@ export const SMALL = 0.03;
 export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept, open = ALL, knows = () => true, leads = () => true }: { readonly seed: number; readonly aspect: number; readonly best?: number; /** To begin larger, for a look at what comes late. */ readonly width?: number; /** How many runs somebody has begun before: the very first one teaches. */ readonly runs?: number; /** A run that goes on. */ readonly kept?: Kept | null; /** So many seas are finished: after the last one the run rests. */ readonly open?: number; /** Which kinds may come already. */ readonly knows?: (kind: KindId) => boolean; /** Whether the next place or the next sea is ready. */ readonly leads?: (to: "place" | "sea", truth: Truth) => boolean }): Rules {
   /** Seconds of one step: about TICK, and always so that whole steps fill exactly the time of a picture. With a rest left over some pictures would get a step more or less than others, and everything would stutter. */
   let h = TICK as number;
-  let ids = 0, before = 1, after = 1, size = 0, last = 0, quickly = 0, lastMeal = -9, bumped = -9, fromX = 0, fromY = 0, now = seed, isPressed = false, pressed = -9, fails = 0;
+  let ids = 0, before = 1, after = 1, size = 0, last = 0, quickly = 0, lastMeal = -9, bumped = -9, fromX = 0, carries = 0, fromY = 0, now = seed, isPressed = false, pressed = -9, fails = 0;
   const lens = createView(), flow: [number, number] = [0, 0];
   const world = { creatures: [], random: dice(seed), told: [] as GameEvent[] } as unknown as World;
   const make = (more: Partial<Swimmer>): Swimmer => ({
@@ -148,7 +148,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       if (isBehind) open = clamp(1 - (near / w - SOCK.near) / 1.4);
       // Not while you still turn round: in the middle of that your two sides would change places under the skin.
       if (isBehind && isStill && near < SOCK.near * w * wide + 0.12 * one.width) {
-        (you.sockOf = one.id), (you.sock = 0), (fromX = you.x - one.x), (fromY = you.y - one.y), tell({ kind: "sock", id: one.id, state: "begins" });
+        (you.sockOf = one.id), (you.sock = 0), (fromX = you.x - one.x), (fromY = you.y - one.y), (carries = clamp((-(you.vx * fromX + you.vy * fromY) / (fromX ** 2 + fromY ** 2)) * (one === giant.body ? GIANT.stretch : SOCK.long), 0, 3)), tell({ kind: "sock", id: one.id, state: "begins" });
         return 1;
       }
     }
@@ -172,7 +172,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     const one = creatures.find(({ id }) => id === you.sockOf), isGiant = one === giant.body;
     if (!one) return void ((you.sockOf = 0), (you.sock = 0));
     you.sock = Math.min(1, you.sock + dt / (isGiant ? GIANT.stretch : SOCK.long));
-    const part = smooth(0, 1, you.sock), slow = SOCK.slow * quick(you.width) * (isGiant ? 0.3 : 1);
+    // Its way there begins as fast as you come, and ends softly.
+    const u = you.sock, part = carries * u * (1 - u) ** 2 + u * u * (3 - 2 * u), slow = SOCK.slow * quick(you.width) * (isGiant ? 0.3 : 1);
     one.mood = "sleepy", one.left = 1, one.part = you.sock;
     one.vx += (Math.cos(one.heading) * slow - one.vx) * ease(dt, 0.12), one.vy += (Math.sin(one.heading) * slow - one.vy) * ease(dt, 0.12), one.x += one.vx * dt, one.y += one.vy * dt, one.speed = Math.hypot(one.vx, one.vy);
     you.heading = wrap(you.heading + wrap(one.heading - you.heading) * ease(dt, 0.09)), lies(you, noseX(one), noseY(one), dt);

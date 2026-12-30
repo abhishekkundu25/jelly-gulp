@@ -15,6 +15,8 @@ interface Kept { readonly body: Body; readonly kind: string; readonly colour: nu
 
 /** Seconds from the bite to the belly, for the eye: the rules are quicker. */
 const ENTERS = 0.40;
+/** So much of the time in which you stretch over somebody goes by until your lips are there. */
+const LANDS = 0.12, /** The kraken without its arms ends there on its spine. */ BARE = 0.60;
 /** Whoever was swallowed whole is so wide in your belly at most, and so long, in your widths. It bursts there into its colour after so many seconds. A great fish becomes light more slowly: from when, and within what time. */
 const WHOLE = { wide: 0.46, long: 0.72, pops: 0.84, glows: 0.45, flows: 0.95 } as const;
 /** Where one sits in a belly, as a part of its length, and which ways one pushes, one after the other: to its back, down, to whoever looks. */
@@ -160,12 +162,19 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       for (const gulp of mine.begins) me.belly!.take({ ...gulp.event, kind: gulp.event.of }, you, skinOf(shape(gulp.event.of)).long, 0, gulp);
       for (const { size, event } of mine.snaps) me.body.gulp(0.5 * size * you.width, juices[event.colour]!);
       Object.assign(me.body.looks, mine.face);
+      // The golden tip of an arm: your lips part as it comes near, hold it, and pull at it until it snaps off.
+      for (const { solved: { id }, body } of kept.values()) if (body.skin.rolls) {
+        const one = truth.creatures.find((other) => other.id === id), isNear = !!one && one.mood === "sleepy" && one.arms !== 0 && !inside && !you.sockOf, [tipX, tipY] = body.place(0), far = isNear ? Math.hypot(tipX - me.body.lipX, tipY - me.body.lipY) / you.width : 9, held = isNear ? one.held : 0, { looks } = me.body;
+        body.pulled = held > 0 ? { x: me.body.lipX, y: me.body.lipY, much: smooth(0, 0.6, held) } : null;
+        const parts = Math.max(smooth(1.5, 0.5, far), smooth(0, 0.25, held));
+        if (parts > looks.open) looks.open = parts, looks.gape = mix(0.17, 0.10, smooth(0.6, 1, held));
+      }
       for (const { solved: { id }, body } of kept.values()) { const one = body.skin.lips && id !== you.id && truth.creatures.find((other) => other.id === id); if (one) shows(body.looks, one, mine.startled.get(id) ?? 0, body.throat); }
       // Whoever can blows itself up as it winds up, and a little with fright, and lets go of it all as it rushes.
       for (const { solved: { id }, body } of kept.values()) if (body.skin.opens) {
         const one = truth.creatures.find((other) => other.id === id);
         // An arm rolls up its tip as it winds up, reaches out, and lies there with only its tip curled when it has missed.
-        if (body.skin.rolls) { body.looks.open = one?.mood === "winds" ? smooth(0, 0.9, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 1 : 0.12, body.puffs = one?.mood === "winds" ? 0.3 + 0.7 * smooth(0, 0.7, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 0.16 : 0.3; continue; }
+        if (body.skin.rolls) { body.looks.open = one?.mood === "winds" ? smooth(0, 0.9, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 1 : 0.12, body.puffs = one?.mood === "winds" ? 0.3 + 0.7 * smooth(0, 0.7, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 0.16 * (1 - smooth(0, 0.6, one.held)) : 0.3; continue; }
         body.puffs = one?.blown || (one?.blown === undefined && one?.mood === "winds" ? 1 : 0) || 0.45 * (mine.startled.get(id) ?? 0); }
       tremble.step(dt, truth, events, flesh.soft, (id, x, y, much) => hit(kept.get(id), x, y, 0.8 * much));
       // In somebody's belly: one fills it, and every press is a push against its skin, now here, now there.
@@ -194,8 +203,8 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       // Over somebody like a sock.
       const prey = you.sockOf ? kept.get(you.sockOf) : undefined, other = prey && truth.creatures.find(({ id }) => id === you.sockOf);
       if (other) sock = { ...other };
-      if (prey && !me.body.over) me.body.begins(prey.body), me.belly!.flow(0.35);
-      if (me.body.over && prey) me.body.over.part = clamp(you.sock);
+      if (prey && !me.body.over) me.body.begins(prey.body, other?.arms === 0 ? BARE : 1), me.belly!.flow(0.35);
+      if (me.body.over && prey) me.body.over.part = clamp((you.sock - LANDS) / (1 - LANDS));
       if (me.body.over && !prey) {
         me.body.takesOver(leadOf(you, me.lead.vx, me.lead.vy)), flesh.lay(me.solved.row), me.lead = leadOf(you, me.lead.vx, me.lead.vy);
         const its = taken.at(-1);
