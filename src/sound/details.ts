@@ -11,6 +11,7 @@ export function details({ tone, noise, plop, release }: ReturnType<typeof voices
   let coil: ReturnType<typeof tone>;
   let sliding = false, nextSlide = 0, nextBubble = 0, check = 0;
   let beam = 0, glints = 0, ribbon = false, lightX = 0;
+  let spilled = 0, spillX = 0;
   let recovered = 0, lastPearl = -1, nextHint = 0;
 
   function cue(at: number, e: Detail, x: number) {
@@ -63,8 +64,8 @@ export function details({ tone, noise, plop, release }: ReturnType<typeof voices
             break;
           }
           case "holds":
-            plop(at, x, .65, .34);
-            tone(at, x, 65, .222, .45, .36, 153, .26);
+            plop(at, x, .65, .27);
+            tone(at, x, 65, .14, .41, .21, 153, .26);
             break;
           case "ends":
             for (const side of [-1, 1]) {
@@ -108,8 +109,11 @@ export function details({ tone, noise, plop, release }: ReturnType<typeof voices
         break;
       case "spat":
         recovered = 0;
-        tone(at + .13, -.36, pitch(5), .135, .011, .19, pitch(8), .036);
-        tone(at + .28, .39, pitch(3), .101, .021, .29);
+        // The lost pearl falls in pitch. Each drop picked up afterwards
+        // answers one step higher.
+        tone(at + .19, x, pitch(5), e.pearls ? .097 : .068, .009, .133, pitch(8), .059);
+        spillX = x;
+        spilled = e.pearls ? at + .29 : 0;
         break;
       case "sip":
         plop(at, x, 1.28 + .3 * random(), .108);
@@ -123,6 +127,11 @@ export function details({ tone, noise, plop, release }: ReturnType<typeof voices
   }
 
   function step(at: number, { you, tall, springs, creatures, view, carried = 0 }: Truth, pan: (x: number) => number) {
+    if (spilled && at >= spilled) {
+      plop(at, spillX - .21, 1.66 + .17 * random(), .091);
+      plop(at + .13 + .06 * random(), spillX + .19, 1.32 + .14 * random(), .072);
+      spilled = 0;
+    }
     // Follow the visible curl through feints and longer second chances.
     if (coil) {
       const arm = creatures.find(c => c.kind === "arm" && c.mood === "winds");
@@ -180,7 +189,7 @@ export function details({ tone, noise, plop, release }: ReturnType<typeof voices
     lure = [];
     current = 0;
     sliding = false;
-    glints = recovered = nextBubble = check = nextHint = 0;
+    glints = spilled = recovered = nextBubble = check = nextHint = 0;
   }
   return { cue, step, clear };
 }

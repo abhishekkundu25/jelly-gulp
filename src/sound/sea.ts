@@ -14,6 +14,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   let scale: readonly number[] = seas[0][1], root: number = 196;
   let place = 0, from = 0, crossed = -6, answer = 0;
   let hunter = 0, puffer = false, inside = false, won = false;
+  let throat = 1, bellyLeft = 0;
+  const variation = dice(118);
   let wind: ReturnType<typeof tone>, stretch: ReturnType<typeof tone>;
   let holding = false, nextJet = 0, jetX = 0;
   let reveal = -1, note = 0, form = 0;
@@ -126,6 +128,41 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     hit.source.frequency.setValueCurveAtTime(curve, at + .001, 2 / frequency);
   }
 
+  function swallow(at: number, width: number) {
+    throat = clamp((1.7 / width) ** .42, .68, 1.2) * (.94 + .12 * variation());
+    // Align the snap after the droplet's 19 ms of suction with the lips.
+    const close = at + .25, speed = .54 * throat;
+    plop(close - .019 / speed, 0, speed, .34);
+    tone(close, 0, 68 * throat, .2, .029, .126, 281 * throat, .052);
+    band.inside(close, true);
+  }
+
+  // Follow the bulge down the throat, then draw breath into the cheeks.
+  function belly(at: number, remaining: number) {
+    if (bellyLeft > .68 && remaining <= .68) {
+      const gulp = tone(at, 0, 136, .178, .061, .084);
+      gulp?.source.frequency.setValueCurveAtTime(Float32Array.of(113, 192, 228, 136, 87, 78, 94).map(hz => hz * throat), at, .24);
+    }
+    if (bellyLeft > .42 && remaining <= .42) {
+      tone(at, 0, 234 * throat, .094, .30, .054, 83 * throat, .2);
+      noise(at, 0, 170, 680, .16, .31, .045);
+    }
+    bellyLeft = remaining;
+  }
+
+  function spit(at: number, x: number, way: number, arm: boolean) {
+    const side = way * (arm ? .56 : .29);
+    const puff = arm ? noise(at, x, 370, 1620, .225, .076, .083) : noise(at, x, 1270, 320, .245, .031, .066);
+    puff?.pan.pan.setValueAtTime(x, at).linearRampToValueAtTime(clamp(x + side, -.94, .94), at + .17);
+    if (arm) return;
+    const rate = throat * (.93 + .14 * variation());
+    plop(at, x, .97 * rate, .33);
+    tone(at + .021, x + side, 363 * rate, .155, .033, .059, 99 * rate, .049);
+    // Two little shakes of the head at 4.6 Hz, dying away under the pearl.
+    const shake = tone(at + .2, x - side, 141 * rate, .054, .048, .137);
+    shake?.source.frequency.setValueCurveAtTime(Float32Array.of(141, 191, 141, 105, 141, 165, 141, 124, 141).map(hz => hz * rate), at + .2, 2 / 4.6);
+  }
+
   function shadow(at: number, giant: Truth["giant"]) {
     bed.hush(at);
     if (giant.of === "corsair") {
@@ -219,19 +256,15 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
           eating.clear();
           holding = false;
           inside = true;
-          // The lips meet a quarter second into the squeeze. The plop has
-          // 19 ms of suction before the snap, longer at this playback rate.
-          const close = at + .25;
-          plop(close - .019 / .54, 0, .54, .67);
-          tone(close, 0, 64, .41, .029, .275, 281, .059);
-          band.inside(close, true);
+          swallow(at, creatures.find(c => c.id === e.by)?.width ?? 1.7);
           break;
         }
-        case "spat":
-          small.cue(at, e, 0);
-          plop(at, 0, .77, .4);
-          noise(at, -.3, 1100, 300, .36, .044, .133);
+        case "spat": {
+          const x = pan(you.x);
+          spit(at, x, Math.sign(you.vx), creatures.find(c => c.id === e.id)?.kind === "arm");
+          small.cue(at, e, x);
           break;
+        }
         case "leap":
         case "splash": {
           const x = pan(e.x), speed = clamp(Math.abs(e.speed) / (17 * e.width));
@@ -296,6 +329,7 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
       }
     }
     if (inside !== !!truth.inside) band.inside(at, inside = !!truth.inside);
+    if (truth.inside) belly(at, truth.inside.left);
     // A saved run or a crossing while muted has no chord to announce it.
     if (truth.place !== undefined && truth.place !== place) from = place = truth.place;
     if (hunter) {
@@ -361,6 +395,8 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
     shelf.clear();
     giants.clear();
     inside = false;
+    bellyLeft = 0;
+    throat = 1;
     eating.clear();
     holding = false;
     wind = stretch = undefined;
