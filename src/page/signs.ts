@@ -1,11 +1,12 @@
 import type { GameEvent, Truth } from "../contract.ts";
 import { smooth } from "../core.ts";
+import { online } from "../late.ts";
 import { nameOf } from "../looks/index.ts";
 import type { Only } from "./only.ts";
 import { long, save, type Kept } from "./keep.ts";
 
-/** Seconds of waiting for a file until that is said, and until it is taken for lost. */
-const WAITS = { says: 4, lost: 60 } as const;
+/** Seconds of waiting for a file until that is said, until it is taken for lost, and until that is said again. */
+const WAITS = { says: 4, lost: 60, again: 25 } as const;
 /** What you have become stands so many seconds at most, and goes when you swim on. It fades for so long, so many of your widths above your middle, and is never higher on the page than this. */
 const NAMED = 1.5, FOUND = 2.3, FADES = 0.3, ABOVE = 0.78, TOP = 112;
 
@@ -51,7 +52,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
     for (const { id, isDone, isPlace } of only) if (!knows(id) && (!isPlace || heard.has(id)) && isDone(truth, events)) learnt(id), over(id);
     // One goes on eating here until the next water is there, and hears why.
-    if (truth.waits > WAITS.lost && !heard.has("lost")) return quiet = 60, tell("lost", "The next sea did not load. Reload the page.", 8);
+    if (truth.waits > (online.isNewer ? 0 : WAITS.lost)) return quiet = WAITS.again, tell("lost", "The next sea did not load. Reload the page.", 8);
     if (truth.waits > WAITS.says && !heard.has("comes")) return quiet = 4, tell("comes", "The next sea is loading. Keep eating.", 5);
     // The fight at the end has its own words, and nothing else is said there.
     if (calm < 0.8 || quiet > 0 || line || later.length || (truth.sea.isFight && truth.giant.state === "body")) return;

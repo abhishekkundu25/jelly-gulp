@@ -6,17 +6,24 @@ import { extname, join, normalize } from "node:path";
 import { gzipSync } from "node:zlib";
 import { build, createServer as createVite } from "vite";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm", ".json": "application/json" };
-/** `sent` is what went over the line until now, in bytes. */
+/** A server of the source in the same process would make it one for development, without its worker. */
+const makes = (options) => { process.env.NODE_ENV = "production"; return build({ logLevel: "error", build: { emptyOutDir: true, ...options } }); };
+/** `sent` is what went over the line until now, in bytes. `publish` puts another version there, in which every file has another name, and those of the first one are gone at once. */
 export async function serve() {
   // One for each process, so that several can check at once.
   const folder = `.builds/check-${process.pid}`;
   process.once("exit", () => rmSync(folder, { recursive: true, force: true }));
-  await build({ logLevel: "error", build: { outDir: folder, emptyOutDir: true } });
-  const told = { url: "", sent: 0, files: [], close: () => server.close() };
+  await makes({ outDir: folder });
+  let online = folder;
+  const told = { url: "", sent: 0, files: [], close: () => server.close(), async publish() {
+    const next = `${folder}-next`, names = "assets/[name]-[hash]-next.js";
+    process.once("exit", () => rmSync(next, { recursive: true, force: true }));
+    await makes({ outDir: next, rolldownOptions: { output: { entryFileNames: names, chunkFileNames: names } } }), online = next;
+  } };
   const server = createServer(async (request, response) => {
     const path = normalize(decodeURIComponent(request.url.split("?")[0]));
     try {
-      const file = path.endsWith("/") ? `${path}index.html` : path, type = TYPES[extname(file)] ?? "application/octet-stream", body = await readFile(join(folder, file)), isPacked = !/image|font/.test(type), sends = isPacked ? gzipSync(body, { level: 9 }) : body;
+      const file = path.endsWith("/") ? `${path}index.html` : path, type = TYPES[extname(file)] ?? "application/octet-stream", body = await readFile(join(online, file)), isPacked = !/image|font/.test(type), sends = isPacked ? gzipSync(body, { level: 9 }) : body;
       (told.sent += sends.length), told.files.push([file, sends.length]);
       response.writeHead(200, { "content-type": type, ...(isPacked && { "content-encoding": "gzip" }) }).end(sends);
     } catch { response.writeHead(404).end(); }

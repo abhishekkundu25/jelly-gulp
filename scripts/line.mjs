@@ -1,6 +1,7 @@
 // A bad line, with the game as it is built: node scripts/line.mjs [cases] [seeds]. Part of `npm run check`.
 // Somebody dashes through the first level and grows quicker than anybody could, while the files that come late come slowly, fail at first, or never come.
 // There is always somebody to eat, nobody comes in the shape of somebody else, and as soon as the files are there one gets into the next sea. The clock is ours, for the line as well.
+import { clock } from "./clock.mjs";
 import { serve, serveSource } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 /** `speed` in bytes a second, `fails` how often each late file fails, `lost` which one never comes, `ends` seconds that are played, `gets` whether one has to get to the second level. */
@@ -16,22 +17,6 @@ const FIRST = /assets\/(index|rules|looks|bodies)-/;
 /** Seconds without anything to eat in the picture that are too many. */
 const EMPTY = 5;
 const [names = Object.keys(CASES).join(), seeds = "3"] = process.argv.slice(2), game = await serve(), source = await serveSource(), browser = await chromium.launch();
-/** Goes into the page before anything else: its pictures come one after the other without a pause, and whoever waits for seconds waits for ours. */
-const clock = () => {
-  const waiting = [], turns = new MessageChannel(), later = [], usual = window.setTimeout.bind(window);
-  let now = 0, id = 0;
-  window.at = () => now / 1000;
-  window.requestAnimationFrame = (call) => (waiting.push(call), ++id), window.cancelAnimationFrame = () => {};
-  window.setTimeout = (call, much = 0, ...more) => (much < 500 ? usual(call, much, ...more) : (later.push([now + much, call]), 0));
-  turns.port1.onmessage = () => {
-    now += 1000 / 60;
-    try { for (const call of waiting.splice(0)) call(now); } catch (error) { window.breaks?.(); throw error; }
-    for (let i = later.length - 1; i >= 0; i--) if (later[i][0] <= now) later.splice(i, 1)[0][1]();
-    window.after?.();
-    usual(() => turns.port2.postMessage(0));
-  };
-  turns.port2.postMessage(0);
-};
 async function play(name, seed) {
   const { speed, fails, lost, ends, gets } = CASES[name], context = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: "block" }), page = await context.newPage(), errors = [], failed = new Map();
   let free = 0, isDone = false;
@@ -60,7 +45,7 @@ async function play(name, seed) {
       if (truth.phase === "over") rules.press();
       if (truth.phase === "running" && !truth.inside) {
         // Quicker than anybody could, and nobody spits this one out.
-        you.full *= 1.0004, you.pearls = 3;
+        you.full = Math.max(you.full, Math.min(3, 1.0004 * you.full)), you.pearls = 3;
         const isThere = creatures.some((one) => one.fit === "food" && !one.heldBy && Math.abs(one.x - view.x) < 0.5 * view.wide && Math.abs(one.y - view.y) < 0.5 * view.tall);
         empty = isThere ? 0 : empty + 1 / 60; if (empty > longest) longest = empty, when = time;
         for (const { kind, heldBy } of creatures) if (!heldBy && !ready.known.has(kind)) wrong.add(kind);
