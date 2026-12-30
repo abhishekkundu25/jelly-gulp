@@ -206,7 +206,14 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     if (one && left > dt) return;
     truth.inside = null, (you.heldBy = 0), (you.held = 0);
     // Out through its lips, and it looks after you for a moment.
-    if (one) (you.x = one.x + one.width * noseX(one)), (you.y = one.y + one.width * noseY(one)), (one.mood = "sleepy"), (one.left = 3), (one.calm = 6);
+    if (one) {
+      // Where it reaches into a wall or out of the water you come out as far ahead as there is water for you, and if there is none at the nearest place that has some.
+      const long = one.half * one.width, isFree = (x: number, y: number): boolean => y > 0.5 * you.width && y < truth.tall - 0.6 * you.width && (tables?.isFree(x, y) ?? true), at = (part: number): [number, number] => [one.x + part * long * noseX(one), one.y + part * long * noseY(one)];
+      let part = 1, to = at(1);
+      while (part > 0 && !isFree(...to)) to = at((part = Math.max(0, part - 0.05)));
+      for (let far = 0.4; far < 12 && !isFree(...to); far += 0.4) to = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([x, y]): [number, number] => [one.x + far * x, one.y + far * y]).find((place) => isFree(...place)) ?? to;
+      [you.x, you.y] = to, (one.mood = "sleepy"), (one.left = 3), (one.calm = 6);
+    }
     pays(one?.id ?? by, one ? noseX(one) : noseX(you), one ? noseY(one) : 0);
   }
   /** Somebody has had you and lets go of you, and you shoot off to there. That costs a pearl and some of your size, which hangs around you then. */

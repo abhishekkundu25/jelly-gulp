@@ -213,8 +213,9 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
     return [one, { ...plain, kind: "lantern", x: x + (one.bow?.[0] ?? 0), y: y + swings + (one.bow?.[1] ?? 0), width: size * width * Math.min(1.12, 0.4 + 0.6 * (one.lit ?? 1)), bend: 0, startled: 0, far: 0, dye: LURE, ...SIGNS.food }];
   });
   /** What each one throws into the water around it, and on what is near. What fits is a lamp, what is large takes light away. */
-  const lightOf = (pixel: number, { kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }: Drawn): Patch[] => {
-    if (seed > 1 || part) return [];
+  const lightOf = (pixel: number, { kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, gate, seed = 0.5 }: Drawn): Patch[] => {
+    // On the way through somebody's lips you are drawn twice, and have one light all the same.
+    if (gate?.[7] === 1 || seed > 1 || part) return [];
     // As it turns round its light turns with it, through level, and does not jump over to the other side.
     const sin = Math.sin(asked), heading = Math.asin(sin) * roll, tailX = roll * Math.sqrt(1 - sin * sin), { tall } = kindOf(kind), long = width / tall, out: Patch[] = [], more = Math.max(0.62 * width, 9 * pixel), own = dye.map((v) => v ** 2.2) as unknown as Colour, at = { x, y, way: heading };
     if (cold > 0) out.push({ ...at, wide: 1.6 * long, high: 1.5 * width, light: VIOLET, much: 0.10 * cold, takes: 0.55 * cold });

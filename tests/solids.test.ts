@@ -6,7 +6,7 @@ import { LEVELS } from "../src/seas/levels.ts";
 import { solidsIn } from "../src/seas/stands.ts";
 import { coralGarden } from "../src/seas/coral-garden.ts";
 import { lookIn } from "../src/seas/ground.ts";
-import { HANDS } from "./hands.ts";
+import { HANDS, learner, player } from "./hands.ts";
 import { roomUnder, SOLIDS } from "../src/seas/solids.ts";
 
 /** Behind this nothing is in anybody's way: feet and backs stand there. */
@@ -128,3 +128,17 @@ it("leaves room below its roofs for you as you come to a place, and not for its 
     for (const room of rooms) expect(room, place.id).toBeGreaterThan(0.92 * you), expect(room, place.id).toBeLessThan(hunter.sizes[0] * (hunter.blows ?? 1));
   }
 });
+it("lets nobody out of a hunter into a wall, the ground or the air, wherever its lips reach", () => {
+  let out = 0;
+  for (const depth of [5, 10]) for (let seed = 1; seed <= 8; seed++) {
+    const rules = createRules({ seed, aspect: 1.6, kept: { seed, depth, unit: 0.1, time: 0, size: 0.1, width: 1, y: 8, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, hand = player(learner(1), seed, false, false);
+    rules.press();
+    for (let i = 0; i < 60 * 200 && truth.depth === depth; i++) {
+      if (!rules.step(1 / 60, hand(rules, 1 / 60)).some(({ kind }) => kind === "spat")) continue;
+      const { x, y, width } = truth.you;
+      out++, expect(y).toBeGreaterThan(0.45 * width), expect(y).toBeLessThan(truth.tall - 0.5 * width);
+      for (const one of solidsIn(truth, x - 14, x + 14)) expect(Math.hypot(Math.max(0, Math.abs(x - one.x) - one.long), Math.max(0, one.under - y, y - one.under - one.thick)), `${one.kind} at ${one.x.toFixed(1)}, seed ${seed}`).toBeGreaterThan(0.28 * width);
+    }
+  }
+  expect(out).toBeGreaterThan(10);
+}, 60000);

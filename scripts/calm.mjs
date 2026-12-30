@@ -31,7 +31,7 @@ try {
         const { rows } = bodies, first = row * per, { radius, shows } = KINDS[one.kind], { view } = truth, w = one.width, out = [];
         for (const i of STATIONS) {
           const at = (r, i, k) => rows[first + 4 * (32 * r + i) + k], b = [0, 1, 2].map((k) => at(1, i, k)), a = [0, 1, 2].map((k) => at(0, i + 1, k) - at(0, i - 1, k)), long = Math.hypot(...a), n = a.map((v) => v / long), side = [-(n[1] * b[2] - n[2] * b[1]), -(n[2] * b[0] - n[0] * b[2]), -(n[0] * b[1] - n[1] * b[0])];
-          const x = at(0, i, 0) + view.x - one.x, y = at(0, i, 1) + view.y - one.y, taller = 1 + at(3, 2, 1), lean = Math.sin(shows * (1 - Math.abs(b[2])));
+          const x = at(0, i, 0) + view.x - one.x - (one === truth.you ? bodies.aside.x : 0), y = at(0, i, 1) + view.y - one.y - (one === truth.you ? bodies.aside.y : 0), taller = 1 + at(3, 2, 1), lean = Math.sin(shows * (1 - Math.abs(b[2])));
           out.push(x / w, y / w);
           for (const k of AROUND) {
             const c = Math.cos((k * Math.PI) / 6), s = Math.sin((k * Math.PI) / 6), r = radius[12 * i + k] + at(4 + k, i, 0), reach = r * (1 + (r / 0.62) ** 4) ** -0.25, wide = at(0, i, 3), up = c * r * taller, to = (s * r) / (1 + 0.8 * (taller - 1));
@@ -72,6 +72,10 @@ try {
         hand.mouse(720 + 230 * Math.cos(t / 1.53), 450 + 130 * Math.sin(t / 0.99));
         const events = step(dt);
         for (const { kind, id, on } of events) if (["bump", "knock", "spat", "gulp", "sock", "swallowed", "start"].includes(kind)) for (const one of [id, on, you.id]) quiet.set(one, n + 75);
+        // You are drawn beside where the rules have you while you are in somebody and on your way out (`Bodies.aside`), so that is your middle. It must not jump either: from 0.55 widths in a picture on it does.
+        const middle = [you.x + bodies.aside.x, you.y + bodies.aside.y], went = was.middle && truth.phase === "running" && !you.sockOf ? Math.hypot(middle[0] - was.middle[0], middle[1] - was.middle[1]) / you.width : 0;
+        was.middle = middle;
+        if (went > 0.55) jumps.push([went, t, "your middle", events.map(({ kind }) => kind).join("+")]);
         for (const one of [you, ...truth.creatures]) {
           beats.set(one.id, (beats.get(one.id) ?? 6.28 * one.seed) + dt * (2.4 + (3 * one.speed) / one.width));
           const solved = bodies.solved.get(one.id), onScreen = Math.abs(one.x - view.x) < 0.5 * view.wide && Math.abs(one.y - view.y) < 0.5 * view.tall, isIn = !!solved;

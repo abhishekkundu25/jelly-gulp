@@ -91,7 +91,7 @@ export interface You extends Creature {
 }
 
 /** A pearl of jelly with a drop of your own juice in it, that hangs in the water behind a dash. You can have it back, small ones eat it, and hunters stop for a sip. `left` goes from 1 to 0. */
-export interface Drop { readonly x: number; readonly y: number; readonly radius: number; readonly colour: number; readonly left: number; readonly seed: number }
+export interface Drop { readonly x: number; readonly y: number; readonly radius: number; readonly colour: number; readonly left: number; readonly seed: number; /** Somebody had you, and it comes out of there after you: so many seconds ago. */ readonly isLost?: boolean; readonly age?: number }
 
 /** You are in somebody's belly, for a moment. There is nothing to do in there. */
 export interface Inside {
@@ -454,6 +454,12 @@ export interface Bodies {
      * are folded to them (`isCut`) the near lip hides you, and at last all of you is in. `room` in there: its middle, and how far it goes aside and along.
      */
     readonly gate: { readonly x: number; readonly y: number; readonly outX: number; readonly outY: number; readonly wide: number; readonly tilt: number; readonly much: number; readonly floor: number; readonly ceil: number; readonly isCut: boolean; readonly isOpen: boolean; readonly room: readonly [x: number, y: number, aside: number, along: number] } | null;
+    /** Who has you, from its bite until your last fin is out of its lips again: longer than `Truth.inside`. 0 for nobody. And how far you are drawn aside of where the rules have you meanwhile. */
+    readonly by: number;
+    readonly x: number;
+    readonly y: number;
+    /** What you lose comes out of there, after you: the lips of whoever has just let go of you, how far that way it flies at first, and seconds since then. */
+    readonly spits: { readonly x: number; readonly y: number; readonly outX: number; readonly outY: number; readonly since: number } | null;
     /** Whoever misses you, and how far that one is drawn aside of you. */
     readonly past: number;
     readonly pastX: number;

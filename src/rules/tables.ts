@@ -81,6 +81,11 @@ export function createTables(world: World) {
   return {
     /** What is solid near the picture. */
     get near(): readonly Solid[] { return near; },
+    /** Whether you have room there. */
+    isFree(atX: number, atY: number): boolean {
+      const w = world.you.width;
+      return near.every((one) => { const low = isFootOf(one, near) || (one.shelters && 0.92 * w > one.room) ? -9 : one.under; return Math.hypot(atX - clamp(atX, one.x - one.long, one.x + one.long), atY - clamp(atY, low, one.under + one.thick)) >= 0.4 * w; });
+    },
     /** `fresh`: how new you are in this sea, 1 to 0. Where something of it stands just where you are, it takes you out of there softly, and all others too. */
     step(dt: number, isAmong: boolean, fresh = 0): void {
       const { you, creatures } = world, { view } = truth;
@@ -93,7 +98,7 @@ export function createTables(world: World) {
         if (!truth.inside && !you.sockOf) keepsOut(table, you, isFootOf(table, near) || (table.shelters && 0.92 * you.width > table.room), dt, 1.2 * fresh);
         if ((table.shelters && Math.abs(you.x - table.x) < table.long && you.y < table.under) || (isWall && Math.abs(you.x - table.x) < table.long - 0.2 * you.width)) isUnder = true;
       }
-      parts(near, creatures, (one) => (one.id === truth.giant.id || one.id === you.sockOf || one.id === truth.inside?.by ? null : one.fit), dt, 1.2 * fresh);
+      parts(near, creatures, (one) => (one.id === truth.giant.id || one.id === you.sockOf ? null : one.fit), dt, 1.2 * fresh);
       if (!truth.inside && !you.sockOf) guides(dt); else world.isGuided = false;
       truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = world.isOut || isAmong || isUnder || truth.shade > SHADE.hides;
     },
