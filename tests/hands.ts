@@ -1,7 +1,11 @@
+import { loadSeas } from "../src/seas/index.ts";
 import { solidsIn } from "../src/seas/stands.ts";
 import type { Creature, Rules, Truth, Wish } from "../src/contract.ts";
 import { clamp, dice, noseX, smooth } from "../src/core.ts";
 import { createHand } from "../src/hand/index.ts";
+
+// They see walls and roofs only when the later levels are there, also where a script fetches nothing but this file.
+void loadSeas();
 
 /** A hand of code: what it wishes now. It presses by itself. */
 export type HandOf = (rules: Rules, dt: number) => Wish | null;
