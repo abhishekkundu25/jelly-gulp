@@ -72,7 +72,8 @@ export function createPicture(canvas: HTMLCanvasElement, start?: readonly string
       if (isLast && !layers.length) return waiting ? 0.99 : 1;
       // As many at once as the chip has just done between two pictures: with a shader that it has never seen that may be one.
       atOnce = !waiting && now - asked < 25 ? 2 * atOnce : 1, asked = now;
-      for (let i = 0; i < atOnce && performance.now() - now < 6; i++) if (isLast) layers.pop()?.prepare?.(); else if (!looks.prepare()) break;
+      // The layers onto the page itself, where they are drawn later: for a phone the same shader into another target is another thing to build, and it would do that in the middle of play.
+      for (let i = 0; i < atOnce && performance.now() - now < 6; i++) if (isLast) gpu.into(null, { keep: true }), layers.pop()?.prepare?.(); else if (!looks.prepare()) break;
       gpu.mark();
       return Math.min(looks.made, 0.99);
     },
@@ -81,7 +82,7 @@ export function createPicture(canvas: HTMLCanvasElement, start?: readonly string
       const { createSpringLayer, createStreamLayer } = await import("../water/layer-later.ts"), all = [createStreamLayer(gpu, shared, madeShown), createSpringLayer(gpu, shared, madeShown)], left = [...all];
       return () => {
         if (!gpu.areCompiled) return false;
-        left.pop()?.prepare?.();
+        gpu.into(null, { keep: true }), left.pop()?.prepare?.();
         if (left.length) return false;
         later = all;
         return true;

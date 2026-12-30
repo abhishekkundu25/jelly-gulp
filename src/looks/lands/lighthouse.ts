@@ -46,7 +46,9 @@ function lighthouse(): Form {
   // Nobody ever sees it from behind, and there it would cost as much as in front.
   const seen: number[] = [], { index, normal } = form;
   for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].some((k) => normal[3 * index[i + k]! + 2]! > 0)) seen.push(index[i]!, index[i + 1]!, index[i + 2]!);
-  index.splice(0, index.length, ...seen), (form.body = [0, 0]);
+  index.length = 0;
+  for (const i of seen) index.push(i);
+  form.body = [0, 0];
   return tower(form, 0, 0.08);
 }
 export const kind: Kind = { make: lighthouse, tall: 1, shows: 0 };
