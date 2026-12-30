@@ -16,9 +16,9 @@ const IN = 0.36, PUSHES = [0.3, 2.9, 1.2, 5.9, 3.5, 1.9];
 /** Seconds from the bite until the light is off its rod, and until that hangs still again. */
 const PINCHES = 0.13, SWINGS = 1.0;
 /** How far around you there is something of you, from nose to tail, and around the head of a hunter, in widths. So much water is between them. */
-const YOURS = [[0.06, 0.26], [0.3, 0.44], [0.55, 0.36], [0.78, 0.28], [1, 0.30]] as const, HEAD = [[0.12, 0.30], [0.28, 0.36]] as const, WATER = 0.12;
+const YOURS = [[0.06, 0.26], [0.3, 0.44], [0.55, 0.36], [0.78, 0.28], [1, 0.30]] as const, HEAD = [[0.12, 0.30], [0.28, 0.36]] as const, WATER = 0.40;
 /** It gives way before it is there, so many times as far off as it needs room, and never farther than so many of your widths. */
-const EARLY = 2.6, MOST = 1.3, GIVES = 3.2;
+const EARLY = 2.4, MOST = 1.3, GIVES = 3.6;
 
 export function createHunted(drawn: Aside) {
   /** The last push from inside. */
@@ -50,9 +50,10 @@ export function createHunted(drawn: Aside) {
         }
         return most;
       };
-      if (!side) { const left = room(1), right = room(-1); if (left && right) side = left < right ? 1 : -1; }
+      // Behind you, where you come from. Before somebody who hardly moves it takes the shorter way.
+      if (!side) { const left = room(1), right = room(-1), away = you.vy * onX - you.vx * onY; if (left && right) side = Math.abs(away) > 0.8 * you.width ? -Math.sign(away) : left < right ? 1 : -1; }
       // One whose way leads to your middle is going to have you, and comes as it does.
-      const [mouthX, mouthY] = head[0]!, toX = you.x - mouthX + drawn.pastX, toY = you.y - mouthY + drawn.pastY, beside = Math.abs(toY * onX - toX * onY) / (HUNT.catches * its.width + HUNT.wider * you.width), misses = toX * onX + toY * onY < 0 ? 1 : smooth(0.55, 0.9, beside);
+      const [mouthX, mouthY] = head[0]!, toX = you.x - mouthX + drawn.pastX, toY = you.y - mouthY + drawn.pastY, beside = Math.abs(toY * onX - toX * onY) / (HUNT.catches * its.width + HUNT.wider * you.width), misses = toX * onX + toY * onY < 0 ? 1 : smooth(0.35, 0.7, beside);
       const far = side && misses * Math.min(MOST * you.width, room(side));
       x = -onY * side * far, y = onX * side * far;
     } else side = 0;
