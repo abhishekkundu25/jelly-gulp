@@ -1,4 +1,4 @@
-// Short films of all that moves, for somebody who judges the motion: node scripts/clips.mjs [names or numbers, as in 3,7,16] [--out folder]. Needs ffmpeg.
+// Short films of all that moves, for somebody who judges the motion: node scripts/clips.mjs [names or numbers, as in 3,7,16] [--out folder, usually .shots/clips/<commit>]. Needs ffmpeg.
 // Each scene (clips-acts.ts) is played twice with the same seed: once to find when its event is, and then to film it. The game is stepped, 1/60 s a picture, with a clock and dice of its own:
 // the same command gives the same pictures, and a busy machine puts nothing into them. For each clip:
 //   <name>.mp4               60 pictures a second, without sound
@@ -9,12 +9,11 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { homedir } from "node:os";
 import { basename } from "node:path";
 import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
-const args = process.argv.slice(2), given = args.indexOf("--out"), hash = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim(), out = given >= 0 ? args[given + 1] : `${homedir()}/repos/.snake-work/clips/${hash}`, wanted = args.filter((one, i) => !one.startsWith("--") && i !== given + 1 || (given < 0 && !one.startsWith("--")))[0]?.split(",");
+const args = process.argv.slice(2), given = args.indexOf("--out"), hash = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim(), out = given >= 0 ? args[given + 1] : `.shots/clips/${hash}`, wanted = args.filter((one, i) => !one.startsWith("--") && i !== given + 1 || (given < 0 && !one.startsWith("--")))[0]?.split(",");
 mkdirSync(out, { recursive: true });
 const { output: [{ code }] } = await (await rolldown({ input: "scripts/clips-acts.ts", platform: "browser", logLevel: "silent", external: [] })).generate({ format: "iife", name: "acts", codeSplitting: false });
 // The pictures come back over a small server of their own: that is quicker than through the browser's own line.
