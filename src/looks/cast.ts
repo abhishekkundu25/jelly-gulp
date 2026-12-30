@@ -43,7 +43,7 @@ export const sinksAt = (way: number): number => smooth(0.45, 0.95, way);
 export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
   const known = new Map<number, { gold: number; cold: number; tail: number; beat: number; seen: number; isLarger?: boolean }>();
-  let turn = 0;
+  let turn = 0, shoals: ReturnType<typeof import("./shoals.ts").createShoals> | null = null;
   const thick = createThick(), flashes = createFlashes();
 
   /** Rock candy: small ones, large ones, and pairs of them. */
@@ -100,27 +100,35 @@ export function createCast() {
       const pours = one.id === you.sockOf ? smooth(0.05, 0.95, you.sock) : 0;
       const { row, shows } = solved.get(one.id) ?? {}, own = juices[one.colour]!;
       // An arm tells its way by its pitch alone, all round, and has no other side.
+      // One that waits with a light is hardly more than a shade behind it, until you have bitten.
+      const bite = scene.bodies.aside.bite?.id === one.id ? scene.bodies.aside.bite : undefined, lit = bite?.lit || one.lit, shy = one.lit !== undefined && one.fit !== "food" && !one.isPast ? 0.62 * clamp(lit ?? 0) : 0;
       const roll = one.bitten && row === undefined && Math.cos(one.pitch) < 0 ? -1 : one.roll;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: isYou && row !== undefined ? rows[4 * 32 * BODY_ROWS * row + 3]! : one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, ...(one.lit !== undefined && { lit: one.lit }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: isYou && row !== undefined ? rows[4 * 32 * BODY_ROWS * row + 3]! : one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, ...(lit !== undefined && { lit, bow: [bite?.x ?? 0, bite?.y ?? 0, -1 - shy] as const }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
     };
-    const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], smaller: Drawn[] = [], sock: Drawn[] = [];
+    const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], who: Creature[] = [], smaller: Drawn[] = [], sock: Drawn[] = [];
     for (const one of creatures) {
       if (one === host || (one.heldBy === you.id && one.id !== you.sockOf)) continue;
       const it = seen(one);
       if (one.isBehind) { under.push(it); continue; }
       // Over whom you are being pulled: nobody else swims between the two of you.
       if (one.id === you.sockOf) { sock.push(it); continue; }
-      const is = known.get(one.id)!;
+      if (it.row === undefined) who.push(one);
       // Who was behind the others stays there, also when you get larger all of a sudden.
-      (it.row === undefined ? loose : (is.isLarger ??= one.width > you.width) ? larger : smaller).push(it);
+      (it.row === undefined ? loose : (known.get(one.id)!.isLarger ??= one.width > you.width) ? larger : smaller).push(it);
     }
+    const me = seen(you);
+    shoals ??= parts.shoals?.createShoals() ?? null, shoals?.(loose, who, larger, me, view.tall, dt);
     const bySize = (a: Drawn, b: Drawn): number => b.width - a.width, meals: Drawn[] = floating.map(({ kind, x, y, width, turn, melted, seed, colour, round, glow, pull }) => ({ kind: lookOf(kind), x: x - view.x, y: y - view.y, width: width * mix(1, INSIDE, round), ...lying(turn, round < 0.06), bend: round, beat: 0, dye: juices[colour]!, seed: 2 + seed, far: melted, heart: [...pull, 0], ...SIGNS.none, gold: mix(1, 0.55 + 0.45 * glow, round) }));
-    const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], me = seen(you), self = [...sock, ...taken.map(({ one, age }): Drawn => { const it = seen(one); return { ...it, gold: 1, tail: it.tail * Math.max(0, 1 - 3 * age) }; }), me, ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
+    const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], self: Drawn[] = [...sock, ...taken.map(({ one, age }): Drawn => { const it = seen(one); return { ...it, gold: Math.max(0.25, 1 - 2.5 * age), cold: 0, tail: it.tail * (1 - smooth(0, 0.35, age)) }; }), me, ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
     // What goes in goes through the ring of your lips, and nothing ever lies before your eyes.
     if (me.row !== undefined && [0, 6].some((at) => rows[4 * (32 * (BODY_ROWS * me.row! + 3) + at)]! > 0.03)) self.push({ ...me, part: 1 });
     if (me.row !== undefined && meals.length) self.push({ ...me, part: 2 });
-    // On your way to its lips you are before whoever swallows you, and only the near half of those lies before you. Then all of it does.
-    if (host) { const its = seen(host); you.held < 0.95 ? (all.push(its), self.push({ ...its, part: 1 })) : self.push(its); }
+    // On your way through its lips you are before whoever swallows you as far as you are not in yet, with the near half of the lips before you, and what is in already is seen through its skin. Then all of you is.
+    if (host) {
+      const its = seen(host), { gate } = scene.bodies.aside, [inX, inY, ...large] = gate?.room ?? [0, 0, 0, 0];
+      const through = (side: number): Drawn[] => self.filter((one) => side < 1 || one.row !== undefined).map((one) => (one.row === undefined || !gate ? one : { ...one, gate: [gate.x - view.x, gate.y - view.y, gate.outX, gate.outY, ...(side ? [gate.wide, gate.much, gate.cut, side] : [0, 0, 0, 0]), ...(side > 0 ? [0, 0, 0, 0] : [inX - view.x, inY - view.y, ...large])] }));
+      self.splice(0, self.length, ...(gate?.isOpen ? [...through(-1), its, ...through(1), { ...its, part: 1 as const }] : [...through(0), its]));
+    }
     for (const { row, kind, colour } of torn) all.push({ kind: lookOf(kind), x: 0, y: 0, width: 1, heading: 0, roll: 1, bend: 0, beat: 0, dye: juices[colour]!, far: 0, row, own: juices[colour]!, ...SIGNS.none });
     if (turn % 300 === 0) for (const [id, { seen }] of known) if (seen < turn - 2) known.delete(id);
 
