@@ -1,10 +1,10 @@
 import type { Creature, Floating } from "../contract.ts";
-import { clamp, dice, mix, smooth } from "../core.ts";
+import { clamp, dice, mix, smooth, wrap } from "../core.ts";
 import type { Body } from "./body.ts";
 import type { Gulp } from "./face.ts";
 
 /** So many float at once, for so many seconds until they have melted, and so long each is on its way in. */
-const MOST = 8, MELTS = 9, SINKS = 0.38;
+const MOST = 8, MELTS = 9, SINKS = 0.38, /** The lips are so far before the middle of the head, in widths. */ LIPS = 0.42;
 type Meal = { -readonly [K in keyof Floating]: Floating[K] };
 /** `u` along the body and `v` up are where it is in the belly. */
 type Own = Meal & { vx: number; vy: number; age: number; size: number; fromX: number; fromY: number; depth: number; flows: number; /** So wide it may be as long as it has its shape, and so many seconds it keeps that. */ most: number; stays: number; u: number; v: number; turning: number; /** The story of how it is eaten, if it is not somebody over whom you were pulled. */ gulp: Gulp | null; /** How long its shape is, in its widths. */ long: number };
@@ -65,23 +65,25 @@ export class Belly {
     }
   }
   /**
-   * Never through the skin. Its front end is at the lips first, its tail comes after ever faster, so that it is pulled long like a noodle, and at the snap all of it
-   * is in the mouth, short and thick. Then it goes down with the bulge.
+   * Never through the skin, nor over the face. Its nose and its tail each run round the outside of the head to the lips, the nose ahead, so that it turns there by itself and is
+   * pulled long like a noodle. At the snap all of it is in the mouth, short and thick. Then it goes down with the bulge.
    */
-  private goes(one: Own, { snap, pop }: Gulp, body: Body, by: Creature, inX: number, inY: number): void {
-    const w = body.width, [lipX, lipY, wayX, wayY] = body.mouthAt(), pulls = clamp(one.age / snap), down = clamp((one.age - snap) / (pop - snap)), fromX = by.x + one.fromX, fromY = by.y + one.fromY, high = Math.min(one.size, one.most * 1.3), way = Math.atan2(lipY - fromY, lipX - fromX);
-    const long = high * mix(1, one.long, Math.abs(Math.cos(one.turn - way))), first = smooth(0, 0.55, pulls), last = pulls ** 2.6, deep = 0.10 + 0.32 * Math.min(high, 0.5) + 0.26 * Math.sin(Math.PI * clamp(pulls / 0.95)), aside = 1 - smooth(0, 0.6, pulls);
-    // One end, from where it was to so far in between the lips. It comes before them first, from whichever side.
-    const end = (part: number, to: number, goes: number): readonly [number, number] => {
-      const dx = fromX + part * w * long * Math.cos(way) - lipX, dy = fromY + part * w * long * Math.sin(way) - lipY, along = dx * wayX + dy * wayY, at = mix(along, w * to, goes);
-      return [lipX + at * wayX + (dx - along * wayX) * aside, lipY + at * wayY + (dy - along * wayY) * aside];
+  private goes(one: Own, { snap, pop, turn, meets }: Gulp, body: Body, by: Creature, inX: number, inY: number): void {
+    const w = body.width, [lipX, lipY, wayX, wayY] = body.mouthAt(), pulls = clamp(one.age / snap), down = clamp((one.age - snap) / (pop - snap)), headX = lipX + LIPS * w * wayX, headY = lipY + LIPS * w * wayY, front = Math.atan2(-wayY, -wayX);
+    const nose = smooth(0, meets, pulls), tail = smooth(0.1, 1, pulls) ** 0.8, high = mix(one.size, Math.min(one.size, one.most * 1.3), nose), deep = (0.10 + 0.32 * Math.min(high, 0.5)) * smooth(meets, 1, pulls);
+    const end = (part: number, goes: number, into: number): readonly [number, number] => {
+      const x = by.x + one.fromX + part * w * one.size * one.long * Math.cos(turn) - headX, y = by.y + one.fromY + part * w * one.size * one.long * Math.sin(turn) - headY, off = wrap(Math.atan2(y, x) - front) * (1 - goes), far = Math.hypot(x, y) / w;
+      // The head is thicker beside its lips than before them.
+      const least = LIPS + (0.10 + 0.5 * high) * smooth(0, 0.6, Math.abs(off)), r = w * mix(far, Math.max(least, mix(far, LIPS, goes)), smooth(0, 0.3, goes));
+      return [headX + r * Math.cos(front + off) + into * w * wayX, headY + r * Math.sin(front + off) + into * w * wayY];
     };
-    const [headX, headY] = end(0.5, deep, first), [tailX, tailY] = end(-0.5, -0.02, last);
-    const x = 0.5 * (headX + tailX), y = 0.5 * (headY + tailY), is = Math.max(0.12, Math.hypot(headX - tailX, headY - tailY) / w), dirX = (headX - tailX) / (is * w), dirY = (headY - tailY) / (is * w);
+    const [noseX, noseY] = end(0.5, nose, deep), [tailX, tailY] = end(-0.5, tail, -0.02), is = Math.hypot(noseX - tailX, noseY - tailY) / w;
+    // Where the two ends pass each other one looks at it from before, and there it has no way.
+    one.turn += wrap(Math.atan2(noseY - tailY, noseX - tailX) - one.turn) * (pulls < 1 ? Math.min(1, 4 * is) : 0), one.isOut = pulls < 0.7 * meets;
+    const thick = Math.min(high * Math.min(1.15, Math.sqrt((one.size * one.long) / Math.max(0.12, is))), mix(high, 0.38, nose)), settles = smooth(0, 0.45, down), x = 0.5 * (noseX + tailX), y = 0.5 * (noseY + tailY);
     // It keeps its volume, as far as the opening lets it.
-    const thick = Math.min(high * Math.min(1.15, Math.sqrt(long / is)), mix(high, 0.38, first)), settles = smooth(0, 0.45, down);
     one.width = w * mix(thick, Math.min(one.size, 0.40), settles), one.x = mix(x, inX, down ** 0.85), one.y = mix(y, inY, down ** 0.85);
-    const much = mix(is / (thick * (long / high)), 1, settles);
-    one.pull = [much * dirX, much * dirY];
+    const much = mix(Math.max(0.12, is) / (thick * one.long), 1, settles);
+    one.pull = [much * Math.cos(one.turn), much * Math.sin(one.turn)];
   }
 }

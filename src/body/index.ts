@@ -1,13 +1,12 @@
 import type { Bodies, Creature, Floating, GameEvent, Shape, Solved, Truth } from "../contract.ts";
 import { clamp, mix, smooth, TICK, wrap } from "../core.ts";
-import { makes, shapeOf, youOf } from "../looks/index.ts";
+import { makes, shapeOf, withForms, youOf } from "../looks/index.ts";
 import { Belly } from "./belly.ts";
 import { Body, type Lead } from "./body.ts";
 import { clockOf, follow, type Swing } from "./clock.ts";
 import { EVOLVES, Mine, shows } from "./face.ts";
 import { Flesh } from "./flesh.ts";
 import { Juice } from "./juice.ts";
-import { createTrembles } from "./tremble.ts";
 import { BODY_ROWS, MOST_BODIES } from "./rows.ts";
 import { ALONG, between, skinOf, skins } from "./skin.ts";
 
@@ -17,6 +16,8 @@ interface Kept { readonly body: Body; readonly kind: string; readonly colour: nu
 const ENTERS = 0.40;
 /** Where one sits in a belly, as a part of its length, and which ways one pushes, one after the other: to its back, down, to whoever looks. */
 const IN = 0.36, PUSHES = [0.3, 2.9, 1.2, 5.9, 3.5, 1.9];
+/** Until what trembles is there nobody does. */
+const STILL: ReadonlyMap<number, number> = new Map();
 
 /** Those who matter are real soft bodies: you, whoever has you or whom you stretch over, hunters, the giant, and then the largest that are near. */
 export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies & { readonly flesh: Flesh } {
@@ -28,7 +29,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   /** How you get into somebody's belly: to its lips, small enough for them, and then down inside. Whose, how long since, from where beside its lips, and how much of your size is left just now. */
   const entry = { by: 0, age: 9, x: 0, y: 0, fits: 1 };
   let pushes = 0;
-  const tremble = createTrembles();
+  let tremble: ReturnType<NonNullable<typeof withForms.here>["createTrembles"]> | null = null;
   /** What is soft in all of them. The page may say how much of that one sees: ?jelly=0 to 1. */
   const flesh = new Flesh(), asked = Number.parseFloat(new URLSearchParams(globalThis.location?.search ?? "").get("jelly") ?? "0.5");
   flesh.jelly = clamp(Number.isFinite(asked) ? asked : 0.5);
@@ -98,7 +99,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       if (!later[0] || measures(later[0])) later.shift();
       return later.length === 0;
     },
-    solved, rows, floating, torn, flesh, juice, trembles: tremble.out, self: mine.self, startled: mine.startled, beats: mine.beats,
+    solved, rows, floating, torn, flesh, juice, get trembles() { return tremble?.out ?? STILL; }, self: mine.self, startled: mine.startled, beats: mine.beats,
     step(dt: number, truth: Truth, events: readonly GameEvent[]) {
       const { you, view, giant, inside, sea: { look: { juices } } } = truth;
       if (events.some(({ kind }) => kind === "arrived")) flesh.shrinks(kept.get(you.id)!.body.width / you.width);
@@ -154,7 +155,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         // An arm rolls up its tip as it winds up, reaches out, and lies there with only its tip curled when it has missed.
         if (body.skin.rolls) { body.looks.open = one?.mood === "winds" ? smooth(0, 0.9, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 1 : 0.12, body.puffs = one?.mood === "winds" ? 0.3 + 0.7 * smooth(0, 0.7, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 0.16 : 0.3; continue; }
         body.puffs = one?.blown || (one?.blown === undefined && one?.mood === "winds" ? 1 : 0) || 0.45 * (mine.startled.get(id) ?? 0); }
-      tremble.step(dt, truth, events, flesh.soft, (id, x, y, much) => hit(kept.get(id), x, y, 0.8 * much));
+      (tremble ??= withForms.here?.createTrembles() ?? null)?.step(dt, truth, events, flesh.soft, (id, x, y, much) => hit(kept.get(id), x, y, 0.8 * much));
       // In somebody's belly: one fills it, and every press is a push against its skin, now here, now there.
       const host = inside && kept.get(inside.by);
       for (const event of events) if (event.kind === "press" && host) {

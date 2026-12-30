@@ -35,10 +35,10 @@ const forms: Look[] = [
 ];
 export const formOf = (n: number): Look => forms[Math.min(n, forms.length - 1)]!;
 export const nameOf = (n: number): string => formOf(n).name;
-/** The light of what does not happen in the first seconds comes with them. */
-export const later: { createFlashes: typeof import("./flash.ts").createFlashes | null } = { createFlashes: null };
+/** What nobody misses in the first seconds comes with them: the light of a burst, and how the many tremble. */
+export const withForms: { here: typeof import("./later.ts") | null } = { here: null };
 /** The others are fetched when somebody plays, and not before. */
-export const loadForms = async (): Promise<void> => { const { LATER, createFlashes } = await import("./later.ts"); if (forms.length < 2) forms.push(...LATER), (later.createFlashes = createFlashes); };
+export const loadForms = async (): Promise<void> => { withForms.here = await import("./later.ts"); if (forms.length < 2) forms.push(...withForms.here.LATER); };
 
 /** How much of a form is there, 0 to 1, and how far it has grown up: a young one has shorter fins, larger eyes and a shorter trunk. */
 export interface Grown { readonly look: Look; readonly there: number; readonly grown: number }
