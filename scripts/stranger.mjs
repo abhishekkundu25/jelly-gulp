@@ -29,7 +29,7 @@ await page.evaluate(([seed, knowsTail]) => {
   };
 }, [Number(seed), knowsTail]);
 const log = [], shots = [[`title`, (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64")]];
-for (let i = 0; i < (process.env.WHOLE ? 640 : 420); i++) { const told = await page.evaluate((s) => window.go(s), Number(every)); log.push(...told.log), shots.push([told.label, (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64")]); if ((!process.env.WHOLE && told.depth >= Number(process.env.DEPTH ?? 0) + 2) || told.phase === "rests") break; }
+for (let i = 0; i < (process.env.WHOLE ? 1200 : 420); i++) { const told = await page.evaluate((s) => window.go(s), Number(every)); log.push(...told.log), shots.push([told.label, (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64")]); if ((!process.env.WHOLE && told.depth >= Number(process.env.DEPTH ?? 0) + 2) || told.phase === "rests") break; }
 writeFileSync(`${out}/log.txt`, log.join("\n"));
 const each = 16, columns = width > height ? 4 : 8;
 for (let n = 0; n * each < shots.length; n++) {
