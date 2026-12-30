@@ -56,6 +56,8 @@ export interface World {
   isHidden: boolean;
   /** You are in the air. */
   isOut: boolean;
+  /** You are drawn to an opening, since you hold against a wall: whoever is in between makes way. */
+  isGuided: boolean;
   /** How hard it is just now (level.ts): 0 at first, 1 is a lot, and it goes on past that. */
   much: number;
   told: GameEvent[];

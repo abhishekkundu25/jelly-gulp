@@ -75,6 +75,37 @@ it("takes whoever leans down as they hold to the lower cave, and whoever leans u
     expect(you.x, `from ${y}`).toBeGreaterThanOrEqual(wall.x), expect(you.y, `from ${y}`).toBeGreaterThan(low), expect(you.y, `from ${y}`).toBeLessThan(high);
   }
 });
+/** In the wreck, beside the end of a cabin, at a height where there are boards. `side` 1: outside to its left, -1: inside. */
+function beside(side: number, seed = 7) {
+  const rules = createRules({ seed, aspect: 1.6, kept: { seed, depth: 5, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, you = truth.you as { x: number; y: number; vx: number; vy: number; safe: number };
+  rules.press(), rules.step(1 / 60, null);
+  const board = solidsIn(truth, you.x, you.x + 30).filter(({ kind, thick, long, under }) => kind === "cabin" && thick > 2 * long && under > 2 && under < 6).sort((a, b) => a.x - b.x)[0]!;
+  you.x = board.x - side * (board.long + 0.45), you.y = board.under + 0.8;
+  return { rules, truth, you, board };
+}
+const ALONE = (truth: { creatures: readonly { x: number }[] }, x: number): void => { for (const one of truth.creatures) (one as { x: number }).x = x + 60; };
+it("draws whoever holds against a cabin to a window, and nobody who only swims by", () => {
+  const { rules, truth, you, board } = beside(1);
+  let time = 0;
+  for (; you.x < board.x + 1 && time < 9; time += 1 / 60) ALONE(truth, you.x), you.safe = 9, rules.step(1 / 60, { x: 1, y: 0 });
+  expect(time).toBeLessThan(5);
+  // Along it, up and down, and a little towards it: as somebody who flees.
+  for (const y of [1, -1]) {
+    const { rules, truth, you, board } = beside(1), own = { x: you.x };
+    you.y = board.under + (y > 0 ? 0 : board.thick);
+    for (let i = 0; i < 40; i++) ALONE(truth, you.x), you.safe = 9, rules.step(1 / 60, { x: 0.35, y });
+    expect(you.x, `up ${y}`).toBeLessThan(board.x), expect(Math.abs(you.x - own.x), `up ${y}`).toBeLessThan(0.5), expect((you.y - board.under) * y, `up ${y}`).toBeGreaterThan(y > 0 ? 1.5 : -1.5);
+  }
+});
+it("has nothing solid of one place standing in what is still there of another one", () => {
+  const sea = LEVELS[5]!(7);
+  for (let x = -300; x < 300; x += 17) {
+    const all = new Map<number, [number, number]>();
+    for (const one of solidsIn({ sea, place: 1, borders: [[x - 22, x + 22]], tall: 12 }, x - 70, x + 70)) { const [from, to] = all.get(one.id) ?? [Infinity, -Infinity]; all.set(one.id, [Math.min(from, one.x - one.long), Math.max(to, one.x + one.long)]); }
+    const spans = [...all.values()].sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < spans.length; i++) expect(spans[i]![0], `border at ${x}`).toBeGreaterThan(spans[i - 1]![1] - 0.5);
+  }
+});
 it("lets nobody sink into the ground under a wall", () => {
   const sunk = new Set<string>();
   for (const seed of [3, 5]) {

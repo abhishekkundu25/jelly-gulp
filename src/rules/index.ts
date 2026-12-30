@@ -155,7 +155,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     // Two bodies, each a short rod with a round skin: they push each other away softly.
     const along = clamp(-dx * noseX(one) - dy * noseY(one), (one.thick - 0.01 - one.half) * one.width, (one.half - one.thick - 0.11) * one.width), gapX = -dx - along * noseX(one), gapY = -dy - along * noseY(one), gap = Math.hypot(gapX, gapY) || 1e-6, deep = 0.42 * w + one.thick * one.width - gap;
     if (deep > 0) {
-      const share = one.width ** 2 / (one.width ** 2 + w ** 2), x = gapX / gap, y = gapY / gap, hits = (one.vx - you.vx) * x + (one.vy - you.vy) * y, by = Math.min(deep * ease(dt, 0.05), 6 * w * dt), gives = Math.min(by * (1 - share), 0.7 * w * dt);
+      const share = world.isGuided ? 0.1 : one.width ** 2 / (one.width ** 2 + w ** 2), x = gapX / gap, y = gapY / gap, hits = (one.vx - you.vx) * x + (one.vy - you.vy) * y, by = Math.min(deep * ease(dt, 0.05), 6 * w * dt), gives = Math.min(by * (1 - share), 0.7 * w * dt);
       you.x += x * by * share, you.y += y * by * share, one.x -= x * gives, one.y -= y * gives;
       if (hits > 0 && one.fit === "even" && one.mood !== "flies") {
         // A toy: it flies off, and you hardly feel it.

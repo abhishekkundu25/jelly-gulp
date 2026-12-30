@@ -3,6 +3,7 @@ import type { Colour, Creature, Scene, Stand, Truth } from "../contract.ts";
 import { clamp, ease, mix, smooth } from "../core.ts";
 import { guarded } from "../guard.ts";
 import { lookIn, placeAt, seenAt, stonesIn } from "../seas/ground.ts";
+import { standsAt } from "../seas/stands.ts";
 import { SIGNS, type Drawn, type Patch, type Shown, type Sign } from "./draw.ts";
 import { withForms } from "./forms.ts";
 import { light } from "./light.ts";
@@ -70,7 +71,7 @@ export function createCast() {
     const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => parts.later!.lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (parts.later!.driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined, leaves };
     const isBare = truth.sea.places.some((_, i) => lookIn(truth.sea, i).floor === 0);
     for (const i of truth.sea.places.keys()) {
-      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, tallOf(truth), time, (x) => placeAt(truth, x) === i, (x) => seenAt(x, grown, exists), exists, around);
+      const much = (there[i] = mix(there[i]!, Number(i === now), ease(dt, COMES))), all = standing(lookIn(truth.sea, i), truth.view, tallOf(truth), time, standsAt(truth, i), (x) => seenAt(x, grown, exists), exists, around);
       if (much > 0.01) for (const one of all.far) far.push(much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
       // Where a sea has no ground in one of its places, what stands in the other comes and goes together with its ground, or it would hang in the water.
       if (much > 0.01) for (const one of all.near) near.push(!isBare || much > 0.99 ? one : { ...one, far: mix(1, one.far, much) });
