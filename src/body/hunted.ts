@@ -74,7 +74,7 @@ export function createHunted(drawn: Aside) {
     drawn.bite = { id: lure.id, x: lure.bowX * swings, y: lure.bowY * swings, lit: one && after < 0 ? 1 - 0.8 * smooth(-0.06, 0, after) : 0 };
   }
 
-  /** Into somebody's belly: tail first, so that you look out until the end and ahead in there. You turn to the lips, get through them bit by bit, narrow as they are, and unfold. In there every press is a push against the skin, now here, now there. */
+  /** Into somebody's belly: tail first when you flee, so that you look out until the end, and head first when you swim straight at it. You turn to the lips, get through them bit by bit, narrow as they are, and unfold. In there every press is a push against the skin, now here, now there. */
   function enters({ you, inside }: Truth, me: Body, host: Body, events: readonly GameEvent[], dt: number): void {
     for (const event of events) if (event.kind === "press") {
       const turn = PUSHES[pushes++ % PUSHES.length]!;
