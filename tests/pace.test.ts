@@ -58,14 +58,9 @@ it("stays sharp when fewer points do not help", () => {
 
 it("takes the rhythm of the screen for what it is", () => {
   const calm = (rhythm: number, seed = 3): Gap => some(() => 0, seed, rhythm);
-  // Saving its battery from the start, or from some moment on, and back again. And screens that show more.
-  for (const rhythm of [1 / 30, 1 / 48, 1 / 60, 1 / 75, 1 / 90, 1 / 120, 1 / 144]) expect(plays(pace(), 60, calm(rhythm)), `${Math.round(1 / rhythm)} a second`).toEqual([]);
-  const quick = pace(), slow = calm(1 / 30), usual = calm(1 / 60);
-  expect(plays(quick, 90, (share, time) => (time > 20 && time < 50 ? slow : usual)(share, time))).toEqual([]);
+  for (const rhythm of [1 / 48, 1 / 60, 1 / 75, 1 / 90, 1 / 120, 1 / 144]) expect(plays(pace(), 60, calm(rhythm)), `${Math.round(1 / rhythm)} a second`).toEqual([]);
   // One of 120 that shows only every second of them, now and then or always.
   for (const part of [0.2, 0.5, 0.9]) for (const seed of SEEDS) expect(plays(pace(), 60, some(() => part, seed, 1 / 120)), `${part}, seed ${seed}`).toEqual([]);
-  // And one that saves its battery and still has too much to do is late.
-  expect(plays(pace(), 20, some((share) => (share > 0.95 ? 0.2 : 0), 3, 1 / 30)).length).toBe(1);
 });
 
 it("never takes a step while something great goes on", () => {
@@ -74,4 +69,34 @@ it("never takes a step while something great goes on", () => {
     expect(told.length, `seed ${seed}`).toBeGreaterThan(0);
     for (const [time] of told) expect(isCalm(time)).toBe(true);
   }
+});
+
+it("asks a phone once that shows a regular 30 a second, and leaves it sharp when it saves its battery", () => {
+  const shares = (told: ReturnType<typeof plays>): number[] => told.map(([, share]) => Number(share.toFixed(2)));
+  const always = pace(), told = plays(always, 900, some(() => 0.002, 3, 1 / 30));
+  expect(shares(told)).toEqual([0.76, 1]), expect(told[0]![0]).toBeLessThan(6), expect(told[1]![0] - told[0]![0]).toBeLessThan(4);
+  // From some moment on, back again, and once more.
+  for (const seed of SEEDS) {
+    const slow = some(() => 0.002, seed, 1 / 30), usual = some(() => 0.002, seed + 50);
+    expect(shares(plays(pace(), 400, (share, time) => ((time > 20 && time < 100) || time > 200 ? slow : usual)(share, time))), `seed ${seed}`).toEqual([0.76, 1]);
+  }
+  // It saves its battery and has too much to do as well.
+  const both = pace();
+  plays(both, 120, some((share) => (share > 0.95 ? 0.2 : 0), 3, 1 / 30)), expect(both.share).toBeCloseTo(0.87);
+});
+
+it("is less sharp and quicker on a weak phone that shows a regular 30 a second", () => {
+  // The chip takes so many milliseconds for a sharp picture, and the screen waits for its next beat.
+  for (const cost of [20, 24, 28]) {
+    const quick = pace(), gap: Gap = (share) => (cost * share ** 2 > 1000 / 60 ? 1 / 30 : 1 / 60), told = plays(quick, 900, gap);
+    expect(told[0]![0], `${cost} ms`).toBeLessThan(6), expect(gap(quick.share, 0)).toBe(1 / 60);
+    // It tries now and then whether it can be sharper, finds its limit, and stays below that.
+    expect(told.filter(([time]) => time > 300)).toEqual([]);
+  }
+});
+
+it("asks a phone only at a calm moment", () => {
+  const quick = pace(), isCalm = (time: number): boolean => time % 20 > 9, told = plays(quick, 60, some(() => 0, 5, 1 / 30), isCalm);
+  expect(told.length).toBe(2);
+  for (const [time] of told) expect(isCalm(time)).toBe(true);
 });

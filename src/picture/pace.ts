@@ -12,21 +12,25 @@ const PACE = {
   helps: 0.25, gives: 60, follows: 8,
   /** A picture is late when it took so many times as long as the screen usually takes for one, and never when it came sooner than this. */
   longer: 1.5, soon: 0.021,
-  /** So many late ones in a row that all took as long, give or take a part of that, are the beginning of another rhythm: that is waited for, and after so many it is one. */
+  /** So many late ones in a row may be the beginning of another rhythm: that is waited for, and after so many that all took as long, give or take a part of that, it is one. */
   alike: 5, spread: 0.12, rhythm: 40,
+  /** A regular rhythm slower than this, for so long, is a phone that saves its battery, or one that can do no more. Two steps down tell which: after so many pictures one took no more than such a part of the time, or it is sharp again and never asked any more. */
+  slow: 0.025, asks: 3, answers: 60, quicker: 0.8,
 } as const;
 
 /**
- * Trades sharpness for smoothness, a small step at a time, for a phone that gets warm. What counts is the rhythm of the screen itself: a phone that saves its battery shows 30 pictures a second, one as
- * regularly as the other, and nothing is wrong with that. One that has too much to do shows some in time and some late.
+ * Trades sharpness for smoothness, a small step at a time, for a phone that gets warm. What counts is the rhythm of the screen itself: one that has too much to do shows some pictures in time and some
+ * late. A regular 30 a second may be all that a weak phone can do, or a phone that saves its battery, with which nothing is wrong: that is tried once.
  */
 export function pace() {
   let share = 1, limit = 1, rest = 0.2, fine = 0, risen = Infinity, sharp = 0, since = Infinity, steps = 0, from = 1, first = 0;
+  /** Seconds of a slow rhythm, and as two steps down are tried: how sharp it was before that, and how long a picture took. */
+  let slow = 0, asked: { readonly share: number; readonly gap: number } | null = null, isSaving = false;
   let gaps: number[] = [], lates: number[] = [], rhythm = 0, alike = 0, was = 0;
   function forgets(seconds: number): void { gaps = [], lates = [], rest = seconds, alike = was = 0; }
   /** How much longer than the rhythm of the screen one of these took on average. */
   const delay = (): number => gaps.reduce((sum, gap) => sum + Math.max(0, gap - rhythm), 0) / gaps.length;
-  function goes(to: number): true { return (share = to), (fine = since = 0), forgets(PACE.rests), true; }
+  function goes(to: number): true { return (share = to), (fine = since = slow = 0), forgets(PACE.rests), true; }
   return {
     /** What is left of the full sharpness, on each side. */
     get share(): number { return share; },
@@ -40,11 +44,25 @@ export function pace() {
       // The quickest tenth of them: also a chip that is a little too slow is in time now and then.
       if (gaps.length % 10 === 0 || gaps.length === PACE.sees) rhythm = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 10)]!;
       const isLate = gap > Math.max(PACE.soon, PACE.longer * (rhythm || gap));
-      lates.push(Number(isLate)), (alike = isLate && Math.abs(gap - was) < PACE.spread * was ? alike + 1 : 0), (was = gap);
-      if (alike >= PACE.rhythm) return (rhythm = gap), forgets(0), false;
+      lates.push(Number(isLate));
+      // One that does not fit does not end a row of many that do.
+      if (isLate && Math.abs(gap - was) < PACE.spread * was) alike++; else if ((alike = Math.max(0, alike - 3)) === 0) was = gap;
+      if (asked) {
+        if (gaps.length < PACE.answers) return false;
+        const { share: before, gap: took } = asked, isQuicker = gaps.reduce((a, b) => a + b, 0) / gaps.length < PACE.quicker * took;
+        return (asked = null), (steps = 0), (isSaving = !isQuicker), isQuicker ? (forgets(0), false) : goes(before);
+      }
+      if (alike >= PACE.rhythm) {
+        // It has just tried to be sharper, and that is too much for it, as regular as it is.
+        if (risen < PACE.falls) return goes((limit = share * PACE.step));
+        return (rhythm = gap), forgets(0), false;
+      }
       const late = lates.reduce((a, b) => a + b, 0);
       risen += gap, since += gap, sharp -= gap, fine = late < PACE.good ? fine + gap : 0;
-      if (alike >= PACE.alike) return false;
+      // As long as none of the last ones was in time it may be the beginning of another rhythm.
+      if (gaps.length >= PACE.alike && !lates.slice(-PACE.alike).includes(0)) return false;
+      slow = rhythm > PACE.slow && late < PACE.good ? slow + gap : 0;
+      if (slow > PACE.asks && !isSaving && share * PACE.step ** 2 >= PACE.least / full) return (asked = { share, gap: rhythm }), goes(share * PACE.step ** 2);
       if (late >= PACE.late && gaps.length === PACE.sees && sharp <= 0) {
         // It has just tried to be sharper.
         if (risen < PACE.falls) limit = share * PACE.step;
