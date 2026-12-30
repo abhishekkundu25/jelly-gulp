@@ -8,7 +8,7 @@ import { light } from "./light.ts";
 import { parts } from "../rules/parts.ts";
 import { standing, type Around } from "./stands.ts";
 import { createThick } from "./thick.ts";
-import { isMade, lookOf } from "./shapes.ts";
+import { isMade, kindOf, lookOf } from "./shapes.ts";
 
 /** Your own light, in every sea: a coral heart in a body as clear as water. */
 const CLEAR: Colour = [0.90, 0.985, 0.99], HEART: Colour = [1.25, 0.27, 0.12];
@@ -23,6 +23,8 @@ const SHADES = { grove: { wide: 15, takes: 0.85, much: 0.12 }, roof: { wide: 9.5
 const VENTS: readonly Colour[] = [[1.0, 0.62, 0.74], [0.80, 0.66, 1.0], [1.0, 0.72, 0.56]];
 /** So far a current leans what sways in it, as an angle. */
 const LEANS = -0.45, flow: [number, number] = [0, 0];
+/** The light of a great fish as it runs through you: as bright as that of all others, and a little of white in it. */
+const tideOf = (kind: string): Colour | undefined => { const its = kindOf(lookOf(kind)).light, most = its && Math.max(...its); return its && (its.map((v) => mix(v / most!, 1, 0.12)) as unknown as Colour); };
 /** So many seconds the far shapes of a place take to come out of the water. */
 const COMES = 1.2;
 /** So much of its size a meal has in the belly, which leaves room for the heart. */
@@ -78,6 +80,8 @@ export function createCast() {
     if (scene.instead) return scene.instead;
     const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, trembles, startled, rows, self: form } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
+    // The new part takes the light of whoever melts in you, also when the next sea is there already.
+    if (!form.part) tide = tideOf(giantKind);
     const seen = (one: Creature): Drawn => {
       const isYou = one === you, want: Sign = isYou || (one.heldBy && one.heldBy !== you.id) ? SIGNS.none : one.isPast && one.fit === "sock" ? SIGNS.former : SIGNS[one.fit];
       let is = known.get(one.id);
@@ -89,7 +93,7 @@ export function createCast() {
       // Over whom you are being pulled: that one pours from its own sign into the look that it has in your belly.
       const pours = one.id === you.sockOf ? smooth(0.05, 0.95, you.sock) : 0;
       const { row, shows } = solved.get(one.id) ?? {}, own = juices[one.colour]!;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, ...(one.lit !== undefined && { lit: one.lit }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll: one.roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: { ...form, tide } }), open: one.blown ?? 0, ...(one.lit !== undefined && { lit: one.lit }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
     };
     const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], smaller: Drawn[] = [];
     for (const one of creatures) {
