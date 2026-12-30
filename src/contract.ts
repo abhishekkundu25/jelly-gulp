@@ -456,6 +456,8 @@ export interface Bodies {
   readonly startled: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
+  /** Whom you have just swallowed whole, like a sock: each still has the body that it had, behind your skin, and is drawn inwards until it has melted. `age` in seconds. The creature is as it was last. */
+  readonly taken: readonly { readonly one: Creature; readonly age: number }[];
   /** Measures the skin and the flesh of these kinds, a little in each call. True when all are done. */
   prepare(kinds: readonly KindId[]): boolean;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;
