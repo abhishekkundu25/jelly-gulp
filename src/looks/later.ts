@@ -1,3 +1,7 @@
+export { createTrembles } from "../body/tremble.ts";
+export { createFlashes } from "./flash.ts";
+export { createThick } from "./thick.ts";
+import type { Dye, Form, Point } from "./form.ts";
 import { FAR, FRY, SIDE, type Look, type Part } from "./forms.ts";
 
 const PI = Math.PI;
@@ -5,27 +9,36 @@ const PI = Math.PI;
 const ROSE = { skin: [0.99, 0.965, 0.95], fins: [255, 128, 172], rims: [255, 214, 150], shines: 0.75, shimmer: [1, 0.76, 0.40, 1], traits: [0, 0, 0, 0], full: 1.06 } as const;
 const PEARL = { skin: [0.93, 0.965, 1.0], fins: [140, 180, 255], rims: [250, 250, 255], shines: 0.6, shimmer: [0.80, 0.90, 1.0, 0.9], traits: [0, 0, 0.5, 0], full: 1.16 } as const;
 const NIGHT = { skin: [0.95, 0.94, 1.0], fins: [150, 96, 255], rims: [255, 214, 128], shines: 0.85, shimmer: [1, 0.78, 0.30, 1], traits: [0, 0, 0, 0], full: 1.20 } as const;
-const HORN = { at: [0.74, 0.34, 0], way: 0.80, long: 0.50, wide: 0.115, twist: 1 } as const;
-const CURL = { at: [0.50, 0.42, 0], way: 1.25, long: 1.25, wide: 0.105, curl: 5.2 } as const;
+interface Horn { readonly at: Point; readonly way: number; readonly long: number; readonly wide: number; readonly curl?: number; readonly twist?: number; readonly dye?: Dye }
+/** Along a line that turns more and more, thinner towards its round tip. */
+const horn = ({ at, way, long, wide, curl = 0, twist = 0, dye = [255, 190, 214] }: Horn) => (form: Form, size: number): void => {
+  const line = Array.from({ length: 33 }, (_, i) => way + curl * (i / 32) ** 1.7), places: Point[] = [at];
+  for (let i = 1; i <= 32; i++) { const [x, y, z] = places[i - 1]!, step = ((size * long) / 32) * (curl ? 1.45 - 1.05 * (i / 32) : 1); places.push([x + step * Math.cos(line[i]!), y + step * Math.sin(line[i]!), z]); }
+  form.skin(32, 18, (u, a) => {
+    const i = Math.min(31, Math.floor(32 * u)), t = 32 * u - i, [x, y, z] = places[i]!, [nx, ny] = places[i + 1]!, turned = line[i]!, r = size * wide * (1 - (curl ? 0.70 : 0.42) * u) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.86) / 0.14) ** 2)) * (1 + 0.13 * twist * Math.cos(2 * a + 16 * u));
+    return [x + t * (nx - x) - r * Math.cos(a) * Math.sin(turned), y + t * (ny - y) + r * Math.cos(a) * Math.cos(turned), z + r * Math.sin(a)];
+  }, () => wide, (u, a) => (twist ? { dye: Math.cos(2 * a + 16 * u) > 0 ? [255, 236, 244] : [255, 150, 190], milk: 0.35 } : { dye, milk: 0.6 }), 1);
+};
+const HORN = horn({ at: [0.74, 0.34, 0], way: 0.80, long: 0.50, wide: 0.115, twist: 1 });
+/** A crest of three curls, the first one the largest, each rolled up like the tail of a seahorse. */
+const curls = (up: number) => ([[0.56, 0.36, 1.10, 1], [0.32, 0.42, 1.55, 0.80], [0.10, 0.42, 1.95, 0.60]] as const).map(([x, y, way, much]) => horn({ at: [x, y + up, 0], way, long: 1.15 * much, wide: 0.125 * much, curl: 6.4, dye: [255, 92, 120] }));
 /** The veil: two long halves that part. */
 const veil = (x: number, up: number, low: number, spread = 0.80): Part[] => [{ at: [x, 0.02, -0.01], way: 2.42, long: up, spread, foot: 0.04, curl: 0.34, tongues: 3, wave: 0.12, rays: 8, full: 2.2, rows: 48, steps: 18 }, { at: [x, -0.02, 0.01], way: -2.50, long: low, spread, foot: 0.04, curl: -0.22, tongues: 3, wave: 0.12, rays: 8, full: 2.2, rows: 48, steps: 18 }];
 /** Ribbons that flow apart. */
 const ribbons = (x: number, long: number, wide: number): Part[] => ([[2.15, 0.82, 0.62], [2.72, 1, 0.22], [-2.80, 1.06, -0.12], [-2.22, 0.88, -0.55]] as const).map(([way, much, curl], i): Part => ({ at: [x, 0.03 - 0.02 * i, -0.02 + 0.01 * i], way, long: long * much, spread: wide, foot: 0.03, curl, wave: 0.26, rays: 3, full: 2.0, rows: 30, steps: 26 }));
 
+/** The first step, and the largest of the small ones. */
+const LONG: Look = { ...FRY, shimmer: [1, 0.78, 0.32, 1], rims: [255, 206, 104], shines: 0.55, name: "Long Fins", high: 1.0, long: 0.56, eyes: 1.06,
+  tail: [{ at: [-0.77, 0, 0], way: PI, long: 1.55, spread: 1.55, foot: 0.045, notch: 0.60, wave: 0.16, rays: 11, full: 3, rows: 48, steps: 14 }],
+  back: [{ at: [-0.04, 0.27, 0], way: 2.08, long: 1.08, spread: 0.62, foot: 0.32, curl: 0.62, wave: 0.08, rays: 9, rows: 36, steps: 12 }], belly: [{ at: [-0.34, -0.22, 0], way: -2.42, long: 0.74, spread: 0.55, foot: 0.13, curl: -0.5 }],
+  far: [{ ...FAR, long: 0.46 }, { at: [0.86, -0.30, -0.12], way: -0.95, long: 0.40, spread: 0.10, foot: 0.022, curl: -0.95, wave: 0, rays: 1 }], near: [{ ...SIDE, long: 0.92, spread: 0.85, curl: -0.40 }, { at: [0.82, -0.33, 0.16], way: -1.05, long: 0.46, spread: 0.10, foot: 0.022, curl: -0.95, wave: 0, rays: 1 }] };
+
 /** What you become after the first one, in the order in which it comes. It is loaded while the first sea is played. */
 export const LATER: readonly Look[] = [
-  { ...FRY, shimmer: [1, 0.78, 0.32, 1], rims: [255, 206, 104], shines: 0.55, name: "Long Fins", high: 1.0, long: 0.56, eyes: 1.06,
-    tail: [{ at: [-0.77, 0, 0], way: PI, long: 1.55, spread: 1.55, foot: 0.045, notch: 0.60, wave: 0.16, rays: 11, full: 3, rows: 48, steps: 14 }],
-    back: [{ at: [-0.04, 0.27, 0], way: 2.08, long: 1.08, spread: 0.62, foot: 0.32, curl: 0.62, wave: 0.08, rays: 9, rows: 36, steps: 12 }], belly: [{ at: [-0.34, -0.22, 0], way: -2.42, long: 0.74, spread: 0.55, foot: 0.13, curl: -0.5 }],
-    far: [{ ...FAR, long: 0.46 }, { at: [0.86, -0.30, -0.12], way: -0.95, long: 0.40, spread: 0.10, foot: 0.022, curl: -0.95, wave: 0, rays: 1 }], near: [{ ...SIDE, long: 0.92, spread: 0.85, curl: -0.40 }, { at: [0.82, -0.33, 0.16], way: -1.05, long: 0.46, spread: 0.10, foot: 0.022, curl: -0.95, wave: 0, rays: 1 }] },
-  { ...FRY, shimmer: [1, 0.80, 0.36, 0.9], rims: [255, 220, 150], shines: 0.45, name: "Curl", high: 1.0, long: 0.58, eyes: 1.0,
-    tail: [{ at: [-0.79, 0, 0], way: PI, long: 0.90, spread: 2.0, foot: 0.045, notch: 0.44, wave: 0.10, rays: 11, full: 3, rows: 48, steps: 14 }],
-    horns: [CURL], back: [{ at: [-0.20, 0.27, 0], way: 2.2, long: 0.48, spread: 0.62, foot: 0.20, curl: 0.45, rays: 6, rows: 32, steps: 12 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.45, long: 0.44, spread: 0.6, foot: 0.12, curl: -0.4 }],
-    far: [{ ...FAR, long: 0.44 }], near: [{ ...SIDE, long: 0.56 }] },
-  { ...FRY, shimmer: [1, 0.80, 0.36, 0.9], rims: [255, 220, 150], shines: 0.45, traits: [1, 0, 0, 0], name: "Shield", high: 1.03, long: 0.60, eyes: 0.96,
-    tail: [{ at: [-0.81, 0, 0], way: PI, long: 0.86, spread: 2.1, foot: 0.05, notch: 0.36, wave: 0.08, rays: 11, full: 3, rows: 48, steps: 14 }],
-    horns: [{ ...CURL, at: [0.62, 0.38, 0], long: 0.95, wide: 0.09 }], back: [{ at: [-0.26, 0.27, 0], way: 2.2, long: 0.56, spread: 0.62, foot: 0.22, curl: 0.45, rays: 6, rows: 32, steps: 12 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.45, long: 0.44, spread: 0.6, foot: 0.12, curl: -0.4 }],
-    far: [{ ...FAR, long: 0.46 }], near: [{ ...SIDE, long: 0.58 }] },
+  LONG,
+  // Crest and shields come to the long fins, which stay. The crest is of the coral of the seahorse, the shields of the green of the turtle.
+  { ...LONG, name: "Curly Crest", eyes: 1.02, young: 0.92, horns: curls(0) },
+  { ...LONG, name: "Shell Back", high: 1.05, long: 0.60, eyes: 0.98, young: 0.92, traits: [2.4, 0, 0, 0], gift: [0.42, 1.0, 0.34], horns: curls(0.02) },
   { ...ROSE, name: "Veil", high: 0.94, long: 0.92, eyes: 0.96,
     tail: veil(-1.13, 1.35, 1.60),
     back: [{ at: [-0.02, 0.30, 0], way: 1.92, long: 0.92, spread: 0.62, foot: 0.40, curl: 0.75, wave: 0.07, rays: 12, full: 3.2, tongues: 5, lean: -0.20, rows: 64, steps: 14 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.2, long: 0.86, spread: 0.55, foot: 0.24, curl: -0.65, tongues: 3, rays: 8, wave: 0.06, rows: 40, steps: 12 }],

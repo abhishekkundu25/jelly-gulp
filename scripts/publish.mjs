@@ -39,6 +39,7 @@ if (names.includes("first")) {
   let isOut = false;
   await page.route(/assets\/(?!index-|rules-|looks-|bodies-)/, async (route) => { while (!isOut) await new Promise((done) => setTimeout(done, 50)); await route.continue().catch(() => {}); });
   await page.addInitScript(clock), await page.goto(`${game.url}?new`), await open(page), await game.publish(), isOut = true;
+  // It goes on for a moment until it is closed, so what is kept may be a little more.
   const { says, waited, time, depth } = await plays(page), before = await run(page), after = await context.newPage();
   after.on("pageerror", (error) => errors.push(String(error).slice(0, 200)));
   await page.close({ runBeforeUnload: false }), await after.goto(game.url), await open(after);

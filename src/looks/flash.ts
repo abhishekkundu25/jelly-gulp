@@ -5,6 +5,8 @@ import type { Patch } from "./draw.ts";
 /** The light of the ember in the kraken. */
 const EMBER: Colour = [1.0, 0.34, 0.12];
 const WHITE: Colour = [1, 0.95, 0.82];
+/** The one of a sock lasts so long, and rises softly: that is no blow. */
+const SOCK = 0.401;
 interface Flash { readonly x: number; readonly y: number; readonly size: number; readonly much: number; readonly light: Colour; readonly long: number; age: number }
 
 /** Light that is there for a moment, for what does not happen all the time: somebody who is knocked, a sock, and most of all a burst. */
@@ -17,7 +19,7 @@ export function createFlashes() {
     for (const event of events) {
       if (event.kind === "knock") add(event.x, event.y, 1.5 * (creatures.find(({ id }) => id === event.on)?.width ?? you.width), 0.55, 0.28, WHITE);
       else if (event.kind === "burst") add(event.x, event.y, 4.2 * event.width, 1.1, 0.42, WHITE);
-      else if (event.kind === "sock" && event.state === "done") add(you.x, you.y, 2.6 * you.width, 0.9, 0.4, WHITE);
+      else if (event.kind === "sock" && event.state === "done") add(you.x, you.y, 2.6 * you.width, 0.9, SOCK, WHITE);
     }
     for (const one of all) one.age += dt;
     for (let i = all.length - 1; i >= 0; i--) if (all[i]!.age >= all[i]!.long) all.splice(i, 1);
@@ -30,6 +32,6 @@ export function createFlashes() {
       edge = { x: px + far * cos, y: py + far * sin, way: arm.heading + Math.PI / 2 };
     }
     const glow: Patch[] = rises > 0.02 ? [{ ...edge, wide: 6.5, high: 3.4, light: EMBER, much: 0.55 * rises }] : [];
-    return { still, patches: glow.concat(all.map(({ x, y, size, much, light, long, age }) => { const part = age / long, wide = size * (0.55 + 0.65 * Math.sqrt(part)); return { x: x - view.x, y: y - view.y, wide, high: wide, way: 0, light, much: much * (1 - part) ** 1.6 }; })) };
+    return { still, patches: glow.concat(all.map(({ x, y, size, much, light, long, age }) => { const part = age / long, wide = size * (0.55 + 0.65 * Math.sqrt(part)); return { x: x - view.x, y: y - view.y, wide, high: wide, way: 0, light, much: much * (1 - part) ** 1.6 * (long === SOCK ? Math.min(1, age / 0.07) : 1) }; })) };
   };
 }

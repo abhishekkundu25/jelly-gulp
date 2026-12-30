@@ -50,7 +50,7 @@ export interface Drawn extends Sign {
   readonly heart?: Colour;
   /** Its own small differences, 0 to 1. What stands on the ground has -1, and a meal 2 more. That has no eyes, and `bend` says how round it is. */
   readonly seed?: number;
-  /** How far away it is, 0 to 1: that much of it is water. Of a meal: how much of it has melted. Of all that are near: how much taller it is just now, as it trembles. */
+  /** How far away it is, 0 to 1: that much of it is water. Of all that are near: how much taller it is just now, as it trembles. */
   readonly far: number;
   /** The solver has bent it: its rows, and the juice that is its own there. */
   readonly row?: number;
@@ -108,7 +108,7 @@ export interface Shown {
   /** You, what is in you, and whoever has you: before the juice in the water, so that one never loses you. */
   readonly self?: readonly Drawn[];
   /** Thick juice in the water: `place` and `dye` have four numbers for each of `count` spots, see splat.vert.glsl. */
-  readonly clouds?: { readonly count: number; readonly place: Float32Array; readonly dye: Float32Array };
+  readonly clouds?: { readonly count: number; readonly place: Float32Array; readonly dye: Float32Array } | undefined;
   /** Lights of a moment, and how far time stands still just now, 0 to 1. */
   /** In a dark sea: how dark it is, and what glows. */
   readonly dark?: { readonly much: number; readonly lamps: readonly Patch[]; readonly at: (x: number, y: number) => number };
@@ -129,7 +129,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
   const linear = { format: HALVES, filter: "linear" } as const, behind = gpu.target(4, 4, { ...linear, samples: 4 }), glow = gpu.target(4, 4, linear), lamps = gpu.target(4, 4, linear), rays = gpu.target(4, 4, linear), net = gpu.target(512, 512, { ...linear, repeats: true }), thick = gpu.target(4, 4, linear), wet = gpu.target(4, 4, { format: BYTES, filter: "linear" });
   const rows = new Float32Array(4 * 32 * BODY_ROWS * MOST_BODIES), bodies = gpu.texture(32, BODY_ROWS * MOST_BODIES, { format: FLOATS, data: rows });
   const inBelly = new Uint8Array(4 * JUICE.wide * JUICE.high), sloshes = gpu.texture(JUICE.wide, JUICE.high, { format: BYTES, data: inBelly, filter: "linear" });
-  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uLamps: { value: lamps.texture }, uDark: { value: 0 }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKeeps: { value: [0, 0, 0, 0] }, uKind: { value: [1, 2, 0] }, uArms: { value: [0, 0, 0] }, uFans: { value: 0 }, uRolls: { value: [0, 0] }, uNight: { value: NIGHT }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uShows: { value: 1 }, uLips: { value: [0, 0, 0, 0] }, uShimmer: { value: [0, 0, 0, 0] }, uTraits: { value: [0, 0, 0, 0] }, uOwnFins: { value: 0 }, uChange: { value: [0, 0] }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
+  const shared: Uniforms = { ...uniforms, uBehind: { value: behind.texture }, uGlow: { value: glow.texture }, uLamps: { value: lamps.texture }, uDark: { value: 0 }, uRays: { value: rays.texture }, uNet: { value: net.texture }, uKeeps: { value: [0, 0, 0, 0] }, uKind: { value: [1, 2, 0] }, uArms: { value: [0, 0, 0] }, uFans: { value: 0 }, uRolls: { value: [0, 0] }, uNight: { value: NIGHT }, uHeart: { value: [0, 0, 1, 0] }, uBodies: { value: bodies }, uBody: { value: 0 }, uShows: { value: 1 }, uLips: { value: [0, 0, 0, 0] }, uShimmer: { value: [0, 0, 0, 0] }, uTraits: { value: [0, 0, 0, 0] }, uOwnFins: { value: 0 }, uChange: { value: [0, 0] }, uTide: { value: [1, 1, 1] }, uGift: { value: [1, 1, 1] }, uOwn: { value: [1, 1, 1] }, uJuice: { value: thick.texture }, uWet: { value: wet.texture }, uStill: { value: 0 }, uMyRim: { value: 0 }, uPart: { value: 0 }, uBelly: { value: sloshes }, uBubbles: { value: new Float32Array(4 * JUICE.bubbles) }, uUp: { value: [0, 1] }, uFresh: { value: 0 }, uFront: { value: [0, 0] } };
   const text = (own: string, ...defines: string[]): string => `${defines.map((name) => `#define ${name}\n`).join("")}${common}\n${own}`, over = { over: true, side: "both" } as const;
   // The chip takes longest for these, so they are asked for first.
   const solved = gpu.pass({ vertex: text(`${bodied}\n${swims}\n${mouth}\n${solvedVertex}`), fragment: text(`${cracks}\n${belly}\n${creatureFragment}`, "SHOWN", "SOLVED"), uniforms: shared, ...over });
@@ -181,7 +181,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
         const side = seed <= 1 && Math.cos(heading) < 0 ? -1 : 1, up = (side < 0 ? Math.PI - heading : heading) + tumbled;
         some.add({ place: [x, y, width, roll], way: [Math.cos(up), Math.sin(up), seed <= 1 ? bend * roll : bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...(lit?.skin ?? dye), isWavy ? 2 + 0.4 * startled : isMe ? 1 : 0.4 * startled], heart: [...heart, seed] });
       } while (++i < all.length && row === undefined && !self && all[i]!.kind === kind && all[i]!.row === undefined);
-      shared["uShimmer"]!.value = lit?.shimmer ?? NOTHING, shared["uTraits"]!.value = lit?.traits ?? NOTHING, shared["uOwnFins"]!.value = lit?.shines ?? 0, shared["uChange"]!.value = self?.part ? [self.part, 1] : [self?.rises ?? 0, 0.6];
+      shared["uShimmer"]!.value = lit?.shimmer ?? NOTHING, shared["uTraits"]!.value = lit?.traits ?? NOTHING, shared["uOwnFins"]!.value = lit?.shines ?? 0, shared["uChange"]!.value = self?.part ? [self.part, 1] : [self?.rises ?? 0, 0.6], shared["uGift"]!.value = lit?.gift ?? DARK, shared["uTide"]!.value = self?.part && self.tide ? self.tide : (lit?.shimmer ?? NOTHING).slice(0, 3).map((v) => v * v);
       shared["uArms"]!.value = arms, shared["uFans"]!.value = fans, shared["uRolls"]!.value = [rolls[0] / tall, rolls[1]], shared["uNight"]!.value = night, shared["uKeeps"]!.value = keeps ? [...light, keeps] : [0, 0, 0, 0], shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0], shared["uLips"]!.value = lips ? [...lips, 1] : [0, 0, 0, 0];
       if (row !== undefined) shared["uPart"]!.value = part, shared["uBody"]!.value = row, shared["uShows"]!.value = fades, shared["uOwn"]!.value = own ?? DARK;
       gpu.copies(row === undefined ? pass : solved, some.send(), some.count);
