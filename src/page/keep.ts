@@ -11,10 +11,10 @@ export function load(): Kept {
 }
 export function save(kept: Kept): void { try { localStorage.setItem(KEPT, JSON.stringify({ ...kept, scale: SCALE })); } catch { /* It stays in the page. */ } }
 
-/** So long, as one says it: 4.2 mm, 31 cm, 1.8 km. */
+/** So long, as one says it: 4.2 mm, 31 cm, 1.8 km. The browser's own way to write numbers takes a whole picture on a phone when it is asked for the first time, in the middle of play. */
 export function long(metres: number): string {
   const [by, unit] = metres < 0.01 ? [1000, "mm"] : metres < 1 ? [100, "cm"] : metres < 1000 ? [1, "m"] : [0.001, "km"], much = metres * by;
-  return `${much < 9.95 ? much.toFixed(1) : Math.round(much).toLocaleString("en")} ${unit}`;
+  return `${much < 9.95 ? much.toFixed(1) : String(Math.round(much)).replace(/\B(?=(\d{3})+$)/g, ",")} ${unit}`;
 }
 /** What stands over the sea before a run: the name and the line, or the run that was left. */
 export const firstWords = (run: Run | null): string => (run ? `<h1>${long(run.size)}</h1><p>Press to go on</p><button class="new">New</button>` : "<h1>Jelly Gulp</h1><p>Eat small. Grow big. Swallow the whale.</p>");
