@@ -1,13 +1,14 @@
 import type { Bodies, GameEvent, Truth } from "../contract.ts";
 import { clamp, mix, smooth, wrap } from "../core.ts";
 import { HUNT } from "../rules/numbers.ts";
-import type { Body } from "./body.ts";
+import { FEEL, type Body } from "./body.ts";
 import { follow, type Swing } from "./clock.ts";
+import { ALONG, AROUND } from "./skin.ts";
 
 // What one sees of a hunter and you beside what the rules say: how it misses you, how you get in through its lips, and how you bite off a light. It is fetched while one plays the first place.
 
 /** How far you are drawn aside, how far turned, how much of your size there is; and who misses you, and how far that one is drawn aside. */
-export interface Aside { by: number; x: number; y: number; turns: number; fits: number; /** Turned beside that, in radians: you, and whoever has just spat you out. */ leans: number; /** And how far it is held on the side to which the lips look, as a part of `roll`. */ rolls: number; spat: number; shakes: number; spits: Bodies["aside"]["spits"]; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"] }
+export interface Aside { by: number; x: number; y: number; turns: number; fits: number; /** Turned beside that, in radians: you, and whoever has just spat you out. */ leans: number; /** And how far it is held on the side to which the lips look, as a part of `roll`. */ rolls: number; spat: number; shakes: number; spits: Bodies["aside"]["spits"]; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"]; grip: Bodies["aside"]["grip"] }
 
 /** Seconds from the bite to the belly, for the eye: the rules are quicker. */
 const ENTERS = 0.40;
@@ -28,6 +29,9 @@ const YOURS = [[0.06, 0.26], [0.3, 0.44], [0.55, 0.36], [0.78, 0.28], [1, 0.30]]
 /** It gives way before it is there, so many times as far off as it needs room, and never farther than so many of your widths. */
 const EARLY = 2.4, MOST = 1.3, GIVES = 3.6;
 
+/** An arm has you: within so many seconds it is round you, and off you again. So much of its tip, in units, winds round you. It squeezes harder and softer so often in a second, and you wriggle so far, in radians. */
+const WINDS = 0.20, UNWINDS = 0.17, WOUND = 5.0, /** Its other end stays so far beyond the edge. */ ENDS = 1.1, SQUEEZES = 2.35, WRIGGLES = 0.13;
+
 export function createHunted(drawn: Aside) {
   /** Who has swallowed you, how long since, where you were before its lips and beside them, how wide it is in there, how far you have to turn, and how clear the skin around you is. */
   const entry = { by: 0, age: 9, along: 0, aside: 0, room: 0, turn: 0, clear: 0 };
@@ -35,6 +39,8 @@ export function createHunted(drawn: Aside) {
   const exit = { by: 0, age: 9, from: 0, isOut: true, hasLips: false };
   /** The lure that you have just bitten: whose, how long since, where it hangs beside that one, and how far its rod was bowed as you pinched off the light. */
   const lure = { id: 0, age: 9, x: 0, y: 0, bowX: 0, bowY: 0 };
+  /** The arm that has you or has just had you: whose, how long since, how long since it let go (below 0: not yet), and how far it is round you. */
+  const grip = { id: 0, age: 0, out: -1, much: 0, x: 0, y: 0, lies: 0, wide: 0, /** So much of its tip is round you, or on its way there. */ long: 0, /** Whether it goes on to your tail, and round which side of you first. Both stay as they were when it got hold of you. */ on: 0, side: 1 };
   /** On which side of its way it passes you, 1 to its back: as long as it rushes that stays. */
   let side = 0;
   /** Whose lips the gate is, and where they were as it was worked out. */
@@ -176,6 +182,40 @@ export function createHunted(drawn: Aside) {
     }
   }
 
+  /** An arm has hold of you: its tip goes round your waist and squeezes, you are pressed thin there and bulge before and behind, your eyes shut, and you wriggle. Then it lets go all at once. */
+  function gripped({ creatures }: Truth, me: Body, bodyOf: (id: number) => Body | undefined, events: readonly GameEvent[], dt: number): void {
+    for (const event of events) if (event.kind === "arm" && event.state === "holds") Object.assign(grip, { id: creatures.find(({ kind }) => kind === "arm")?.id ?? 0, age: 0, out: -1, on: 0 }); else if (event.kind === "spat" && event.id === grip.id) grip.out = 0; else if (event.kind === "start") grip.id = 0;
+    const its = grip.id ? bodyOf(grip.id) : undefined;
+    if (!its || grip.out > UNWINDS) return void (grip.id = 0, drawn.grip = null, me.grip *= Math.exp(-dt / 0.03), me.grip < 0.01 && (me.grip = 0));
+    const { age } = grip, isHeld = grip.out < 0, squeezes = 0.5 - 0.5 * Math.cos(6.2832 * SQUEEZES * Math.max(0, age - WINDS));
+    grip.age += dt, isHeld || (grip.out += dt);
+    grip.much = isHeld ? smooth(0, WINDS, grip.age) : smooth(UNWINDS, 0, grip.out);
+    me.grip = isHeld ? smooth(0.5 * WINDS, 1.2 * WINDS, age) * (0.75 + 0.4 * squeezes) : me.grip * Math.exp(-dt / 0.03);
+    its.puffs = 0.16 * (1 - grip.much), its.looks.open = 1;
+    if (!isHeld) return;
+    const { looks } = me, tight = smooth(0.25 * WINDS, WINDS, age);
+    looks.shut = Math.max(looks.shut, 0.94 * tight), looks.cheeks = Math.max(looks.cheeks, (0.6 + 0.5 * squeezes) * tight), drawn.leans = WRIGGLES * tight * Math.sin(6.2832 * 1.5 * SQUEEZES * (age - 0.25 * WINDS));
+  }
+  /** Where that is, once all bodies are where this picture has them. */
+  function winds(me: Body, its: Body, { x: viewX, y: viewY, wide, tall }: Truth["view"]): void {
+    const { at } = FEEL.grip, { much } = grip;
+    const [tipX, tipY] = its.place(0), [rootX, rootY] = its.place(0.5), long = Math.hypot(tipX - rootX, tipY - rootY) || 1, wayX = (tipX - rootX) / long, wayY = (tipY - rootY) / long;
+    if (grip.out < 0) {
+      const i = Math.round(at * (ALONG - 1)), up = me.skin.radius[AROUND * i]!, low = me.skin.radius[AROUND * i + AROUND / 2]!, thin = 1 - me.pressed(at), { ox, oy } = me.frame(at), [x, y] = me.place(at), [frontX, frontY] = me.place(at - 0.12), [backX, backY] = me.place(at + 0.12), off = 0.5 * (up - low) * thin * me.width;
+      grip.x = x + off * ox, grip.y = y + off * oy, grip.wide = 0.5 * (up + low) * thin * me.width;
+      const goesX = frontX - backX, goesY = frontY - backY;
+      if (!grip.on) grip.on = goesX * wayX + goesY * wayY < 0 ? -1 : 1, grip.side = grip.on * (goesX * wayY - goesY * wayX) < 0 ? -1 : 1;
+      grip.lies = Math.atan2(grip.on * goesY, grip.on * goesX);
+    }
+    const cos = Math.cos(grip.lies), sin = Math.sin(grip.lies), along = Math.abs(cos * wayX + sin * wayY);
+    // Along you it needs a little way until it goes round, so it begins that before your waist.
+    const x = grip.x - 0.75 * wayX * along, y = grip.y - 0.75 * wayY * along;
+    // Nobody ever sees where it ends: when that is close to the edge, less of it goes round you.
+    const [endX, endY] = its.place(1), edge = Math.min((0.5 * wide + Math.sign(wayX) * (x - viewX)) / Math.max(1e-3, Math.abs(wayX)), (0.5 * tall + Math.sign(wayY) * (y - viewY)) / Math.max(1e-3, Math.abs(wayY)));
+    grip.long = clamp(Math.hypot(tipX - endX, tipY - endY) - edge - ENDS, 2.4, WOUND);
+    drawn.grip = { id: grip.id, x, y, wayX, wayY, wide: grip.wide / (0.04 + 0.96 * much) + 1.2 * (1 - much), onX: much * (x + grip.long * wayX - tipX), onY: much * (y + grip.long * wayY - tipY), lies: grip.lies, side: grip.side };
+  }
+
   return {
     step(truth: Truth, me: Body, bodyOf: (id: number) => Body | undefined, events: readonly GameEvent[], dt: number): void {
       const { inside } = truth, host = inside && bodyOf(inside.by);
@@ -194,10 +234,12 @@ export function createHunted(drawn: Aside) {
         const { x, y, since } = drawn.spits, [atX, atY, outX, outY] = last && exit.hasLips ? mouthOf(last) : [x, y, 0, 0], far = last ? 0.9 * last.width : 0;
         drawn.spits = since > 1 ? null : { x: atX, y: atY, outX: far * outX, outY: far * outY, since: since + dt };
       }
-      passes(truth, me, bodyOf, dt);
+      passes(truth, me, bodyOf, dt), gripped(truth, me, bodyOf, events, dt);
     },
     /** All bodies are where this picture has them: so is the gate. Whoever rushes has gone on since, and a rim beside the one that is seen would cut you in the open. */
-    holds(): void {
+    holds(me: Body, bodyOf: (id: number) => Body | undefined, view: Truth["view"]): void {
+      const arm = grip.id ? bodyOf(grip.id) : undefined;
+      if (arm) winds(me, arm, view);
       const { gate } = drawn;
       if (!gate || !lips) return;
       const { host, x, y } = lips, [frontX, frontY] = host.place(0), dx = (host.skin.lips ? host.lipX : frontX) - x, dy = (host.skin.lips ? host.lipY : frontY) - y, [inX, inY, ...large] = gate.room;

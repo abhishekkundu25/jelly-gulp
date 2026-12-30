@@ -115,12 +115,15 @@ export function createCast() {
       const roll = one.bitten && row === undefined && Math.cos(one.pitch) < 0 ? -1 : one.roll;
       return { kind: lookOf(one.kind), x: one.x - view.x + (isYou ? scene.bodies.aside.x : 0), y: one.y - view.y + (isYou ? scene.bodies.aside.y : 0), width: isYou && row !== undefined ? rows[4 * 32 * BODY_ROWS * row + 3]! : one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: { ...form, tide } }), open: one.blown ?? 0, ...(lit !== undefined && { lit, bow: [bite?.x ?? 0, bite?.y ?? 0, -1 - shy] as const }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: turnedOf(rows, 4 * (32 * BODY_ROWS * row + 3), one.roll) }) };
     };
-    const { aside } = scene.bodies, host = creatures.find(({ id }) => id === (aside.by || inside?.by)), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], who: Creature[] = [], smaller: Drawn[] = [], sock: Drawn[] = [];
+    const { aside } = scene.bodies, { grip } = aside, host = creatures.find(({ id }) => id === (aside.by || inside?.by)), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], who: Creature[] = [], smaller: Drawn[] = [], sock: Drawn[] = [];
+    let before: Drawn | null = null;
     for (const one of creatures) {
       if (one === host || (one.heldBy === you.id && one.id !== you.sockOf)) continue;
       const it = guarded(`the look of ${one.kind}`, () => seen(one), null);
       if (!it) continue;
       if (one.isBehind) { under.push(it); continue; }
+      // An arm that has you lies round you: one half of its curl behind you, the other one before you.
+      if (one.id === grip?.id && it.row !== undefined) { const winds = (side: number): Drawn => ({ ...it, gate: [grip.x - view.x, grip.y - view.y, grip.wayX, grip.wayY, grip.wide, 0, 0, side, grip.onX, grip.onY, 0, 0, grip.lies, grip.side] }); larger.push(winds(-1)), (before = winds(1)); continue; }
       // Over whom you are being pulled: nobody else swims between the two of you.
       if (one.id === you.sockOf) { sock.push(it); continue; }
       if (it.row === undefined) who.push(one);
@@ -134,6 +137,7 @@ export function createCast() {
     // What goes in goes through the ring of your lips, and nothing ever lies before your eyes.
     if (me.row !== undefined && [0, 6].some((at) => rows[4 * (32 * (BODY_ROWS * me.row! + 3) + at)]! > 0.03)) self.push({ ...me, part: 1 });
     if (me.row !== undefined && meals.length) self.push({ ...me, part: 2 });
+    if (before) self.push(before);
     // On your way through its lips you are before whoever swallows you as far as you are not in yet, with the near half of the lips before you, and what is in already is seen through its skin. Then all of you is.
     if (host) {
       const its = seen(host), { gate } = aside, [inX, inY, ...large] = gate?.room ?? [0, 0, 0, 0];

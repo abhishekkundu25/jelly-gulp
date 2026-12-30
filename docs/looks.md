@@ -110,6 +110,7 @@ Files of their own in `src/looks/deep`, each with a line in `LATER`. `node scrip
 
 - **`lamp` with a `turn` of 2** is a bulb: bright by itself, without an edge.
 - **An arm of the kraken** is a creature of its own, its nose is the tip. The same wine-black liquorice as the kraken, always in soft bends, with a row of ember lights that fills towards the tip as it winds up. `winds`: it rolls up with `part`. `rushes`: it stretches out. `sleepy`: it lies there with only its tip curled, and with `bitten: "ahead"` that tip is golden, only then. `arms: 0`: the same arm without its tip. How the fight goes: [kraken.md](kraken.md).
+- **When an arm has you** (`gripped` and `winds` in `src/body/hunted.ts`, `winds` in `solved.vert.glsl`): its tip goes round your waist in depth within 0.2 s, about one and a half times, so the arm is drawn twice, the half behind you and the half before you. You are thin there and bulge on both sides (`FEEL.grip`), your eyes are shut, it squeezes twice, and you wriggle. It costs no program of its own. Then it flings you up and away from the face of the kraken (`flings` in `src/rules/kraken.ts`): flatter just below the surface, and never into a wall.
 - **The kraken** draws as many arms as `arms` says, 7 without it (`limbs`), and its ember is brighter with each that is gone. `bring(["kraken"])` fetches `arm` and `tip` too.
 - **A hunter never glows like honey**, or it looks like food.
 - No mouth opens wider than the head it is in (`throat` in `src/body/body.ts`).

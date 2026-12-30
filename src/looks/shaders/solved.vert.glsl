@@ -22,11 +22,32 @@ uniform vec4 uGate, uGateHow, uRoom; // lips through which it goes into somebody
 uniform vec2 uEnds; // how deep in and how far out it may be
 out float vGate;
 uniform float uShows; // how far it is the solver that has it: whom that takes or leaves goes over from the way in which it bends by itself
+// The tip of an arm that has you winds round you. It comes on straight, and from where it gets to you it goes round, closer and closer, and a little on along you. `uGate`: that place, and which way it comes. `uGateHow.x`: how wide it lies.
+// `uRoom.xy`: so far all of it is drawn on. `uEnds`: which way it goes on along you, and round which side of you first. Its curl goes in depth: it comes on behind you, and one half of each turn is before you. Gives how far before you its middle line is there.
+float winds(inout vec3 at, inout vec3 up, float left, float bends) {
+  at.xy += uRoom.xy;
+  vec2 way = uGate.zw, off = at.xy - uGate.xy, a = vec2(cos(uEnds.x), sin(uEnds.x)), b = vec2(-a.y, a.x);
+  float along = dot(off, way), beside = dot(off, vec2(-way.y, way.x)), deep = at.z;
+  at.z -= 1.0;
+  if (along <= 0.0) return -1.0;
+  // Once it is round you it does not sway any more, or it would slide up and down along you.
+  b *= uEnds.y, beside -= bends * smoothstep(0.0, 1.0, along);
+  float R = uGateHow.x + 0.23 * eachPlace.z * pow(clamp(left, 0.0, 1.0), 0.8), first = atan(dot(way, b), dot(way, a)), round_ = 0.0, on = 0.0, slant = first, d = along / 14.0;
+  for (int i = 0; i < 14; i++) slant = mix(first, 1.36, smoothstep(0.0, 1.1, (float(i) + 0.5) * d)), round_ += sin(slant) * d / R, on += cos(slant) * d;
+  slant = mix(first, 1.36, smoothstep(0.0, 1.1, along));
+  // It begins behind you. The side of it that looks at us does so again before you: it turns over on its way there, slowly, or its skin would tear.
+  vec3 goes = vec3(a * cos(slant) + b * sin(slant) * cos(round_), sin(slant) * sin(round_)), in_ = vec3(-b * sin(round_), cos(round_)), to = cross(in_, goes);
+  float turns = 3.1415927 * smoothstep(0.0, 1.9, round_);
+  vec3 near = cos(turns) * in_ + sin(turns) * to, side = cross(near, goes);
+  at = vec3(uGate.xy + a * on + b * R * sin(round_), -R * cos(round_)) + beside * side + deep * near;
+  up = goes * dot(up.xy, way) + side * dot(up.xy, vec2(-way.y, way.x)) + near * up.z;
+  return -cos(round_);
+}
 void main() {
   // A mouth goes with the skin that it lies on.
   bool isMouth = finish.y > 4.5;
   vec3 rest = position, out_ = normal;
-  rolls(rest, out_, station(3, 11, uBody).x, eachWay.w);
+  float bends = rolls(rest, out_, station(3, 11, uBody).x, eachWay.w);
   reaches(rest, eachWay.w, station(3, 11, uBody).x);
   folds(rest, finish, station(3, 11, uBody).x);
   // A beak lifts, so that the mouth below it has room: `finish.w` is -2 there.
@@ -52,6 +73,9 @@ void main() {
     Swum is = swims(position, normal, finish, false);
     at.xy = mix(eachPlace.xy + eachPlace.z * is.at.xy, at.xy, uShows), up = normalize(mix(is.up, up, uShows) + 1e-5);
   }
+  bool isWound = uRolls.y != 0.0 && uGateHow.x > 0.0;
+  float before = 0.0;
+  if (isWound) before = winds(at, up, (uKind.x - position.x) / uKind.y, bends * eachPlace.z);
   // It is folded to those lips: nothing of it is deeper in or farther out than it may be by now. What would be is laid closer together, never flat, or one would see a cut:
   // as long as it is at the lips along the near one of them, which hides it, and farther in round like a drop.
   vec2 off = at.xy - uGate.xy, aside = vec2(-uGate.w, uGate.z);
@@ -64,7 +88,7 @@ void main() {
   if (along_ > near_) along_ = uEnds.y - half_w * exp(max((near_ - along_) / half_w, -30.0));
   at.xy += ((along_ - was) * uGate.zw + (to - beside) * aside) * uGateHow.y, along_ = mix(was, along_, uGateHow.y);
   // The near lip is what hides it: half an oval, as one sees that ring from the side.
-  vGate = uGateHow.w > 1.5 ? 1.0 : (along_ - lip_) * uGateHow.w;
+  vGate = isWound ? before * uGateHow.w + 0.05 : uGateHow.w > 1.5 ? 1.0 : (along_ - lip_) * uGateHow.w;
   // A rod that is bowed: the more the nearer to its end.
   if (uRoom.z < 0.0) { float t = clamp((position.y - uRoom.w) / 0.4, 0.0, 1.0); at.xy += uRoom.xy * t * t; }
   // In there nothing gets out through the skin.

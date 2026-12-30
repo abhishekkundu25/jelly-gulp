@@ -42,7 +42,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     const { later } = parts;
     if (!later || kraken) return;
     const roofs = (tables = later.createTables(world));
-    tail = later.createTail(world), swarm = later.createSwarm(world), waters = later.createWaters(world, tell), ice = later.createIce(world, () => roofs.near, crowd.goes), kraken = later.createKraken(world, { tell, eats: (one) => (gulp(one), hold(EAT.greatHolds)), lets: (one, x, y) => pays(one.id, x, y), beaten: (one) => giant.takes(one) });
+    tail = later.createTail(world), swarm = later.createSwarm(world), waters = later.createWaters(world, tell), ice = later.createIce(world, () => roofs.near, crowd.goes), kraken = later.createKraken(world, { tell, eats: (one) => (gulp(one), hold(EAT.greatHolds)), lets: (one, x, y) => pays(one.id, x, y), isFree: roofs.isFree, beaten: (one) => giant.takes(one) });
   }
   let led = 0, looksTo = 0, looksFor = 0, looked = 0;
   let you: Me, isLeft = false, fills = 0, holds = 0, holdsLong = 1, slowly = 1, rise = 0, newly = 0, hurries = 0, solids: readonly Solid[] | null = null;

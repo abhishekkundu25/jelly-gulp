@@ -33,6 +33,8 @@ export const FEEL = {
   flat: { damp: 0.18 },
   /** So much longer a jet makes it, and so much thinner where it is pressed: that runs from one place to another in so many seconds, and is so long. */
   press: { long: 0.06, much: 0.17, /** And so much more at first. */ first: 0.13, from: 0.10, to: 0.36, goes: 0.28, wide: 0.20 },
+  /** Where something holds it, how far that goes, how much thinner it is there, and how much thicker beside it. */
+  grip: { at: 0.36, wide: 0.085, much: 0.45, bulges: 0.30 },
   /** Half as wide a meal is in widths of the body from which on it is a great one, and from which on wholly: only that presses all of it. */
   great: [0.27, 0.38],
   /** A meal goes from the mouth to the belly within so many seconds. */
@@ -431,8 +433,11 @@ export class Body {
   pressed(s: number): number {
     const { much, from, to, goes, wide, first } = FEEL.press, u = this.dashes;
     // The first squeeze is there at once and the hardest: that is what drives it.
-    return this.dash ? (much * Math.max(this.dash, smooth(0, 0.035, u)) + first * smooth(0, 0.035, u) * smooth(0.24, 0.09, u)) * Math.exp(-(((s - mix(from, to, smooth(0, goes, this.dashes))) / wide) ** 2)) : 0;
+    return this.gripped(s) + (this.dash ? (much * Math.max(this.dash, smooth(0, 0.035, u)) + first * smooth(0, 0.035, u) * smooth(0.24, 0.09, u)) * Math.exp(-(((s - mix(from, to, smooth(0, goes, this.dashes))) / wide) ** 2)) : 0);
   }
+  /** Something holds it round its waist, so hard, 0 to 1: there it is thin, and what is pressed out of there bulges before and behind. */
+  grip = 0;
+  private gripped(s: number): number { const { at, wide, much, bulges } = FEEL.grip, d = (s - at) / wide; return this.grip && this.grip * (much * Math.exp(-d * d) - bulges * Math.exp(-(((Math.abs(d) - 2.2) / 0.9) ** 2))); }
 
   /** How far out its skin is at a place of the grid, in its own widths. */
   thick(i: number, k: number): number { const j = AROUND * i + k; return (this.skin.radius[j]! + this.out[j]!) * (1 - this.folds[i]! * Math.abs(COS[k]!)); }

@@ -460,6 +460,8 @@ export interface Bodies {
     readonly y: number;
     /** What you lose comes out of there, after you: the lips of whoever has just let go of you, how far that way it flies at first, and seconds since then. */
     readonly spits: { readonly x: number; readonly y: number; readonly outX: number; readonly outY: number; readonly since: number } | null;
+    /** An arm that has you: whose tip winds round you, and the numbers for that (`winds` in solved.vert.glsl): where it gets to you and which way it comes, how wide it lies round you, how far all of it is drawn on beside where the rules have it, which way it goes on along you, and round which side of you first. */
+    readonly grip: { readonly id: number; readonly x: number; readonly y: number; readonly wayX: number; readonly wayY: number; readonly wide: number; readonly onX: number; readonly onY: number; readonly lies: number; readonly side: number } | null;
     /** Whoever misses you, and how far that one is drawn aside of you. */
     readonly past: number;
     readonly pastX: number;

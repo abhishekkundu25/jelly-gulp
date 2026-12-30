@@ -24,7 +24,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   /** The one that you stretch over. */
   let sock: Creature | null = null;
   /** How you are drawn beside what the rules say as somebody has you or tries to: how far aside, how far turned, how much of your size there is; and whom you are missed by, and how far that one is drawn aside. All of that is in hunted.ts, which comes while one plays. */
-  const drawn: Aside = { by: 0, x: 0, y: 0, turns: 0, fits: 1, leans: 0, rolls: 0, spat: 0, shakes: 0, spits: null, past: 0, pastX: 0, pastY: 0, gate: null, bite: null };
+  const drawn: Aside = { by: 0, x: 0, y: 0, turns: 0, fits: 1, leans: 0, rolls: 0, spat: 0, shakes: 0, spits: null, past: 0, pastX: 0, pastY: 0, gate: null, bite: null, grip: null };
   let hunted: ReturnType<typeof import("./hunted.ts").createHunted> | null = null;
   let tremble: ReturnType<NonNullable<typeof withForms.here>["createTrembles"]> | null = null;
   /** What is soft in all of them. The page may say how much of that one sees: ?jelly=0 to 1. */
@@ -195,7 +195,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       }
       flesh.show(dt), juice.show();
       for (const { one, its, now } of all) its.lead = now, its.belly?.step(its.body, one, dt), its.body.write(rows, its.solved.row, view.x, view.y, flesh.out);
-      hunted?.holds();
+      hunted?.holds(me.body, (id) => kept.get(id)?.body, view);
       parts.whole?.melt(taken, me.body, dt, (its) => its.body.write(rows, its.row, view.x, view.y, flesh.out), (colour) => juice.pop(0, 0, 0.5, juices[colour]!), gone);
       // What has got to the belly bursts there, and its colour shoots through the juice.
       for (const { u, v, size, colour } of me.belly!.pops) juice.pop(0.40 * me.body.skin.long - u, v, clamp(size, 0.1, 0.7), juices[colour]!);
