@@ -36,6 +36,9 @@ const lying = (turn: number, hasFace: boolean): { heading: number; roll: number 
 export const wayOf = ({ sea, next, pull }: Pick<Truth, "sea" | "next" | "pull">): number => (next ? clamp(-Math.log(pull) / Math.log((sea.scale.grows * sea.scale.start) / next.scale.start)) : 0);
 export const tallOf = (truth: Pick<Truth, "sea" | "next" | "pull" | "tall" | "you" | "view">): number => { const { next, tall, you: { width }, view } = truth; return next ? tall * (Math.max(next.places[0]!.tall * width, PLACES.sees * view.tall + PLACES.over * width) / tall) ** wayOf(truth) : tall; };
 
+/** How far whatever stands in the old sea has gone by then, 0 to 1: all of it before one is there. */
+export const sinksAt = (way: number): number => smooth(0.45, 0.95, way);
+
 /** Whom one sees, and how: out of what is true, in the order in which they lie over each other. */
 export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
@@ -59,7 +62,7 @@ export function createCast() {
     const far: Drawn[] = [], near: Drawn[] = [], shines: ReturnType<typeof standing>["shines"] = [], now = placeAt(truth, truth.view.x);
     if (sea !== truth.sea.id) sea = truth.sea.id, there = truth.sea.places.map((_, i) => Number(i === now));
     // On the way to the next sea what reaches the waves goes first, before its end comes into the picture. Where there is no ground any more all goes together with it, and all else before one is there: the new sea has none of it.
-    const { next, pull } = truth, endsAll = !!next && lookIn(next, 0).floor === 0, leaves = next ? (of: Stand): number => (REACHES.has(of.kind) ? smooth(1, 0.80, pull) : endsAll ? smooth(1, 0.66, pull) : smooth(0.74, 0.53, pull)) : undefined;
+    const { next, pull } = truth, endsAll = !!next && lookIn(next, 0).floor === 0, leaves = next ? (of: Stand): number => (REACHES.has(of.kind) ? smooth(1, 0.80, pull) : endsAll ? smooth(1, 0.66, pull) : sinksAt(wayOf(truth))) : undefined;
     const { dark, currents } = truth, around: Around = { cracks: truth.cracks, lightHere: dark && ((x, y) => parts.later!.lightAt(dark, x, y)), leans: currents?.length ? (x, y) => (parts.later!.driftAt(currents, x, y, 1, flow), LEANS * Math.tanh(0.5 * flow[0])) : undefined, leaves };
     const isBare = truth.sea.places.some((_, i) => lookIn(truth.sea, i).floor === 0);
     for (const i of truth.sea.places.keys()) {

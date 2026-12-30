@@ -1,6 +1,6 @@
 import type { Layer, Picture, Scene, Truth } from "../contract.ts";
 import { mix } from "../core.ts";
-import { createCast, tallOf, wayOf } from "../looks/cast.ts";
+import { createCast, sinksAt, tallOf, wayOf } from "../looks/cast.ts";
 import { createLooks, madeShown, weedShown } from "../looks/draw.ts";
 import { numbersOf } from "../looks/light.ts";
 import { lookIn, placeAt } from "../seas/ground.ts";
@@ -99,7 +99,7 @@ export function createPicture(canvas: HTMLCanvasElement, start?: readonly string
       const part = wayOf(truth);
       if (next) grownBy = 1 / sea.scale.grows;
       tell("uView", [view.x % 1000, view.y, view.wide, view.tall]), tell("uSea", [2 / view.wide, 2 / view.tall]), tell("uPixel", view.tall / canvas.height), tell("uTime", time), tell("uDrift", [pattern.drift, pattern.scale]);
-      tell("uGroundAt", [(0.31 * view.x) % TURN, (0.83 * view.x + 1) % TURN, grown]), tell("uGrown", grown);
+      tell("uGroundAt", [(0.31 * view.x) % TURN, (0.83 * view.x + 1) % TURN, grown]), tell("uGrown", grown * Math.max(0.01, 1 - sinksAt(part)));
       tell("uTall", tallOf(truth));
       // The light of the place where one is: it goes over softly as one swims from one into the next.
       const at = placeAt(truth, view.x), isSame = lit === sea && now.events.every(({ kind }) => kind !== "arrived");
