@@ -42,7 +42,7 @@ if (names.includes("first")) {
   const { says, waited, time, depth } = await plays(page), before = await run(page), after = await context.newPage();
   after.on("pageerror", (error) => errors.push(String(error).slice(0, 200)));
   await page.close({ runBeforeUnload: false }), await after.goto(game.url), await open(after);
-  const goes = await run(after), isKept = goes.place >= before.place && Math.abs(goes.full / before.full - 1) < 0.03 && goes.size >= 0.97 * before.size;
+  const goes = await run(after), /* The old page plays on until it is closed, so one may have grown meanwhile. */ isKept = goes.place >= before.place && goes.full >= 0.97 * before.full && goes.size >= 0.97 * before.size;
   told("first", says && waited < SOON && depth === 0 && isKept && (await version(after)) === "new" && !errors.length, `${says ? `says so after ${waited.toFixed(1)} s of waiting, ${time.toFixed(0)} s into the game` : "NEVER SAYS SO"}; then the ${await version(after)} version, run ${isKept ? "kept" : "LOST"} ${JSON.stringify([before, goes])} ${errors}`);
   await ends();
 }
