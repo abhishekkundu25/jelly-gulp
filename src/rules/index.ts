@@ -1,4 +1,5 @@
 import { FORMS, lasts } from "../contract.ts";
+import { blames, guarded } from "../guard.ts";
 import type { GameEvent, KindId, Kept, Rules, Truth, Wish, You } from "../contract.ts";
 import { clamp, dice, ease, mix, noseX, noseY, smooth, TICK, wrap } from "../core.ts";
 import { ALL, evening, seaOf } from "../seas/index.ts";
@@ -268,7 +269,10 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       } else if (one.heldBy) {
         one.held += dt / (one.held < 1 ? EAT.in : EAT.melts);
         if (one.held >= 2) creatures.splice(i, 1);
-      } else if (one !== giant.body && !one.isLed && one.id !== you.sockOf) think(world, one, dt * slow);
+      } else if (one !== giant.body && !one.isLed && one.id !== you.sockOf) {
+        // One that fails is gone, and all others swim on.
+        try { think(world, one, dt * slow); } catch (error) { blames(one.kind, error), creatures.splice(i, 1); }
+      }
     }
   }
 
@@ -362,7 +366,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     if (isRunning) { level.step(h), lesson.step(h); const was = truth.place; places.step(h, !truth.inside && !you.sockOf); if (truth.place > was && truth.place === truth.sea.places.length - 1) giant.comes(); }
     slowly += ((isGiant ? 0.15 : you.sockOf ? SOCK.others : 1) - slowly) * ease(h, 0.12), others(h, slowly), isRunning && (kraken?.step(h) || giant.step(h)), crowd.step(h, !isRunning || !!truth.inside || isGiant, lesson.now);
     if (rushed?.mood === "sleepy" && !you.sockOf) level.learns(LEVEL.dodged);
-    apart(h), swarm?.step(h), (tables ? tables.step(h, swarm?.hides ?? false) : (world.isHidden = world.isOut)), knocks(), isRunning && drinks(h);
+    apart(h), guarded("the shoal", () => swarm?.step(h), undefined), guarded("the roofs", () => (tables ? tables.step(h, swarm?.hides ?? false) : void (world.isHidden = world.isOut)), undefined), knocks(), isRunning && drinks(h);
     let open = 0;
     // To swim is to play: nobody has to press for a new run. Only one that was left waits for that, or for `New`.
     if (truth.phase === "waiting" && !isLeft) {

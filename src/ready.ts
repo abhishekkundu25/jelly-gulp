@@ -1,5 +1,6 @@
 import type { Bodies, KindId, Picture, Truth } from "./contract.ts";
 import { bring, loadForms, makes, youOf } from "./looks/index.ts";
+import { guarded } from "./guard.ts";
 import { until } from "./late.ts";
 import { loadLater } from "./rules/parts.ts";
 import { ALL, evening, SEAS, seaOf } from "./seas/index.ts";
@@ -49,7 +50,7 @@ export function createReady(bodies: Bodies, picture: Picture) {
     },
     /** Goes on for so many milliseconds. Until the first meal only with what stands there. Tells whether there is more. */
     goes(much: number, isFed = true): boolean {
-      for (const start = performance.now(); (sights.length || (isFed && coming.length)) && performance.now() - start < much; ) (sights.shift() ?? coming.shift()!)();
+      for (const start = performance.now(); (sights.length || (isFed && coming.length)) && performance.now() - start < much; ) guarded("making ready", sights.shift() ?? coming.shift()!, undefined);
       return sights.length + coming.length > 0;
     },
   };
