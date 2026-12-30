@@ -1,5 +1,6 @@
 import type { Colour, Layer, Scene } from "../contract.ts";
 import { clamp } from "../core.ts";
+import { groundAt, seenAt } from "../seas/ground.ts";
 import { Mesh, type Gpu, type Uniforms } from "../picture/gl.ts";
 import ribbonFragment from "./ribbon.frag.glsl?raw";
 import ribbonVertex from "./ribbon.vert.glsl?raw";
@@ -73,10 +74,11 @@ export function createWeedLayer(gpu: Gpu, shared: Uniforms, near: boolean, own =
     prepare() { place[0] = 1e6, mesh.send("eachPlace", place, 4, 4).send("eachLook", look, 4, 4), gpu.strips(pass, mesh, 2 * JOINTS, 1); },
     draw({ truth: { view, place: now }, water }: Scene) {
       let count = 0;
+      const ground = shared["uGroundAt"]!.value as readonly number[];
       for (const one of water.weeds) {
         if (one.near !== near || count >= most) continue;
         const i = 4 * count++;
-        place[i] = one.x - view.x, place[i + 1] = one.y - view.y, place[i + 2] = one.high, place[i + 3] = one.wide;
+        place[i] = one.x - view.x, place[i + 1] = one.y + seenAt(one.x, ground[2]!, ground[3]!) - groundAt(one.x) - view.y, place[i + 2] = one.high, place[i + 3] = one.wide;
         look[i] = one.middle, look[i + 1] = one.tip, look[i + 2] = one.seed, look[i + 3] = (near ? 1 : 0) + (one.place < now ? 2 : 0);
       }
       if (count) mesh.send("eachPlace", place, 4, 4 * count).send("eachLook", look, 4, 4 * count), gpu.strips(pass, mesh, 2 * JOINTS, count);

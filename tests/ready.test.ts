@@ -59,7 +59,7 @@ it("lets nobody grow into what is not there yet, and has enough to eat for them 
     rules.press(), plays(90);
     expect(truth.waits, to).toBeGreaterThan(5), expect(truth.depth).toBe(0), expect(longest / 60).toBeLessThan(5);
     if (to === "place") expect(truth.place).toBe(from);
-    isThere = true, plays(60), expect(truth.waits).toBe(0), expect(to === "place" ? truth.place : truth.depth).toBeGreaterThan(to === "place" ? from : 0);
+    isThere = true, plays(60), expect(truth.waits).toBe(0), /* Who is quick is in the next sea by then, and at its first place. */ expect(to === "place" ? 9 * truth.depth + truth.place : truth.depth).toBeGreaterThan(to === "place" ? from : 0);
   }
 }, 60000);
 

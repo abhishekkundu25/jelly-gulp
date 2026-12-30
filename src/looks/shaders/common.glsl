@@ -6,7 +6,7 @@ uniform vec4 uView; // the middle of what is seen, and how wide and high that is
 uniform vec2 uSea; // turns a place beside that middle into one on the screen
 uniform float uTime, uTall; // seconds, and how high the water stands
 uniform float uPixel; // how wide a point of the picture is
-uniform vec3 uGroundAt; // where its waves are in the middle of the view, and how high it has grown in a new sea
+uniform vec4 uGroundAt; // where its waves are in the middle of the view, how high it has grown in a new sea, and how far its waves are there: between two seas it is even
 uniform vec2 uDrift; // where the pattern of the sea has come to in the middle of the view, and how large one unit of it is just now
 uniform vec3 uHigh, uMiddle, uLow, uGround, uLight; // the water, the sugar on the ground and the light, as light
 uniform vec3 uSky[3], uClouds[2]; // the sky just over the horizon, in the middle and high up, and its clouds in the sun and in the shade
@@ -105,4 +105,4 @@ float shaftsAt(vec2 at, float seed) {
   return smoothstep(0.42, 0.78, wide) * (0.35 + 1.0 * smoothstep(0.35, 0.75, fine) + 0.55 * smoothstep(0.45, 0.8, thin));
 }
 // How high the sugar lies beside the middle of the view: the same as `groundAt` in src/water/weed.ts.
-float duneAt(float beside) { return uGroundAt.z * (0.9 + 0.35 * sin(0.31 * beside + uGroundAt.x) + 0.2 * sin(0.83 * beside + uGroundAt.y)); }
+float duneAt(float beside) { return uGroundAt.z * (0.9 + uGroundAt.w * (0.35 * sin(0.31 * beside + uGroundAt.x) + 0.2 * sin(0.83 * beside + uGroundAt.y))); }

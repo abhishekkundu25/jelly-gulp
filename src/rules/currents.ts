@@ -1,9 +1,10 @@
-import type { Current, Sea, Song, Truth } from "../contract.ts";
-import { clamp, smooth } from "../core.ts";
+import type { Current, GameEvent, Sea, Song, Truth } from "../contract.ts";
+import { clamp, ease, smooth } from "../core.ts";
 import { lookIn } from "../seas/ground.ts";
 import { bedOf } from "../seas/stands.ts";
 import { quick } from "./numbers.ts";
 import { SWIM } from "./swim.ts";
+import type { World } from "./world.ts";
 
 /** Lengths in units, a picture is 11 high; seconds. */
 export const CURRENTS = {
@@ -97,4 +98,23 @@ export function watersOf(truth: Pick<Truth, "sea" | "view" | "tall" | "time" | "
   if (!sea.currents) return { currents: undefined, songs: undefined };
   const body = giant.state === "rests" ? creatures.find(({ id }) => id === giant.id) : undefined, home = body ? [body.x, body.y] as const : homeOf(sea, view.x);
   return { currents: currentsOf(sea, view.x - 1.2 * view.wide, view.x + 1.2 * view.wide, tall, home), songs: songsAt(sea, time, home).map((one) => { const old = truth.songs?.find(({ since }) => one.since >= since && one.since - since < 0.5); return old ? { ...one, x: old.x, y: old.y } : one; }) };
+}
+
+/** What one hears of them. */
+export function createWaters({ truth }: World, tell: (event: GameEvent) => void) {
+  let isCarried = false, sung = 0;
+  return {
+    /** How strongly a current has you, softly, and when that begins and ends. */
+    rides(much: number, dt: number): void {
+      const { you } = truth, carried = (truth.carried ?? 0) + (much - (truth.carried ?? 0)) * ease(dt, 0.12);
+      truth.carried = carried;
+      if (isCarried ? carried < 0.2 : carried > 0.45) isCarried = !isCarried, tell({ kind: "ride", state: isCarried ? "begins" : "ends", x: you.x, y: you.y });
+    },
+    /** The great fish of a sea with currents sings now and then. */
+    sings(): void {
+      const { songs, sea, time } = truth;
+      if (truth.phase === "running" && songs?.length && time > sung && beginsBetween(sea, sung, time)) { const newest = songs.reduce((a, b) => (b.since < a.since ? b : a)); tell({ kind: "song", x: newest.x, y: newest.y }); }
+      sung = time;
+    },
+  };
 }

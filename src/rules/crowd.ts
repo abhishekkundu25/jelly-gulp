@@ -46,7 +46,7 @@ export function createCrowd(world: World) {
     const { truth, truth: { view, sea }, you, random, creatures } = world, wide = 0.5 * view.wide, tall = 0.5 * view.tall, lives = bait?.lives ?? kindOf(role, !!how);
     if (!lives) return 0;
     // The more of them the larger you are: later one goes through a shoal and takes many at once.
-    const { habit } = lives, isLow = habit === "hops", size = middle(lives), wants = role === "food" ? Math.round(between(random, lives.shoal) * clamp(0.55 / (size / you.width), 1, 1.8)) : role === "even" && !how && !habit && random() < 0.4 ? 2 : role === "large" ? between(random, lives.shoal) : 1, many = lives.wasGreat ? Math.min(Math.round(wants), CROWD.great - greats()) : wants, room = role === "food" ? 0.8 + 1.2 * size * Math.sqrt(many) : Math.max(1.6, (lives.half ?? HALF) + 0.3) * size;
+    const { habit } = lives, isLow = habit === "hops", size = middle(lives), wants = role === "food" ? Math.round(between(random, lives.shoal) * clamp(0.55 / (size / you.width), 1, 1.8)) : role === "even" && !how && !habit && random() < 0.4 ? 2 : role === "large" ? between(random, lives.shoal) : 1, many = lives.wasGreat ? Math.min(Math.round(wants), CROWD.great - greats()) : wants, room = role === "food" ? 0.8 + 1.2 * size * Math.sqrt(many) : (Math.max(1.6, (lives.half ?? HALF) + 0.3) + (many > 1 ? 1.8 * Math.sqrt(many - 0.7) : 0)) * size;
     let x = 0, y = 0, best = -1;
     for (let i = 0; i < 5; i++) {
       const isAhead = random() < 0.75, goes = Math.hypot(you.vx, you.vy) > 1.5 * quick(you.width), isAcross = !goes || Math.abs(you.vx) * tall > Math.abs(you.vy) * wide * 0.7 || random() < 0.3;
@@ -122,15 +122,9 @@ export function createCrowd(world: World) {
     /** In a new place its hunter is soon there. */
     meets(): void { since.hunter = CROWD.gap.hunter - (hereOf(world).meets ?? 0); },
     clear(): void { shoals = [], since.food = since.even = since.large = since.hunter = 9, looks = 0; },
+    /** One more way that somebody goes. */
+    goes(shoal: Shoal): Shoal { shoals.push(shoal); return shoal; },
     /** All is so many times smaller from now on. */
-    /** Whoever was frozen in a floe comes down out of it, as a shoal. */
-    frees(id: number, falls: number): void {
-      const { truth, creatures, random } = world, all = creatures.filter(({ home, habit }) => home?.id === id && habit === "hangs"), first = all[0];
-      if (!first) return;
-      const x = all.reduce((sum, one) => sum + one.x, 0) / all.length, way = -Math.PI / 2 + (random() < 0.5 ? 0.5 : -0.5), shoal: Shoal = { x, y: first.y, heading: way, toHeading: way, speed: falls, next: 1.2, low: 2, high: 0.75 * truth.tall, scare: 0.8 };
-      shoals.push(shoal);
-      for (const one of all) Object.assign(one, { home: null, habit: "schools", shoal, offX: one.x - x, offY: one.y - first.y, vx: (one.x - x) * 1.2, vy: -falls * (0.8 + 0.5 * random()) });
-    },
     shrink(by: number): void { for (const shoal of shoals) shoal.x /= by, shoal.y /= by, shoal.speed /= by ** 0.2, shoal.low /= by, shoal.high /= by; since.food = since.even = since.large = 99, since.hunter = 0; },
     come,
     /** One single meal before you, to begin with, or some one after the other. */
