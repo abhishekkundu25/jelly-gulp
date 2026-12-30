@@ -402,7 +402,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       Object.assign(truth, parts.later?.watersOf(truth)), waters?.sings();
       truth.springs = parts.later?.springsOf(truth.sea, truth.view.x - truth.view.wide, truth.view.x + truth.view.wide, truth.time, 1.1);
       for (let n = 0; n < steps && time > 0; n++) tick(wish);
-      truth.dark = parts.later?.darkOf(truth);
+      truth.dark = parts.later?.darkOf(truth, truth.next ? smooth(0.3, 0.95, truth.since / (VIEW.pulls * lasts(truth.depth + 1))) : 0, time);
       const { told } = world;
       world.told = [];
       return told;
