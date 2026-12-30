@@ -1,10 +1,10 @@
-// From the version that is online to this one, as it goes for somebody who plays: node scripts/changeover.mjs <build of the old version> <its number> [webkit]. To be run before each publishing.
+// From the version that is online to this one, as it goes for somebody who plays: node scripts/changeover.mjs <build of the old version> <its number> [webkit] [--to <build of the new one>, otherwise this source is built]. To be run before each publishing.
 // With each run that the old version has kept (tests/kept): the old page with its worker, then the new version online, a second page that gets it, and the old one that still plays and finds
 // all of its files; at last the server is gone altogether, and the new version still begins with that run.
 import { readFileSync } from "node:fs";
 import * as browsers from "./silent.mjs";
 import { serve, serveBuilt } from "./serve.mjs";
-const [folder, number, kind = "chromium"] = process.argv.slice(2), runs = JSON.parse(readFileSync(`tests/kept/${number}.json`, "utf8")), fresh = await serve(), browser = await browsers[kind].launch();
+const args = process.argv.slice(2), to = args.indexOf("--to"), [built] = to < 0 ? [] : args.splice(to, 2).slice(1), [folder, number, kind = "chromium"] = args, runs = JSON.parse(readFileSync(`tests/kept/${number}.json`, "utf8")), fresh = built ? { ...(await serveBuilt(built)), folder: built } : await serve(), browser = await browsers[kind].launch();
 let isBad = false;
 const open = (page) => page.waitForFunction(() => window.gulp && !document.querySelector("#wake"), null, { timeout: 30000 }), of = (page) => page.evaluate(() => document.querySelector("script[src]").src.split("/").pop());
 const run = (page) => page.evaluate(() => { const { depth, place, form, size } = window.gulp.rules.truth; return { depth, place, form, size }; });
