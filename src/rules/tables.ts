@@ -1,13 +1,16 @@
-import { clamp, ease } from "../core.ts";
+import { clamp, ease, smooth } from "../core.ts";
 import { grovesIn, type Grove } from "../seas/ground.ts";
 import { WALLS } from "../seas/solids.ts";
 import { solidsIn, type Solid } from "../seas/stands.ts";
 import { quick, SHADE } from "./numbers.ts";
 import type { Swimmer, World } from "./world.ts";
 
+/** Whoever holds against a wall is drawn along it to its nearest cave: after so many seconds, fully after so many more, and at most so fast, in units a second. */
+const CAVES = { after: 0.3, grows: 0.6, fast: 2.6 } as const;
+
 /** Roofs over the ground. You slip in below as long as you are small enough, and there nobody gets you. Whoever hunts or is large has to go over it. */
 export function createTables(world: World) {
-  let near: Solid[] = [], groves: Grove[] = [], left = 0;
+  let near: Solid[] = [], groves: Grove[] = [], left = 0, holds = 0, cave: number | null = null;
   const { truth } = world;
   /** Pushes somebody softly out of a roof, or, when nobody of that kind gets in below, out of all that lies under it too. */
   function keepsOut({ x, under, long, thick }: Solid, one: Swimmer, isShut: boolean, dt: number, softly = 0): void {
@@ -26,6 +29,20 @@ export function createTables(world: World) {
     const off = one.x - x, least = long + 0.42 * one.width;
     if (Math.abs(off) < least) one.x += (Math.sign(off) || 1) * (least - Math.abs(off)) * ease(dt, 0.05), one.vx *= off * one.vx < 0 ? 0.5 : 1;
   }
+  /** Nobody has to know that there are caves: who only holds towards what is behind the wall gets to one. Who swims up or down along it goes where they want. */
+  function guides(dt: number): void {
+    const { you } = world, wall = near.find(({ kind, x, long, under, thick }) => WALLS.has(kind) && you.y > under && you.y < under + thick && Math.abs(you.x - x) > long && Math.abs(you.x - x) < long + 0.6 * you.width && you.vx * (x - you.x) > 0 && Math.abs(you.vx) > Math.max(0.4 * quick(you.width), 0.8 * Math.abs(you.vy)));
+    holds = wall ? holds + dt : Math.max(0, holds - 3 * dt);
+    if (!holds) cave = null;
+    if (!wall) return;
+    if (cave === null) {
+      const bars = near.filter(({ kind, x }) => WALLS.has(kind) && Math.abs(x - wall.x) < 0.1).sort((a, b) => a.under - b.under), caves = bars.slice(1).map(({ under }, i) => 0.5 * (bars[i]!.under + bars[i]!.thick + under));
+      if (!caves.length) return;
+      cave = caves.reduce((best, one) => (Math.abs(one - you.y) < Math.abs(best - you.y) ? one : best));
+    }
+    const fast = CAVES.fast * quick(you.width);
+    you.y += (clamp(4 * (cave - you.y), -fast, fast) - you.vy) * smooth(CAVES.after, CAVES.after + CAVES.grows, holds) * dt;
+  }
   return {
     /** What is solid near the picture. */
     get near(): readonly Solid[] { return near; },
@@ -42,6 +59,7 @@ export function createTables(world: World) {
         if ((table.shelters && Math.abs(you.x - table.x) < table.long && you.y < table.under) || (isWall && Math.abs(you.x - table.x) < table.long - 0.2 * you.width)) isUnder = true;
         for (const one of creatures) if (!one.heldBy && one.habit !== "hangs" && (!table.shelters || one.hunts || one.fit === "large" || one.fit === "sock") && one.id !== truth.giant.id && one.id !== you.sockOf && one.id !== truth.inside?.by) isWall && one.fit !== "food" ? shuts(table, one, dt) : keepsOut(table, one, table.shelters, dt);
       }
+      if (!truth.inside && !you.sockOf) guides(dt);
       truth.shade += ((isIn || isUnder ? 1 : 0) - truth.shade) * ease(dt, SHADE.takes), world.isHidden = world.isOut || isAmong || isUnder || truth.shade > SHADE.hides;
     },
   };

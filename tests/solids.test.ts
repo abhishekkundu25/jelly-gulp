@@ -1,6 +1,7 @@
 // What is solid and what one sees are the same outline: whoever fits under a roof must see that, and whoever does not, too.
 import { expect, it } from "vitest";
 import { bring, shapeOf } from "../src/looks/shapes.ts";
+import { createRules } from "../src/rules/index.ts";
 import { LEVELS } from "../src/seas/levels.ts";
 import { solidsIn } from "../src/seas/stands.ts";
 import { coralGarden } from "../src/seas/coral-garden.ts";
@@ -48,6 +49,19 @@ it("has two caves through each wall that you and the small fit into, and nobody 
   expect(bars.length).toBe(3);
   for (const [i, { under }] of bars.slice(1).entries()) expect(under - bars[i]!.under - bars[i]!.thick).toBeGreaterThan(0.92 * sea.scale.grows);
   expect(bars[2]!.under + bars[2]!.thick, "nobody swims over it").toBeGreaterThan(18);
+});
+it("takes everybody through a wall who only holds against it, from whatever height", () => {
+  const seconds: number[] = [];
+  for (const width of [1, 1.9]) for (const y of [1.5, 3, 6, 7.9, 9, 13, 16]) {
+    const rules = createRules({ seed: 7, aspect: 1.6, kept: { seed: 7, depth: 10, unit: 0.1, time: 0, size: 0.1 * width, width, y, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules;
+    rules.press();
+    let time = 0, held = 0;
+    const next = (): number => { const wall = solidsIn(truth, truth.you.x, truth.you.x + 40).filter(({ kind, x }) => kind === "wall" && x > truth.you.x).sort((a, b) => a.x - b.x)[0]!; return wall.x; }, wall = next();
+    // Alone in the water, and with nothing but one key held.
+    for (; truth.you.x < wall && time < 40; time += 1 / 60) { rules.step(1 / 60, { x: 1, y: 0 }), Object.assign(truth.you, { safe: 9 }); if (wall - truth.you.x < 1.2 + truth.you.width) held += 1 / 60; }
+    expect(truth.you.x, `${width} wide, from ${y}`).toBeGreaterThanOrEqual(wall), seconds.push(held);
+  }
+  expect(Math.max(...seconds)).toBeLessThan(5);
 });
 it("leaves room below its roofs for you as you come to a place, and not for its hunter when that spreads out", () => {
   const sea = coralGarden(7);
