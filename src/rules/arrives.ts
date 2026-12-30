@@ -1,4 +1,4 @@
-import { ease } from "../core.ts";
+import { clamp, ease, noseX, noseY } from "../core.ts";
 import { FIT, quick } from "./numbers.ts";
 import type { Shoal, Swimmer, World } from "./world.ts";
 
@@ -22,5 +22,17 @@ export function clears({ creatures, you }: World, giant: Swimmer | null, by: num
     const dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy) || 1e-6, goes = (Math.max(0, FREE.far * by + one.half * one.width - far) * much * ease(dt, FREE.takes)) / far;
     one.x += dx * goes, one.y = Math.max(one.y + dy * goes, 0.6 * one.width);
     if (one.shoal) one.shoal.x += dx * goes, one.shoal.y += dy * goes;
+  }
+}
+
+/** Everybody else hardly swims meanwhile. Who hangs about where a great fish is just going in is pressed aside with the water, or it would look out of your face for seconds. */
+export function makesRoom({ creatures, truth }: World, great: Swimmer, dt: number): void {
+  const cos = noseX(great), sin = noseY(great);
+  for (const one of creatures) if (one !== great && !one.heldBy && !one.home && !one.isLed && one.width < great.width) {
+    const dx = one.x - great.x, dy = one.y - great.y, along = clamp(dx * cos + dy * sin, -great.half * great.width, great.half * great.width), x = dx - along * cos, y = dy - along * sin, far = Math.hypot(x, y) || 1e-6, lacks = 0.55 * great.width + (0.35 + 0.65 * one.half) * one.width - far;
+    if (lacks <= 0) continue;
+    const by = Math.min(lacks * ease(dt, 0.45), 1.6 * dt);
+    one.x += (x / far) * by, one.y = clamp(one.y + (y / far) * by, 0.6 * one.width, truth.tall - 0.6 * one.width);
+    if (one.shoal) one.shoal.x += (x / far) * by, one.shoal.y += (y / far) * by;
   }
 }

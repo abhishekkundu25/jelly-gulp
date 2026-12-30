@@ -36,9 +36,9 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   float eye = fin.x * (1.0 + 0.22 * station(3, 7, body).z), forehead = 0.0;
   if (isEye) {
     rest -= fin.x * normal;
-    // With effort both come together on the side of whoever looks, one behind the other, and get wide.
+    // With effort both come together on the side of whoever looks, one behind the other, and get wide. The far one ahead, as at rest, where the face is turned a little to whoever looks: so they never pass through each other.
     bool isNear = rest.z * four.z > 0.0;
-    rest.x = mix(rest.x, four.y + (isNear ? 0.0 : 0.25), four.x), forehead = 0.94 * (isNear ? five.z : five.w), eye *= 1.0 + 0.25 * four.x;
+    rest.x = mix(rest.x, four.y + (isNear ? 0.25 : 0.0), four.x), forehead = 0.94 * (isNear ? five.w : five.z), eye *= 1.0 + 0.25 * four.x;
   }
   else if (fin.y < 0.5) rest.z += loose * 0.26 * one.z;
   else if (fin.y < 1.5) rest += loose * vec3(0.20 * one.w, 0.0, 0.10 * one.z);

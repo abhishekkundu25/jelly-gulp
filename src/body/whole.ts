@@ -1,5 +1,5 @@
 import { clamp, mix, smooth } from "../core.ts";
-import type { Creature, Truth } from "../contract.ts";
+import type { Creature, Shape, Truth } from "../contract.ts";
 import { FEEL, JOINTS, type Body, type Lead } from "./body.ts";
 import { ALONG, AROUND, LIP } from "./skin.ts";
 
@@ -65,7 +65,7 @@ export function around(one: Body): void {
     one.covers[i] = Math.max(one.covers[i]!, 0.80 * smooth(-0.12, 0.08, there) * smooth(1.12, 0.92, there) * (1 - 0.9 * smooth(0.2, 0.9, prey.glow)));
     if (there < 0 || there > 1) continue;
     const u = there * (ALONG - 1), n = Math.min(ALONG - 2, Math.floor(u)), t = u - n;
-    for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k; held[j] = Math.max(held[j]!, (mix(prey.thick(n, k), prey.thick(n + 1, k), t) * prey.width * 1.04) / w + 0.03 - skin.radius[j]!); }
+    for (let k = 0; k < AROUND; k++) { const j = AROUND * i + k; held[j] = Math.max(held[j]!, (mix(girth(prey, n, k, 1 - part), girth(prey, n + 1, k, 1 - part), t) * prey.width * 1.04) / w + 0.03 - skin.radius[j]!); }
   }
 }
 
@@ -110,14 +110,38 @@ export function pull(one: Body, dt: number): void {
   const [endX, endY, endZ] = prey.place(1), [beforeX, beforeY, beforeZ] = prey.place(0.8), size = Math.hypot(endX - beforeX, endY - beforeY, endZ - beforeZ) || 1;
   for (let i = 0; i < JOINTS; i++) {
     const there = (rim + i * link) / prey.long, [x, y, z] = prey.place(there), out = (Math.max(0, there - 1) * prey.long) / size;
-    lay[3 * i] = x + out * (endX - beforeX), lay[3 * i + 1] = y + out * (endY - beforeY), lay[3 * i + 2] = z + out * (endZ - beforeZ);
-    const { ox, oy, oz } = prey.frame(there), soon = 1 - Math.exp(-dt / 0.08);
+    const { ox, oy, oz } = prey.frame(there), up = rideAt(prey, there) * prey.width, soon = 1 - Math.exp(-dt / 0.08);
+    lay[3 * i] = x + out * (endX - beforeX) + up * ox, lay[3 * i + 1] = y + out * (endY - beforeY) + up * oy, lay[3 * i + 2] = z + out * (endZ - beforeZ) + up * oz;
     tops[3 * i]! += (ox - tops[3 * i]!) * soon, tops[3 * i + 1]! += (oy - tops[3 * i + 1]!) * soon, tops[3 * i + 2]! += (oz - tops[3 * i + 2]!) * soon;
   }
 }
 
+/** Where the middle of a body is above its spine at each station, half as high and half as wide it is there, in its widths. The neck of a serpent rises, and its head lies wholly above that. */
+interface Rides { readonly mid: Float32Array; readonly high: Float32Array; readonly wide: Float32Array }
+const rides = new WeakMap<Body["skin"], Rides>();
+function measures({ position, loose }: Shape, skin: Body["skin"]): Rides {
+  const mid = new Float32Array(ALONG), high = new Float32Array(ALONG), wide = new Float32Array(ALONG), low = new Float32Array(ALONG).fill(9), top = new Float32Array(ALONG).fill(-9);
+  if (loose) for (let i = 0; i < position.length / 3; i++) if (!loose[2 * i] && loose[2 * i + 1]! < 0.5) {
+    const n = Math.round(((skin.nose - position[3 * i]!) / skin.long) * (ALONG - 1)), y = position[3 * i + 1]!;
+    if (n >= 0 && n < ALONG) low[n] = Math.min(low[n]!, y), top[n] = Math.max(top[n]!, y), wide[n] = Math.max(wide[n]!, Math.abs(position[3 * i + 2]!));
+  }
+  // What lies about on its spine is left as it is.
+  for (let i = 0; i < ALONG; i++) if (top[i]! > low[i]!) { const at = 0.5 * (low[i]! + top[i]!); (mid[i] = at * smooth(0.10, 0.22, Math.abs(at))), (high[i] = 0.5 * (top[i]! - low[i]!)); }
+  return { mid, high, wide };
+}
+/** So far above its spine the middle of that body is, at a place from nose to tail. */
+function rideAt(prey: Body, s: number): number { const its = rides.get(prey.skin); if (!its || s > 1) return 0; const u = clamp(s) * (ALONG - 1), a = Math.min(ALONG - 2, Math.floor(u)); return mix(its.mid[a]!, its.mid[a + 1]!, u - a); }
+/** How far out its skin is there, seen from its own middle (`much` 1) or from its spine (0). */
+function girth(prey: Body, i: number, k: number, much: number): number {
+  const plain = prey.thick(i, k), its = rides.get(prey.skin), by = its ? much * smooth(0, 0.08, Math.abs(its.mid[i]!)) : 0;
+  if (!by) return plain;
+  const turn = (6.2832 * k) / AROUND, round = 1 / Math.hypot(Math.cos(turn) / Math.max(0.05, its!.high[i]!), Math.sin(turn) / Math.max(0.05, its!.wide[i]!));
+  return mix(plain, round, by);
+}
+
 /** It begins to stretch over another one, from where its lips are now. */
-export function begins(one: Body, prey: Body, isBare: boolean): void {
+export function begins(one: Body, prey: Body, isBare: boolean, shape: Shape): void {
+  if (!rides.has(prey.skin)) rides.set(prey.skin, measures(shape, prey.skin));
   // The kraken without its arms is shorter than its spine.
   const ends = isBare ? 0.60 : 1;
   let start = ends, least = Infinity;
@@ -134,12 +158,12 @@ export function over(one: Body): void {
     if (there > 1.02) break;
     one.covers[i]! += (smooth(1.0, 0.90, there) - one.covers[i]!) * 0.25;
     const u = clamp(there) * (ALONG - 1), a = Math.min(ALONG - 2, Math.floor(u)), t = u - a;
-    for (let k = 0; k < AROUND; k++) held[AROUND * i + k] = (mix(prey.thick(a, k), prey.thick(a + 1, k), t) * pw * 1.05 + 0.045 * w) / w - skin.radius[AROUND * i + k]!;
+    for (let k = 0; k < AROUND; k++) held[AROUND * i + k] = (mix(girth(prey, a, k, 1), girth(prey, a + 1, k, 1), t) * pw * 1.05 + 0.045 * w) / w - skin.radius[AROUND * i + k]!;
   }
   // Its lip is an elastic ring: round and even, and always close around what it has reached.
   const u = clamp(rim / prey.long + 0.03) * (ALONG - 1), a = Math.min(ALONG - 2, Math.floor(u));
   let ring = 0;
-  for (let k = 0; k < AROUND; k++) ring = Math.max(ring, mix(prey.thick(a, k), prey.thick(a + 1, k), u - a));
+  for (let k = 0; k < AROUND; k++) ring = Math.max(ring, mix(girth(prey, a, k, 1), girth(prey, a + 1, k, 1), u - a));
   const wide = Math.max(0.13, (ring * pw * 1.02) / w) - LIP, soon = 0.09;
   for (let j = 0; j < 4 * AROUND; j++) one.out[j]! += (wide - one.out[j]!) * soon, one.speed[j] = 0, held[j] = -9;
   // What it has reached of the other one is laid together, just before the rim gets there.
