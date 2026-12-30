@@ -53,8 +53,8 @@ export function learner(run: number): Skill {
   return { ...Object.fromEntries(Object.keys(from).map((key) => [key, key === "sorts" ? false : (from[key as "sees"] as number) + ((to[key as "sees"] as number) - (from[key as "sees"] as number)) * part])), guesses: run ? 0 : 0.3 } as unknown as Skill;
 }
 
-/** Somebody with a will and a pointer. */
-export function player(skill: Skill, seed: number): HandOf {
+/** Somebody with a will and a pointer. Who does not know the walls makes straight for what they want: only such a hand tells whether one gets through a level. */
+export function player(skill: Skill, seed: number, knowsWalls = true): HandOf {
   const random = dice(seed + 77), gauss = (): number => (random() + random() + random() + random() - 2) * 1.73, hand = createHand();
   let time = 0, think = 0, tap = 0, x = PAGE.width / 2, y = PAGE.height / 2, fromX = x, fromY = y, toX = x, toY = y, since = 9, shakeX = 0, shakeY = 0, inside = false, goal = 0, been = 0;
   const seen: { readonly time: number; readonly list: readonly Creature[] }[] = [];
@@ -110,7 +110,7 @@ export function player(skill: Skill, seed: number): HandOf {
       }
       if (awayX || awayY) { const far = Math.hypot(awayX, awayY); (seaX = you.x + (awayX / far) * 6 * w), (seaY = you.y + (awayY / far) * 6 * w); if (seaY < w || seaY > truth.tall - w) seaX += 4 * w * (Math.sign(awayX) || 1); }
       // A wall in between: first to the nearest of its caves, and then through.
-      const wall = solidsIn(truth, you.x - 14, you.x + 14).find(({ kind, x, long }) => kind === "wall" && (seaX - x) * (you.x - x) < 0 || (kind === "wall" && Math.abs(you.x - x) < long));
+      const wall = !knowsWalls ? undefined : solidsIn(truth, you.x - 14, you.x + 14).find(({ kind, x, long }) => kind === "wall" && (seaX - x) * (you.x - x) < 0 || (kind === "wall" && Math.abs(you.x - x) < long));
       if (wall) {
         const side = Math.sign(seaX - you.x) || 1, high = 4 * wall.long, cave = high * (Math.abs(you.y - 0.24 * high) < Math.abs(you.y - 0.64 * high) ? 0.24 : 0.64), isBefore = Math.abs(you.x - wall.x) > wall.long - 0.3 * w, isLevel = Math.abs(you.y - cave) < 0.6;
         seaX = isBefore && !isLevel ? wall.x - side * (wall.long + 1.1 * w) : wall.x + side * (wall.long + 2 * w), seaY = cave;

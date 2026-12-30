@@ -36,6 +36,7 @@ export function stays(name: string, seed: number, seconds = 400, depth = 0): { r
   return { places, giant, finds: giant - ready, ended: isOver };
 }
 if (import.meta.filename === process.argv[1]) {
+  await import("./setup.ts");
   // SIZE=390x844 is a phone.
   const [wide, high] = (process.env["SIZE"] ?? "1440x900").split("x").map(Number);
   plays(wide!, high!);

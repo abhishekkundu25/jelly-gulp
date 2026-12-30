@@ -64,3 +64,6 @@ From the fourth level on most is said by the short words of [place.ts](../src/se
 
 ## To look at it
 `?depth=1` begins in the second sea, `?width=2.4` larger, `?seed=7` the same each time. `sh scripts/places.sh` plays with four hands and tells for each place how long it lasts, who is on the screen, how often one is caught and the longest time without food. `node scripts/later.mjs` shows the same one as hunter and as food.
+
+## Whenever a version is published
+Before: `node scripts/changeover.mjs <build that is online> <its number>` and once more with `webkit`: players come from there, in the middle of a run. After: `node scripts/keeps.mjs <number> <the new build>` writes down what that version keeps in the browser (`tests/kept`). Those files are never changed again: `tests/kept.test.ts` and `live.mjs` open all of them, with every later version.

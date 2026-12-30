@@ -1,21 +1,29 @@
 import type { KindId, Sea, SeaLook, Stand, Truth, View } from "../contract.ts";
 import { FIT } from "../rules/numbers.ts";
 import { groundAt, lookIn, placeAt } from "./ground.ts";
-import { SOLIDS } from "./solids.ts";
+import { SOLIDS, WALLS } from "./solids.ts";
 
 const some = (n: number): number => { const v = Math.sin(127.1 * n + 3.1) * 43758.5; return v - Math.floor(v); };
 /** One thing that stands there, beside the middle of the view. */
 export interface Stood { /** Its own number in its sea, the same each time. */ readonly id: number; readonly of: Stand; /** Which one of the sorts of its land. */ readonly n: number; readonly x: number; readonly y: number; readonly high: number; readonly dye: number; readonly side: 1 | -1; readonly own: number }
 /** Whatever is far goes by more slowly, and up and down as well. */
 const slower = (far: number): number => (far ? 0.62 - 0.45 * far : 1);
+/** How far what is solid of it reaches to one side, in its heights. */
+const spanOf = (kind: KindId): number => Math.max(0, ...(SOLIDS[kind] ?? []).flatMap(({ from, to }) => [-from, to]));
+/**
+ * What stands at place `i`. Where two places meet each has its own things, which know nothing of each other: so nothing solid of the newer one stands where it would
+ * reach into what is there of an older one, `room` to both sides. That is always beyond the picture, and it stays so when nothing is left of the older one: or something
+ * would come up in the middle of the picture. (Borders from 1 to -1 are of places that never were there.)
+ */
+export const standsAt = (where: Pick<Truth, "place" | "borders">, i: number) => (x: number, room = 0): boolean => placeAt(where, x) === i && (!room || !where.borders.slice(0, i).some(([from, to]) => from - to < 1 && x > Math.min(from, to) - room && x < Math.max(from, to) + room));
 /** All that stands in the picture. It comes out of its place alone, so it is there again when one comes back. */
-export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y, tall: seen }: View, tall: number, isIn: (x: number) => boolean = () => true, time = 0): Stood[] {
+export function standsIn({ stands = [] }: Pick<SeaLook, "stands">, { x, wide, y, tall: seen }: View, tall: number, isIn: (x: number, room?: number) => boolean = () => true, time = 0): Stood[] {
   const all: Stood[] = [];
   for (const [n, of] of stands.entries()) {
     const { each, often, high: [low, most], far = 0, hangs, dyes } = of, along = x * slower(far) - (of.drifts ?? 0) * time, reach = 0.5 * wide + Math.max((of.clears ? 4 : 1.4) * most, far && of.isEven ? 0.7 * each : 0);
     for (let c = Math.floor((along - reach) / each); c <= (along + reach) / each; c++) {
       const own = c + 0.137 * (n + 1), at = (c + (of.isEven ? 0.5 : 0.18 + 0.64 * some(own + 0.29))) * each, high = low + (most - low) * some(own + 0.53) ** 1.5;
-      if (some(own + 0.13) > often || (!far && !isIn(at))) continue;
+      if (some(own + 0.13) > often || (!far && !isIn(at, WALLS.has(of.kind) ? 0 : 2 * high * spanOf(of.kind)))) continue;
       all.push({ id: 1e6 * n + c, of, n, x: at - along, y: (hangs ? tall : far ? 0.2 + (of.lifts ?? 0) + Math.max(0, y - 0.5 * seen) * (1 - slower(far)) : groundAt(at) + (of.lifts ?? 0) - (of.sinks ?? 0.03) * high) - y, high, dye: Math.floor(dyes.length * some(own + 0.71)), side: !of.drifts && some(own + 0.91) < 0.5 ? -1 : 1, own: some(own + 0.17) });
     }
   }
@@ -41,7 +49,7 @@ export function solidsIn(where: Pick<Truth, "sea" | "place" | "borders" | "tall"
   for (const i of where.sea.places.keys()) {
     const look = lookIn(where.sea, i);
     if (!look.stands?.some(({ kind, far }) => !far && kind in SOLIDS)) continue;
-    for (const { id, of, x: off, y, high, side } of standsIn(look, { x, y: 0, wide: to - from, tall: 1 }, where.tall, (at) => placeAt(where, at) === i)) {
+    for (const { id, of, x: off, y, high, side } of standsIn(look, { x, y: 0, wide: to - from, tall: 1 }, where.tall, standsAt(where, i))) {
       if (of.far || (where.cracks?.get(id) ?? 0) >= 1) continue;
       for (const { from, to, y: middle, half, shelters = false } of SOLIDS[of.kind] ?? []) {
         const under = y + high * (middle - half);

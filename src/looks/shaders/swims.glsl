@@ -63,8 +63,13 @@ Swum swims(vec3 position, vec3 normal, vec4 finish, bool isMeal) {
     at = finish.y > 2.5 ? (eachWay.z < 0.06 ? position : vec3(0.0)) : mix(position, finish.y > 0.5 ? vec3(0.0) : 0.42 * ball, eachWay.z), up = normalize(mix(normal, ball, eachWay.z));
   }
 #ifndef FAR
-  // It trembles: taller and shorter, and flatter and longer.
-  if (!isMeal && finish.y < 2.5) { float q = eachLook.w; at.y *= 1.0 + q, at.xz /= 1.0 + 0.6 * q, up.y /= 1.0 + q, up.xz *= 1.0 + 0.6 * q, up = normalize(up); }
+  // It trembles: taller and shorter, and flatter and longer. Its eyes go with it, and stay round.
+  if (!isMeal) {
+    float q = eachLook.w, w = 1.0 / (1.0 + 0.6 * q), eye = finish.y > 2.5 ? 0.07 : 0.0;
+    vec3 by = vec3(w, 1.0 + q, w);
+    at = (at - eye * up) * by + eye * up;
+    if (finish.y < 2.5) up = normalize(up / by);
+  }
 #endif
   // Both of its sides are alike, so the one that is near stays near. That is the shape alone: how it swings and bends goes on as it was.
   at.z *= side, up.z *= side;

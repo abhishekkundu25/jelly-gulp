@@ -54,12 +54,12 @@ it("lets nobody grow into what is not there yet, and has enough to eat for them 
   for (const [to, width] of [["place", 1.5], ["sea", 2.9]] as const) {
     let isThere = false;
     const rules = createRules({ seed: 7, aspect: 1.6, width, leads: (asked) => isThere || asked !== to }), { truth } = rules, from = truth.place, hand = HANDS.good!(7);
-    let empty = 0, longest = 0;
-    const plays = (seconds: number): void => { for (let i = 0; i < 60 * seconds; i++) { rules.step(1 / 60, hand(rules, 1 / 60)), empty = truth.inside || truth.creatures.some(({ fit, x, y }) => fit === "food" && Math.hypot(x - truth.you.x, y - truth.you.y) < 0.6 * truth.view.wide) ? 0 : empty + 1, longest = Math.max(longest, empty); if (truth.phase === "over") rules.press(); } };
+    let empty = 0, longest = 0, waited = 0;
+    const plays = (seconds: number): void => { for (let i = 0; i < 60 * seconds; i++) { rules.step(1 / 60, hand(rules, 1 / 60)), empty = truth.inside || truth.creatures.some(({ fit, x, y }) => fit === "food" && Math.hypot(x - truth.you.x, y - truth.you.y) < 0.6 * truth.view.wide) ? 0 : empty + 1, longest = Math.max(longest, empty), waited = Math.max(waited, truth.waits); if (truth.phase === "over") rules.press(); } };
     rules.press(), plays(90);
-    expect(truth.waits, to).toBeGreaterThan(5), expect(truth.depth).toBe(0), expect(longest / 60).toBeLessThan(5);
+    /* It counts anew for the next sea as soon as one is large enough for the great fish. */ expect(waited, to).toBeGreaterThan(5), expect(truth.depth).toBe(0), expect(longest / 60).toBeLessThan(5);
     if (to === "place") expect(truth.place).toBe(from);
-    isThere = true, plays(60), expect(truth.waits).toBe(0), expect(to === "place" ? truth.place : truth.depth).toBeGreaterThan(to === "place" ? from : 0);
+    isThere = true, plays(60), expect(truth.waits).toBe(0), /* Who is quick is in the next sea by then, and at its first place. */ expect(to === "place" ? 9 * truth.depth + truth.place : truth.depth).toBeGreaterThan(to === "place" ? from : 0);
   }
 }, 60000);
 

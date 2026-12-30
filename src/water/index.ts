@@ -141,7 +141,7 @@ export function createWater(): Clouds {
       for (silver += dt * 46 * you.dash; silver > 1; silver--) { const back = random() * dt * you.speed, aside = 1.5 * (random() - 0.5); add(bubbles, x - back * cos - aside * off * sin, y - back * sin + aside * off * cos, 0.35 * you.speed * cos, 0.35 * you.speed * sin, you.width * (0.012 + 0.035 * random() ** 2), 0.5 + 0.8 * random(), [1, 1, 1]); }
     }
     // Once no more is added it fades as a whole, before it is too short to be a ribbon.
-    ribbons.much = passed.length > 5 ? Math.max(...passed.map(({ much }) => much)) * clamp(1 - passed[0]!.age / (0.6 * RIBBON.lasts)) : 0;
+    ribbons.much = passed.length > 2 ? Math.max(...passed.map(({ much }) => much)) * clamp((passed.length - 2) / 5) * clamp(1 - passed[0]!.age / (0.6 * RIBBON.lasts)) : 0;
     if (!ribbons.much) return;
     // As many points as are asked for, evenly in time.
     const { joints, lasts, wide } = RIBBON, from = passed[0]!.age, long = Math.min(lasts, passed.at(-1)!.age) - from, at = (since: number, side: number): readonly [number, number] => {
@@ -160,7 +160,8 @@ export function createWater(): Clouds {
   const grain = (x: number, y: number, vx: number, vy: number, size: number, life: number, dye: Colour): void => add(grains, x, y, vx, vy, size, life, dye);
 
   function happens(event: GameEvent, { view, you, creatures, inside, sea: { look: { juices } } }: Truth): void {
-    if (event.kind === "snap") {
+    if (event.kind === "dash" && event.state === "begins") juice?.thread(you, SIDES.aside, add.bind(null, drops));
+    else if (event.kind === "snap") {
       // A bubble or two get out between the lips as they close.
       const [x, y] = nose(you), cos = noseX(you), sin = noseY(you);
       for (let i = Math.round(random() + event.weight); i > 0; i--) bubble(x + 0.35 * you.width * cos, y + 0.35 * you.width * sin - 0.1 * you.width, you.width * (0.03 + 0.04 * random()));

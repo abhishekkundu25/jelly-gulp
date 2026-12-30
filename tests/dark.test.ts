@@ -10,7 +10,7 @@ const MIDNIGHT = 7, begin = (seed: number, depth = MIDNIGHT) => { const rules = 
 /** Swims until an angler waits near you, with nobody else who hunts, and puts you beside its lure. */
 function waits(seed: number) {
   const rules = begin(seed), { truth } = rules, you = truth.you as unknown as Swimmer & { safe: number };
-  for (let i = 0; i < 60 * 90; i++) {
+  for (let i = 0; i < 60 * 180; i++) {
     you.safe = 9, rules.step(DT, { x: Math.sin(i / 700) > 0 ? 0.6 : -0.6, y: 0.2 * Math.sin(i / 90) });
     const one = truth.creatures.find(({ kind, heldBy }) => kind === "angler" && !heldBy) as Swimmer | undefined;
     if (one && one.shown > 1) return { rules, one, you };
@@ -67,7 +67,7 @@ it("lets go whoever takes fright and is off at once, and catches whoever stays",
     let since = -1, isCaught = false;
     for (let i = 0; i < 60 * 25 && since < 60 * 2.5 && !isCaught; i++) {
       const [x, y] = lureAt(one), far = Math.hypot(x - you.x, y - you.y) || 1, offX = you.x - one.x, offY = you.y - one.y, off = Math.hypot(offX, offY) || 1;
-      for (const other of rules.truth.creatures as Swimmer[]) if (other !== one && other.kind !== "lantern") other.x = you.x + 1e4;
+      for (const other of rules.truth.creatures as Swimmer[]) if (other !== one && other.kind !== "lantern" && /* You would go along with it. */ other.id !== rules.truth.you.sockOf) other.x = you.x + 1e4;
       you.safe = 0, one.calm = since < 0 ? Math.min(one.calm, 0) : one.calm;
       const now = rules.step(DT, since < 0 ? { x: (x - you.x) / far, y: (y - you.y) / far } : since < 15 ? null : way(offX / off, offY / off, one, seed));
       if (now.some(({ kind }) => kind === "bait")) since = 0; else if (since >= 0) since++;

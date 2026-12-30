@@ -1,10 +1,12 @@
 // What is solid and what one sees are the same outline: whoever fits under a roof must see that, and whoever does not, too.
 import { expect, it } from "vitest";
 import { bring, shapeOf } from "../src/looks/shapes.ts";
+import { createRules } from "../src/rules/index.ts";
 import { LEVELS } from "../src/seas/levels.ts";
 import { solidsIn } from "../src/seas/stands.ts";
 import { coralGarden } from "../src/seas/coral-garden.ts";
 import { lookIn } from "../src/seas/ground.ts";
+import { HANDS } from "./hands.ts";
 import { roomUnder, SOLIDS } from "../src/seas/solids.ts";
 
 /** Behind this nothing is in anybody's way: feet and backs stand there. */
@@ -49,6 +51,75 @@ it("has two caves through each wall that you and the small fit into, and nobody 
   for (const [i, { under }] of bars.slice(1).entries()) expect(under - bars[i]!.under - bars[i]!.thick).toBeGreaterThan(0.92 * sea.scale.grows);
   expect(bars[2]!.under + bars[2]!.thick, "nobody swims over it").toBeGreaterThan(18);
 });
+it("takes everybody through a wall who only holds against it, from whatever height", () => {
+  const seconds: number[] = [];
+  /* Also who steers a little up or down as they hold: that kept one at the edge of a block, half of the body before it. */ for (const [width, up] of [[1, 0], [1.9, 0], [1.9, -0.15], [1.9, 0.15]] as const) for (const y of [1.5, 3, 6, 7.9, 9, 13, 16]) {
+    const rules = createRules({ seed: 7, aspect: 1.6, kept: { seed: 7, depth: 10, unit: 0.1, time: 0, size: 0.1 * width, width, y, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules;
+    rules.press();
+    let time = 0, held = 0;
+    const next = (): number => { const wall = solidsIn(truth, truth.you.x, truth.you.x + 40).filter(({ kind, x }) => kind === "wall" && x > truth.you.x).sort((a, b) => a.x - b.x)[0]!; return wall.x; }, wall = next();
+    // Alone in the water, and with nothing but one key held.
+    for (; truth.you.x < wall && time < 40; time += 1 / 60) { rules.step(1 / 60, { x: 1, y: up }), Object.assign(truth.you, { safe: 9 }); if (wall - truth.you.x < 1.2 + truth.you.width) held += 1 / 60; }
+    expect(truth.you.x, `${width} wide, from ${y}, ${up} up`).toBeGreaterThanOrEqual(wall), seconds.push(held);
+  }
+  expect(Math.max(...seconds)).toBeLessThan(5);
+});
+it("takes whoever leans down as they hold to the lower cave, and whoever leans up to the upper one", () => {
+  for (const [y, up, low, high] of [[9.5, -0.3, 3.6, 6.8], [7.6, 0.3, 10.8, 14.2]] as const) {
+    const rules = createRules({ seed: 7, aspect: 1.6, kept: { seed: 7, depth: 10, unit: 0.1, time: 0, size: 0.1, width: 1, y, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, { you } = truth as { you: { x: number; y: number; safe: number } };
+    rules.press(), rules.step(1 / 60, null);
+    const wall = solidsIn(truth, you.x, you.x + 40).filter(({ kind, x }) => kind === "wall" && x > you.x).sort((a, b) => a.x - b.x)[0]!;
+    // Just before its middle block, nearer to the other cave.
+    you.x = wall.x - wall.long - 0.6, you.y = y;
+    for (let time = 0; you.x < wall.x && time < 12; time += 1 / 60) you.safe = 9, rules.step(1 / 60, { x: 1, y: up });
+    expect(you.x, `from ${y}`).toBeGreaterThanOrEqual(wall.x), expect(you.y, `from ${y}`).toBeGreaterThan(low), expect(you.y, `from ${y}`).toBeLessThan(high);
+  }
+});
+/** In the wreck, beside the end of a cabin, at a height where there are boards. `side` 1: outside to its left, -1: inside. */
+function beside(side: number, seed = 7) {
+  const rules = createRules({ seed, aspect: 1.6, kept: { seed, depth: 5, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, you = truth.you as { x: number; y: number; vx: number; vy: number; safe: number };
+  rules.press(), rules.step(1 / 60, null);
+  const board = solidsIn(truth, you.x, you.x + 30).filter(({ kind, thick, long, under }) => kind === "cabin" && thick > 2 * long && under > 2 && under < 6).sort((a, b) => a.x - b.x)[0]!;
+  you.x = board.x - side * (board.long + 0.45), you.y = board.under + 0.8;
+  return { rules, truth, you, board };
+}
+const ALONE = (truth: { creatures: readonly { x: number }[] }, x: number): void => { for (const one of truth.creatures) (one as { x: number }).x = x + 60; };
+it("draws whoever holds against a cabin to a window, and nobody who only swims by", () => {
+  const { rules, truth, you, board } = beside(1);
+  let time = 0;
+  for (; you.x < board.x + 1 && time < 9; time += 1 / 60) ALONE(truth, you.x), you.safe = 9, rules.step(1 / 60, { x: 1, y: 0 });
+  expect(time).toBeLessThan(5);
+  // Along it, up and down, and a little towards it: as somebody who flees.
+  for (const y of [1, -1]) {
+    const { rules, truth, you, board } = beside(1), own = { x: you.x };
+    you.y = board.under + (y > 0 ? 0 : board.thick);
+    for (let i = 0; i < 40; i++) ALONE(truth, you.x), you.safe = 9, rules.step(1 / 60, { x: 0.35, y });
+    expect(you.x, `up ${y}`).toBeLessThan(board.x), expect(Math.abs(you.x - own.x), `up ${y}`).toBeLessThan(0.5), expect((you.y - board.under) * y, `up ${y}`).toBeGreaterThan(y > 0 ? 1.5 : -1.5);
+  }
+});
+it("has nothing solid of one place standing in what is still there of another one", () => {
+  const sea = LEVELS[5]!(7);
+  for (let x = -300; x < 300; x += 17) {
+    const all = new Map<number, [number, number]>();
+    for (const one of solidsIn({ sea, place: 1, borders: [[x - 22, x + 22]], tall: 12 }, x - 70, x + 70)) { const [from, to] = all.get(one.id) ?? [Infinity, -Infinity]; all.set(one.id, [Math.min(from, one.x - one.long), Math.max(to, one.x + one.long)]); }
+    const spans = [...all.values()].sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < spans.length; i++) expect(spans[i]![0], `border at ${x}`).toBeGreaterThan(spans[i - 1]![1] - 0.5);
+  }
+});
+it("lets nobody sink into the ground under a wall", () => {
+  const sunk = new Set<string>();
+  for (const seed of [3, 5]) {
+    const rules = createRules({ seed, aspect: 1.6, kept: { seed, depth: 10, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, hand = HANDS.good!(seed), since = new Map<number, number>();
+    rules.press();
+    for (let i = 0; i < 60 * 90 && truth.depth === 10; i++) {
+      rules.step(1 / 60, hand(rules, 1 / 60));
+      if (i % 30) continue;
+      const walls = solidsIn(truth, truth.you.x - 25, truth.you.x + 25).filter(({ kind, under }) => kind === "wall" && under < 3);
+      for (const { id, kind, x, y } of truth.creatures) { const isIn = walls.some((one) => Math.abs(x - one.x) < one.long - 0.2 && y < one.under), long = isIn ? (since.get(id) ?? 0) + 0.5 : 0; since.set(id, long), long > 2 && sunk.add(kind); }
+    }
+  }
+  expect([...sunk]).toEqual([]);
+}, 60000);
 it("leaves room below its roofs for you as you come to a place, and not for its hunter when that spreads out", () => {
   const sea = coralGarden(7);
   for (const [i, place] of sea.places.entries()) {
