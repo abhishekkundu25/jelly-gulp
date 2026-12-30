@@ -2,6 +2,7 @@ import type { Bodies, GameEvent, Truth } from "../contract.ts";
 import { clamp, mix, smooth, wrap } from "../core.ts";
 import { HUNT } from "../rules/numbers.ts";
 import type { Body } from "./body.ts";
+import { follow, type Swing } from "./clock.ts";
 
 // What one sees of a hunter and you beside what the rules say: how it misses you, how you get in through its lips, and how you bite off a light. It is fetched while one plays the first place.
 
@@ -17,7 +18,7 @@ const PINCHES = 0.13, SWINGS = 1.0;
 /** How far around you there is something of you, from nose to tail, and around the head of a hunter, in widths. So much water is between them. */
 const YOURS = [[0.06, 0.26], [0.3, 0.44], [0.55, 0.36], [0.78, 0.28], [1, 0.30]] as const, HEAD = [[0.12, 0.30], [0.28, 0.36]] as const, WATER = 0.12;
 /** It gives way before it is there, so many times as far off as it needs room, and never farther than so many of your widths. */
-const EARLY = 1.7, MOST = 1.3;
+const EARLY = 2.6, MOST = 1.3, GIVES = 3.2;
 
 export function createHunted(drawn: Aside) {
   /** The last push from inside. */
@@ -28,11 +29,12 @@ export function createHunted(drawn: Aside) {
   const lure = { id: 0, age: 9, x: 0, y: 0, bowX: 0, bowY: 0 };
   /** On which side of its way it passes you, 1 to its back: as long as it rushes that stays. */
   let side = 0, pushes = 0;
+  const goes: readonly [Swing, Swing] = [{ at: 0, speed: 0 }, { at: 0, speed: 0 }];
 
   /** Whoever rushes past you without getting you is drawn as far aside as there has to be for a thin line of water between its head and you. */
   function passes({ you, creatures, inside }: Truth, me: Body, bodyOf: (id: number) => Body | undefined, dt: number): void {
     const one = inside ? undefined : creatures.find(({ mood, heldBy }) => mood === "rushes" && !heldBy), its = one && bodyOf(one.id);
-    if (its && drawn.past !== one.id) drawn.past = one.id, drawn.pastX = drawn.pastY = side = 0;
+    if (its && drawn.past !== one.id) drawn.past = one.id, side = 0, Object.assign(goes[0], { at: 0, speed: 0 }), Object.assign(goes[1], { at: 0, speed: 0 });
     let x = 0, y = 0;
     if (its) {
       type Round = readonly [x: number, y: number, radius: number];
@@ -54,8 +56,8 @@ export function createHunted(drawn: Aside) {
       const far = side && misses * Math.min(MOST * you.width, room(side));
       x = -onY * side * far, y = onX * side * far;
     } else side = 0;
-    const soon = 1 - Math.exp(-dt / (its ? 0.04 : 0.16));
-    drawn.pastX += (x - drawn.pastX) * soon, drawn.pastY += (y - drawn.pastY) * soon;
+    // Softly, or it would jerk.
+    follow(goes[0], x, its ? GIVES : GIVES / 3, dt), follow(goes[1], y, its ? GIVES : GIVES / 3, dt), drawn.pastX = goes[0].at, drawn.pastY = goes[1].at;
   }
 
   /** You have bitten the light of somebody: its rod bows into your small open mouth, the light stays there, and the rod whips back. */
