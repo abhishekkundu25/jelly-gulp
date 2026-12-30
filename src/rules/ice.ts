@@ -2,7 +2,7 @@ import type { Wish } from "../contract.ts";
 import { clamp } from "../core.ts";
 import type { Solid } from "../seas/stands.ts";
 import { quick } from "./numbers.ts";
-import type { World } from "./world.ts";
+import type { Shoal, World } from "./world.ts";
 
 /** Floes on the water. Lengths in your widths, seconds. */
 export const ICE = {
@@ -15,9 +15,16 @@ export const ICE = {
 } as const;
 
 /** The ceiling of ice: one slides along below it, and whoever rushes up against it breaks it. */
-export function createIce(world: World, near: () => readonly Solid[], frees: (id: number, falls: number) => void) {
+export function createIce(world: World, near: () => readonly Solid[], goes: (shoal: Shoal) => Shoal) {
   let cracks = new Map<number, number>(), isOn = false, away = 9, waits = 0, pressed = 0;
   const { truth } = world, tell = (state: "slide" | "crack" | "off"): void => { world.told.push({ kind: "ice", state, x: world.you.x }); };
+  /** Whoever was frozen in a floe comes down out of it, as a shoal. */
+  function frees(id: number, falls: number): void {
+    const { creatures, random } = world, all = creatures.filter(({ home, habit }) => home?.id === id && habit === "hangs"), first = all[0];
+    if (!first) return;
+    const x = all.reduce((sum, one) => sum + one.x, 0) / all.length, way = -Math.PI / 2 + (random() < 0.5 ? 0.5 : -0.5), shoal = goes({ x, y: first.y, heading: way, toHeading: way, speed: falls, next: 1.2, low: 2, high: 0.75 * truth.tall, scare: 0.8 });
+    for (const one of all) Object.assign(one, { home: null, habit: "schools", shoal, offX: one.x - x, offY: one.y - first.y, vx: (one.x - x) * 1.2, vy: -falls * (0.8 + 0.5 * random()) });
+  }
   return {
     begin(): void { truth.cracks = cracks = new Map(), isOn = false, away = 9, waits = pressed = 0; },
     /** Before you swim. Gives how many times as fast as usual that is. */

@@ -30,7 +30,7 @@ export function visit(id: string, name: string, seed: number, sees = 1, seconds 
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [runs = "10", name = "middle", ids = LIST.filter(({ load }) => load).map(({ id }) => id).join(",")] = process.argv.slice(2), middle = (all: readonly number[]): number => all.toSorted((a, b) => a - b)[all.length >> 1] ?? NaN, usual = new Map<number, Told[]>();
-  await fetchAll();
+  await import("./setup.ts"), await fetchAll();
   for (const id of ids.split(",")) {
     const { level } = LIST.find((one) => one.id === id)!, seeds = Array.from({ length: Number(runs) }, (_, i) => 100 + i), all = seeds.map((seed) => visit(id, name, seed));
     if (!usual.has(level)) usual.set(level, seeds.map((seed) => visit(id, name, seed, -1)));

@@ -1,0 +1,26 @@
+import { ease } from "../core.ts";
+import { FIT, quick } from "./numbers.ts";
+import type { Shoal, Swimmer, World } from "./world.ts";
+
+/** You arrive in a new sea: so many widths around you are free of whoever is too large for your mouth, and they go there in about so many seconds. */
+const FREE = { far: 3, takes: 0.6 } as const;
+
+/** On the way to the next sea whatever they are at home in goes: they come out and swim on like all others. */
+export function leaves({ creatures, you, random }: World, goes: (shoal: Shoal) => Shoal): void {
+  for (const one of creatures) if (one.home) {
+    const heading = one.x < you.x ? Math.PI : 0;
+    Object.assign(one, { home: null, habit: undefined, isBehind: false, offX: 0, offY: 0, shoal: goes({ x: one.x, y: one.y, heading, toHeading: heading, speed: 0.6 * quick(one.width), next: 3 * random(), low: 1.2 * one.width, high: 1e9, scare: 0 }) });
+  }
+}
+/**
+ * What swells pushes the water aside, and that takes along whoever is too large for your mouth: so nobody lies before it when you are there, `by` wide, and for the
+ * first second in the new sea all around you is free. Not the great fish that is in you.
+ */
+export function clears({ creatures, you }: World, giant: Swimmer | null, by: number, much: number, dt: number): void {
+  for (const one of creatures) {
+    if (one.heldBy || one.isLed || one === giant || one.width < FIT.food * by) continue;
+    const dx = one.x - you.x, dy = one.y - you.y, far = Math.hypot(dx, dy) || 1e-6, goes = (Math.max(0, FREE.far * by + one.half * one.width - far) * much * ease(dt, FREE.takes)) / far;
+    one.x += dx * goes, one.y = Math.max(one.y + dy * goes, 0.6 * one.width);
+    if (one.shoal) one.shoal.x += dx * goes, one.shoal.y += dy * goes;
+  }
+}

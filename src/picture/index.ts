@@ -1,5 +1,5 @@
 import type { Layer, Picture, Scene, Truth } from "../contract.ts";
-import { mix } from "../core.ts";
+import { mix, smooth } from "../core.ts";
 import { createCast, sinksAt, tallOf, wayOf } from "../looks/cast.ts";
 import { createLooks, madeShown, weedShown } from "../looks/draw.ts";
 import { numbersOf } from "../looks/light.ts";
@@ -11,8 +11,8 @@ import { createRibbonLayer, createWaterLayer, createWeedLayer } from "../water/l
 import { BYTES, createGpu, type Uniforms } from "./gl.ts";
 import { pace } from "./pace.ts";
 
-/** Seconds in which the ground of a new sea is there. */
-const GROWS = 0.9, TURN = 2 * Math.PI;
+/** Seconds in which the ground of a new sea is there, and in which all that stands on it comes out of the water. */
+const GROWS = 0.9, COMES = 1.5, TURN = 2 * Math.PI;
 
 /** How the pattern of the sea goes along with what one sees: hills, weed, shafts and the net of light. */
 const PATTERN = {
@@ -50,12 +50,12 @@ export function createPicture(canvas: HTMLCanvasElement, start?: readonly string
   const gpu = createGpu(canvas), quick = pace(), pattern = createPattern(), cast = createCast();
   /** The same for all layers. `uSea` turns a place beside the middle of the view into one on the screen. */
   const shared: Uniforms = {
-    uSea: { value: [1, 1] }, uView: { value: [0, 0, 1, 1] }, uDrift: { value: [0, 1] }, uGroundAt: { value: [0, 0, 1] }, uGrown: { value: 1 }, uTime: { value: 0 }, uTall: { value: 1 }, uWaves: { value: new Float32Array(24) }, uPixel: { value: 1 },
+    uSea: { value: [1, 1] }, uView: { value: [0, 0, 1, 1] }, uDrift: { value: [0, 1] }, uGroundAt: { value: [0, 0, 1, 1] }, uTime: { value: 0 }, uTall: { value: 1 }, uWaves: { value: new Float32Array(24) }, uPixel: { value: 1 },
     ...Object.fromEntries(Object.entries(numbersOf(lookIn(seaOf(0, 1), 0), undefined, 0)).map(([name, value]) => [name, { value }])),
     uNoise: { value: gpu.texture(32, 32, { format: BYTES, data: noise(32), filter: "linear", layers: 32 }) },
   };
   const looks = createLooks(gpu, shared, start), juice = createWaterLayer(gpu, shared, madeShown(floats), false), ribbons = createRibbonLayer(gpu, shared, madeShown), behind = createWeedLayer(gpu, looks.shared, false, weedShown), before = createWeedLayer(gpu, looks.shared, true, weedShown);
-  let grownBy = 1, lit: Scene["truth"]["sea"] | null = null, width = 1, height = 1, ratio = 1, time = 0, grown = 1, isPaced = true, atOnce = 1, asked = 0;
+  let grownBy = 1, lit: Scene["truth"]["sea"] | null = null, width = 1, height = 1, ratio = 1, time = 0, grown = 1, came = 1, isPaced = true, atOnce = 1, asked = 0;
   const layers: Layer[] = [juice, ribbons, behind, before];
   /** Currents and jets, as soon as they are there. */
   let later: readonly Layer[] = [];
@@ -95,11 +95,13 @@ export function createPicture(canvas: HTMLCanvasElement, start?: readonly string
       time = (time + dt) % 3600, pattern.follow(now);
       // In a new sea the ground and all that stands on it grows, since the old one was there a moment ago, and it was so much smaller.
       grown = now.events.some(({ kind }) => kind === "arrived") ? grownBy : 1 - (1 - grown) * Math.exp(-dt / GROWS);
+      // What stands there is not yet to be seen when one comes, as what stood in the old one has gone into the water by then.
+      came = now.events.some(({ kind }) => kind === "arrived") ? 0 : Math.min(1, came + dt / COMES);
       // On the way to the next sea its water comes in little by little.
-      const part = wayOf(truth);
+      const part = wayOf(truth), there = next ? 1 - sinksAt(part) : smooth(0, 1, came);
       if (next) grownBy = 1 / sea.scale.grows;
       tell("uView", [view.x % 1000, view.y, view.wide, view.tall]), tell("uSea", [2 / view.wide, 2 / view.tall]), tell("uPixel", view.tall / canvas.height), tell("uTime", time), tell("uDrift", [pattern.drift, pattern.scale]);
-      tell("uGroundAt", [(0.31 * view.x) % TURN, (0.83 * view.x + 1) % TURN, grown]), tell("uGrown", grown * Math.max(0.01, 1 - sinksAt(part)));
+      tell("uGroundAt", [(0.31 * view.x) % TURN, (0.83 * view.x + 1) % TURN, grown, there]);
       tell("uTall", tallOf(truth));
       // The light of the place where one is: it goes over softly as one swims from one into the next.
       const at = placeAt(truth, view.x), isSame = lit === sea && now.events.every(({ kind }) => kind !== "arrived");
@@ -114,7 +116,7 @@ export function createPicture(canvas: HTMLCanvasElement, start?: readonly string
       const waves = shared["uWaves"]!.value as Float32Array;
       waves.set(now.water.waves);
       for (let i = 0; i < waves.length; i += 4) waves[i]! -= view.x;
-      looks.draw(cast(now, grown, time), view.tall / canvas.height, bodies, (isBefore) => (isBefore ? before.draw(now) : (later.forEach((layer) => layer.draw(now)), behind.draw(now))), () => (ribbons.draw(now), juice.draw(now)));
+      looks.draw(cast(now, grown, there, time), view.tall / canvas.height, bodies, (isBefore) => (isBefore ? before.draw(now) : (later.forEach((layer) => layer.draw(now)), behind.draw(now))), () => (ribbons.draw(now), juice.draw(now)));
     },
     toSea: (x: number, y: number, { view }: Truth) => [view.x + (x / width - 0.5) * view.wide, view.y + (0.5 - y / height) * view.tall],
   };

@@ -20,6 +20,9 @@ export function placeAt({ place, borders }: Pick<Truth, "place" | "borders">, x:
 /** The ground is not even. */
 export const groundAt = (x: number): number => 0.9 + 0.35 * Math.sin(0.31 * x) + 0.2 * Math.sin(0.83 * x + 1);
 
+/** So high it is as one sees it: between two seas it is `grown` so far, and its waves are there so far. The same as `duneAt` in the shaders. */
+export const seenAt = (x: number, grown: number, there: number): number => grown * (0.9 + there * (groundAt(x) - 0.9));
+
 /** A tuft of weed may stand in each stretch of the ground so wide. */
 export const STRETCH = 5.5;
 export interface Tuft { readonly x: number; readonly many: number; readonly large: number; readonly random: () => number }
