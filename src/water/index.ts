@@ -160,11 +160,8 @@ export function createWater(): Clouds {
   const grain = (x: number, y: number, vx: number, vy: number, size: number, life: number, dye: Colour): void => add(grains, x, y, vx, vy, size, life, dye);
 
   function happens(event: GameEvent, { view, you, creatures, inside, sea: { look: { juices } } }: Truth): void {
-    if (event.kind === "dash" && event.state === "begins") {
-      // The first squeeze presses a short thread of juice out of the belly. It draws together into a pearl, and the others follow.
-      const cos = noseX(you), sin = noseY(you), back = (SIDES.behind + 0.06) * you.width, off = SIDES.aside * you.width;
-      juice?.wear(juices), juice?.burst({ x: you.x - back * cos + off * sin * -1, y: you.y - back * sin + off * cos * -1, width: 0.10 * you.width, long: 0.80 * you.width, heading: Math.atan2(sin, cos), colours: [0], drops: 50, fast: 0, lasts: 0.01 }, view);
-    } else if (event.kind === "snap") {
+    if (event.kind === "dash" && event.state === "begins") juice?.thread(you, SIDES.aside, add.bind(null, drops));
+    else if (event.kind === "snap") {
       // A bubble or two get out between the lips as they close.
       const [x, y] = nose(you), cos = noseX(you), sin = noseY(you);
       for (let i = Math.round(random() + event.weight); i > 0; i--) bubble(x + 0.35 * you.width * cos, y + 0.35 * you.width * sin - 0.1 * you.width, you.width * (0.03 + 0.04 * random()));

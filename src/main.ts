@@ -1,4 +1,4 @@
-import { createBodies } from "./body/index.ts";
+import { createBodies, loadWhole } from "./body/index.ts";
 import { bring, loadForms, LOOKS } from "./looks/index.ts";
 import type { GameEvent, Wish } from "./contract.ts";
 import type { Finds } from "./finds/index.ts";
@@ -123,7 +123,7 @@ function prepare(): number {
   return isWhole && ready.goes(LOADS) ? 0.99 : 1;
 }
 /** The juice that flies about when somebody bursts, and nobody does in the first seconds. Until it is there whoever bursts leaves only drops. */
-const fetchWater = (): Promise<void> => until(water.load).then(() => ready.also(water.prepare));
+const fetchWater = (): Promise<void> => until(() => Promise.all([water.load(), loadWhole()])).then(() => ready.also(water.prepare));
 let opened = 0, last = -1, isStale = true, made = 0, isMeasured = false, isFed = false;
 /** All of that behind the loading screen, and then the first picture. */
 function open(): void {
