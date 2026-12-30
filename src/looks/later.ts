@@ -15,11 +15,11 @@ const horn = ({ at, way, long, wide, curl = 0, twist = 0, dye = [255, 190, 214] 
   const line = Array.from({ length: 33 }, (_, i) => way + curl * (i / 32) ** 1.7), places: Point[] = [at];
   for (let i = 1; i <= 32; i++) { const [x, y, z] = places[i - 1]!, step = ((size * long) / 32) * (curl ? 1.45 - 1.05 * (i / 32) : 1); places.push([x + step * Math.cos(line[i]!), y + step * Math.sin(line[i]!), z]); }
   form.skin(32, 18, (u, a) => {
-    const i = Math.min(31, Math.floor(32 * u)), t = 32 * u - i, [x, y, z] = places[i]!, [nx, ny] = places[i + 1]!, turned = line[i]!, r = size * wide * (1 - (curl ? 0.70 : 0.42) * u) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.86) / 0.14) ** 2)) * (1 + 0.13 * twist * Math.cos(2 * a + 16 * u));
+    const i = Math.min(31, Math.floor(32 * u)), t = 32 * u - i, [x, y, z] = places[i]!, [nx, ny] = places[i + 1]!, turned = line[i]!, r = size * wide * (1 - (curl ? 0.70 : 0.84) * u) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.86) / 0.14) ** 2)) * (1 + 0.13 * twist * Math.cos(2 * a + 16 * u));
     return [x + t * (nx - x) - r * Math.cos(a) * Math.sin(turned), y + t * (ny - y) + r * Math.cos(a) * Math.cos(turned), z + r * Math.sin(a)];
-  }, () => wide, (u, a) => (twist ? { dye: Math.cos(2 * a + 16 * u) > 0 ? [255, 236, 244] : [255, 150, 190], milk: 0.35 } : { dye, milk: 0.6 }), 1);
+  }, () => wide, (u, a) => (twist ? { dye: Math.cos(2 * a + 16 * u) > 0 ? [255, 240, 248] : dye, milk: 0.45 } : { dye, milk: 0.6 }), 1);
 };
-const HORN = horn({ at: [0.74, 0.34, 0], way: 0.80, long: 0.50, wide: 0.115, twist: 1 });
+const HORN = horn({ at: [0.72, 0.33, 0], way: 0.72, long: 0.98, wide: 0.115, twist: 0.6, dye: [104, 176, 255] });
 /** A crest of three curls, the first one the largest, each rolled up like the tail of a seahorse. */
 const curls = (up: number) => ([[0.56, 0.36, 1.10, 1], [0.32, 0.42, 1.55, 0.80], [0.10, 0.42, 1.95, 0.60]] as const).map(([x, y, way, much]) => horn({ at: [x, y + up, 0], way, long: 1.15 * much, wide: 0.125 * much, curl: 6.4, dye: [255, 92, 120] }));
 /** The veil: two long halves that part. */
@@ -38,7 +38,7 @@ export const LATER: readonly Look[] = [
   LONG,
   // Crest and shields come to the long fins, which stay. The crest is of the coral of the seahorse, the shields of the green of the turtle.
   { ...LONG, name: "Curly Crest", eyes: 1.02, young: 0.92, horns: curls(0) },
-  { ...LONG, name: "Shell Back", high: 1.05, long: 0.60, eyes: 0.98, young: 0.92, traits: [2.4, 0, 0, 0], gift: [0.42, 1.0, 0.34], horns: curls(0.02) },
+  { ...LONG, name: "Shell Back", rims: [132, 236, 112], high: 1.05, long: 0.60, eyes: 0.98, young: 0.92, traits: [2.4, 0, 0, 0], gift: [0.42, 1.0, 0.34], horns: curls(0.02) },
   { ...ROSE, name: "Veil", high: 0.94, long: 0.92, eyes: 0.96, young: 0.90, fins: [255, 96, 150], rims: [64, 200, 128],
     tail: veil(-1.13, 2.00, 2.35),
     back: [{ at: [-0.02, 0.30, 0], way: 1.92, long: 1.30, spread: 0.62, foot: 0.40, curl: 0.75, wave: 0.07, rays: 12, full: 3.2, tongues: 5, lean: -0.20, rows: 64, steps: 14 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.2, long: 1.10, spread: 0.55, foot: 0.24, curl: -0.65, tongues: 3, rays: 8, wave: 0.06, rows: 40, steps: 12 }],
@@ -47,29 +47,29 @@ export const LATER: readonly Look[] = [
     tail: veil(-1.17, 2.00, 2.35),
     back: [{ at: [-0.10, 0.30, 0], way: 2.0, long: 0.80, spread: 0.62, foot: 0.36, curl: 0.75, wave: 0.07, rays: 12, full: 3.2, tongues: 5, lean: -0.20, rows: 64, steps: 14 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.2, long: 0.86, spread: 0.55, foot: 0.24, curl: -0.65, tongues: 3, rays: 8, wave: 0.06, rows: 40, steps: 12 }],
     far: [{ ...FAR, long: 0.70, spread: 0.6, curl: -0.4 }], near: [{ ...SIDE, long: 0.86, spread: 0.75, curl: -0.45 }], horns: [HORN] },
-  { ...ROSE, traits: [0, 1, 0, 0], name: "Wings", young: 0.92, high: 0.94, long: 0.98, eyes: 0.92,
+  { ...ROSE, traits: [0, 1, 0, 0], name: "Wings", young: 0.92, rims: [196, 150, 255], high: 0.94, long: 0.98, eyes: 0.92,
     tail: veil(-1.19, 0.95, 1.15),
     back: [{ at: [-0.52, 0.20, 0], way: 2.3, long: 0.44, spread: 0.62, foot: 0.18, curl: 0.5, rays: 6, tongues: 2 }], belly: [{ at: [-0.56, -0.16, 0], way: -2.4, long: 0.46, spread: 0.55, foot: 0.16, curl: -0.5, rays: 5 }],
     far: [{ at: [0.16, 0.16, -0.30], way: 1.72, long: 1.60, spread: 0.46, foot: 0.32, curl: 0.95, out: -0.2, rays: 9, full: 2.0, rows: 48, steps: 16 }], near: [{ at: [0.16, -0.14, 0.36], way: -1.75, long: 1.65, spread: 0.46, foot: 0.30, curl: -0.95, out: 0.2, rays: 9, full: 2.0, rows: 48, steps: 16 }], horns: [HORN] },
   { ...PEARL, name: "Moon", young: 0.90, high: 1.30, long: 1.00, eyes: 0.86,
     tail: veil(-1.20, 2.15, 2.40, 1.0), back: [{ at: [-0.30, 0.52, 0], way: 1.78, long: 1.75, spread: 0.42, foot: 0.34, curl: 0.62, rays: 9, full: 2.4, wave: 0.05, rows: 44, steps: 18 }, { at: [0.24, 0.56, 0], way: 1.75, long: 0.60, spread: 0.95, foot: 0.44, curl: 0.55, tongues: 6, rays: 10, full: 5, lean: 0.1, wave: 0.03, rows: 72, steps: 11 }], belly: [{ at: [-0.30, -0.52, 0], way: -1.78, long: 1.60, spread: 0.42, foot: 0.34, curl: -0.62, rays: 9, full: 2.4, wave: 0.05, rows: 44, steps: 18 }],
     far: [{ ...FAR, long: 0.95, spread: 0.7, curl: -0.4 }], near: [{ ...SIDE, at: [0.16, -0.14, 0.50], long: 1.10, spread: 0.9, curl: -0.45 }] },
-  { ...PEARL, traits: [0, 0, 1, 0], name: "Moonlight", young: 0.92, high: 1.36, long: 1.04, eyes: 0.84,
+  { ...PEARL, traits: [0, 0, 1.6, 0], gift: [1.0, 0.70, 0.30], rims: [255, 170, 62], name: "Moonlight", young: 0.92, high: 1.36, long: 1.04, eyes: 0.84,
     tail: veil(-1.24, 2.20, 2.45, 1.0), back: [{ at: [-0.30, 0.52, 0], way: 1.78, long: 2.00, spread: 0.42, foot: 0.34, curl: 0.62, rays: 9, full: 2.4, wave: 0.05, rows: 44, steps: 18 }, { at: [0.24, 0.56, 0], way: 1.75, long: 0.60, spread: 0.95, foot: 0.44, curl: 0.55, tongues: 6, rays: 10, full: 5, lean: 0.1, wave: 0.03, rows: 72, steps: 11 }], belly: [{ at: [-0.30, -0.52, 0], way: -1.78, long: 1.85, spread: 0.42, foot: 0.34, curl: -0.62, rays: 9, full: 2.4, wave: 0.05, rows: 44, steps: 18 }],
     far: [{ ...FAR, long: 0.95, spread: 0.7, curl: -0.4 }], near: [{ ...SIDE, at: [0.16, -0.14, 0.50], long: 1.10, spread: 0.9, curl: -0.45 }] },
-  { ...PEARL, traits: [0, 0, 1, 0], name: "Fluke", young: 0.92, high: 1.34, long: 1.22, eyes: 0.80,
+  { ...PEARL, traits: [0, 0, 1.2, 0], gift: [0.36, 0.62, 1.0], fins: [84, 138, 255], rims: [168, 226, 255], name: "Fluke", young: 0.92, high: 1.34, long: 1.22, eyes: 0.80,
     tail: [{ at: [-1.42, 0.05, -0.02], way: 2.02, long: 2.30, spread: 0.62, foot: 0.08, curl: 0.95, out: -0.1, rays: 9, full: 2, rows: 48, steps: 18 }, { at: [-1.42, -0.03, 0.02], way: -2.08, long: 2.30, spread: 0.62, foot: 0.08, curl: -0.80, out: 0.1, rays: 9, full: 2, rows: 48, steps: 18 }], back: [{ at: [-0.30, 0.52, 0], way: 1.78, long: 1.85, spread: 0.42, foot: 0.34, curl: 0.62, rays: 9, full: 2.4, wave: 0.05, rows: 44, steps: 18 }, { at: [0.24, 0.56, 0], way: 1.75, long: 0.60, spread: 0.95, foot: 0.44, curl: 0.55, tongues: 6, rays: 10, full: 5, lean: 0.1, wave: 0.03, rows: 72, steps: 11 }], belly: [{ at: [-0.30, -0.52, 0], way: -1.78, long: 1.70, spread: 0.42, foot: 0.34, curl: -0.62, rays: 9, full: 2.4, wave: 0.05, rows: 44, steps: 18 }],
     far: [{ ...FAR, long: 0.95, spread: 0.7, curl: -0.4 }], near: [{ ...SIDE, at: [0.16, -0.14, 0.50], long: 1.10, spread: 0.9, curl: -0.45 }] },
   { ...NIGHT, name: "King", young: 0.90, high: 1.1, long: 1.62, eyes: 0.7, rims: [206, 255, 110],
     tail: ribbons(-1.80, 2.5, 0.18),
     back: [{ at: [-0.22, 0.42, 0], way: 2.00, long: 1.35, spread: 0.75, foot: 0.72, curl: 0.85, wave: 0.10, rays: 14, full: 3.0, tongues: 6, lean: 0.25, rows: 72, steps: 16 }], belly: [{ at: [-0.56, -0.24, 0], way: -2.45, long: 1.25, spread: 0.22, foot: 0.05, curl: -0.4, wave: 0.18, rays: 3, rows: 30, steps: 22 }],
     far: [{ ...FAR, long: 0.95, spread: 0.45, curl: -0.4 }], near: [{ ...SIDE, long: 1.15, spread: 0.60, curl: -0.5 }] },
-  { ...NIGHT, traits: [0, 0, 0, 1], name: "Lantern", young: 0.92, high: 1.12, long: 1.66, eyes: 0.68,
+  { ...NIGHT, traits: [0, 0, 0, 1.8], name: "Lantern", young: 0.92, gift: [1.0, 0.74, 0.56], rims: [255, 104, 128], high: 1.12, long: 1.66, eyes: 0.68,
     tail: ribbons(-1.84, 2.6, 0.21),
     back: [{ at: [-0.22, 0.42, 0], way: 2.00, long: 1.35, spread: 0.75, foot: 0.72, curl: 0.85, wave: 0.10, rays: 14, full: 3.0, tongues: 6, lean: 0.25, rows: 72, steps: 16 }], belly: [0.1, -0.25, -0.60].map((x, i): Part => ({ at: [x, -0.40 + 0.09 * i, 0], way: -2.1 - 0.12 * i, long: 0.95 + 0.12 * i, spread: 0.16, foot: 0.04, curl: -0.5, wave: 0.16, rays: 2, rows: 26, steps: 20 })),
     far: [{ ...FAR, long: 0.95, spread: 0.45, curl: -0.4 }], near: [{ ...SIDE, long: 1.15, spread: 0.60, curl: -0.5 }] },
   { ...NIGHT, traits: [0, 0, 0, 1], name: "Crown", young: 0.90, high: 1.16, long: 1.72, eyes: 0.66,
     tail: ribbons(-1.90, 2.8, 0.25),
-    back: [{ at: [0.52, 0.40, 0], way: 1.50, long: 0.86, spread: 1.1, foot: 0.26, curl: 0.10, tongues: 5, rays: 5, full: 6, wave: 0.02, rows: 72, steps: 12 }, { at: [-0.30, 0.34, 0], way: 2.15, long: 1.10, spread: 0.70, foot: 0.44, curl: 0.80, wave: 0.10, rays: 12, full: 3.0, tongues: 5, lean: 0.25, rows: 64, steps: 16 }], belly: [0.1, -0.25, -0.60].map((x, i): Part => ({ at: [x, -0.40 + 0.09 * i, 0], way: -2.1 - 0.12 * i, long: 0.95 + 0.12 * i, spread: 0.16, foot: 0.04, curl: -0.5, wave: 0.16, rays: 2, rows: 26, steps: 20 })),
+    back: [{ at: [0.50, 0.40, 0], way: 1.50, long: 1.22, spread: 1.15, foot: 0.30, curl: 0.06, tongues: 5, rays: 5, full: 6, wave: 0.01, rows: 72, steps: 12, paint: { dye: [255, 178, 40], milk: 0.35 }, rim: [255, 240, 170] }, { at: [-0.30, 0.34, 0], way: 2.15, long: 1.10, spread: 0.70, foot: 0.44, curl: 0.80, wave: 0.10, rays: 12, full: 3.0, tongues: 5, lean: 0.25, rows: 64, steps: 16 }], belly: [0.1, -0.25, -0.60].map((x, i): Part => ({ at: [x, -0.40 + 0.09 * i, 0], way: -2.1 - 0.12 * i, long: 0.95 + 0.12 * i, spread: 0.16, foot: 0.04, curl: -0.5, wave: 0.16, rays: 2, rows: 26, steps: 20 })),
     far: [{ ...FAR, long: 1.0, spread: 0.45, curl: -0.4 }], near: [{ ...SIDE, long: 1.2, spread: 0.60, curl: -0.5 }] },
 ];

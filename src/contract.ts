@@ -184,8 +184,8 @@ export interface Current { readonly id: number; readonly from: number; readonly 
 export interface Song { readonly x: number; readonly y: number; readonly since: number }
 
 export const FORMS = 12;
-/** So many times as long as usual one takes to become the so many-th form: the great ones, Veil, Moon and King, are moments of their own. */
-export const lasts = (form: number): number => (form > 3 && form % 3 === 1 ? 1.55 : 1);
+/** So many times as long as usual one takes to become the so many-th form: the great ones, Veil, Moon and King, are moments of their own, and the Crown is the end of it all. */
+export const lasts = (form: number): number => ([4, 7, 10, FORMS].includes(form) ? 1.55 : 1);
 
 /** Told once, in the step in which it happens. */
 export type GameEvent =
