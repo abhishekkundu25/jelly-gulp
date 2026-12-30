@@ -14,10 +14,14 @@ try {
     for (let time = 0; time < 300 && truth.phase !== "pulling"; time += dt) { const events = step(dt, by(rules, dt)); if (truth.you.sockOf || truth.phase === "pulling") draw(dt, events); }
     const take = () => { draw(0); const all = new Uint8Array(4 * canvas.width * canvas.height); gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, all); return all; };
     window.fills = () => {
-      const { you } = truth, solved = bodies.solved.get(you.id), full = take();
+      const { you } = truth, solved = bodies.solved.get(you.id), others = truth.creatures.filter(({ heldBy }) => !heldBy);
+      // Nobody else in either picture: a shoal makes room for you, and is drawn elsewhere when you are gone.
+      for (const one of others) one.x += 1e6;
+      const full = take();
       bodies.solved.delete(you.id), (you.x += 1e6);
       const empty = take(), { width: w, height: h } = canvas, rows = new Uint32Array(h), columns = new Uint32Array(w);
       bodies.solved.set(you.id, solved), (you.x -= 1e6);
+      for (const one of others) one.x -= 1e6;
       for (let i = 0; i < full.length; i += 4) if (Math.abs(full[i] - empty[i]) + Math.abs(full[i + 1] - empty[i + 1]) + Math.abs(full[i + 2] - empty[i + 2]) > 90) rows[Math.floor(i / 4 / w)]++, columns[(i / 4) % w]++;
       const reach = (list) => { const on = [...list.keys()].filter((k) => list[k] > 3); return on.length ? [on[0] / list.length, (on.at(-1) + 1) / list.length] : [0, 0]; };
       return { low: reach(rows), side: reach(columns), body: you.width / truth.view.tall, tall: truth.view.tall, since: truth.since };

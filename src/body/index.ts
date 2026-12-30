@@ -1,36 +1,33 @@
 import type { Bodies, Creature, Floating, GameEvent, Shape, Solved, Truth } from "../contract.ts";
-import { clamp, mix, smooth, TICK, wrap } from "../core.ts";
+import { clamp, smooth, TICK, wrap } from "../core.ts";
 import { makes, shapeOf, withForms, youOf } from "../looks/index.ts";
+import { parts } from "../rules/parts.ts";
 import { Belly } from "./belly.ts";
 import { Body, type Lead } from "./body.ts";
 import { clockOf, follow, type Swing } from "./clock.ts";
 import { Mine, shows } from "./face.ts";
 import { Flesh } from "./flesh.ts";
+import type { Aside } from "./hunted.ts";
 import { Juice } from "./juice.ts";
+import type { Taken } from "./whole.ts";
 import { BODY_ROWS, MOST_BODIES } from "./rows.ts";
 import { ALONG, between, skinOf, skins } from "./skin.ts";
 
 interface Kept { readonly body: Body; readonly kind: string; readonly colour: number; readonly solved: { id: number; row: number; shows: number }; lead: Lead; belly: Belly | null; isWanted: boolean; /** Seconds since the solver took it. */ age: number; /** When something ran into it last. */ hitAt: number }
 
-/** Seconds from the bite to the belly, for the eye: the rules are quicker. */
-const ENTERS = 0.40;
-/** Whoever was swallowed whole is so wide in your belly at most, and so long, in your widths. It bursts there into its colour after so many seconds. A great fish becomes light more slowly: from when, and within what time. */
-const WHOLE = { wide: 0.46, long: 0.72, pops: 0.84, glows: 0.45, flows: 0.95 } as const;
-/** Where one sits in a belly, as a part of its length, and which ways one pushes, one after the other: to its back, down, to whoever looks. */
-const IN = 0.36, PUSHES = [0.3, 2.9, 1.2, 5.9, 3.5, 1.9];
+/** So much of the time in which you stretch over somebody goes by until your lips are there. */
+const LANDS = 0.12;
 /** Until what trembles is there nobody does. */
 const STILL: ReadonlyMap<number, number> = new Map();
 
 /** Those who matter are real soft bodies: you, whoever has you or whom you stretch over, hunters, the giant, and then the largest that are near. */
 export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies & { readonly flesh: Flesh } {
-  const rows = new Float32Array(4 * ALONG * BODY_ROWS * MOST_BODIES), kept = new Map<number, Kept>(), solved = new Map<number, Solved>(), floating: Floating[] = [], torn: { body: Body; lead: Lead; row: number; kind: string; colour: number }[] = [], taken: { one: Creature; body: Body; lead: Lead; row: number; age: number; isGreat: boolean }[] = [], free = Array.from({ length: MOST_BODIES }, (_, i) => MOST_BODIES - 1 - i);
+  const rows = new Float32Array(4 * ALONG * BODY_ROWS * MOST_BODIES), kept = new Map<number, Kept>(), solved = new Map<number, Solved>(), floating: Floating[] = [], torn: { body: Body; lead: Lead; row: number; kind: string; colour: number }[] = [], taken: Taken[] = [], free = Array.from({ length: MOST_BODIES }, (_, i) => MOST_BODIES - 1 - i);
   /** The one that you stretch over. */
   let sock: Creature | null = null;
-  /** The last push from inside, and how far you are drawn beside the place where the rules have you. */
-  const push = { x: 0, y: 0, age: 9 }, held = { x: 0, y: 0 };
-  /** How you get into somebody's belly: to its lips, small enough for them, and then down inside. Whose, how long since, from where beside its lips, and how much of your size is left just now. */
-  const entry = { by: 0, age: 9, x: 0, y: 0, fits: 1 };
-  let pushes = 0;
+  /** How you are drawn beside what the rules say as somebody has you or tries to: how far aside, how far turned, how much of your size there is; and whom you are missed by, and how far that one is drawn aside. All of that is in hunted.ts, which comes while one plays. */
+  const drawn: Aside = { x: 0, y: 0, turns: 0, fits: 1, past: 0, pastX: 0, pastY: 0, gate: null, bite: null, pushAt: 0.36, pushTo: 0 };
+  let hunted: ReturnType<typeof import("./hunted.ts").createHunted> | null = null;
   let tremble: ReturnType<NonNullable<typeof withForms.here>["createTrembles"]> | null = null;
   /** What is soft in all of them. The page may say how much of that one sees: ?jelly=0 to 1. */
   const flesh = new Flesh(), asked = Number.parseFloat(new URLSearchParams(globalThis.location?.search ?? "").get("jelly") ?? "0.5");
@@ -86,7 +83,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
   /** As wide as one sees you: you get larger with the pop in your belly, and not evenly over the time. Never more than so much behind. */
   let worn = 0;
   const BEHIND = 0.08;
-  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? held.x : 0), y: one.y + (one.id === self ? held.y : 0), vx: speedX, vy: speedY, pitch: one.pitch + (one.id === self ? lift.at : 0), roll: one.roll, bend: one.bend, width: one.id === self ? worn * entry.fits : /* A ball is made by the skin. */ skinOf(shape(one.kind)).opens ? one.rests ?? one.width : one.width, isLed: one.id === self, mouth: one.id === self ? 0 : one.mouth * 0.9, gape: 0.34, aims: 0 });
+  const leadOf = (one: Creature, speedX: number, speedY: number): Lead => ({ x: one.x + (one.id === self ? drawn.x : one.id === drawn.past ? drawn.pastX : 0), y: one.y + (one.id === self ? drawn.y : one.id === drawn.past ? drawn.pastY : 0), vx: speedX, vy: speedY, pitch: one.pitch + (one.id === self ? lift.at + drawn.turns : 0), roll: one.roll, bend: one.bend, width: one.id === self ? worn * drawn.fits : /* A ball is made by the skin. */ skinOf(shape(one.kind)).opens ? one.rests ?? one.width : one.width, isLed: one.id === self, mouth: one.id === self ? 0 : one.mouth * 0.9, gape: 0.34, aims: 0 });
 
   /** It has melted in your belly, and its place is free. */
   const gone = ({ one, body, row }: (typeof taken)[number]): void => { body.goesOut(), solved.delete(one.id), flesh.leaves(row), free.push(row); };
@@ -104,7 +101,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       if (!later[0] || measures(later[0])) later.shift();
       return later.length === 0;
     },
-    solved, rows, floating, torn, taken, flesh, juice, get trembles() { return tremble?.out ?? STILL; }, self: mine.self, startled: mine.startled, beats: mine.beats,
+    solved, rows, floating, torn, taken, flesh, juice, get trembles() { return tremble?.out ?? STILL; }, self: mine.self, startled: mine.startled, beats: mine.beats, aside: drawn,
     step(dt: number, truth: Truth, events: readonly GameEvent[]) {
       const { you, view, giant, inside, sea: { look: { juices } } } = truth;
       if (events.some(({ kind }) => kind === "arrived")) flesh.shrinks(kept.get(you.id)!.body.width / you.width);
@@ -118,11 +115,11 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
         // Whoever has burst flies apart where it was.
         const its = kept.get(event.id);
         if (!its) continue;
-        kept.delete(event.id), solved.delete(event.id), its.body.burst(), torn.push({ body: its.body, lead: its.lead, row: its.solved.row, kind: its.kind, colour: its.colour });
+        kept.delete(event.id), solved.delete(event.id), its.body.burst(drawn.pushAt, drawn.pushTo), torn.push({ body: its.body, lead: its.lead, row: its.solved.row, kind: its.kind, colour: its.colour });
       }
       for (let i = torn.length - 1; i >= 0; i--) if (torn[i]!.body.bursts >= 1) free.push(torn[i]!.row), flesh.leaves(torn[i]!.row), torn.splice(i, 1);
       // Whom you have swallowed whole keeps its body, and its place there.
-      if (me_?.body.over && !you.sockOf && sock && kept.has(sock.id)) {
+      if (parts.whole && me_?.body.over && !you.sockOf && sock && kept.has(sock.id)) {
         const its = kept.get(sock.id)!;
         kept.delete(sock.id);
         for (const old of taken.splice(0)) gone(old);
@@ -161,45 +158,28 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       for (const gulp of mine.begins) me.belly!.take(gulp, you, skinOf(shape(gulp.event.of)).long);
       for (const { size, event } of mine.snaps) me.body.gulp(0.5 * size * you.width, juices[event.colour]!);
       Object.assign(me.body.looks, mine.face);
+      parts.whole?.tips(kept.values(), me.body, truth);
       for (const { solved: { id }, body } of kept.values()) { const one = body.skin.lips && id !== you.id && truth.creatures.find((other) => other.id === id); if (one) shows(body.looks, one, mine.startled.get(id) ?? 0, body.throat); }
       // Whoever can blows itself up as it winds up, and a little with fright, and lets go of it all as it rushes.
       for (const { solved: { id }, body } of kept.values()) if (body.skin.opens) {
         const one = truth.creatures.find((other) => other.id === id);
-        // An arm rolls up its tip as it winds up, reaches out, and lies there with only its tip curled when it has missed.
-        if (body.skin.rolls) { body.looks.open = one?.mood === "winds" ? smooth(0, 0.9, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 1 : 0.12, body.puffs = one?.mood === "winds" ? 0.3 + 0.7 * smooth(0, 0.7, one.part) : one?.mood === "rushes" || one?.mood === "sleepy" ? 0.16 : 0.3; continue; }
+        if (body.skin.rolls) continue;
         body.puffs = one?.blown || (one?.blown === undefined && one?.mood === "winds" ? 1 : 0) || 0.45 * (mine.startled.get(id) ?? 0); }
       (tremble ??= withForms.here?.createTrembles() ?? null)?.step(dt, truth, events, flesh.soft, (id, x, y, much) => hit(kept.get(id), x, y, 0.8 * much));
       // In somebody's belly: one fills it, and every press is a push against its skin, now here, now there.
       const host = inside && kept.get(inside.by);
-      for (const event of events) if (event.kind === "press" && host) {
-        const turn = PUSHES[pushes++ % PUSHES.length]!;
-        host.body.poke(IN + 0.16 * Math.sin(2.4 * pushes), turn, 1), push.x = Math.sin(turn + 9 * pushes) * 0.5, push.y = Math.cos(turn), push.age = 0, me.body.poke(0.1, 0, -0.4);
-      }
-      push.age += dt, me.body.dash = you.dash, me.body.tucks += ((inside ? 1 : 0.8 * you.dash) - me.body.tucks) * (1 - Math.exp(-dt / 0.08));
-      if (host) {
-        const { body } = host, hasLips = !!body.skin.lips, [frontX, frontY] = body.place(0), mouthX = hasLips ? body.lipX : frontX, mouthY = hasLips ? body.lipY : frontY;
-        if (entry.by !== inside.by) entry.by = inside.by, entry.age = 0, entry.x = you.x + held.x - mouthX, entry.y = you.y + held.y - mouthY;
-        entry.age += dt;
-        // The first third to its lips, the rest from there to its belly.
-        const goes = clamp(entry.age / ENTERS), there = smooth(0, 0.34, goes), down = smooth(0.30, 1, goes), small = Math.min(1, Math.max(0.42, (2.6 * Math.min(body.narrow, 0.25) * body.width) / you.width));
-        entry.fits = mix(1, small, there) * mix(1, 1 / small, smooth(0.45, 1, goes)), body.passes = smooth(0.12, 0.32, goes) * smooth(0.62, 0.42, goes);
-        if (hasLips) body.looks.open = Math.max(body.looks.open, smooth(0.66, 0.48, goes));
-        const size = (0.5 * you.width * entry.fits) / body.width, much = push.age < 0.4 ? Math.sin(Math.PI * clamp(push.age / 0.26)) : 0;
-        body.within = down <= 0 ? null : { s: mix(0.04, IN, down), up: 0.10 * push.y * much, radius: Math.min(0.46, 1.04 * size) }, body.strain += (inside.presses / inside.needs - body.strain) * (1 - Math.exp(-dt / 0.06));
-        const [hx, hy] = body.place(mix(0, IN, down)), room = Math.max(0.05, 0.42 - 0.75 * size) * body.width, by = smooth(0, 0.35, down);
-        // At its lips first, and with them wherever they go.
-        held.x = mix(mouthX + entry.x * (1 - there), hx + push.x * much * room, by) - you.x, held.y = mix(mouthY + entry.y * (1 - there), hy + push.y * much * room, by) - you.y;
-      } else held.x *= Math.exp(-dt / 0.08), held.y *= Math.exp(-dt / 0.08), entry.by = 0, entry.fits += (1 - entry.fits) * (1 - Math.exp(-dt / 0.08));
+      me.body.dash = you.dash, me.body.tucks += ((inside ? 1 : 0.8 * you.dash) - me.body.tucks) * (1 - Math.exp(-dt / 0.08));
+      hunted ??= parts.hunted?.createHunted(drawn) ?? null, hunted?.step(truth, me.body, (id) => kept.get(id)?.body, events, dt);
       for (const { body } of kept.values()) if (body !== host?.body && body.within) body.within = null, body.strain = 0, body.passes = 0;
       // Over somebody like a sock.
       const prey = you.sockOf ? kept.get(you.sockOf) : undefined, other = prey && truth.creatures.find(({ id }) => id === you.sockOf);
       if (other) sock = { ...other };
-      if (prey && !me.body.over) me.body.begins(prey.body);
-      if (me.body.over && prey) me.body.over.part = clamp(you.sock);
+      if (prey && !me.body.over && parts.whole) parts.whole.begins(me.body, prey.body, other?.arms === 0);
+      if (me.body.over && prey) me.body.over.part = clamp((you.sock - LANDS) / (1 - LANDS));
       if (me.body.over && !prey) {
-        me.body.takesOver(leadOf(you, me.lead.vx, me.lead.vy)), flesh.lay(me.solved.row), me.lead = leadOf(you, me.lead.vx, me.lead.vy);
+        parts.whole!.takesOver(me.body, leadOf(you, me.lead.vx, me.lead.vy)), flesh.lay(me.solved.row), me.lead = leadOf(you, me.lead.vx, me.lead.vy);
         const its = taken.at(-1);
-        if (sock && its && !its.age) its.body.goesInto(me.body, Math.min(WHOLE.wide, WHOLE.long / its.body.skin.long));
+        if (sock && its && !its.age) parts.whole!.goesInto(its.body, me.body);
         if (sock) me.body.gulp(0, juices[sock.colour]!), (sock = null);
       }
       // In steps of the rules, between what they said before and now: first all spines, then the flesh that hangs on them.
@@ -227,17 +207,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       flesh.show(dt), juice.show();
       for (const { one, its, now } of all) its.lead = now, its.belly?.step(its.body, one, dt), its.body.write(rows, its.solved.row, view.x, view.y, flesh.out);
       for (const { body, row } of torn) body.write(rows, row, view.x, view.y, flesh.out);
-      for (const its of [...taken]) {
-        const { body, row, one, isGreat } = its;
-        its.age += dt;
-        // A great one lights up and becomes your light, any other bursts into its colour.
-        const flows = isGreat ? smooth(WHOLE.glows, WHOLE.glows + WHOLE.flows, its.age) : smooth(0.7 * WHOLE.pops, WHOLE.pops, its.age), [x, y] = body.place(0.5);
-        body.glow = Math.max(body.glow, 0.9 * flows), (body.melts = isGreat ? smooth(0.45, 1, flows) : 0.45 * flows), its.one = { ...one, x, y, width: body.width };
-        if (flows < 1) { body.write(rows, row, view.x, view.y, flesh.out); continue; }
-        if (isGreat) me.body.glow = Math.min(1, me.body.glow + 0.34);
-        else me.body.glow = Math.min(1, me.body.glow + 0.40), juice.pop(0, 0, 0.5, juices[one.colour]!);
-        taken.splice(taken.indexOf(its), 1), gone(its);
-      }
+      parts.whole?.melt(taken, me.body, dt, (its) => its.body.write(rows, its.row, view.x, view.y, flesh.out), (colour) => juice.pop(0, 0, 0.5, juices[colour]!), gone);
       // What has got to the belly bursts there, and its colour shoots through the juice.
       for (const { u, v, size, colour } of me.belly!.pops) juice.pop(0.40 * me.body.skin.long - u, v, clamp(size, 0.1, 0.7), juices[colour]!);
       me.belly!.pops.length = 0;

@@ -35,7 +35,7 @@ export type Swimmer = Open<Creature> & {
   isLed: boolean;
   isBehind: boolean; blown: number; readonly home: { readonly id: number; readonly x: number; readonly y: number; readonly side: number } | null;
   /** From its middle to the tip of its tail, in its widths. */
-  readonly half: number;
+  half: number;
   /** You draw it round to your mouth just now. */
   isDrawn: boolean;
   /** Seconds that it has been in the picture without a break. */

@@ -120,3 +120,14 @@ Files of their own in `src/looks/deep`, each with a line in `LATER`. `node scrip
 - **Currents** (`src/rules/currents.ts`, level 9): threads of light that run along `lineAt`, and fine bubbles in them. They come and go softly.
 - **The song**: three rings from where the whale is. From far away they are bent as if it were near, so that one sees from which side they come. A ring keeps the place where it began.
 - `node scripts/seen.mjs` looks at you in the dark by nothing but your own light. `node scripts/late.mjs --depth 7` plays from level 8 on.
+
+## Hunters and you, beside what the rules say
+
+`src/body/hunted.ts` and `src/looks/shoals.ts` only draw: who escapes and who is caught, and where food can be bitten, is as the rules have it. Both files are fetched while one plays the first place.
+
+- **Caught**: tail first through its lips. `Bodies.aside.gate` tells where those are. You are drawn twice as long as you are between: what is outside before the hunter, what is in behind its skin, cut at the rim and as narrow as that (`uGate` in `solved.vert.glsl`). In there nothing of you gets out through the skin (`uRoom`).
+- **Missed**: a hunter whose way does not lead to your middle is drawn aside of its way, always to one side, so that there is water between its head and you.
+- **The lure**: the rod bows to your lips, the light stays there, the rod whips back. Until then its owner is hardly more than a shade.
+- **Shoals**: small ones keep to rows and turn one after the other, the farther from you the later. Near your mouth each is where it is.
+- `node scripts/clips.mjs 6,7,13,14` films all four (with commas).
+

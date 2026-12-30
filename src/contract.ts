@@ -454,6 +454,17 @@ export interface Bodies {
   readonly startled: ReadonlyMap<number, number>;
   /** Those that have burst, for the half second in which their skin flies apart (src/body/cracks.glsl). They are no creatures any more. */
   readonly torn: readonly { readonly row: number; readonly kind: KindId; readonly colour: number }[];
+  /** What is drawn beside what the rules say (src/body/hunted.ts). */
+  readonly aside: {
+    /** The lips through which you go into somebody just now: where they are, which way is out, how wide they let you through, how much of that there is, and how far beyond them one still sees you before that skin. */
+    readonly gate: { readonly x: number; readonly y: number; readonly outX: number; readonly outY: number; readonly wide: number; readonly much: number; readonly cut: number; /** Whether some of you is still outside. */ readonly isOpen: boolean; /** The room in there: its middle, and how far it goes aside and along. */ readonly room: readonly [x: number, y: number, aside: number, along: number] } | null;
+    /** Whoever misses you, and how far that one is drawn aside of you. */
+    readonly past: number;
+    readonly pastX: number;
+    readonly pastY: number;
+    /** You have just bitten somebody's lure: whose, how far its rod is bowed to your mouth or swings after, and how much of the light there still is on it. */
+    readonly bite: { readonly id: number; readonly x: number; readonly y: number; readonly lit: number } | null;
+  };
   /** Whom you have just swallowed whole, like a sock: each still has the body that it had, behind your skin, and is drawn inwards until it has melted. `age` in seconds. The creature is as it was last. */
   readonly taken: readonly { readonly one: Creature; readonly age: number }[];
   /** Measures the skin and the flesh of these kinds, a little in each call. True when all are done. */
