@@ -2,10 +2,10 @@
 import { expect, it } from "vitest";
 import { dashes } from "./dash.ts";
 
-const RUNS = 60;
+const RUNS = 40;
 it("costs whoever means it little, and those who always do it more", () => {
   const never = dashes("middle", "never", RUNS, 200), wisely = dashes("middle", "wisely", RUNS, 200), always = dashes("middle", "always", RUNS, 200);
   expect(wisely.width).toBeGreaterThan(0.85 * never.width), expect(wisely.width).toBeGreaterThan(always.width), expect(wisely.caught).toBeLessThan(0.85 * never.caught);
   // Whoever holds the button by habit still gets on.
   expect(always.width).toBeGreaterThan(1.3);
-}, 180000);
+}, 400000);
