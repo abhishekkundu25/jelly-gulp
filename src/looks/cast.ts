@@ -101,7 +101,7 @@ export function createCast() {
       let is = known.get(one.id);
       if (!is) known.set(one.id, (is = { ...want, beat: 6.28 * one.seed, seen: turn }));
       // Gold is what one can bite: the tip of an arm only as long as that lies there.
-      const part = ease(dt, TURNS);
+      const part = ease(dt, mix(0.7, TURNS, exists));
       is.gold = mix(is.gold, want.gold, part), is.cold = mix(is.cold, want.cold, part), is.tail = mix(is.tail, one.bitten ? (one.mood === "sleepy" && one.arms !== 0 ? -1 : 0) : want.tail, part), is.seen = turn;
       is.beat = (is.beat + dt * (2.4 + (3.0 * one.speed) / one.width)) % 6283.1853;
       // Over whom you are being pulled: that one pours from its own sign into the look that it has in your belly.

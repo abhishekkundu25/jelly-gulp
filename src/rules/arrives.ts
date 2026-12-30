@@ -1,5 +1,8 @@
-import { ease } from "../core.ts";
+import { ease, mix, smooth } from "../core.ts";
+import type { Sea } from "../contract.ts";
+import { solidsIn, type Solid } from "../seas/stands.ts";
 import { FIT, quick } from "./numbers.ts";
+import { parts } from "./tables.ts";
 import type { Shoal, Swimmer, World } from "./world.ts";
 
 /** You arrive in a new sea: so many widths around you are free of whoever is too large for your mouth, and they go there in about so many seconds. */
@@ -23,4 +26,11 @@ export function clears({ creatures, you }: World, giant: Swimmer | null, by: num
     one.x += dx * goes, one.y = Math.max(one.y + dy * goes, 0.6 * one.width);
     if (one.shoal) one.shoal.x += dx * goes, one.shoal.y += dy * goes;
   }
+}
+/** What is solid in the next sea around where one comes, in the lengths of the old one, in which you are `by` wide then. */
+export const awaits = (sea: Sea, x: number, by: number): Solid[] => solidsIn({ sea, place: 0, borders: [], tall: sea.places[0]!.tall }, x / by - 30, x / by + 30).map((one) => ({ ...one, x: one.x * by, under: one.under * by, room: one.room * by, long: one.long * by, thick: one.thick * by }));
+/** While the picture goes back, `way` 0 to 1, all go to where there is room for them in the next sea: nobody is thrown out of a wall when that is there. */
+export function makesRoom(world: World, giant: Swimmer | null, solids: readonly Solid[], by: number, way: number, dt: number): void {
+  clears(world, giant, by, smooth(0, 0.5, way), dt);
+  parts(solids, world.creatures, (one) => (one === giant || one.isLed ? null : one.width > FIT.food * by ? "large" : "food"), dt, mix(4, 0.3, smooth(0, 0.6, way)));
 }

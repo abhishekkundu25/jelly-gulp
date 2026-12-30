@@ -6,4 +6,4 @@ export { createSwarm } from "./swarm.ts";
 export { createTables } from "./tables.ts";
 export * from "./currents.ts";
 export * from "./dark.ts";
-export { clears, leaves } from "./arrives.ts";
+export { awaits, clears, leaves, makesRoom } from "./arrives.ts";
