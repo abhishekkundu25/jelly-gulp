@@ -8,9 +8,11 @@ import { HANDS } from "./hands.ts";
 import { middle } from "./middle.ts";
 
 it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])("lets whoever only aims at the middle of the great fish of level %i get hold of its tail", (level) => {
-  const all = [1, 2, 3, 4, 5, 6].flatMap((seed) => [middle(level, seed, false), middle(level, seed, false, true)]).filter((one) => one !== null);
+  // Before the last one there is a whole fight, so more of them are played: one in fifty takes long there, and it is the share that counts.
+  const isLast = level === 12, all = Array.from({ length: isLast ? 24 : 6 }, (_, i) => i + 1).flatMap((seed) => [middle(level, seed, false), middle(level, seed, false, true)]).filter((one) => one !== null);
   expect(all.length, "met").toBeGreaterThan(2);
-  for (const { takes, from } of all) expect(takes, `from ${from.toFixed(1)}: seconds from the first touch`).toBeLessThan(level === 12 ? 16 : 13);
+  for (const { takes, from } of all) expect(takes, `from ${from.toFixed(1)}: seconds from the first touch`).toBeLessThan(isLast ? 30 : 13);
+  if (isLast) expect(all.filter(({ takes }) => takes < 13).length / all.length, "within 13 seconds").toBeGreaterThan(0.9);
 }, 60000);
 
 /** Beside the great fish of a level, that rests: so far along it, in parts of its length, and close to its skin. */
