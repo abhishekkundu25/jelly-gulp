@@ -89,7 +89,7 @@ export class Mine {
     const beatOf = ({ event: { row, colour, isFeast }, size }: Gulp) => ({ row, colour, isFeast, weight: clamp((size - 0.3) / 0.7) });
     for (const one of gulps) {
       one.age += dt;
-      if (!one.hasSnapped && one.age >= one.snap) one.hasSnapped = true, snaps.push(one), beats.push({ kind: "snap", ...beatOf(one) }), (this.since = 0), (this.size = one.size), (this.row = one.event.row), (this.isFed ||= one.size > 0.75), (this.isShoal ||= one.event.row + 1 >= SHOAL);
+      if (!one.hasSnapped && one.age >= one.snap) one.hasSnapped = true, snaps.push(one), (this.since = 0), (this.size = one.size), (this.row = one.event.row), (this.isFed ||= one.size > 0.75), (this.isShoal ||= one.event.row + 1 >= SHOAL);
       if (!one.hasPopped && one.age >= one.pop) one.hasPopped = true, pops.push(one), beats.push({ kind: "pop", ...beatOf(one) });
     }
     while (gulps[0]?.hasPopped) gulps.shift();
@@ -98,7 +98,7 @@ export class Mine {
     // Open as long as something comes or is on its way through, and it does not shut between the many of a shoal.
     const coming = gulps.filter(({ hasSnapped }) => !hasSnapped), isBusy = !!inside || phase === "pulling" || !!you.sockOf, goesOn = coming.length > 0 || soonest < (this.way > 0.3 ? 0.42 : MOUTH.sees), isWanted = !isBusy && (goesOn || this.since < 0.11);
     // The many of a shoal are one long mouthful: the lips give a little with each, shut once behind the last one, and that one wave runs down for all of them.
-    for (const one of snaps) one.isAmong = goesOn;
+    for (const one of snaps) one.isAmong = goesOn, beats.push({ kind: "snap", ...beatOf(one), isAmong: goesOn });
     this.among += (Number(goesOn) - this.among) * (1 - Math.exp(-dt / 0.03));
     this.way = clamp(this.way + (isWanted ? dt / MOUTH.opens : -dt / (isBusy ? 0.1 : MOUTH.closes)));
     const most = Math.max(half * Number(soonest < 0.42), ...coming.map((one) => 0.5 * one.size));

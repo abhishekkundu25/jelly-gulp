@@ -9,12 +9,17 @@ import { feeds, livesAt, livesFrom, thingsIn } from "./seas/stands.ts";
 /** Whose bodies have to be known before the first picture: yourself, and who lives in the place where one begins. All others come while one plays. */
 export const startsWith = ({ sea, place, depth }: Pick<Truth, "sea" | "place" | "depth">): KindId[] => [depth ? youOf(depth) : "you", ...livesAt(sea, place)];
 
+/** With fewer milliseconds than this one plays, and is not behind the loading screen. */
+const PLAYS = 5;
 /** Makes everybody ready who is not needed at once, in small pieces and in the order in which one meets them. Nobody comes into the water before that (`knows`), and one does not grow out of a place before there is something in the next one (`leads`). */
 export function createReady(bodies: Bodies, picture: Picture) {
-  type Piece = () => void;
+  /** One that gives something to the chip `rests`: the next one has a picture of its own. */
+  type Piece = () => "rests" | void;
   const known = new Set<string>(), asked = new Set<string>(), seen = new Set<string>(), sights: Piece[] = [], coming: Piece[] = [];
   /** How its body swings, a little at a time. */
   const measures = (kind: string): Piece => function goes(): void { if (!bodies.prepare([kind])) coming.unshift(goes); };
+  /** Its shape goes to the chip, one part with each picture. */
+  const sends = (kind: string, to: Piece[]): Piece => function goes() { if (!picture.meets(kind)) to.unshift(goes); return "rests"; };
   /** Fetches them, and makes them ready in this order. When one of them does not come the others do not wait for it. */
   async function fetches(kinds: readonly KindId[], comes: (kind: KindId) => void): Promise<void> {
     if (await bring(kinds).then(() => true, () => false)) return kinds.forEach(comes);
@@ -22,8 +27,8 @@ export function createReady(bodies: Bodies, picture: Picture) {
   }
   const news = (kinds: readonly KindId[], all: Set<string>): KindId[] => kinds.filter((kind) => !all.has(kind) && all.add(kind));
   /** What stands there has no body that swings. It is to be seen already while one waits. Some of that swims about too, and then it is measured for that. */
-  const sees = (kinds: readonly KindId[]): Promise<void> => fetches(news(kinds, seen), (kind) => { const goes = (): void => { if (!makes(kind)) sights.unshift(goes); }; sights.push(goes, () => picture.meets(kind)); });
-  const meets = (kinds: readonly KindId[]): Promise<void> => fetches(news(kinds, asked), (kind) => void coming.push(measures(kind), () => picture.meets(kind), () => void known.add(kind)));
+  const sees = (kinds: readonly KindId[]): Promise<void> => fetches(news(kinds, seen), (kind) => { const goes = (): void => { if (!makes(kind)) sights.unshift(goes); }; sights.push(goes, sends(kind, sights)); });
+  const meets = (kinds: readonly KindId[]): Promise<void> => fetches(news(kinds, asked), (kind) => void coming.push(measures(kind), sends(kind, coming), () => void known.add(kind)));
   const becomes = (form: string): void => { if (!known.has(form)) coming.push(measures(form), () => void known.add(form)); };
   return {
     known: known as ReadonlySet<string>,
@@ -50,7 +55,7 @@ export function createReady(bodies: Bodies, picture: Picture) {
     },
     /** Goes on for so many milliseconds. Until the first meal only with what stands there. Tells whether there is more. */
     goes(much: number, isFed = true): boolean {
-      for (const start = performance.now(); (sights.length || (isFed && coming.length)) && performance.now() - start < much; ) guarded("making ready", sights.shift() ?? coming.shift()!, undefined);
+      for (const start = performance.now(); (sights.length || (isFed && coming.length)) && performance.now() - start < much; ) if (guarded("making ready", sights.shift() ?? coming.shift()!, undefined) === "rests" && much < PLAYS) break;
       return sights.length + coming.length > 0;
     },
   };

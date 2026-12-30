@@ -27,7 +27,7 @@ import wetFragment from "./shaders/wet.frag.glsl?raw";
 import swims from "./shaders/swims.glsl?raw";
 import solvedVertex from "./shaders/solved.vert.glsl?raw";
 import { createSelf, type Self } from "./self.ts";
-import { armedOf, isMade, kindOf, lookOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
+import { armedOf, arms as makesArms, isMade, kindOf, lookOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
 
 /** The one sign of the game, the same in all seas. `gold`: 1 it fits, -1 it is about as large as you. `cold`: it is larger. `tail`: only that is gold. */
 export interface Sign { readonly gold: number; readonly cold: number; readonly tail: number }
@@ -80,6 +80,8 @@ class Many {
   told = -1; made = -1;
   readonly mesh = new Mesh();
   count = 0;
+  /** For somebody who looks the other way: the same points in another order. */
+  constructor(other?: Many) { if (other) this.mesh.shares(other.mesh); }
   private numbers = Object.fromEntries(PARTS.map((part) => [part, new Float32Array(64)])) as Record<Part, Float32Array>;
   add(own: Record<Part, readonly number[]>): void {
     const i = 4 * this.count++;
@@ -145,9 +147,10 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
     const name = `${kind}${arms < 0 ? "" : ` with ${arms}`}${isTurned ? " turned" : ""}`;
     let one = many.get(name);
     if (!one) {
-      const { position, normal, paint, finish, loose, index, turned } = arms < 0 ? shapeOf(kind) : armedOf(kind, arms);
-      many.set(name, (one = new Many()));
-      one.mesh.send("position", position, 3).send("normal", normal, 3).send("paint", paint, 4).send("finish", finish, 4).send("place", loose, 2).send("index", isTurned ? turned : index, 1);
+      const { position, normal, paint, finish, loose, index, turned } = arms < 0 ? shapeOf(kind) : armedOf(kind, arms), corners = isTurned ? turned : index;
+      if (isTurned) one = new Many(manyOf(kind, false, arms));
+      else (one = new Many()), one.mesh.send("position", position, 3).send("normal", normal, 3).send("paint", paint, 4).send("finish", finish, 4).send("place", loose, 2);
+      many.set(name, one), one.mesh.send("index", position.length < 3 * 65536 ? Uint16Array.from(corners) : corners, 1);
     }
     return one;
   };
@@ -260,8 +263,15 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
     },
     /** How much of that is done, up to 1. */
     get made(): number { return 1 - firsts.length / all; },
-    /** Somebody who has come later (`bring` in shapes.ts): the chip gets its shape before anyone sees it. */
-    meets(kind: string): void { for (const [, draws] of first(kind)) draws(); },
+    /** Somebody who has come later (`bring` in shapes.ts): the chip gets its shape before anyone sees it, one part of it each time. True when it has all. */
+    meets(kind: string): boolean {
+      const id = lookOf(kind);
+      const has = (left: number): boolean => [false, true].every((isTurned) => gpu.fills(manyOf(id, isTurned, left).mesh)), { limbs = [0] } = kindOf(id);
+      // Also as it is when it has lost some of its arms.
+      if (!has(-1) || !Array.from({ length: limbs[0] }, (_, left) => left).every((left) => makesArms(id, left, 1) && has(left))) return false;
+      for (const [, draws] of first(kind)) draws();
+      return true;
+    },
     /** What a pass has to be told that draws among all this. */
     shared,
     resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [lamps, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },

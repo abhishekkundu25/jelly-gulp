@@ -39,7 +39,7 @@ export const LATER: readonly Look[] = [
   // Crest and shields come to the long fins, which stay. The crest is of the coral of the seahorse, the shields of the green of the turtle.
   { ...LONG, name: "Curly Crest", eyes: 1.02, young: 0.92, horns: curls(0) },
   { ...LONG, name: "Shell Back", high: 1.05, long: 0.60, eyes: 0.98, young: 0.92, traits: [2.4, 0, 0, 0], gift: [0.42, 1.0, 0.34], horns: curls(0.02) },
-  { ...ROSE, name: "Veil", high: 0.94, long: 0.92, eyes: 0.96, young: 0.90, rims: [168, 255, 190],
+  { ...ROSE, name: "Veil", high: 0.94, long: 0.92, eyes: 0.96, young: 0.90, fins: [255, 96, 150], rims: [64, 200, 128],
     tail: veil(-1.13, 2.00, 2.35),
     back: [{ at: [-0.02, 0.30, 0], way: 1.92, long: 1.30, spread: 0.62, foot: 0.40, curl: 0.75, wave: 0.07, rays: 12, full: 3.2, tongues: 5, lean: -0.20, rows: 64, steps: 14 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.2, long: 1.10, spread: 0.55, foot: 0.24, curl: -0.65, tongues: 3, rays: 8, wave: 0.06, rows: 40, steps: 12 }],
     far: [{ ...FAR, long: 0.70, spread: 0.6, curl: -0.4 }], near: [{ ...SIDE, long: 1.15, spread: 0.75, curl: -0.45 }] },

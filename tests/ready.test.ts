@@ -36,7 +36,7 @@ it("lets nobody into the water who is not ready, and sends somebody else", () =>
 }, 60000);
 
 it("makes everybody of each sea ready, also who stands there as well, and never measures what only stands", async () => {
-  const measured = new Set<string>(), ready = createReady({ prepare: ([kind]: readonly string[]) => (measured.add(kind!), true) } as unknown as Bodies, { meets: () => {} } as unknown as Picture);
+  const measured = new Set<string>(), ready = createReady({ prepare: ([kind]: readonly string[]) => (measured.add(kind!), true) } as unknown as Bodies, { meets: () => true } as unknown as Picture);
   for (let depth = 0; depth < SEAS.length; depth++) {
     const sea = seaOf(depth, 7);
     await ready.ahead({ sea, place: 0, depth } as Truth, 7);
