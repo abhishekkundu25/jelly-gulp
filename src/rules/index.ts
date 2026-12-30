@@ -246,7 +246,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     slowly += (0.3 - slowly) * ease(h, 0.12), swim(you, null, h), others(h, slowly);
     truth.now = Math.max(truth.now, mix(size, real(after), smooth(0, VIEW.swells, way)));
     truth.size = Math.max(truth.size, mix(size, real(after), smooth(0, VIEW.swells, way)));
-    truth.pull = lens.pull(lasts(truth.depth + 1) > 1 ? clamp((way - VIEW.waits) / (1 - VIEW.waits)) : way, you, after, truth.tall, truth.next!);
+    parts.later?.clears(world, giant.body, after, smooth(0, 0.5, way), h), rise -= rise * ease(h, 0.3);
+    truth.pull = lens.pull(lasts(truth.depth + 1) > 1 ? clamp((way - VIEW.waits) / (1 - VIEW.waits)) : way, you, after, truth.tall + rise, truth.next!);
     if (way < 1) return;
     // One is there: all numbers become small again, and the picture stays.
     const by = you.width;
