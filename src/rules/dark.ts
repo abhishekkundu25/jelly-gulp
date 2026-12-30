@@ -7,7 +7,7 @@ import type { Swimmer, World } from "./world.ts";
 /** Lengths in widths of whoever it is about, seconds. */
 export const DARK = {
   /** How far your own light goes, how much more with each form, and so many times as far from the moon on. */
-  yours: 3.5, grows: 0.05, moon: 7, moonly: 1.4,
+  yours: 3.5, grows: 0.05, moon: 7, moonly: 1.4, /** Until then it is silver, as Moon herself is: a warm one turns grey in blue water. */ king: 10,
   /** Eyes of those who hunt: always a glint, and a lamp as soon as they want something. */
   eyes: { reach: 0.75, much: 0.40, hunts: 1.9, burns: 1.15 },
   lure: {
@@ -37,7 +37,7 @@ const BURNS: Readonly<Record<KindId, readonly [reach: number, much: number, ligh
   lantern: [2.7, 0.85, [1.0, 0.80, 0.42]], glowworm: [2.6, 0.85, [0.55, 1.0, 0.72]], ribbon: [1.7, 0.75, [0.62, 0.72, 1.0]], sunfish: [1.7, 0.95, [1.0, 0.90, 0.70]],
   dragon: [1.6, 0.75, [0.55, 0.90, 1.0]], squid: [1.3, 0.5, [0.80, 0.55, 1.0]], giantsquid: [1.4, 0.7, [0.90, 0.55, 1.0]], submarine: [1.8, 0.8, [1.0, 0.86, 0.55]],
 };
-const YOURS: Glow["light"] = [1.0, 0.94, 0.84], LURE: Glow["light"] = [1.0, 0.80, 0.42], EYES: Glow["light"] = [0.78, 0.74, 1.0];
+const YOURS: Glow["light"] = [1.0, 0.94, 0.84], SILVER: Glow["light"] = [0.62, 0.86, 1.0], LURE: Glow["light"] = [1.0, 0.80, 0.42], EYES: Glow["light"] = [0.78, 0.74, 1.0];
 
 /** Where the lure of somebody hangs just now. */
 export function lureAt(one: Pick<Creature, "x" | "y" | "width" | "roll" | "pitch">): readonly [x: number, y: number] {
@@ -49,7 +49,7 @@ export function lureAt(one: Pick<Creature, "x" | "y" | "width" | "roll" | "pitch
 export function darkOf({ sea, form, you, creatures, inside }: Pick<Truth, "sea" | "form" | "you" | "creatures" | "inside">): Dark | undefined {
   const { dark: much = 0 } = sea;
   if (!much) return undefined;
-  const { yours, grows, moon, moonly, eyes } = DARK, glows: Glow[] = [{ of: "you", x: you.x, y: you.y, reach: yours * (1 + grows * form) * (form >= moon ? moonly : 1) * you.width, much: inside ? 0.7 : 1, light: YOURS }];
+  const { yours, grows, moon, moonly, king, eyes } = DARK, glows: Glow[] = [{ of: "you", x: you.x, y: you.y, reach: yours * (1 + grows * form) * (form >= moon ? moonly : 1) * you.width, much: inside ? 0.7 : 1, light: form >= moon && form < king ? SILVER : YOURS }];
   for (const one of creatures) {
     if (one.heldBy) continue;
     const { kind, x, y, width, mood, lit } = one, burns = BURNS[kind];
