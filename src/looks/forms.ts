@@ -11,7 +11,7 @@ export interface Look {
   /** Fins as petals, from the farthest to the nearest. `at` is where on the trunk its foot is. */
   readonly tail: readonly Part[]; readonly back: readonly Part[]; readonly belly: readonly Part[]; readonly far: readonly Part[]; readonly near: readonly Part[];
   /** Something firm that grows on it: a horn of sugar, or a crest that curls up as the tail of a seahorse does, so many radians. */
-  readonly horns?: readonly { readonly at: Point; readonly way: number; readonly long: number; readonly wide: number; readonly curl?: number; readonly twist?: number; readonly dye?: Dye }[];
+  readonly horns?: readonly ((form: Form, size: number) => void)[];
   /** Its light: what its clear jelly is dyed, its fins at the foot and at the rim, and what shimmers in its back, and how much. */
   readonly skin: Colour; readonly fins: Dye; readonly rims: Dye; /** How far they shine in that by themselves, 0 to 1. */ readonly shines: number; readonly shimmer: readonly [red: number, green: number, blue: number, much: number];
   /** Patterns in its jelly, how much of each: shields on its back, spots of light, a glow from within, lamps along its side. */
@@ -35,8 +35,10 @@ const forms: Look[] = [
 ];
 export const formOf = (n: number): Look => forms[Math.min(n, forms.length - 1)]!;
 export const nameOf = (n: number): string => formOf(n).name;
+/** The light of what does not happen in the first seconds comes with them. */
+export const later: { createFlashes: typeof import("./flash.ts").createFlashes | null } = { createFlashes: null };
 /** The others are fetched when somebody plays, and not before. */
-export const loadForms = async (): Promise<void> => { const { LATER } = await import("./later.ts"); if (forms.length < 2) forms.push(...LATER); };
+export const loadForms = async (): Promise<void> => { const { LATER, createFlashes } = await import("./later.ts"); if (forms.length < 2) forms.push(...LATER), (later.createFlashes = createFlashes); };
 
 /** How much of a form is there, 0 to 1, and how far it has grown up: a young one has shorter fins, larger eyes and a shorter trunk. */
 export interface Grown { readonly look: Look; readonly there: number; readonly grown: number }
@@ -55,17 +57,8 @@ export function made(all: readonly Grown[], whose: Grown): Form {
     }
   };
   grow("tail", 0), grow("far", 2), grow("back", 1), grow("belly", 1);
-  for (const { look, there, grown } of all) for (const [i, one] of (look.horns ?? []).entries()) if (look === whose.look || !whose.look.horns?.[i]) horn(form, one, Math.max(1e-3, there * mix(look.young ?? 0.6, 1, grown)));
+  for (const { look, there, grown } of all) for (const [i, one] of (look.horns ?? []).entries()) if (look === whose.look || !whose.look.horns?.[i]) one(form, Math.max(1e-3, there * mix(look.young ?? 0.6, 1, grown)));
   form.skin(48, 44, body, (u) => high ** 0.6 * DEEP(u)), grow("near", 2);
   return form.mouth(body, { cap: 0.36, wide: 0.50, low: 0.46, up: 0.20, along: 0.036, thin: 0.030, thick: 0.028, rises: 0.15, dye: [255, 158, 160] })
     .eye([0.715, 0.125 * high, -0.29], 0.120 * wide, { isWhite: true }).eye([0.715, 0.125 * high, 0.29], 0.120 * wide, { isWhite: true });
-}
-/** Along a line that turns more and more, thinner towards its round tip. */
-function horn(form: Form, { at, way, long, wide, curl = 0, twist = 0, dye = [255, 190, 214] }: NonNullable<Look["horns"]>[number], size: number): void {
-  const line = Array.from({ length: 33 }, (_, i) => way + curl * (i / 32) ** 1.7), places: Point[] = [at];
-  for (let i = 1; i <= 32; i++) { const [x, y, z] = places[i - 1]!, step = ((size * long) / 32) * (curl ? 1.45 - 1.05 * (i / 32) : 1); places.push([x + step * Math.cos(line[i]!), y + step * Math.sin(line[i]!), z]); }
-  form.skin(32, 18, (u, a) => {
-    const i = Math.min(31, Math.floor(32 * u)), t = 32 * u - i, [x, y, z] = places[i]!, [nx, ny] = places[i + 1]!, turned = line[i]!, r = size * wide * (1 - (curl ? 0.70 : 0.42) * u) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.86) / 0.14) ** 2)) * (1 + 0.13 * twist * Math.cos(2 * a + 16 * u));
-    return [x + t * (nx - x) - r * Math.cos(a) * Math.sin(turned), y + t * (ny - y) + r * Math.cos(a) * Math.cos(turned), z + r * Math.sin(a)];
-  }, () => wide, (u, a) => (twist ? { dye: Math.cos(2 * a + 16 * u) > 0 ? [255, 236, 244] : [255, 150, 190], milk: 0.35 } : { dye, milk: 0.6 }), 1);
 }

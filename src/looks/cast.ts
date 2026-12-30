@@ -3,7 +3,7 @@ import type { Colour, Creature, Scene, Stand, Truth } from "../contract.ts";
 import { clamp, ease, mix, smooth } from "../core.ts";
 import { groundAt, lookIn, placeAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Patch, type Shown, type Sign } from "./draw.ts";
-import { createFlashes } from "./flash.ts";
+import { later } from "./forms.ts";
 import { light } from "./light.ts";
 import { PLACES } from "../rules/numbers.ts";
 import { parts } from "../rules/parts.ts";
@@ -46,7 +46,8 @@ export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
   const known = new Map<number, { gold: number; cold: number; tail: number; beat: number; seen: number }>();
   let turn = 0, tide: Colour | undefined;
-  const thick = createThick(), flashes = createFlashes();
+  const thick = createThick(), none = { patches: [], still: 0 };
+  let flashes: ReturnType<NonNullable<typeof later.createFlashes>> | null = null;
 
   /** Rock candy: small ones, large ones, and pairs of them. */
   function stones(truth: Scene["truth"], grown: number): Drawn[] {
@@ -131,7 +132,7 @@ export function createCast() {
       far.push({ kind: lookOf(giant.of || giantKind), x: giant.side * mix(-0.5 * view.wide - 1.6 * width, 0.5 * view.wide + 1.6 * width, part), y: Math.min(0.20 * view.tall, truth.tall - view.y - 0.8 * width), width, heading: giant.side > 0 ? up : Math.PI - up, roll: giant.side, bend: 0, beat: 1.1 * time, dye: CLEAR, far: 1 - 0.42 * smooth(0, 0.15, part) * smooth(1, 0.85, part), ...SIGNS.large });
     }
     // Hidden between stems or below a roof it is dim around you, in the colour of the sea.
-    const lights = flashes(scene), here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
+    const lights = (flashes ??= later.createFlashes?.() ?? null)?.(scene) ?? none, here = placeAt(truth, you.x), { wide: shades, takes, much } = SHADES[truth.sea.places[here]!.ground.groves ? "grove" : "roof"];
     const hidden = truth.shade > 0.02 ? [{ x: you.x - view.x, y: you.y - view.y, way: 0, wide: shades, high: shades, light: light(lookIn(truth.sea, here).water[2]), much: much * truth.shade, takes: takes * truth.shade }] : [];
     const { dark } = truth, night = dark && { much: dark.much, at: (x: number, y: number) => parts.later!.lightAt(dark, x + view.x, y + view.y), lamps: dark.glows.map(({ x, y, reach, much, light: [r, g, b] }) => ({ x: x - view.x, y: y - view.y, wide: reach, high: reach, way: 0, light: [r, g, b] as const, much })) };
     const { finds } = scene;

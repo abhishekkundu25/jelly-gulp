@@ -19,6 +19,7 @@
 You are the same fish in thirteen forms: plain, and one more after each great fish. A form is a record of numbers (`Look` in `src/looks/forms.ts`, those after the first in `later.ts`, which is fetched while one plays): the trunk, its fins as petals, what grows on it, its light and its patterns.
 
 - **A great form has a light of its own**: Fry lilac, Veil rose, Moon silver blue, King violet, all with gold from the first great fish on. The body stays clear, since the juice in it tells what you have eaten. No form has less than the one before it.
+- **What you take from a great fish has its colour**: while it melts its light runs through you (`uTide`), and the new part keeps it: Curly Crest three curls in the coral of the seahorse, Shell Back shields in the green of the turtle (`gift`). What both forms have goes over into the other and is never folded.
 - **`Bodies.self`** tells which form, how far grown up in it, and how far gone over into the next. A young one has shorter fins, larger eyes and a shorter trunk.
 - **`self.ts`** makes the shape: two of them with the same points, and between them each point goes at its own time. From a form to the next both shapes have the fins of both, folded into their feet or open. They are made long before, one at a time.
 - **The change** (`EVOLVES` in `src/body/face.ts`): the light of what you have swallowed rises out of your belly like a tide, through your body and into your fins, while you are still large on the page. The new fins are half open before the old ones begin to fold.
