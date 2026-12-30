@@ -54,15 +54,19 @@ void main() {
     Swum is = swims(position, normal, finish, false);
     at.xy = mix(eachPlace.xy + eachPlace.z * is.at.xy, at.xy, uShows), up = normalize(mix(is.up, up, uShows) + 1e-5);
   }
-  // It is folded to those lips, and gets as narrow as they are: nothing of it is deeper in or farther out than it may be by now.
+  // It is folded to those lips: nothing of it is deeper in or farther out than it may be by now. What would be is laid closer together, never flat, or one would see a cut:
+  // as long as it is at the lips along the near one of them, which hides it, and farther in round like a drop.
   vec2 off = at.xy - uGate.xy, aside = vec2(-uGate.w, uGate.z);
-  float along_ = dot(off, uGate.zw), beside = dot(off, aside), R = max(uGateHow.x, 1e-4), was = along_, soft = 0.12 * R * R;
-  along_ += 0.5 * (sqrt((along_ + uEnds.x) * (along_ + uEnds.x) + soft) - (along_ + uEnds.x));
-  along_ -= 0.5 * (sqrt((along_ - uEnds.y) * (along_ - uEnds.y) + soft) + (along_ - uEnds.y));
-  float room = 0.92 * R + 0.9 * abs(along_), to = room * tanh(beside / room);
+  float along_ = dot(off, uGate.zw), beside = dot(off, aside), R = max(uGateHow.x, 1e-4), was = along_, half_w = max(0.5 * b.wide, 1e-4), near_ = uEnds.y - half_w;
+  // As narrow as they are, all of it round its own middle, so that it stays a fish: its spine goes through the middle of them.
+  float deep_ = max(along_, -uEnds.x), mid = dot(b.spine.xy - uGate.xy, aside), room = 0.92 * R + (deep_ > 0.0 ? 0.9 : 0.5) * abs(deep_), to = mid * (1.0 - 1.0 / (1.0 + deep_ * deep_ / (4.0 * R * R))) + (beside - mid) * room / sqrt(room * room + half_w * half_w);
+  to = room * tanh(to / room);
+  float lip_ = -uGateHow.z * sqrt(max(R * R - to * to, 0.0)), floor_ = max(uEnds.x * (1.0 - 0.75 * to * to / (room * room)), 0.03 * R);
+  if (along_ < lip_) along_ = lip_ + floor_ * (exp(max((along_ - lip_) / floor_, -30.0)) - 1.0);
+  if (along_ > near_) along_ = uEnds.y - half_w * exp(max((near_ - along_) / half_w, -30.0));
   at.xy += ((along_ - was) * uGate.zw + (to - beside) * aside) * uGateHow.y, along_ = mix(was, along_, uGateHow.y);
   // The near lip is what hides it: half an oval, as one sees that ring from the side.
-  vGate = uGateHow.w > 1.5 ? 1.0 : (along_ + uGateHow.z * sqrt(max(R * R - to * to, 0.0))) * uGateHow.w;
+  vGate = uGateHow.w > 1.5 ? 1.0 : (along_ - lip_) * uGateHow.w;
   // A rod that is bowed: the more the nearer to its end.
   if (uRoom.z < 0.0) { float t = clamp((position.y - uRoom.w) / 0.4, 0.0, 1.0); at.xy += uRoom.xy * t * t; }
   // In there nothing gets out through the skin.

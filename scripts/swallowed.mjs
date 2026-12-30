@@ -13,7 +13,7 @@ const rows = await Promise.all(asked.map(async (one) => {
     window.past({ kind, width, half, hunts: true, blows: Math.max(blows, 1.0001), seconds: 0.05 }, 7);
     const { truth } = rules, id = truth.creatures.find((other) => other.id > 1e6).id;
     let at = -1, near = 0;
-    for (let i = 0; i < 60 * 6 && (at < 0 || i < at + 40); i++) {
+    for (let i = 0; i < 60 * 12 && (at < 0 || i < at + 40); i++) {
       const one = truth.creatures.find((other) => other.id === id), { you, view } = truth;
       if (!one) break;
       for (const other of truth.creatures) if (other !== one && !other.heldBy) other.x = you.x + 1e4;

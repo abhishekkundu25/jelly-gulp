@@ -29,6 +29,8 @@ export function createHunted(drawn: Aside) {
   const lure = { id: 0, age: 9, x: 0, y: 0, bowX: 0, bowY: 0 };
   /** On which side of its way it passes you, 1 to its back: as long as it rushes that stays. */
   let side = 0, pushes = 0;
+  /** Whose lips the gate is, and where they were as it was worked out. */
+  let lips: { readonly host: Body; readonly x: number; readonly y: number } | null = null;
   const goes: readonly [Swing, Swing] = [{ at: 0, speed: 0 }, { at: 0, speed: 0 }];
 
   /** Whoever rushes past you without getting you is drawn as far aside as there has to be for a thin line of water between its head and you. */
@@ -100,6 +102,7 @@ export function createHunted(drawn: Aside) {
     // As wide as they are open, also when they shut behind you: that must not press you together in there.
     const wide = Math.max(0.05, Math.min(gape, host.narrow * (1 + 0.55 * host.passes))) * w, far = ((0.045 + 0.05 * pout) * clamp(host.narrow / 0.22, 0.3, 1) * w * open) / size_, tilt = Math.max(0, toZ / size_);
     // First nothing of you is beyond them: you are folded to them, before its cheek. Then you go in as far as you will, and in the end the last of you is drawn in, before they shut.
+    lips = { host, x: mouthX, y: mouthY };
     drawn.gate = { x: mouthX + far * toX, y: mouthY + far * toY, outX: toX / flat, outY: toY / flat, wide, tilt, much: there * smooth(1.5, 1.0, goes), floor: 3 * w * smooth(0.30, 0.62, goes), ceil: mix(1.5 * me.long, -(tilt + 0.35) * wide, smooth(0.45, 0.80, goes)), isCut: goes >= 0.26, isOpen: goes < 0.95, room: [inX, inY, 0.95 * entry.room * w, 0.50 * host.long] };
   }
 
@@ -110,6 +113,13 @@ export function createHunted(drawn: Aside) {
       if (host) enters(truth, me, host, events, dt);
       else drawn.gate = null, drawn.turns *= less, drawn.x *= less, drawn.y *= less, entry.by = 0, drawn.fits += (1 - drawn.fits) * (1 - less);
       passes(truth, me, bodyOf, dt);
+    },
+    /** All bodies are where this picture has them: so is the gate. Whoever rushes has gone on since, and a rim beside the one that is seen would cut you in the open. */
+    holds(): void {
+      const { gate } = drawn;
+      if (!gate || !lips) return;
+      const { host, x, y } = lips, [frontX, frontY] = host.place(0), dx = (host.skin.lips ? host.lipX : frontX) - x, dy = (host.skin.lips ? host.lipY : frontY) - y, [inX, inY, ...large] = gate.room;
+      drawn.gate = { ...gate, x: gate.x + dx, y: gate.y + dy, room: [inX + dx, inY + dy, ...large] }, lips = null;
     },
   };
 }

@@ -31,6 +31,13 @@ test("a hunter that gets you takes you in through its lips, whatever happens on 
         if (isCut && !wasCut) expect(much, "folded").toBeGreaterThan(0.99), expect(floor, "not beyond them yet").toBeLessThan(0.1 * wide);
         if (!isOpen) expect(ceil, "the last of you is behind the near lip").toBeLessThan(-tilt * wide);
       }
+      if (gate) {
+        // What hides you is the rim that one sees, in this picture and not in the one before: rows tell where its lips are drawn.
+        const first = 4 * (32 * (BODY_ROWS * bodies.solved.get(inside!.by)!.row + 3) + 9), lipX = rows[first]! + truth.view.x, lipY = rows[first + 1]! + truth.view.y;
+        expect(Math.hypot(gate.x - lipX, gate.y - lipY) / gate.wide, "the gate is at the lips").toBeLessThan(0.55);
+        // They look ahead: the gate is never behind them.
+        expect(((gate.x - lipX) * gate.outX + (gate.y - lipY) * gate.outY) / gate.wide).toBeGreaterThan(-0.05);
+      }
       wasCut = !!gate?.isCut;
       if (!inside) since = -1;
     }

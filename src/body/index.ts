@@ -203,6 +203,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       }
       flesh.show(dt), juice.show();
       for (const { one, its, now } of all) its.lead = now, its.belly?.step(its.body, one, dt), its.body.write(rows, its.solved.row, view.x, view.y, flesh.out);
+      hunted?.holds();
       for (const { body, row } of torn) body.write(rows, row, view.x, view.y, flesh.out);
       parts.whole?.melt(taken, me.body, dt, (its) => its.body.write(rows, its.row, view.x, view.y, flesh.out), (colour) => juice.pop(0, 0, 0.5, juices[colour]!), gone);
       // What has got to the belly bursts there, and its colour shoots through the juice.
