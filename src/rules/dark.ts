@@ -45,7 +45,7 @@ export function lureAt(one: Pick<Creature, "x" | "y" | "width" | "roll" | "pitch
   return [x + width * (ahead * noseX(one) - above * one.roll * Math.sin(one.pitch)), y + width * (ahead * noseY(one) + above * Math.cos(one.pitch))];
 }
 
-/** How much the eyes of somebody want something as one sees it: that comes and goes softly. */
+/** How much the eyes of somebody want something as one sees it: that is there at once, for it warns you, and goes softly. */
 const wanted = new WeakMap<Creature, number>();
 /** All that glows in a dark sea, out of what is there just now. Undefined where it is light. `way`: how far it has become as dark or as light as it is in the next sea, 0 to 1. */
 export function darkOf({ sea, next, form, you, creatures, inside }: Pick<Truth, "sea" | "next" | "form" | "you" | "creatures" | "inside">, way = 0, dt = 0): Dark | undefined {
@@ -58,7 +58,7 @@ export function darkOf({ sea, next, form, you, creatures, inside }: Pick<Truth, 
     if (burns) glows.push({ of: "light", x, y, reach: burns[0] * width * (kind === "lantern" || kind === "glowworm" ? 1 : 1.2), much: burns[1], light: burns[2] });
     if (lit !== undefined && lit > 0.02) { const [atX, atY] = lureAt(one); glows.push({ of: "lure", x: atX, y: atY, reach: BURNS["lantern"]![0] * 0.46 * width * (0.7 + 0.3 * lit), much: 0.85 * lit, light: LURE }); }
     // Eyes first: whoever is going to hunt is seen before it does. One that lures keeps them shut.
-    const asks = mood === "winds" || mood === "rushes" ? 1 : mood === "hunts" ? 0.8 : 0, was = wanted.get(one) ?? asks, wants = dt ? was + (asks - was) * ease(dt, 0.2) : asks;
+    const asks = mood === "winds" || mood === "rushes" ? 1 : mood === "hunts" ? 0.8 : 0, was = wanted.get(one) ?? asks, wants = Math.max(asks, dt ? was + (asks - was) * ease(dt, 0.2) : 0);
     wanted.set(one, wants);
     if (one.fit !== "food" && (wants > 0.02 || lit === undefined)) glows.push({ of: "eyes", x: x + 0.9 * width * noseX(one), y: y + 0.9 * width * noseY(one) + 0.1 * width, reach: (eyes.reach + (eyes.hunts - eyes.reach) * wants) * Math.min(width, 2.2 * you.width), much: eyes.much + (eyes.burns - eyes.much) * wants, light: EYES });
   }
