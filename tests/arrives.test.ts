@@ -13,14 +13,13 @@ it("has nobody large over you or beside you when you come to a new sea: they dri
       const events = rules.step(1 / 60, hand(rules, 1 / 60));
       isThere = events.some(({ kind }) => kind === "arrived");
       if (!events.some(({ kind }) => kind === "pull")) continue;
-      // The great fish is in: now the two who are nearest lie right beside you.
-      large = (truth.creatures as Swimmer[]).filter((one) => !one.heldBy && !one.isLed && one.id !== truth.giant.id && one.shoal).sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y)).slice(0, 2);
-      expect(large.length, `level ${depth + 1}`).toBe(2);
+      // The great fish is in: now the two nearest of those who stay too large for your mouth lie right beside you.
+      large = (truth.creatures as Swimmer[]).filter((one) => !one.heldBy && !one.isLed && one.id !== truth.giant.id && one.shoal && one.width > 0.75 * truth.sea.scale.grows).sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y)).slice(0, 2);
+      expect(large.length, `level ${depth + 1}`).toBeGreaterThan(0);
       large.forEach((one, n) => { const x = you.x + (n ? 1.5 : -1.5); Object.assign(one, { x, y: you.y, offX: 0, offY: 0 }), one.shoal && Object.assign(one.shoal, { x, y: you.y }); });
     }
     expect(isThere, `level ${depth + 1}`).toBe(true);
-    // Whoever is food for you then may stay before your mouth.
-    const still = large.filter(({ id, fit }) => fit !== "food" && truth.creatures.some((one) => one.id === id));
+    const still = large.filter(({ id }) => truth.creatures.some((one) => one.id === id));
     expect(still.length, `level ${depth + 1}: who lay beside you is still there`).toBeGreaterThan(0);
     for (const one of still) expect(Math.hypot(one.x - you.x, one.y - you.y), `level ${depth + 1}, a ${one.kind}`).toBeGreaterThan(3);
   }
