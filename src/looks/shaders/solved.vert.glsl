@@ -91,5 +91,5 @@ void main() {
   gl_Position = vec4(vAt * uSea, 0.0, 1.0);
   // Its face is gone when it bursts: no eye and no mouth ever flies about.
   if (b.bursts > 0.0 && (finish.y > 2.5 || (finish.y > 0.2 && finish.y < 0.5) || isMouth)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  if (isMouth && b.isSock) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (isMouth && (b.isSock || (half_ > 0.02 && uLips.w > 0.0))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }

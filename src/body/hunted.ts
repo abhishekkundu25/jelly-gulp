@@ -7,7 +7,7 @@ import { follow, type Swing } from "./clock.ts";
 // What one sees of a hunter and you beside what the rules say: how it misses you, how you get in through its lips, and how you bite off a light. It is fetched while one plays the first place.
 
 /** How far you are drawn aside, how far turned, how much of your size there is; and who misses you, and how far that one is drawn aside. */
-export interface Aside { x: number; y: number; turns: number; fits: number; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"] }
+export interface Aside { x: number; y: number; turns: number; fits: number; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"]; /** Where you have pressed last in a belly: how far along it, and to which side. There it bursts. */ pushAt: number; pushTo: number }
 
 /** Seconds from the bite to the belly, for the eye: the rules are quicker. */
 const ENTERS = 0.40;
@@ -76,12 +76,12 @@ export function createHunted(drawn: Aside) {
   function enters({ you, inside }: Truth, me: Body, host: Body, events: readonly GameEvent[], dt: number): void {
     for (const event of events) if (event.kind === "press") {
       const turn = PUSHES[pushes++ % PUSHES.length]!;
-      host.poke(IN + 0.16 * Math.sin(2.4 * pushes), turn, 1), push.x = Math.sin(turn + 9 * pushes) * 0.5, push.y = Math.cos(turn), push.age = 0, me.poke(0.1, 0, -0.4);
+      drawn.pushAt = IN + 0.16 * Math.sin(2.4 * pushes), drawn.pushTo = turn, host.poke(drawn.pushAt, turn, 1), push.x = Math.sin(turn + 9 * pushes) * 0.5, push.y = Math.cos(turn), push.age = 0, me.poke(0.1, 0, -0.4);
     }
     const hasLips = !!host.skin.lips, [frontX, frontY] = host.place(0), [behindX, behindY] = host.place(0.14), mouthX = hasLips ? host.lipX : frontX, mouthY = hasLips ? host.lipY : frontY, ahead = Math.hypot(frontX - behindX, frontY - behindY) || 1, outX = (frontX - behindX) / ahead, outY = (frontY - behindY) / ahead;
     if (entry.by !== inside!.by) {
       const x = you.x + drawn.x - mouthX, y = you.y + drawn.y - mouthY;
-      Object.assign(entry, { by: inside!.by, age: 0, along: x * outX + y * outY, aside: y * outX - x * outY, turn: 0, room: Math.max(...host.skin.radius) });
+      Object.assign(entry, { by: inside!.by, age: 0, along: x * outX + y * outY, aside: y * outX - x * outY, turn: 0, room: host.skin.radius.reduce((most, one) => Math.max(most, one), 0) });
     }
     const goes = (entry.age += dt) / ENTERS, there = smooth(0, 0.26, goes), through = smooth(0.12, 0.92, goes), small = Math.min(1, Math.max(0.42, (2.6 * Math.min(host.narrow, 0.25) * host.width) / you.width));
     drawn.fits = mix(1, small, there) * mix(1, 1 / small, smooth(0.78, 1.5, goes)), host.passes = smooth(0.05, 0.25, goes) * smooth(0.92, 0.72, goes);

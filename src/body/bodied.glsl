@@ -11,8 +11,8 @@ vec4 station(int row, int i, int body) { return texelFetch(uBodies, ivec2(clamp(
 // An open mouth, and one that is pulled over somebody, is one thick, even, elastic ring, `half_` as wide: all of the nose rolls up to that.
 // It lies `edge` behind the nose. Also gives its normal.
 const float LIP = 0.30, RING = 0.070;
-vec3 rolled(vec3 p, bool isSock, float half_, float edge, inout vec3 normal, out float ring) {
-  float far = length(p.yz), thick = min(isSock ? RING : 0.052, 0.40 * half_);
+vec3 rolled(vec3 p, float sock, float half_, float edge, inout vec3 normal, out float ring) {
+  float far = length(p.yz), thick = min(mix(0.052, RING, sock), 0.40 * half_);
   ring = p.x < edge + 0.10 ? smoothstep(half_ + 0.03, half_, far) : 0.0;
   if (p.x > edge + 0.10 || far > half_) return p;
   vec2 way = p.yz / max(far, 1e-5);
@@ -45,11 +45,11 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   else rest += loose * vec3(0.14 * one.w, 0.20 * two.x, 0.0);
   vec3 p = rest;
   vec4 six = station(3, 5, body);
-  if (isSock && fin.y < 0.5) p = rolled(rest, true, LIP, four.w, normal, ring);
+  if (isSock && fin.y < 0.5) p = rolled(rest, 1.0, LIP, four.w, normal, ring);
   else if (!isSock && six.z > 0.004 && fin.y < 0.5) {
     // The lips reach out a little for what comes.
-    p = rolled(rest, false, six.z, six.w, normal, ring);
-    p.x -= 0.16 * six.z * exp(-4.0 * p.x);
+    p = rolled(rest, four.x, six.z, six.w, normal, ring);
+    p.x -= 0.16 * six.z * (1.0 - four.x) * exp(-4.0 * p.x);
   }
   vec2 inside = p.xy;
   // Where it is along the spine, softly between three stations.
@@ -85,7 +85,7 @@ Bent bent(vec3 rest, vec3 normal, vec2 fin, int body) {
   vec2 way = p.yz / far;
   // Pulled over somebody the skin lies in a few long, soft folds behind the lip, and the cheeks below the eyes are full of air.
   if (four.x > 0.01 && fin.y < 0.5) {
-    float a = v / float(AROUND) * 6.2831853, more = p.x - four.w, much = isSock ? 0.016 * smoothstep(0.02, 0.22, more) * exp(-1.1 * more) : 0.0, wave = sin(5.0 * a + 0.8 * sin(1.5 * p.x));
+    float a = v / float(AROUND) * 6.2831853, more = p.x - four.w, much = 0.016 * four.x * smoothstep(0.02, 0.22, more) * exp(-1.1 * more), wave = sin(5.0 * a + 0.8 * sin(1.5 * p.x));
     out_ += much * wave, outX -= 1.1 * much * wave, outV += much * 5.0 * cos(5.0 * a + 0.8 * sin(1.5 * p.x)) * 6.2831853 / float(AROUND);
     vec2 cheek = vec2((p.x - four.y - 0.10) / 0.20, (a - four.z * 1.75) / 0.55);
     float puff = 0.105 * four.x * exp(-dot(cheek, cheek));

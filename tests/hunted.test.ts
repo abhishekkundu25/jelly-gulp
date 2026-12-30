@@ -17,8 +17,8 @@ test("a hunter that gets you takes you in through its lips, whatever happens on 
     rules.press();
     let since = -1;
     for (let i = 0; i < 60 * 32 && truth.depth === depth && truth.phase === "running"; i++) {
-      // Now and then one hangs still, so that somebody gets one.
-      const events = rules.step(DT, truth.creatures.some(({ mood }) => mood === "rushes") && i % 900 > 300 ? null : by(rules, DT));
+      // Whoever hangs still before a hunter is caught.
+      const events = rules.step(DT, truth.creatures.some(({ mood }) => mood === "winds" || mood === "rushes") && !truth.inside ? null : by(rules, DT));
       bodies.step(DT, truth, events);
       const { aside: { gate }, rows } = bodies, { inside } = truth;
       expect(rows.every(Number.isFinite), `sea ${depth + 1}, picture ${i}`).toBe(true);

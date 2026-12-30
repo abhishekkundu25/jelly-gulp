@@ -19,6 +19,8 @@ export const SWIM = {
    * and the next one begins no sooner than `again` after it began.
    */
   sides: 0.26, through: 0.38, again: 0.62,
+  /** Yours begins as you brake: it goes by where the hand has you so many seconds later. And the next one may begin as soon as the last is through. */
+  leads: 0.15, yours: 0.40,
   /** Its nose goes up and down as softly, and never more quickly than so many radians a second. */
   tips: 0.09, tipsMost: 7,
 } as const;
@@ -34,12 +36,13 @@ export const heavyOf = (width: number, half = HALF): number => Math.max(HEAVY.le
 type Swims = { -readonly [K in "x" | "y" | "heading" | "pitch" | "roll" | "speed" | "bend" | "width"]: Creature[K] } & { vx: number; vy: number; /** To which side it looks or is turning, 1 or -1, and seconds since that began. */ side: number; turning: number; /** How heavy it is, see HEAVY, and how fast its nose goes up just now. */ heavy: number; tipping: number };
 
 /** How it lies: its nose goes towards `x`, `y`, and to the other side it turns in one soft movement. Without a way it hangs level. */
-export function lies(one: Swims, x: number, y: number, dt: number): void {
+export function lies(one: Swims, x: number, y: number, dt: number, soonX = x, soonY = y, again: number = SWIM.again): void {
   const far = Math.hypot(x, y), before = one.pitch, { heavy } = one;
   one.turning += dt;
-  if (far > 1e-6) {
-    const side = Math.abs(x) > SWIM.sides * far ? Math.sign(x) : one.side;
-    if (side !== one.side && one.turning > SWIM.again * heavy) (one.side = side), (one.turning = 0);
+  const soon = Math.hypot(soonX, soonY);
+  if (soon > 1e-6) {
+    const side = Math.abs(soonX) > SWIM.sides * soon ? Math.sign(soonX) : one.side;
+    if (side !== one.side && one.turning > again * heavy) (one.side = side), (one.turning = 0);
   }
   const to = far > 1e-6 ? Math.asin(clamp(y / far, -0.98, 0.98)) : 0;
   const wanted = clamp(((to - one.pitch) * ease(dt, far > 1e-6 ? SWIM.tips * heavy : SWIM.levels)) / dt, -SWIM.tipsMost / heavy, SWIM.tipsMost / heavy);
@@ -49,7 +52,7 @@ export function lies(one: Swims, x: number, y: number, dt: number): void {
 }
 
 /** Its head goes to where it swims, softly. What one sees of that is how it lies. */
-export function turn(one: Swims, dt: number): void {
+export function turn(one: Swims, dt: number, soon?: readonly [x: number, y: number]): void {
   const speed = Math.hypot(one.vx, one.vy), isMoving = speed > SWIM.level * quick(one.width), most = SWIM.most / one.heavy;
   if (isMoving) {
     const off = wrap(Math.atan2(one.vy, one.vx) - one.heading);
@@ -60,7 +63,9 @@ export function turn(one: Swims, dt: number): void {
     one.heading = wrap(one.heading + wrap(level - one.heading) * ease(dt, SWIM.levels));
   }
   one.speed = speed;
-  lies(one, isMoving ? one.vx : 0, isMoving ? one.vy : 0, dt);
+  if (!soon) return lies(one, isMoving ? one.vx : 0, isMoving ? one.vy : 0, dt);
+  const isGoing = Math.hypot(...soon) > SWIM.level * quick(one.width);
+  lies(one, isMoving ? one.vx : 0, isMoving ? one.vy : 0, dt, isGoing ? soon[0] : 0, isGoing ? soon[1] : 0, SWIM.yours);
 }
 
 /** Turns the head to a way, wherever it swims to. */
@@ -79,14 +84,17 @@ export function upright(one: Swims, stands: number, dt: number): void {
 export function swim(you: Swims, wish: Wish | null, dt: number, faster = 1): void {
   const fast = SWIM.fast * quick(you.width) * faster;
   you.heavy = Math.max(1, you.width) ** HEAVY.you;
+  let soonX = you.vx, soonY = you.vy;
   if (wish) {
     const far = Math.hypot(wish.x, wish.y), most = far > SWIM.flick ? (fast * SWIM.flick) / far : fast, toX = wish.x * most, toY = wish.y * most;
     const isAgainst = toX * you.vx + toY * you.vy < 0, part = ease(dt, (isAgainst ? SWIM.turns : SWIM.takes) * you.heavy);
     you.vx += (toX - you.vx) * part, you.vy += (toY - you.vy) * part;
+    const later = Math.exp(-SWIM.leads / (isAgainst ? SWIM.turns : SWIM.takes));
+    soonX = toX + (you.vx - toX) * later, soonY = toY + (you.vy - toY) * later;
   } else {
     const part = ease(dt, SWIM.glides);
     you.vx -= you.vx * part, you.vy -= you.vy * part;
   }
   you.x += you.vx * dt, you.y += you.vy * dt;
-  turn(you, dt);
+  turn(you, dt, [soonX, soonY]);
 }

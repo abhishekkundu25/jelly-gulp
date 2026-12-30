@@ -467,6 +467,8 @@ export interface Bodies {
     /** You have just bitten somebody's lure: whose, how far its rod is bowed to your mouth or swings after, and how much of the light there still is on it. */
     readonly bite: { readonly id: number; readonly x: number; readonly y: number; readonly lit: number } | null;
   };
+  /** Whom you have just swallowed whole, like a sock: each still has the body that it had, behind your skin, and is drawn inwards until it has melted. `age` in seconds. The creature is as it was last. */
+  readonly taken: readonly { readonly one: Creature; readonly age: number }[];
   /** Measures the skin and the flesh of these kinds, a little in each call. True when all are done. */
   prepare(kinds: readonly KindId[]): boolean;
   step(dt: number, truth: Truth, events: readonly GameEvent[]): void;

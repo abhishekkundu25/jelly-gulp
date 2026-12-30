@@ -86,7 +86,7 @@ export function createCast() {
 
   return (scene: Scene, grown: number, time: number): Shown => {
     if (scene.instead) return scene.instead;
-    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, trembles, startled, rows, self: form } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
+    const { dt, truth, water: { tumbles }, bodies: { solved, floating, torn, taken, trembles, startled, rows, self: form } } = scene, { view, you, creatures, inside, giant, sea: { look: { juices }, giant: { kind: giantKind, width: large } } } = truth;
     turn++;
     const seen = (one: Creature): Drawn => {
       const isYou = one === you, want: Sign = isYou || (one.heldBy && one.heldBy !== you.id) ? SIGNS.none : one.isPast && one.fit === "sock" ? SIGNS.former : SIGNS[one.fit];
@@ -103,20 +103,22 @@ export function createCast() {
       // One that waits with a light is hardly more than a shade behind it, until you have bitten.
       const bite = scene.bodies.aside.bite?.id === one.id ? scene.bodies.aside.bite : undefined, lit = bite?.lit || one.lit, shy = one.lit !== undefined && one.fit !== "food" && !one.isPast ? 0.62 * clamp(lit ?? 0) : 0;
       const roll = one.bitten && row === undefined && Math.cos(one.pitch) < 0 ? -1 : one.roll;
-      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, ...(lit !== undefined && { lit, bow: [bite?.x ?? 0, bite?.y ?? 0, -1 - shy] as const }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
+      return { kind: lookOf(one.kind), x: one.x - view.x, y: one.y - view.y, width: isYou && row !== undefined ? rows[4 * 32 * BODY_ROWS * row + 3]! : one.width, heading: one.roll < 0 ? Math.PI - one.pitch : one.pitch, tumbled: tumbles.get(one.id) ?? 0, roll, bend: one.bend, beat: is.beat, dye: isYou ? CLEAR : own, ...(isYou && { self: form }), open: one.blown ?? 0, ...(lit !== undefined && { lit, bow: [bite?.x ?? 0, bite?.y ?? 0, -1 - shy] as const }), startled: startled.get(one.id) ?? 0, seed: one.seed, far: trembles.get(one.id) ?? 0, gold: mix(is.gold, 1, pours), cold: is.cold * (1 - pours), tail: is.tail, arms: one.arms, ...(isYou && { heart: HEART }), ...(row !== undefined && { row, own, shows, spine: [4, 15, 27].flatMap((i) => { const a = 4 * (32 * BODY_ROWS * row + i); return [rows[a]!, rows[a + 1]!]; }), isTurned: rows[4 * (32 * BODY_ROWS * row + 3) + 2]! > rows[4 * (32 * BODY_ROWS * row + 13) + 2]! }) };
     };
-    const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], who: Creature[] = [], smaller: Drawn[] = [];
+    const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], who: Creature[] = [], smaller: Drawn[] = [], sock: Drawn[] = [];
     for (const one of creatures) {
       if (one === host || (one.heldBy === you.id && one.id !== you.sockOf)) continue;
       const it = seen(one);
       if (one.isBehind) { under.push(it); continue; }
+      // Over whom you are being pulled: nobody else swims between the two of you.
+      if (one.id === you.sockOf) { sock.push(it); continue; }
       if (it.row === undefined) who.push(one);
       (it.row === undefined ? loose : one.width > you.width ? larger : smaller).push(it);
     }
     const me = seen(you);
     shoals ??= parts.shoals?.createShoals() ?? null, shoals?.(loose, who, larger, me, view.tall, dt);
     const bySize = (a: Drawn, b: Drawn): number => b.width - a.width, meals: Drawn[] = floating.map(({ kind, x, y, width, turn, melted, seed, colour, round, glow, pull }) => ({ kind: lookOf(kind), x: x - view.x, y: y - view.y, width: width * mix(1, INSIDE, round), ...lying(turn, round < 0.06), bend: round, beat: 0, dye: juices[colour]!, seed: 2 + seed, far: melted, heart: [...pull, 0], ...SIGNS.none, gold: mix(1, 0.55 + 0.45 * glow, round) }));
-    const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], self: Drawn[] = [me, ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
+    const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], self: Drawn[] = [...sock, ...taken.map(({ one, age }): Drawn => { const it = seen(one); return { ...it, gold: 1, cold: 0, tail: it.tail * (1 - smooth(0, 0.35, age)) }; }), me, ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
     // What goes in goes through the ring of your lips, and nothing ever lies before your eyes.
     if (me.row !== undefined && [0, 6].some((at) => rows[4 * (32 * (BODY_ROWS * me.row! + 3) + at)]! > 0.03)) self.push({ ...me, part: 1 });
     if (me.row !== undefined && meals.length) self.push({ ...me, part: 2 });
