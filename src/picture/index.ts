@@ -90,8 +90,9 @@ export function createPicture(canvas: HTMLCanvasElement, start?: readonly string
     resize(toWidth, toHeight, toRatio) { (width = toWidth), (height = toHeight), (ratio = toRatio), size(), quick.rest(); },
     setPace(isOn) { if (isOn !== isPaced) (isPaced = isOn), quick.rest(); },
     draw(now: Scene) {
-      const { dt, truth, truth: { view, sea, next }, bodies } = now, tell = (name: string, value: number | readonly number[]): void => void (shared[name]!.value = value);
-      if (isPaced && quick.took(dt, true, ratio)) size();
+      const { dt, truth, truth: { view, sea, next, you }, bodies } = now, tell = (name: string, value: number | readonly number[]): void => void (shared[name]!.value = value);
+      // Never as one becomes something else, nor in the first moments of a sea.
+      if (isPaced && quick.took(dt, truth.phase === "running" && truth.since > 1.5 && !you.sockOf && !truth.inside, ratio)) size();
       time = (time + dt) % 3600, pattern.follow(now);
       // In a new sea the ground and all that stands on it grows, since the old one was there a moment ago, and it was so much smaller.
       grown = now.events.some(({ kind }) => kind === "arrived") ? grownBy : 1 - (1 - grown) * Math.exp(-dt / GROWS);
