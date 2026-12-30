@@ -55,17 +55,17 @@ export function made(all: readonly Grown[], whose: Grown): Form {
     }
   };
   grow("tail", 0), grow("far", 2), grow("back", 1), grow("belly", 1);
-  for (const { look, there, grown } of all) for (const [i, one] of (look.horns ?? []).entries()) if (look === whose.look || !whose.look.horns?.[i]) horn(form, one, Math.max(1e-3, there * mix(0.6, 1, grown)));
+  for (const { look, there, grown } of all) for (const [i, one] of (look.horns ?? []).entries()) if (look === whose.look || !whose.look.horns?.[i]) horn(form, one, Math.max(1e-3, there * mix(look.young ?? 0.6, 1, grown)));
   form.skin(48, 44, body, (u) => high ** 0.6 * DEEP(u)), grow("near", 2);
   return form.mouth(body, { cap: 0.36, wide: 0.50, low: 0.46, up: 0.20, along: 0.036, thin: 0.030, thick: 0.028, rises: 0.15, dye: [255, 158, 160] })
     .eye([0.715, 0.125 * high, -0.29], 0.120 * wide, { isWhite: true }).eye([0.715, 0.125 * high, 0.29], 0.120 * wide, { isWhite: true });
 }
 /** Along a line that turns more and more, thinner towards its round tip. */
 function horn(form: Form, { at, way, long, wide, curl = 0, twist = 0, dye = [255, 190, 214] }: NonNullable<Look["horns"]>[number], size: number): void {
-  const line = Array.from({ length: 33 }, (_, i) => way + curl * (i / 32) ** 1.3), places: Point[] = [at];
-  for (let i = 1; i <= 32; i++) { const [x, y, z] = places[i - 1]!, step = ((size * long) / 32) * (curl ? 1.25 - 0.75 * (i / 32) : 1); places.push([x + step * Math.cos(line[i]!), y + step * Math.sin(line[i]!), z]); }
+  const line = Array.from({ length: 33 }, (_, i) => way + curl * (i / 32) ** 1.7), places: Point[] = [at];
+  for (let i = 1; i <= 32; i++) { const [x, y, z] = places[i - 1]!, step = ((size * long) / 32) * (curl ? 1.45 - 1.05 * (i / 32) : 1); places.push([x + step * Math.cos(line[i]!), y + step * Math.sin(line[i]!), z]); }
   form.skin(32, 18, (u, a) => {
-    const i = Math.min(31, Math.floor(32 * u)), t = 32 * u - i, [x, y, z] = places[i]!, [nx, ny] = places[i + 1]!, turned = line[i]!, r = size * wide * (1 - (curl ? 0.62 : 0.42) * u) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.86) / 0.14) ** 2)) * (1 + 0.13 * twist * Math.cos(2 * a + 16 * u));
+    const i = Math.min(31, Math.floor(32 * u)), t = 32 * u - i, [x, y, z] = places[i]!, [nx, ny] = places[i + 1]!, turned = line[i]!, r = size * wide * (1 - (curl ? 0.70 : 0.42) * u) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.86) / 0.14) ** 2)) * (1 + 0.13 * twist * Math.cos(2 * a + 16 * u));
     return [x + t * (nx - x) - r * Math.cos(a) * Math.sin(turned), y + t * (ny - y) + r * Math.cos(a) * Math.cos(turned), z + r * Math.sin(a)];
-  }, () => wide, (u, a) => (twist ? { dye: Math.cos(2 * a + 16 * u) > 0 ? [255, 236, 244] : [255, 150, 190], milk: 0.35 } : { dye, milk: 0.15 }), 1);
+  }, () => wide, (u, a) => (twist ? { dye: Math.cos(2 * a + 16 * u) > 0 ? [255, 236, 244] : [255, 150, 190], milk: 0.35 } : { dye, milk: 0.6 }), 1);
 }

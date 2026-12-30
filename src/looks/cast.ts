@@ -37,7 +37,7 @@ const lying = (turn: number, hasFace: boolean): { heading: number; roll: number 
 export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
   const known = new Map<number, { gold: number; cold: number; tail: number; beat: number; seen: number }>();
-  let turn = 0;
+  let turn = 0, tide: Colour | undefined;
   const thick = createThick(), flashes = createFlashes();
 
   /** Rock candy: small ones, large ones, and pairs of them. */

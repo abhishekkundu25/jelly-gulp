@@ -6,7 +6,8 @@ const ROSE = { skin: [0.99, 0.965, 0.95], fins: [255, 128, 172], rims: [255, 214
 const PEARL = { skin: [0.93, 0.965, 1.0], fins: [140, 180, 255], rims: [250, 250, 255], shines: 0.6, shimmer: [0.80, 0.90, 1.0, 0.9], traits: [0, 0, 0.5, 0], full: 1.16 } as const;
 const NIGHT = { skin: [0.95, 0.94, 1.0], fins: [150, 96, 255], rims: [255, 214, 128], shines: 0.85, shimmer: [1, 0.78, 0.30, 1], traits: [0, 0, 0, 0], full: 1.20 } as const;
 const HORN = { at: [0.74, 0.34, 0], way: 0.80, long: 0.50, wide: 0.115, twist: 1 } as const;
-const CURL = { at: [0.50, 0.42, 0], way: 1.25, long: 1.25, wide: 0.105, curl: 5.2, dye: [255, 104, 112] } as const;
+/** A crest of three curls, the first one the largest, each rolled up like the tail of a seahorse. */
+const CURLS = ([[0.56, 0.36, 1.10, 1], [0.32, 0.42, 1.55, 0.80], [0.10, 0.42, 1.95, 0.60]] as const).map(([x, y, way, much]) => ({ at: [x, y, 0] as const, way, long: 1.15 * much, wide: 0.125 * much, curl: 6.4, dye: [255, 92, 120] as const }));
 /** The veil: two long halves that part. */
 const veil = (x: number, up: number, low: number, spread = 0.80): Part[] => [{ at: [x, 0.02, -0.01], way: 2.42, long: up, spread, foot: 0.04, curl: 0.34, tongues: 3, wave: 0.12, rays: 8, full: 2.2, rows: 48, steps: 18 }, { at: [x, -0.02, 0.01], way: -2.50, long: low, spread, foot: 0.04, curl: -0.22, tongues: 3, wave: 0.12, rays: 8, full: 2.2, rows: 48, steps: 18 }];
 /** Ribbons that flow apart. */
@@ -22,8 +23,8 @@ const LONG: Look = { ...FRY, shimmer: [1, 0.78, 0.32, 1], rims: [255, 206, 104],
 export const LATER: readonly Look[] = [
   LONG,
   // Crest and shields come to the long fins, which stay. The crest is of the coral of the seahorse, the shields of the green of the turtle.
-  { ...LONG, name: "Curly Crest", eyes: 1.02, young: 0.92, horns: [CURL] },
-  { ...LONG, name: "Shell Back", high: 1.05, long: 0.60, eyes: 0.98, young: 0.92, traits: [1, 0, 0, 0], gift: [0.50, 1.0, 0.40], horns: [{ ...CURL, at: [0.56, 0.43, 0], long: 1.35, wide: 0.115 }] },
+  { ...LONG, name: "Curly Crest", eyes: 1.02, young: 0.92, horns: CURLS },
+  { ...LONG, name: "Shell Back", high: 1.05, long: 0.60, eyes: 0.98, young: 0.92, traits: [2.4, 0, 0, 0], gift: [0.42, 1.0, 0.34], horns: CURLS.map((one) => ({ ...one, at: [one.at[0], one.at[1] + 0.02, 0] as const })) },
   { ...ROSE, name: "Veil", high: 0.94, long: 0.92, eyes: 0.96,
     tail: veil(-1.13, 1.35, 1.60),
     back: [{ at: [-0.02, 0.30, 0], way: 1.92, long: 0.92, spread: 0.62, foot: 0.40, curl: 0.75, wave: 0.07, rays: 12, full: 3.2, tongues: 5, lean: -0.20, rows: 64, steps: 14 }], belly: [{ at: [-0.36, -0.22, 0], way: -2.2, long: 0.86, spread: 0.55, foot: 0.24, curl: -0.65, tongues: 3, rays: 8, wave: 0.06, rows: 40, steps: 12 }],

@@ -304,6 +304,10 @@ void main() {
   // A coral has a light of its own, or it would be only grey in blue water.
   if (vHeart.w < 0.0) light += vFinish.z * exp(-takes * 0.40) * sun * (0.22 + 0.42 * face);
 #endif
+#ifdef MINE
+  // So has the crest that you have taken from somebody.
+  if (vYou > 0.5) light += uOwnFins * vFinish.z * exp(-takes * 0.40) * (0.5 + 0.5 * sun) * (0.40 + 0.80 * face);
+#endif
   light += uKeeps.rgb * (1.0 - 0.8 * dim) * (0.10 + 0.95 * vFinish.z) * (0.45 + 0.55 * face);
 
   float full = 0.0; // how far one looks into juice here
