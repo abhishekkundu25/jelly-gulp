@@ -46,7 +46,7 @@ for (let side = 0; side < 2; side++) {
 
 // Rules-only replays have no body clock.
 const SNAP = .17;
-export type Beat = Pick<Gulp, "row" | "colour" | "weight" | "isFeast"> & { readonly kind: "snap" | "pop" };
+type Beat = Extract<GameEvent, { kind: "snap" | "pop" }>;
 interface Bite {
   gulp?: Gulp;
   at: number;
@@ -90,8 +90,14 @@ export function meals(band: Band, pitch: (step: number) => number, hasBeats: boo
   }
 
   function beat(e: Beat) {
-    const bite = waiting.find(b => b.gulp?.row === e.row && b.gulp.colour === e.colour && !b[e.kind] && (e.kind === "pop" || !b.closed));
-    if (!bite) return;
+    const index = waiting.findIndex(b => b.gulp?.row === e.row && b.gulp.colour === e.colour && !b[e.kind] && (e.kind === "pop" || !b.closed));
+    if (index < 0) return;
+    // The face can see another fish coming before the next gulp arrives.
+    if (e.isAmong) {
+      waiting.splice(index, 1);
+      return;
+    }
+    const bite = waiting[index]!;
     bite[e.kind] = true;
     if (!bite.big && bite.gulp?.of !== "bean") bite.weight = clamp(e.weight + .15);
   }

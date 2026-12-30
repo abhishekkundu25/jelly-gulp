@@ -6,7 +6,7 @@ import { rolldown } from "rolldown";
 import { createRules } from "../src/rules/index.ts";
 import { LIST } from "../src/finds/list.ts";
 import { chords } from "../src/sound/finds.ts";
-import { Mine } from "../src/body/face.ts";
+import { EVOLVES, Mine } from "../src/body/face.ts";
 import { lasts } from "../src/contract.ts";
 import { VIEW } from "../src/rules/view.ts";
 import { loadLater } from "../src/rules/parts.ts";
@@ -25,6 +25,7 @@ const kraken = process.argv.includes("--kraken");
 const finds = process.argv.includes("--finds");
 const seconds = finds ? 72 : kraken ? 90 : road ? 45 : fight ? 30 : details ? 36 : beds ? 276 : calls ? 108 : meals ? 24 : 60, rate = 48000, frames = [], dt = 1 / 60;
 const places = process.argv.includes("--places");
+const crownFrames = Math.ceil(VIEW.pulls * lasts(12) * 60);
 if (finds) {
   assert.equal(LIST.length, 24);
   assert.deepEqual(Object.keys(chords).sort(), LIST.map(entry => entry.id).sort());
@@ -61,10 +62,11 @@ if (finds) {
     frames.push([{ phase: "running", depth, sea, you, view, creatures, giant, songs, carried }, events]);
   }
 } else if (fight) {
+  const arrive = 22 + crownFrames / 60;
   const view = { x: 0, y: 5, wide: 15, tall: 10 }, you = { x: 0, y: 5, width: 1 };
   for (let i = 0; i < seconds * 60; i++) {
-    const t = i / 60, depth = t < 4 ? 0 : t < 14 ? 8 : t < 24.6 ? 11 : 12;
-    const phase = t < 22 ? "running" : t < 24.6 ? "pulling" : "rests";
+    const t = i / 60, depth = t < 4 ? 0 : t < 14 ? 8 : t < arrive ? 11 : 12;
+    const phase = t < 22 ? "running" : t < arrive ? "pulling" : "rests";
     const sea = { giant: { kind: fish[depth], width: 4 } };
     const giant = { state: "far", side: 1, of: fish[depth] };
     frames.push([{ phase, depth, sea, you, view, inside: t < 2.8, creatures: [], giant }, []]);
@@ -86,8 +88,8 @@ if (finds) {
   tell(22, { kind: "won" });
   tell(22, { kind: "pull" });
   tell(22, { kind: "evolve", to: 12 });
-  tell(23.65, { kind: "evolved", form: 12 });
-  tell(24.6, { kind: "arrived" });
+  tell(22 + EVOLVES.begins + EVOLVES.goes * lasts(12), { kind: "evolved", form: 12 });
+  tell(arrive, { kind: "arrived" });
 } else if (details) {
   const view = { x: 0, y: 5, wide: 15, tall: 10 };
   for (let i = 0; i < seconds * 60; i++) {
@@ -114,12 +116,12 @@ if (finds) {
   for (let depth = 0; depth <= 12; depth++) {
     const sea = { giant: { kind: fish[depth], width: 4 } };
     for (let i = 0; i < (depth === 12 ? 60 : 18) * 60; i++) {
-      const events = i === (depth === 12 ? 156 : 0) ? [{ kind: "arrived" }] : [];
+      const events = i === (depth === 12 ? crownFrames : 0) ? [{ kind: "arrived" }] : [];
       if (depth === 12 && i === 0) events.push({ kind: "won" });
       if (i === 420 && depth < 12) events.push({ kind: "cross", to: 1 });
       if (i === 780 && !depth) events.push({ kind: "cross", to: 2 });
       const place = depth === 12 || i < 420 ? 0 : !depth && i >= 780 ? 2 : 1;
-      const phase = depth < 12 ? "running" : i < 156 ? "pulling" : "rests";
+      const phase = depth < 12 ? "running" : i < crownFrames ? "pulling" : "rests";
       frames.push([{ phase, depth, since: i / 60, place, sea, you, view, creatures: [], giant: {} }, events]);
     }
   }
@@ -139,7 +141,7 @@ if (finds) {
   for (let to = 0; to <= 12; to++) {
     const sea = { giant: { width: 4 }, places: [] };
     const arrive = 12 + Math.ceil(VIEW.pulls * lasts(to) * 60);
-    for (let i = 0; i < (lasts(to) > 1 || to === 12 ? 360 : 240); i++) {
+    for (let i = 0; i < (lasts(to) > 1 ? 360 : 240); i++) {
       const events = i === 0 ? [{ kind: "start" }] : [];
       if (to === 12 && i === 12) events.push({ kind: "won" });
       if (i === 12) events.push(...(to ? [{ kind: "pull" }, { kind: "evolve", to }] : [{ kind: "cross", to: 2 }]));
@@ -315,6 +317,19 @@ try {
     });
     const [early, snap, other, between, pop] = check;
     assert(early < .001 && snap > .1 && other < snap / 3 && between < .001 && pop > .05, String(check));
+    // A fish still outside the lips can keep them open. No second gulp
+    // has arrived yet when the body sends the first snap.
+    const among = await page.evaluate(async () => {
+      const ctx = new OfflineAudioContext(1, 48000, 48000), mix = window.sound.score(ctx, true);
+      const scene = { ...window.framesToPlay[0][0], phase: "waiting" };
+      const meal = { row: 0, weight: .5, colour: 1, isFeast: false };
+      mix.hear(0, scene, [{ ...meal, kind: "gulp", of: "gummy", x: 0 }]);
+      mix.hear(.19, scene, [{ ...meal, kind: "snap", isAmong: true }]);
+      mix.hear(.41, scene, [{ ...meal, kind: "pop" }]);
+      const pcm = (await ctx.startRendering()).getChannelData(0);
+      return pcm.subarray(.18 * ctx.sampleRate).reduce((peak, v) => Math.max(peak, Math.abs(v)), 0);
+    });
+    assert(among < .001);
     const beats = kind => frames.flatMap(([, events], i) => i >= 13 * 60 && i < 16 * 60 && events.some(e => e.kind === kind) ? [i / 60] : []);
     const level = at => 10 * Math.log10((energy(at, .04, 0) + energy(at, .04, 1)) / (.08 * rate));
     const levels = beats("snap").map(level), pops = beats("pop"), content = beats("content");
@@ -425,9 +440,22 @@ try {
     const win = frames.findIndex(([, events]) => events.some(e => e.kind === "won")) / 60;
     const level = (t, length) => 10 * Math.log10((energy(t, length, 0) + energy(t, length, 1)) / (2 * length * rate));
     const gap = level(win + .135, .08), breath = level(win + .32, .18);
-    const crown = loudness(win, 2.6), evening = loudness(win + 5, 5);
-    console.log("Storm break, breath in dBFS", gap, breath, "crown, evening in LUFS", crown, evening);
-    assert(gap < -65 && breath > gap && crown < -21 && Math.abs(evening + 29) <= 1);
+    const after = kind => frames.findIndex(([, events], i) => i / 60 >= win && events.some(e => e.kind === kind)) / 60 - win;
+    const duration = after("arrived"), settled = after("evolved");
+    assert(Math.abs(duration - 4.03) < .02 && Math.abs(settled - 2.45) < .02);
+    const crown = loudness(win, duration), evening = loudness(win + 5, 5);
+    const meter = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", String(win), "-t", "6", "-i", path, "-af", "ebur128", "-f", "null", "-"]);
+    const windows = Array.from(String(meter.stderr).matchAll(/ M:\s*(-?[\d.]+)/g), m => Number(m[1]));
+    // Each report ends a 400 ms window, starting with a report at 100 ms.
+    const crest = Math.max(...windows), when = (windows.indexOf(crest) - 1) / 10;
+    console.log("Storm break, breath in dBFS", gap, breath, "crown, evening in LUFS", crown, evening, "momentary", crest, "at", when);
+    assert(gap < -65 && breath > gap && crown <= -17 && Math.abs(evening + 29) <= 1);
+    assert(crest <= -17 && Math.abs(when - 2.22) < .12);
+    const tail = windows.slice(Math.ceil(settled * 10) + 2);
+    assert(tail.length > 30 && Math.min(...tail) > -33 && tail.every((n, i) => !i || n < tail[i - 1] + 1));
+    const last = frames.findLastIndex(([, events]) => events.some(e => e.kind === "arm" && e.state === "bitten")) / 60;
+    const clip = spawnSync("ffmpeg", ["-y", "-hide_banner", "-ss", String(last - .35), "-i", path, "-af", "afade=t=in:d=0.08", path.replace("kraken", "ending")]);
+    assert.equal(clip.status, 0, String(clip.stderr));
   }
   if (evolve) {
     const levels = [loudness(.2, 2.6)];
@@ -441,13 +469,14 @@ try {
         const power = t => 10 * Math.log10((energy(t, .2, 0) + energy(t, .2, 1)) / (.4 * rate));
         const envelope = Array.from({ length: Math.floor((duration - .2) * 60) + 1 }, (_, frame) => power(at + frame / 60));
         const crest = Math.max(...envelope), when = envelope.indexOf(crest) / 60 + .1;
-        console.log(change.to, "opens", opens, "200 ms peak at", when, "arrives", duration, "peak and tail in dBFS", crest, envelope.at(-1));
-        assert(Math.abs(when - opens) < .2 && envelope.at(-1) < crest - 9);
+        console.log(change.to, "evolved", opens, "200 ms peak at", when, "arrives", duration, "peak and tail in dBFS", crest, envelope.at(-1));
+        const target = change.to === 12 ? 2.22 : opens;
+        assert(Math.abs(when - target) < .2 && envelope.at(-1) < crest - 9);
       }
     }
     console.log("Crossing and all twelve forms in LUFS", levels);
     const great = [4, 7, 10], small = levels.filter((_, i) => i && i < 12 && !great.includes(i));
-    assert(levels[12] < -21 && levels[12] > -26);
+    assert(levels[12] <= -17 && levels[12] > -24);
     assert(small.every(n => Math.abs(n + 19) < .8));
     assert(great.every(i => Math.abs(levels[i] + 17) < .8));
     assert(levels[0] + 3 < Math.min(...small));
