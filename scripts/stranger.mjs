@@ -11,13 +11,13 @@ page.on("pageerror", (e) => console.log("ERROR", String(e).slice(0, 300)));
 await page.goto(`${server.url}?still&new&seed=${seed}&runs=0${process.env.DEPTH ? `&depth=${process.env.DEPTH}` : ""}${process.env.OPEN ? `&open=${process.env.OPEN}` : ""}`), await page.waitForFunction(() => window.gulp), await page.addScriptTag({ content: code }), await page.addStyleTag({ content: "* { transition: none !important; animation: none !important }" });
 await page.evaluate((seed) => {
   const { rules, step, draw } = window.gulp, { truth } = rules, { player, learner } = window.hands;
-  let run = 0, by = player(learner(0), seed), time = 0, texts = "", fits = new Map();
+  let run = 0, by = player(learner(0), seed, false), time = 0, texts = "", fits = new Map();
   window.go = (seconds) => {
     const log = [], say = (what) => log.push(`${time.toFixed(1)} [run ${run + 1}, level ${truth.depth + 1}.${truth.place + 1}, ${truth.you.width.toFixed(2)}] ${what}`);
     for (const end = time + seconds; time < end; time += 1 / 60) {
       const was = truth.phase, events = step(1 / 60, by(rules, 1 / 60)), kindOf = (id) => truth.creatures.find((o) => o.id === id)?.kind;
       if (time > end - 1.2) draw(1 / 60, events);
-      if (was === "over" && truth.phase !== "over") run++, (by = player(learner(run), seed + run)), say("begins again");
+      if (was === "over" && truth.phase !== "over") run++, (by = player(learner(run), seed + run, false)), say("begins again");
       for (const e of events) if (!["gulp", "sip", "press", "takes", "start"].includes(e.kind) && !(e.kind === "dash" && e.state !== "begins")) say(`${e.kind} ${e.state ?? ""} ${e.of ?? kindOf(e.by ?? e.id ?? e.on) ?? ""}${e.kind === "over" ? ` size ${e.size.toFixed(3)}` : ""}`);
       const now = [...document.querySelectorAll("#page > div")].filter((d) => getComputedStyle(d).opacity > 0.5 && !["size", "pearls"].includes(d.className.split(" ")[0])).map((d) => d.className.split(" ")[0] + ": " + d.textContent.trim()).join(" | ");
       if (now !== texts) (texts = now), say(`WORDS ${now || "(none)"}`);
