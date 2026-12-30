@@ -8,7 +8,8 @@ import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import * as browsers from "./silent.mjs";
 const args = process.argv.slice(2), text = (key, usual) => (args.includes(`--${key}`) ? args[args.indexOf(`--${key}`) + 1] : usual), seconds = Number(text("seconds", 150)), seed = Number(text("seed", 7)), only = text("size", ""), depth = Number(text("depth", 0)), dashes = args.includes("--dashes");
-const MOST = { kB: 145, script: 4, slow: 16, late: 8, ready: 1500, first: 50, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
+/** `kB`: 145 until the freeze on a phone in 0.1.1. Since then every part of the game catches its own faults (src/guard.ts), and that is worth more than the last kilobytes. */
+const MOST = { kB: 147, script: 4, slow: 16, late: 8, ready: 1500, first: 50, desk: 5, phone: 4 }, SIZES = { desk: [1440, 900, 2], phone: [390, 844, 3] };
 const { output: [{ code }] } = await (await rolldown({ input: "tests/hands.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "hands" });
 const server = await serve(), browser = await browsers.chromium.launch();
 let isOver = false;

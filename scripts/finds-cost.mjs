@@ -4,7 +4,7 @@ import { rolldown } from "rolldown";
 import { serve } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const { LIST } = await import("../src/finds/list.ts"), asked = LIST.filter(({ id, load }) => load && (!process.argv[2] || process.argv[2].split(",").includes(id)));
-const MOST = { kB: 145, desk: 5, phone: 4 }, { output: [{ code }] } = await (await rolldown({ input: "tests/finders.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "finders" }), server = await serve(), browser = await chromium.launch();
+const MOST = { /* As in budget.mjs. */ kB: 147, desk: 5, phone: 4 }, { output: [{ code }] } = await (await rolldown({ input: "tests/finders.ts", platform: "browser", logLevel: "silent" })).generate({ format: "iife", name: "finders" }), server = await serve(), browser = await chromium.launch();
 let isOver = false;
 const tell = (what, much, most, unit = "ms") => { const bad = most && much > most; isOver ||= bad; console.log(`${bad ? "OVER " : "ok   "}${what.padEnd(52)}${much.toFixed(2).padStart(8)}${most ? ` of ${most}` : ""} ${unit}`); };
 try {
