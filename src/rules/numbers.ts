@@ -99,7 +99,7 @@ export const GIANT = {
   /** Free water between you and it, in your widths. */
   beside: 1.6,
   /** As soon as it fits it rests: so far beyond the edge of the picture, over the ground (in its widths), and never farther from you than `most`. It glides there so fast, and nobody hunts you as near as `calm`. */
-  off: 1.7, over: 0.62, /** So many of your widths over the ground is the tail of one that stands. */ below: 1.8, /** So far from the edge of a roof. */ free: 4, most: 75, settles: 4.5, calm: 11, /** It never stands on its head on its way there: its nose is at most so far down, as an angle. */ tips: 0.4,
+  off: 1.7, over: 0.62, /** So many of your widths over the ground is the tail of one that stands. */ below: 1.8, /** So far from the edge of a roof. */ free: 4, /** So much room there is behind its tail, in your widths. */ room: 1.7, most: 75, settles: 4.5, calm: 11, /** It never stands on its head on its way there: its nose is at most so far down, as an angle. */ tips: 0.4,
   stretch: 2.4,
   /** One that is beaten can be had as soon as it is so near to its bed, in its widths. */
   sunk: 1.1,

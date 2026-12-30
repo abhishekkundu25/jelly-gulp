@@ -37,12 +37,12 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
   Object.assign(world, { truth, make, knows, leads: (to: "place" | "sea") => leads(to, truth), flow: (x: number, y: number, out: [number, number]) => giant.push(x, y, out) });
   const crowd = createCrowd(world), giant = createGiant(world), level = createLevel(world), places = createPlaces(world, crowd, lens.high), lesson = createLesson(world, crowd), boost = createBoost(world), tell = (event: GameEvent): void => { world.told.push(event), lesson.hears(event); };
   type Later = NonNullable<typeof parts.later>;
-  let swarm: ReturnType<Later["createSwarm"]> | null = null, tables: ReturnType<Later["createTables"]> | null = null, ice: ReturnType<Later["createIce"]> | null = null, kraken: ReturnType<Later["createKraken"]> | null = null, waters: ReturnType<Later["createWaters"]> | null = null;
+  let swarm: ReturnType<Later["createSwarm"]> | null = null, tables: ReturnType<Later["createTables"]> | null = null, ice: ReturnType<Later["createIce"]> | null = null, kraken: ReturnType<Later["createKraken"]> | null = null, waters: ReturnType<Later["createWaters"]> | null = null, tail: ReturnType<Later["createTail"]> | null = null;
   function joins(): void {
     const { later } = parts;
     if (!later || kraken) return;
     const roofs = (tables = later.createTables(world));
-    swarm = later.createSwarm(world), waters = later.createWaters(world, tell), ice = later.createIce(world, () => roofs.near, crowd.goes), kraken = later.createKraken(world, { tell, eats: (one) => (gulp(one), hold(EAT.greatHolds)), swallows: (one) => swallowed(one), beaten: (one) => giant.takes(one) });
+    tail = later.createTail(world), swarm = later.createSwarm(world), waters = later.createWaters(world, tell), ice = later.createIce(world, () => roofs.near, crowd.goes), kraken = later.createKraken(world, { tell, eats: (one) => (gulp(one), hold(EAT.greatHolds)), swallows: (one) => swallowed(one), beaten: (one) => giant.takes(one) });
   }
   let led = 0, looksTo = 0, looksFor = 0, looked = 0;
   let you: Me, bellies = 0, isLeft = false, fills = 0, holds = 0, holdsLong = 1, slowly = 1, sips = 0, rise = 0, newly = 0, hurries = 0, solids: readonly Solid[] | null = null;
@@ -145,7 +145,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     let open = 0;
     if (one.fit === "sock" && !you.sockOf) {
       // Its tail, seen from your mouth.
-      const tailX = mouthX - one.half * one.width * noseX(one), tailY = mouthY - one.half * one.width * noseY(one), near = Math.hypot(tailX, tailY), isBehind = Math.abs(wrap(you.heading - one.heading)) < SOCK.aside, isStill = you.side === one.side && you.turning > SWIM.through * you.heavy;
+      const tailX = mouthX - one.half * one.width * noseX(one), tailY = mouthY - one.half * one.width * noseY(one), near = Math.hypot(tailX, tailY), isBehind = Math.abs(wrap(you.heading - one.heading)) < SOCK.aside, isStill = you.side === one.side && you.turning > SWIM.through * you.heavy && (one !== giant.body || !one.stands || one.turning > SWIM.through * one.heavy);
       if (isBehind) open = clamp(1 - (near / w - SOCK.near) / 1.4);
       // Not while you still turn round: in the middle of that your two sides would change places under the skin.
       if (isBehind && isStill && near < SOCK.near * w * wide + 0.12 * one.width) {
@@ -361,7 +361,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     if (isRunning) { level.step(h), lesson.step(h); const was = truth.place; places.step(h, !truth.inside && !you.sockOf); if (truth.place > was && truth.place === truth.sea.places.length - 1) giant.comes(); }
     slowly += ((isGiant ? 0.15 : you.sockOf ? SOCK.others : 1) - slowly) * ease(h, 0.12 + 0.5 * newly), others(h, slowly), isRunning && (kraken?.step(h) || giant.step(h)), crowd.step(h, !isRunning || !!truth.inside || isGiant, lesson.now);
     if (rushed?.mood === "sleepy" && !you.sockOf) level.learns(LEVEL.dodged);
-    apart(h), guarded("the shoal", () => swarm?.step(h), undefined), guarded("the roofs", () => (tables ? tables.step(h, swarm?.hides ?? false, newly) : void (world.isHidden = world.isOut)), undefined), knocks(), isRunning && drinks(h);
+    apart(h), guarded("the shoal", () => swarm?.step(h), undefined), guarded("the roofs", () => (tables ? tables.step(h, swarm?.hides ?? false, newly) : void (world.isHidden = world.isOut)), undefined), tail?.(giant.isReady ? giant.body : null, wish, h), knocks(), isRunning && drinks(h);
     let open = 0;
     // To swim is to play: nobody has to press for a new run. Only one that was left waits for that, or for `New`.
     if (truth.phase === "waiting" && !isLeft) {

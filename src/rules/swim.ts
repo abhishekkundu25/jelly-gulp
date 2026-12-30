@@ -74,9 +74,9 @@ export function face(one: Swims, angle: number, dt: number, most = SWIM.most / o
   lies(one, Math.cos(one.heading), Math.sin(one.heading), dt);
 }
 
-/** Somebody who stands: it glides to any side with its nose up as far as `stands`, and only turns round. For whoever comes from below it points up. */
-export function upright(one: Swims, stands: number, dt: number): void {
-  const was = one.pitch, side = Math.abs(one.vx) > 0.3 ? Math.sign(one.vx) : one.side;
+/** Somebody who stands: it glides to any side with its nose up as far as `stands`, and only turns round. For whoever comes from below it points up. `looks`: the side that it turns to, when that is not the one it glides to. */
+export function upright(one: Swims, stands: number, dt: number, looks = 0): void {
+  const was = one.pitch, side = looks || (Math.abs(one.vx) > 0.3 ? Math.sign(one.vx) : one.side);
   one.turning -= dt, lies(one, side, 0, dt), one.pitch = was + (stands - was) * ease(dt, 0.4), one.tipping = one.bend = 0, one.heading = one.side > 0 ? one.pitch : Math.PI - one.pitch;
 }
 

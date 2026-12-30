@@ -16,7 +16,14 @@ export function createGiant(world: World) {
   /** From there on away from you the first place without a roof near it. */
   const freeFrom = (x: number): number => { for (let i = 0; i < 12 && solidsIn(truth, x - 9, x + 9).some((one) => Math.abs(one.x - x) < one.long + GIANT.free); i++) x += 3 * side; return x; };
   /** Where it lies down: a sea may have beds that everybody sees (`Stand.isBed`), then at the next one out of sight, else anywhere. */
-  const bedFrom = (x: number): number => bedOf(lookIn(truth.sea, truth.sea.places.length - 1), x, side)?.x ?? freeFrom(x);
+  const bedFrom = (x: number): number => { const at = bedOf(lookIn(truth.sea, truth.sea.places.length - 1), x, side)?.x; return at === undefined ? freeFrom(x) : roomBehind(at); };
+  /** What still stands there from the place before may reach to its tail: then it lies a little farther on beside its bed, so that you get behind it. */
+  const roomBehind = (x: number): number => {
+    const { width, half = HALF, stands } = truth.sea.giant, long = half * width + GIANT.room * world.you.width, y = lies(x), solid = stands ? [] : solidsIn(truth, x - 24, x + 24).filter(({ under, thick }) => under < y + width && under + thick > y - 0.5 * width);
+    let more = 0;
+    while (more < 9 && solid.some((one) => { const off = side * (one.x - x) - more; return off < one.long && off > -long - one.long; })) more += 0.5;
+    return x + side * (more < 9 ? more : 0);
+  };
   /** Its bed is on the ground just out of sight, where you swim to. Whoever is there already glides down to it. */
   function rest(): void {
     const { you } = world, { view } = truth, large = truth.sea.giant.width;
@@ -42,7 +49,9 @@ export function createGiant(world: World) {
     const toX = bed - side * 0.35 * large * aside, toY = lies(bed) + 0.35 * large * aside * (dy < 0 ? -0.3 : 1) + 0.05 * Math.sin(1.1 * one.age), wayX = toX - one.x, wayY = toY - one.y, way = Math.hypot(wayX, wayY) || 1e-6, fast = Math.min(GIANT.settles, 1.1 * way);
     one.vx += ((wayX / way) * fast - one.vx) * ease(dt, 0.6), one.vy += ((wayY / way) * fast - one.vy) * ease(dt, 0.6), one.x += one.vx * dt, one.y = clamp(one.y + one.vy * dt, 0.45 * large, truth.tall - 0.45 * large), one.heavy = heavyOf(large, one.half);
     // On its way it looks where it goes, and at rest to its side.
-    if (one.stands) upright(one, one.stands, dt), one.speed = 0.5;
+    // One that stands turns to the side that you show when you have been drawn to its tail (tail.ts): straight up from below nobody can change theirs.
+    // (`upright` goes with `turn`, which counts the time of a turn. Here it goes alone.)
+    if (one.stands) one.turning += dt, upright(one, one.stands, dt, world.isDrawn ? you.side : 0), one.speed = 0.5;
     else if (way > 1.5 * large) { const up = clamp(Math.asin(clamp(one.vy / (Math.hypot(one.vx, one.vy) || 1), -1, 1)), -GIANT.tips, GIANT.tips); face(one, wayX >= 0 ? up : Math.PI - up, dt); }
     else one.vx *= 1 - ease(dt, 2), face(one, side > 0 ? 0 : Math.PI, dt), one.speed = 0.5;
   }

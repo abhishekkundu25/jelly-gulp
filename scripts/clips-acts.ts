@@ -69,5 +69,15 @@ export const ACTS: readonly Act[] = [
   { name: "18-duck-found", says: "A rubber duck swims on the water: you leap at it from below, and it has its moment. Event: it is found.", depth: 3, width: 1.1, seed: 9, find: "duck", room: 0.6, clip: [2.5, 3.5], rows: [[-0.13, "it is found"]], hand: () => { let hand: ReturnType<typeof finder> | null = null; return ({ rules, finds }) => (hand ??= finder("good", 5, () => finds.watch.now, undefined, true))(rules, 1 / 60); }, is: on((event) => event.kind === "find" && event.state === "found" && event.id === "duck") },
   { name: "19-next-place", says: "You have outgrown the meadow: the next place of the same level begins around you. Event: the border is crossed.", width: 1.58, seed: 7, clip: [2.5, 4], rows: [[-0.05, "the border"]], hand: plays_("good", 7), is: on(({ kind }) => kind === "cross") },
   { name: "20-phone", says: "A phone, held upright: a finger steers, and you swim and eat. Event: a meal.", width: 1.2, seed: 9, page: [390, 844], clip: [4, 4], rows: [[-0.13, "a bite"]], hand: plays_("finger", 9), is: () => { let n = 0; return ({ events }) => events.some(({ kind }) => kind === "gulp") && ++n === 6; } },
+  // Somebody who does not know of the tail: first to where one is above the great fish, a little before its middle, and then straight at that.
+  ...([["29-aims-at-the-crocodile", 3, "crocodile"], ["30-aims-at-the-seahorse", 1, "seahorse"]] as const).map(([name, depth, of]): Act => (
+    { name, says: `You do not know that the ${of} can only be had from behind, and swim straight at the middle of it. You come to lie there, drift along it to its tail, and swim into that. Event: you have its tail.`, depth, width: 1.83, seed: 7, clip: [5.5, 1.5], rows: [[-4, "at its middle"], [-2, "along it"], [-0.4, "its tail"]], room: 0.1, it: giant, isBoth: true,
+      hand: () => { const by = HANDS.good!(7); let isThere = false; return ({ rules, truth, time }) => {
+        const one = giant(truth), { you } = truth;
+        if (!one || truth.giant.state !== "rests" || you.sockOf) return you.sockOf ? null : by(rules, 1 / 60);
+        const x = one.x + (depth === 1 ? 3.6 : 0.8 * truth.giant.side), y = one.y + (depth === 1 ? 0.6 : 4.6);
+        isThere ||= Math.hypot(you.x - x, you.y - y) < 0.8;
+        return isThere ? to(truth, one.x + 0.2 * Math.sin(3 * time), one.y + 0.15 * Math.cos(2 * time)) : to(truth, x, y);
+      }; }, is: on((event, truth) => event.kind === "sock" && event.state === "begins" && isGiant(truth, event.id)) })),
 ];
 export { plays, visitOf };
