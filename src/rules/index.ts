@@ -1,3 +1,4 @@
+import type { Solid } from "../seas/stands.ts";
 import { FORMS, lasts } from "../contract.ts";
 import { blames, guarded } from "../guard.ts";
 import type { GameEvent, KindId, Kept, Rules, Truth, Wish, You } from "../contract.ts";
@@ -44,7 +45,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     swarm = later.createSwarm(world), waters = later.createWaters(world, tell), ice = later.createIce(world, () => roofs.near, crowd.goes), kraken = later.createKraken(world, { tell, eats: (one) => (gulp(one), hold(EAT.greatHolds)), swallows: (one) => swallowed(one), beaten: (one) => giant.takes(one) });
   }
   let led = 0, looksTo = 0, looksFor = 0, looked = 0;
-  let you: Me, bellies = 0, isLeft = false, fills = 0, holds = 0, holdsLong = 1, slowly = 1, sips = 0, rise = 0, newly = 0, hurries = 0;
+  let you: Me, bellies = 0, isLeft = false, fills = 0, holds = 0, holdsLong = 1, slowly = 1, sips = 0, rise = 0, newly = 0, hurries = 0, solids: readonly Solid[] | null = null;
 
   function begin(from: number): void {
     (now = from), (world.random = dice(from)), (creatures.length = 0), (last = quickly = 0), (lastMeal = bumped = pressed = -9), (isPressed = false), (world.rest = 0), (fails = 0);
@@ -131,13 +132,13 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       const along = dx * cos + dy * sin, aside = dy * cos - dx * sin, gap = Math.hypot(along - clamp(along, EAT.tail * w, EAT.head * w), aside) - EAT.thick * w - half;
       if (gap < (along > 0.2 * w ? EAT.before : EAT.around) * w * wide) {
         // It comes along with you, round the outside and into the mouth.
-        const isBeside = along < 0.4 * w, toX = isBeside ? along + w : EAT.mouth * w, toY = isBeside ? (Math.sign(aside) || 1) * (EAT.thick * w + 0.6 * half) : 0, away = Math.hypot(toX - along, toY - aside) || 1e-6, by = Math.min(1, (EAT.sucks * w * dt) / away), x = (toX - along) * by, y = (toY - aside) * by;
+        const isBeside = along < 0.4 * w, toX = isBeside ? along + w : EAT.mouth * w, toY = isBeside ? (Math.sign(aside) || 1) * (EAT.thick * w + 0.6 * half) : 0, away = Math.hypot(toX - along, toY - aside) || 1e-6, by = Math.min(1, (EAT.sucks * w * dt * (1 - newly)) / away), x = (toX - along) * by, y = (toY - aside) * by;
         one.x += you.vx * dt + x * cos - y * sin, one.y += you.vy * dt + x * sin + y * cos, one.vx = you.vx, one.vy = you.vy, one.isDrawn = true, one.isBehind = false;
         return 1;
       }
       const draws = EAT.draws * w * wide;
       if (ahead < 0.35 || off - half > draws) return 0;
-      const pull = EAT.pull * quick(w) * (1 - (off - half) / draws) * dt;
+      const pull = EAT.pull * (1 - newly) * quick(w) * (1 - (off - half) / draws) * dt;
       one.x -= (mouthX / off) * pull, one.y -= (mouthY / off) * pull;
       return clamp(1.3 * (1 - (off - half) / draws));
     }
@@ -246,14 +247,14 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     slowly += (0.3 - slowly) * ease(h, 0.12), swim(you, null, h), others(h, slowly);
     truth.now = Math.max(truth.now, mix(size, real(after), smooth(0, VIEW.swells, way)));
     truth.size = Math.max(truth.size, mix(size, real(after), smooth(0, VIEW.swells, way)));
-    parts.later?.clears(world, giant.body, after, smooth(0, 0.5, way), h), rise -= rise * ease(h, 0.3);
+    solids ??= parts.later?.awaits(truth.next!, you.x, after) ?? [], parts.later?.drifts(world, giant.body, solids, after, way, h), rise -= rise * ease(h, 0.3);
     truth.pull = lens.pull(lasts(truth.depth + 1) > 1 ? clamp((way - VIEW.waits) / (1 - VIEW.waits)) : way, you, after, truth.tall + rise, truth.next!);
     if (way < 1) return;
     // One is there: all numbers become small again, and the picture stays.
     const by = you.width;
     // Everybody has one true size, so whoever is near stays, as large as it was.
     for (let i = creatures.length - 1; i >= 0; i--) { const one = creatures[i]!; if (one.heldBy || one === giant.body) { creatures.splice(i, 1); continue; } for (const key of ["x", "y", "vx", "vy", "speed", "width", "offX", "offY", "pushX", "pushY"] as const) one[key] /= by; one.rests /= by, one.hunts = false, one.isPast = true, one.prey = 0, one.mood = "swims", one.part = 0; }
-    you.x /= by, you.y /= by, you.vx /= by, you.vy /= by, you.speed /= by, you.width = you.full = you.like = 1, you.safe = 1.5, newly = 1, rise /= by, boost.begin();
+    you.x /= by, you.y /= by, you.vx /= by, you.vy /= by, you.speed /= by, you.width = you.full = you.like = 1, you.safe = 1.5, newly = 1, solids = null, rise /= by, boost.begin();
     truth.juice = null, lens.shrink(by), crowd.shrink(by), (last = -1), (you.row = 0);
     pressed = -9, truth.unit = real(by), truth.sea = truth.next!, within(truth.sea), truth.next = null, truth.depth++, places.begin(1), truth.pull = 1, truth.phase = "running", truth.since = 0;
     giant.begin(), joins(), ice?.begin(), swarm?.begin(), tell({ kind: "arrived" }), (truth.depth === ALL || (open < ALL && truth.depth >= open)) && rests();
@@ -357,7 +358,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     if (!truth.inside && !world.isOut && (you.y < low || you.y > (truth.sea.isOpen ? truth.tall : high))) you.y = clamp(you.y, low, truth.sea.isOpen ? truth.tall : high), you.vy *= 0.8;
     const rushed = creatures.find(({ mood }) => mood === "rushes");
     if (isRunning) { level.step(h), lesson.step(h); const was = truth.place; places.step(h, !truth.inside && !you.sockOf); if (truth.place > was && truth.place === truth.sea.places.length - 1) giant.comes(); }
-    slowly += ((isGiant ? 0.15 : you.sockOf ? SOCK.others : 1) - slowly) * ease(h, 0.12), others(h, slowly), isRunning && (kraken?.step(h) || giant.step(h)), crowd.step(h, !isRunning || !!truth.inside || isGiant, lesson.now);
+    slowly += ((isGiant ? 0.15 : you.sockOf ? SOCK.others : 1) - slowly) * ease(h, 0.12 + 0.5 * newly), others(h, slowly), isRunning && (kraken?.step(h) || giant.step(h)), crowd.step(h, !isRunning || !!truth.inside || isGiant, lesson.now);
     if (rushed?.mood === "sleepy" && !you.sockOf) level.learns(LEVEL.dodged);
     apart(h), guarded("the shoal", () => swarm?.step(h), undefined), guarded("the roofs", () => (tables ? tables.step(h, swarm?.hides ?? false, newly) : void (world.isHidden = world.isOut)), undefined), knocks(), isRunning && drinks(h);
     let open = 0;
@@ -401,7 +402,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       Object.assign(truth, parts.later?.watersOf(truth)), waters?.sings();
       truth.springs = parts.later?.springsOf(truth.sea, truth.view.x - truth.view.wide, truth.view.x + truth.view.wide, truth.time, 1.1);
       for (let n = 0; n < steps && time > 0; n++) tick(wish);
-      truth.dark = parts.later?.darkOf(truth);
+      truth.dark = parts.later?.darkOf(truth, truth.next ? smooth(0.3, 0.95, truth.since / (VIEW.pulls * lasts(truth.depth + 1))) : 0, time);
       const { told } = world;
       world.told = [];
       return told;

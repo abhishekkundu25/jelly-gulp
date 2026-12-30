@@ -288,8 +288,8 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
       if (clouds?.count) splats.send("eachPlace", clouds.place, 4, 4 * clouds.count).send("eachDye", clouds.dye, 4, 4 * clouds.count), gpu.strips(splatPass, splats, 4, clouds.count);
       shared["uDark"]!.value = dark?.much ?? 0;
       if (dark) drawGlow(dark.lamps, lamps);
-      // The light around what fits is only a glimmer there, as long as no lamp is near.
-      const dimmed = (some: readonly Patch[]): readonly Patch[] => (dark ? some.map((one) => ({ ...one, much: one.much * (0.18 + 0.20 * dark.at(one.x, one.y)), takes: 0.5 * (one.takes ?? 0) })) : some);
+      // The light around what fits is only a glimmer there, as long as no lamp is near. Between a dark sea and a light one it goes over from the one into the other.
+      const dims = Math.min(1, (dark?.much ?? 0) / 0.6), dimmed = (some: readonly Patch[]): readonly Patch[] => (dark ? some.map((one) => ({ ...one, much: one.much * mix(1, 0.18 + 0.20 * dark.at(one.x, one.y), dims), takes: (1 - 0.5 * dims) * (one.takes ?? 0) })) : some);
       gpu.into(net, { keep: true }), gpu.draw(netPass, 3), drawGlow([...dimmed(around(under, pixel)), ...dimmed(around(all, pixel)), ...around(self, pixel), ...(clouds ? shines(clouds) : []), ...(flashes?.patches ?? [])]);
       gpu.into(behind, { keep: true }), gpu.draw(water, 3), draw(far, distant), gpu.draw(ground, 3);
       gpu.into(rays, { keep: true }), gpu.draw(raysPass, 3);

@@ -9,9 +9,12 @@ import type { Drawn } from "./draw.ts";
 export function createShoals() {
   /** Beside where it is, and how it lies. */
   const known = new Map<number, { x: number; y: number; pitch: number; roll: number; seen: number }>();
-  let turn = 0;
+  let turn = 0, before = 0;
   return (all: Drawn[], who: readonly Creature[], large: readonly Drawn[], { x: atX, y: atY, width: wide }: Drawn, reach: number, dt: number): void => {
     turn++;
+    // In a new sea all is so many times smaller at once, and so is this.
+    if (wide < 0.7 * before) for (const is of known.values()) is.x *= wide / before, is.y *= wide / before;
+    before = wide;
     const its = who.map(({ id, pitch, roll }) => { let is = known.get(id); if (!is) known.set(id, (is = { x: 0, y: 0, pitch, roll, seen: turn })); is.seen = turn; return is; }), dark = large.filter(({ cold }) => cold > 0.5);
     for (const [i, one] of all.entries()) {
       const is = its[i]!, { speed, width, pitch, roll } = who[i]!, far = Math.hypot(one.x - atX, one.y - atY) / wide, x = one.x + is.x, y = one.y + is.y, late = ease(dt, 0.001 + 0.10 * (0.4 + 1.2 * who[i]!.seed) * clamp(far - 1.1, 0, 4));
