@@ -3,11 +3,10 @@ body { margin: 0; position: fixed; inset: 0; overflow: hidden; touch-action: non
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
 #page { position: absolute; inset: 0; pointer-events: none; color: #fff; font: 600 17px/1.35 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; text-align: center; text-shadow: 0 1px 10px #0b5a7a88, 0 0 2px #0b5a7a66 }
 #page > div { position: absolute; left: 0; right: 0; opacity: 0; transition: opacity .25s }
-#page .size { isolation: isolate; top: max(14px, env(safe-area-inset-top)); font-size: 26px; font-variant-numeric: tabular-nums }
-/* A soft shade behind your size and your pearls, or they are lost before bright water. */
-#page .size::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -.2em; width: 5.2em; height: 2.7em; translate: -50% 0; border-radius: 1.6em; background: #06304a69; filter: blur(.6em) }
+/* A tight shade around your size and your pearls, or they are lost before bright water. A patch behind them looks like a smudge. */
+#page .size { top: max(14px, env(safe-area-inset-top)); font-size: 26px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #06304ad0, 0 0 5px #06304a99, 0 0 14px #06304a66 }
 #page .pearls { top: calc(max(14px, env(safe-area-inset-top)) + 38px); height: 12px }
-.pearls i { display: inline-block; width: 11px; height: 11px; margin: 0 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffe9f3 45%, #e7b9d6); box-shadow: 0 1px 4px #0b5a7a66; transition: transform .3s, opacity .3s }
+.pearls i { display: inline-block; width: 11px; height: 11px; margin: 0 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffe9f3 45%, #e7b9d6); box-shadow: 0 1px 3px #06304ab0, 0 0 7px #06304a66; transition: transform .3s, opacity .3s }
 .pearls[data-left="2"] i:nth-child(3), .pearls[data-left="1"] i:nth-child(n+2), .pearls[data-left="0"] i { transform: scale(.4); opacity: .3 }
 #page[data-phase^="running"] .size, #page[data-phase^="running"] .pearls { opacity: 1 }
 #page .first { top: 15%; transition: opacity .5s }

@@ -39,11 +39,10 @@ if (names.includes("first")) {
   let isOut = false;
   await page.route(/assets\/(?!index-|rules-|looks-|bodies-)/, async (route) => { while (!isOut) await new Promise((done) => setTimeout(done, 50)); await route.continue().catch(() => {}); });
   await page.addInitScript(clock), await page.goto(`${game.url}?new`), await open(page), await game.publish(), isOut = true;
-  // It goes on for a moment until it is closed, so what is kept may be a little more.
   const { says, waited, time, depth } = await plays(page), before = await run(page), after = await context.newPage();
   after.on("pageerror", (error) => errors.push(String(error).slice(0, 200)));
   await page.close({ runBeforeUnload: false }), await after.goto(game.url), await open(after);
-  const goes = await run(after), isKept = goes.place >= before.place && goes.full >= 0.97 * before.full && goes.size >= 0.97 * before.size;
+  const goes = await run(after), /* The old page plays on until it is closed, so one may have grown meanwhile. */ isKept = goes.place >= before.place && goes.full >= 0.97 * before.full && goes.size >= 0.97 * before.size;
   told("first", says && waited < SOON && depth === 0 && isKept && (await version(after)) === "new" && !errors.length, `${says ? `says so after ${waited.toFixed(1)} s of waiting, ${time.toFixed(0)} s into the game` : "NEVER SAYS SO"}; then the ${await version(after)} version, run ${isKept ? "kept" : "LOST"} ${JSON.stringify([before, goes])} ${errors}`);
   await ends();
 }

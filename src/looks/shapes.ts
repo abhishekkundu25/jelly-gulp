@@ -52,8 +52,18 @@ export interface Skin extends Required<Shape> {
   /** The same corners as `index`, but the body from its tail to its nose and the other eye last: nothing here has a depth, so its farther end has to come first. */
   readonly turned: Uint32Array;
 }
-/** Three corners at a time, the last three first. */
-const backwards = (index: readonly number[]): number[] => index.map((_, i) => index[index.length - 3 - 3 * Math.floor(i / 3) + (i % 3)]!);
+/** The corners in the order for somebody who looks the other way: see `Skin.turned`. Such a list is never spread into the arguments of a call: a phone has room for some 100,000 of them, where a computer has room for 700,000, and what is too long there throws. */
+function turns(index: readonly number[], from: number, to: number, one: number, other: number): Uint32Array {
+  // In some the body was put in after the eyes, and then a part of it stands there twice.
+  const turned = new Uint32Array(to + Math.max(0, one - to) + index.length - one);
+  let at = 0;
+  const takes = (begin: number, end: number): void => { for (let i = begin; i < end; i++) turned[at++] = index[i]!; };
+  takes(0, from);
+  // Three corners at a time, the last three first.
+  for (let i = to - 3; i >= from; i -= 3) takes(i, i + 3);
+  takes(to, one), takes(other, index.length), takes(one, other);
+  return turned;
+}
 const made = new Map<string, Skin>();
 /** A form as a shape 1 high, as the contract says, a little at a time. */
 export function* skinning(form: Form, tall: number, puffs = 0, fans = 0, rolls = false): Generator<void, Skin> {
@@ -63,7 +73,7 @@ export function* skinning(form: Form, tall: number, puffs = 0, fans = 0, rolls =
   const [one = index.length, other = one] = eyes.slice(-2);
   const scaled = Float32Array.from(position, (v) => v / tall);
   yield;
-  const turned = Uint32Array.of(...index.slice(0, from), ...backwards(index.slice(from, to)), ...index.slice(to, one), ...index.slice(other), ...index.slice(one, other));
+  const turned = turns(index, from, to, one, other);
   yield;
   const finish = Float32Array.from(place, (v, i) => (i % 4 === 0 && place[i + 1]! < 0.5) || (i % 4 === 2 && place[i - 1]! > 4.5) ? v / tall : v);
   yield;
@@ -81,9 +91,17 @@ export function makes(kind: string): boolean {
     const form = kind === "you" ? "0" : YOU.exec(kind)?.[1], id = lookOf(kind), { form: make, tall } = form ? youAs(Number(form)) : { form: kindOf(id).make, tall: kindOf(id).tall }, { puffs, spreads = 0, rolls, fans = rolls ? -1 : -spreads } = kindOf(id);
     making.set(name, (goes = skinning(make(), tall, puffs, fans, !!rolls)));
   }
-  const { done, value } = goes.next();
-  if (done) made.set(name, value), making.delete(name);
-  return !!done;
+  try {
+    const { done, value } = goes.next();
+    if (done) made.set(name, value), making.delete(name);
+    return !!done;
+  } catch (error) {
+    // Better a bean that swims than a picture that stands still.
+    making.delete(name);
+    if (name === "bean" || !made.has("bean")) throw error;
+    made.set(name, made.get("bean")!), console.error(`No shape for ${name}`, error);
+    return true;
+  }
 }
 /** Somebody who has lost some of its arms. Its body is the same, so the solver knows nothing of that. */
 export function armedOf(kind: LookId, arms: number): Skin {

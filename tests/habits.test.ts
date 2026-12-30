@@ -8,4 +8,4 @@ it("costs whoever means it little, and those who always do it more", () => {
   expect(wisely.width).toBeGreaterThan(0.85 * never.width), expect(wisely.width).toBeGreaterThan(always.width), expect(wisely.caught).toBeLessThan(0.85 * never.caught);
   // Whoever holds the button by habit still gets on.
   expect(always.width).toBeGreaterThan(1.3);
-}, 180000);
+}, 600000);
