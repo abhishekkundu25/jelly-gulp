@@ -6,7 +6,7 @@ import type { Swimmer, World } from "./world.ts";
 
 /** Lengths in widths of whoever it is about, seconds. */
 export const DARK = {
-  /** How far your own light goes, how much more with each form, and so many times as far from the moon on (docs/levels.md). */
+  /** How far your own light goes, how much more with each form, and so many times as far from the moon on. */
   yours: 3.5, grows: 0.05, moon: 7, moonly: 1.4,
   /** Eyes of those who hunt: always a glint, and a lamp as soon as they want something. */
   eyes: { reach: 0.75, much: 0.40, hunts: 1.9, burns: 1.15 },

@@ -2,7 +2,7 @@ import type { Sea } from "../contract.ts";
 import { LANDS } from "./lands.ts";
 import { food, pair, sea, first, second } from "./place.ts";
 
-// The levels from the fourth on. What else swims in them walks on from the ones before (hands-on.ts). Who is new and what only this level has: docs/levels.md.
+// The levels from the fourth on. What else swims in them walks on from the ones before (hands-on.ts).
 
 /** Grape soda in the last light: columns of bubbles lift one, jets throw one out of the water, and there hang sweets in the air. */
 const sodaSprings = sea("soda-springs", "Soda Springs", pair(
