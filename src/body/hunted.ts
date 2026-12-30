@@ -1,0 +1,97 @@
+import type { Bodies, GameEvent, Truth } from "../contract.ts";
+import { clamp, mix, smooth, wrap } from "../core.ts";
+import type { Body } from "./body.ts";
+
+// What one sees of a hunter and you beside what the rules say: how it misses you, how you get in through its lips, and how you bite off a light. It is fetched while one plays the first place.
+
+/** How far you are drawn aside, how far turned, how much of your size there is; and who misses you, and how far that one is drawn aside. */
+export interface Aside { x: number; y: number; turns: number; fits: number; past: number; pastX: number; pastY: number; gate: Bodies["aside"]["gate"]; bite: Bodies["aside"]["bite"] }
+
+/** Seconds from the bite to the belly, for the eye: the rules are quicker. */
+const ENTERS = 0.40;
+/** Where one sits in a belly, as a part of its length, and which ways one pushes, one after the other: to its back, down, to whoever looks. */
+const IN = 0.36, PUSHES = [0.3, 2.9, 1.2, 5.9, 3.5, 1.9];
+/** Seconds from the bite until the light is off its rod, and until that hangs still again. */
+const PINCHES = 0.13, SWINGS = 1.0;
+/** How far around you there is something of you, from nose to tail, and around the head of a hunter, in widths. So much water is between them. */
+const YOURS = [[0.06, 0.26], [0.3, 0.44], [0.55, 0.36], [0.78, 0.28], [1, 0.30]] as const, HEAD = [[0.12, 0.30], [0.28, 0.36]] as const, WATER = 0.12;
+
+export function createHunted(drawn: Aside) {
+  /** The last push from inside. */
+  const push = { x: 0, y: 0, age: 9 };
+  /** Who has swallowed you, how long since, where you were before its lips and beside them, how wide it is in there, and how far you have to turn. */
+  const entry = { by: 0, age: 9, along: 0, aside: 0, room: 0, turn: 0 };
+  /** The lure that you have just bitten: whose, how long since, where it hangs beside that one, and how far its rod was bowed as you pinched off the light. */
+  const lure = { id: 0, age: 9, x: 0, y: 0, bowX: 0, bowY: 0 };
+  let pushes = 0;
+
+  /** Whoever rushes past you without getting you is drawn as far aside as there has to be for a thin line of water between its head and you. */
+  function passes({ you, creatures, inside }: Truth, me: Body, bodyOf: (id: number) => Body | undefined, dt: number): void {
+    const one = inside ? undefined : creatures.find(({ mood, heldBy }) => mood === "rushes" && !heldBy), its = one && bodyOf(one.id);
+    if (its && drawn.past !== one.id) drawn.past = one.id, drawn.pastX = drawn.pastY = 0;
+    let x = 0, y = 0;
+    if (its) {
+      type Round = readonly [x: number, y: number, radius: number];
+      const [frontX, frontY] = its.place(0), [tailX, tailY] = me.place(1), [rootX, rootY] = me.place(0.8), round = (body: Body, [s, r]: readonly [number, number], width: number): Round => { const [atX, atY] = body.place(s); return [atX, atY, r * width]; };
+      const head: Round[] = [[its.skin.lips ? its.lipX : frontX, its.skin.lips ? its.lipY : frontY, 0.20 * its.width], ...HEAD.map((at) => round(its, at, its.width))], yours: Round[] = [...YOURS.map((at) => round(me, at, you.width)), [2 * tailX - rootX, 2 * tailY - rootY, 0.30 * you.width]];
+      for (let n = 0; n < 4; n++) {
+        let most = 0, byX = 0, byY = 0;
+        for (const [headX, headY, wide] of head) for (const [atX, atY, reach] of yours) {
+          const dx = headX - drawn.pastX + x - atX, dy = headY - drawn.pastY + y - atY, far = Math.hypot(dx, dy) || 1, lacks = wide + reach + WATER * you.width - far;
+          if (lacks > most) most = lacks, byX = (dx / far) * lacks, byY = (dy / far) * lacks;
+        }
+        if (!most) break;
+        x += byX, y += byY;
+      }
+      const less = Math.min(1, (0.9 * you.width) / (Math.hypot(x, y) || 1));
+      x *= less, y *= less;
+    }
+    const soon = 1 - Math.exp(-dt / (its ? 0.03 : 0.16));
+    drawn.pastX += (x - drawn.pastX) * soon, drawn.pastY += (y - drawn.pastY) * soon;
+  }
+
+  /** You have bitten the light of somebody: its rod bows into your small open mouth, the light stays there, and the rod whips back. */
+  function bites({ creatures }: Truth, me: Body, events: readonly GameEvent[], dt: number): void {
+    for (const event of events) if (event.kind === "bait") { const one = creatures.find(({ id }) => id === event.id); if (one) Object.assign(lure, { id: one.id, age: 0, x: event.x - one.x, y: event.y - one.y }); }
+    drawn.bite = null;
+    if ((lure.age += dt) > SWINGS) return;
+    const one = creatures.find(({ id }) => id === lure.id), after = lure.age - PINCHES, { looks } = me, opens = smooth(0, 0.05, lure.age) * smooth(0.06, 0, after), swings = after < 0 ? smooth(0, 0.8 * PINCHES, lure.age) : Math.cos(17 * after) * Math.exp(-after / 0.17);
+    if (one && after < 0) lure.bowX = me.lipX - one.x - lure.x, lure.bowY = me.lipY - one.y - lure.y;
+    if (opens > looks.open) looks.open = opens, looks.gape = 0.17;
+    drawn.bite = { id: lure.id, x: lure.bowX * swings, y: lure.bowY * swings, lit: one && after < 0 ? 1 - 0.8 * smooth(-0.06, 0, after) : 0 };
+  }
+
+  /** Into somebody's belly: tail first, so that you look out until the end and ahead in there. You turn to the lips, get through them bit by bit, narrow as they are, and unfold. In there every press is a push against the skin, now here, now there. */
+  function enters({ you, inside }: Truth, me: Body, host: Body, events: readonly GameEvent[], dt: number): void {
+    for (const event of events) if (event.kind === "press") {
+      const turn = PUSHES[pushes++ % PUSHES.length]!;
+      host.poke(IN + 0.16 * Math.sin(2.4 * pushes), turn, 1), push.x = Math.sin(turn + 9 * pushes) * 0.5, push.y = Math.cos(turn), push.age = 0, me.poke(0.1, 0, -0.4);
+    }
+    const hasLips = !!host.skin.lips, [frontX, frontY] = host.place(0), [behindX, behindY] = host.place(0.14), mouthX = hasLips ? host.lipX : frontX, mouthY = hasLips ? host.lipY : frontY, ahead = Math.hypot(frontX - behindX, frontY - behindY) || 1, outX = (frontX - behindX) / ahead, outY = (frontY - behindY) / ahead;
+    if (entry.by !== inside!.by) {
+      const x = you.x + drawn.x - mouthX, y = you.y + drawn.y - mouthY;
+      Object.assign(entry, { by: inside!.by, age: 0, along: x * outX + y * outY, aside: y * outX - x * outY, turn: 0, room: Math.max(...host.skin.radius) });
+    }
+    const goes = (entry.age += dt) / ENTERS, there = smooth(0, 0.26, goes), through = smooth(0.12, 0.92, goes), small = Math.min(1, Math.max(0.42, (2.6 * Math.min(host.narrow, 0.25) * host.width) / you.width));
+    drawn.fits = mix(1, small, there) * mix(1, 1 / small, smooth(0.78, 1.5, goes)), host.passes = smooth(0.05, 0.25, goes) * smooth(0.92, 0.72, goes);
+    if (hasLips) host.looks.open = Math.max(host.looks.open, smooth(0.96, 0.82, goes));
+    const size = (0.5 * you.width * drawn.fits) / host.width, much = push.age < 0.4 ? Math.sin(Math.PI * clamp(push.age / 0.26)) : 0, [bellyX, bellyY] = host.place(IN), room = Math.max(0.05, 0.42 - 0.75 * size) * host.width;
+    // Along the way out of its mouth: first to before the lips, then to the belly. And beside that.
+    const deep = Math.hypot(bellyX - mouthX, bellyY - mouthY) || 1, along = mix(mix(entry.along, 0.42 * me.long * drawn.fits, there), -deep, through), down = clamp(-along / deep), aside = entry.aside * (1 - there);
+    host.within = down <= 0 ? null : { s: mix(0.04, IN, down), up: 0.10 * push.y * much, radius: Math.min(0.46, 1.04 * size) }, host.strain += (inside!.presses / inside!.needs - host.strain) * (1 - Math.exp(-dt / 0.06));
+    drawn.x = mix(mouthX + outX * Math.max(0, along) - outY * aside, bellyX + push.x * much * room, down) - you.x, drawn.y = mix(mouthY + outY * Math.max(0, along) + outX * aside, bellyY + push.y * much * room, down) - you.y;
+    entry.turn += wrap(Math.atan2(outY, you.roll < 0 ? -outX : outX) - you.pitch - entry.turn), drawn.turns = entry.turn * smooth(0, 0.32, goes) * smooth(1.7, 0.9, goes);
+    const [inX, inY] = host.place(0.45);
+    drawn.gate = { x: mouthX, y: mouthY, outX, outY, wide: 0.92 * Math.max(0.10, host.throat, Math.min(host.narrow, 0.25)) * host.width, much: there, cut: 1.6 * you.width * (1 - there), isOpen: goes < 1.05, room: [inX, inY, 0.95 * entry.room * host.width, 0.50 * host.long] };
+  }
+
+  return {
+    step(truth: Truth, me: Body, bodyOf: (id: number) => Body | undefined, events: readonly GameEvent[], dt: number): void {
+      const host = truth.inside && bodyOf(truth.inside.by), less = Math.exp(-dt / 0.08);
+      push.age += dt, bites(truth, me, events, dt);
+      if (host) enters(truth, me, host, events, dt);
+      else drawn.gate = null, drawn.turns *= less, drawn.x *= less, drawn.y *= less, entry.by = 0, drawn.fits += (1 - drawn.fits) * (1 - less);
+      passes(truth, me, bodyOf, dt);
+    },
+  };
+}

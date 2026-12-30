@@ -21,6 +21,8 @@ in float vNear;
 in vec2 vLips;
 in vec4 vShade;
 in float vEnd;
+uniform vec4 uRoom; // below 0 in z: a rod, and how much darker whoever holds it is
+in float vGate; // below 0: beyond the lips through which it goes
 uniform int uPart; // 0 all of it, 1 only the near half of the lips, which lies before what goes in, 2 only its eyes, which lie before everything
 flat in vec2 vInner;
 flat in vec3 vTorn;
@@ -61,7 +63,11 @@ void show(vec3 light, float alpha) {
   // Water lies before what stands there, and the more the deeper a rock goes down.
   if (vHeart.w < 0.0) alpha *= smoothstep(1.0, 0.90, vLook.w);
   if (vHeart.w < 0.0) light = mix(light, waterAt(uView.y + vAt.y), vFinish.y < 0.1 && vFinish.x > 1.5 ? max(vLook.w, vFinish.x - 2.0) : vLook.w);
-  outColor = vec4(developed(inDark(light, vAt, burns)) * alpha, alpha);
+  light = inDark(light, vAt, burns);
+#ifdef SOLVED
+  if (uRoom.z < -1.0 && uDark > 0.0) light = mix(light, shadeAt(uView.y + vAt.y), (-1.0 - uRoom.z) * smoothstep(uRoom.w + 0.10, uRoom.w, vRest.y));
+#endif
+  outColor = vec4(developed(light) * alpha, alpha);
 #endif
 }
 
@@ -115,6 +121,9 @@ void main() {
 #ifdef SOLVED
   // Only where one is going to see them.
   vec2 torn = (what < 0.75 ? n.z > 0.0 : vTorn.z > 0.0) ? cracksAt(vRest, vTorn.y, vTorn.z) : vec2(0.0, 1.0);
+#ifdef SOLVED
+  if (vGate < 0.0) discard;
+#endif
   if (torn.y < 0.0 || (uPart == 1 && (vMouth.x < 0.02 || vNear < -0.06 || what > 0.2) && what < 4.5) || (uPart == 2 && (what < 2.5 || what > 4.5))) discard;
 #endif
   // What grows up from the ground ends at the waves, or it would be a wall in the sky.

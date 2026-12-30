@@ -73,6 +73,6 @@ export default defineConfig({
     target: "es2023",
     chunkSizeWarningLimit: 700,
     // Four files that arrive one after the other on a slow line. Each is something to eat (src/page/loading). Those of the later levels (looks/deep, looks/lands) come when they are near, what you become (looks/later) and the juice of a burst (water/juice) right after the start.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "rules", test: /src\/(core|contract|late|rules\/(?!later|swarm|ice|springs|kraken|currents|dark)|seas\/(?!later|bars|levels|lands|rounds|place|soda|whole|coral|kelp))/ }, { name: "looks", test: /src\/(looks\/(?!deep|lands|flyer|later|(?:pool|gummy|kinds|shark|whale|corsair|eel|pearl|ring|bottle|parasol|star|lochie|carp|silver)\.ts)|picture\/)/ }, { name: "bodies", test: /src\/(body\/|water\/(?!juice|layer-later|spring|stream|song))/ }] } } },
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "rules", test: /src\/(core|contract|late|rules\/(?!later|swarm|ice|springs|kraken|currents|dark)|seas\/(?!later|bars|levels|lands|rounds|place|soda|whole|coral|kelp))/ }, { name: "looks", test: /src\/(looks\/(?!deep|lands|flyer|later|shoals|(?:pool|gummy|kinds|shark|whale|corsair|eel|pearl|ring|bottle|parasol|star|lochie|carp|silver)\.ts)|picture\/)/ }, { name: "bodies", test: /src\/(body\/(?!hunted)|water\/(?!juice|layer-later|spring|stream|song))/ }] } } },
   },
 });
