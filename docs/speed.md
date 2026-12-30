@@ -61,3 +61,10 @@ Each of these was built and measured in one of the three, and lost.
 
 ## Open between two lessons
 The snake had single pictures of 160 ms from new buffers at the end of a long round. Pudding Panic takes new ones for each picture and won by it. Which is right here is measured before it is built.
+
+What a phone taught us (an iPhone 15, 0.1.1, where the picture stood still for up to 5.8 s):
+
+- A phone has room for some 100,000 arguments in one call, a computer for 700,000. A list whose length nobody knows is never spread into a call.
+- Whatever fails, fails alone (`src/guard.ts`): a creature that cannot think leaves the sea, one that cannot be drawn is left out, and water, bodies, finds, sound and words each fail by themselves. Each fault is told once.
+- `node scripts/small.mjs` plays all levels, all finds and the fight in WebKit with the room of a phone.
+- A shape goes to the chip once, whichever way it looks, and one part of it with each picture.

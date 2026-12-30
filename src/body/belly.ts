@@ -46,7 +46,7 @@ export class Belly {
       one.vx *= quiet, one.vy *= quiet, place.u += one.vx * dt, place.v += one.vy * dt;
       // The wall of the belly.
       const roomU = Math.max(0.06, 0.50 - 0.4 * is), roomV = Math.max(0.05, 0.36 - 0.45 * is), out = Math.hypot(place.u / roomU, place.v / roomV);
-      if (out > 1) { place.u /= out, place.v /= out; const n = [place.u / roomU ** 2, place.v / roomV ** 2] as const, long = Math.hypot(...n) || 1, hits = (one.vx * n[0] + one.vy * n[1]) / long; if (hits > 0) one.vx -= (1.3 * hits * n[0]) / long, one.vy -= (1.3 * hits * n[1]) / long; }
+      if (out > 1) place.u /= out, place.v /= out;
       this.goes(one, body, by, mx + w * (place.u * ax + place.v * ox + 1.6 * body.lags[0].at), my + w * (place.u * ay + place.v * oy + 1.6 * body.lags[1].at));
     }
   }
@@ -59,17 +59,18 @@ export class Belly {
     const nose = smooth(0, meets, pulls), tail = smooth(0.1, 1, pulls) ** 0.8, high = mix(one.size, Math.min(one.size, one.most * 1.3), nose), deep = (0.10 + 0.32 * Math.min(high, 0.5)) * smooth(meets, 1, pulls);
     const end = (part: number, goes: number, into: number): readonly [number, number] => {
       const x = by.x + one.fromX + part * w * one.size * one.long * Math.cos(turn) - headX, y = by.y + one.fromY + part * w * one.size * one.long * Math.sin(turn) - headY, off = wrap(Math.atan2(y, x) - front) * (1 - goes), far = Math.hypot(x, y) / w;
-      // The head is thicker beside its lips than before them.
-      const least = LIPS + (0.10 + 0.5 * high) * smooth(0, 0.6, Math.abs(off)), r = w * mix(far, Math.max(least, mix(far, LIPS, goes)), smooth(0, 0.3, goes));
+      // The head is thicker beside its lips than before them. Whoever is behind it already stays there, and does not come out again on its way.
+      const least = LIPS + (0.10 + 0.5 * high) * smooth(0, 0.6, Math.abs(off)), r = w * mix(far, Math.max(Math.min(least, far), mix(far, LIPS, goes)), smooth(0, 0.3, goes));
       return [headX + r * Math.cos(front + off) + into * w * wayX, headY + r * Math.sin(front + off) + into * w * wayY];
     };
     const [noseX, noseY] = end(0.5, nose, deep), [tailX, tailY] = end(-0.5, tail, -0.02), is = Math.hypot(noseX - tailX, noseY - tailY) / w;
     // Where the two ends pass each other one looks at it from before, and there it has no way.
-    one.turn += wrap(Math.atan2(noseY - tailY, noseX - tailX) - one.turn) * (pulls < 1 ? Math.min(1, 4 * is) : 0), one.isOut = pulls < 0.7 * meets;
-    const thick = Math.min(high * Math.min(1.15, Math.sqrt((one.size * one.long) / Math.max(0.12, is))), mix(high, 0.38, nose)), settles = smooth(0, 0.45, down), x = 0.5 * (noseX + tailX), y = 0.5 * (noseY + tailY);
+    one.turn += wrap(Math.atan2(noseY - tailY, noseX - tailX) - one.turn) * (pulls < 1 ? Math.min(1, 4 * is) : 0), one.isOut = pulls < 0.9 * meets;
+    // As it turns one sees it shorter, but never as a needle.
+    const seen = Math.max(0.55 * one.size * one.long * (1 - pulls), 0.12, is), thick = Math.min(high * Math.min(1.15, Math.sqrt((one.size * one.long) / seen)), mix(high, 0.38, nose)), settles = smooth(0, 0.45, down), x = 0.5 * (noseX + tailX), y = 0.5 * (noseY + tailY);
     // It keeps its volume, as far as the opening lets it.
     one.width = w * mix(thick, Math.min(one.size, 0.40), settles), one.x = mix(x, inX, down ** 0.85), one.y = mix(y, inY, down ** 0.85);
-    const much = mix(Math.max(0.12, is) / (thick * one.long), 1, settles);
+    const much = mix(seen / (thick * one.long), 1, settles);
     one.pull = [much * Math.cos(one.turn), much * Math.sin(one.turn)];
   }
 }

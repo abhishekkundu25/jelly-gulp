@@ -184,6 +184,8 @@ export interface Current { readonly id: number; readonly from: number; readonly 
 export interface Song { readonly x: number; readonly y: number; readonly since: number }
 
 export const FORMS = 12;
+/** So many times as long as usual one takes to become the so many-th form: the great ones, Veil, Moon and King, are moments of their own. */
+export const lasts = (form: number): number => (form > 3 && form % 3 === 1 ? 1.55 : 1);
 
 /** Told once, in the step in which it happens. */
 export type GameEvent =
@@ -200,7 +202,7 @@ export type GameEvent =
    * The true beats of a gulp, which the bodies tell and not the rules (`Bodies.beats`): `snap`, the lips close behind the meal, about 0.15 s after `gulp`, and `pop`,
    * it bursts in the belly, about 0.25 s later. In a row both come quicker. `weight` is how large it was for you, 0 a bean, 1 as large as you.
    */
-  | { readonly kind: "snap" | "pop"; readonly row: number; readonly weight: number; readonly colour: number; readonly isFeast: boolean }
+  | { readonly kind: "snap" | "pop"; readonly row: number; readonly weight: number; readonly colour: number; readonly isFeast: boolean ; /** With a snap: the lips stay open for another one that is there already. */ readonly isAmong?: boolean }
   /** After a whole shoal one more gulp, long and happy, with closed eyes: `row` tells how many there were before. */
   | { readonly kind: "content"; readonly row: number }
   /** You have become the so many-th form, told by the bodies too, when all of it is there. */
@@ -518,7 +520,7 @@ export interface Picture {
   /** Before the first picture: makes a little more of what will be needed, and tells how much of it is there, up to 1. Whatever is made only when it is seen comes late. */
   prepare(): number;
   /** Somebody has come who was not there at the beginning: the chip gets its shape before anyone sees it. */
-  meets(kind: KindId): void;
+  meets(kind: KindId): boolean;
   /** Fetches what only later levels draw. What it gives makes a little of that ready with each call, and is true when all is there. */
   more(): Promise<() => boolean>;
   /** Off while pictures come seldom on purpose, which says nothing about the device. */

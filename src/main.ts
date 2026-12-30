@@ -10,6 +10,7 @@ import { createPicture } from "./picture/index.ts";
 import { ALL, OPEN, seaOf } from "./seas/index.ts";
 import { createReady, startsWith } from "./ready.ts";
 import { createRules, SMALL } from "./rules/index.ts";
+import { guarded } from "./guard.ts";
 import { until } from "./late.ts";
 import { loadLater } from "./rules/parts.ts";
 import { createSound } from "./sound/index.ts";
@@ -85,14 +86,14 @@ for (const name of ["pagehide", "visibilitychange"]) document.addEventListener(n
 function step(dt: number, wish?: Wish | null): readonly GameEvent[] {
   const { truth } = rules, events = rules.step(dt, wish === undefined ? hand.wish(dt, truth, picture.toSea) : wish);
   // What the bodies told the last time goes to the water.
-  water.step(dt, truth, [...events, ...bodies.beats]), bodies.step(dt, truth, events);
+  guarded("the water", () => water.step(dt, truth, [...events, ...bodies.beats]), undefined), guarded("the bodies", () => bodies.step(dt, truth, events), undefined);
   isFed ||= events.some(({ kind }) => kind === "gulp");
   if (events.some(({ kind }) => kind === "arrived" || kind === "start")) void ready.ahead(truth, seedOf());
   // The loading screen shows what you are the next time, also without a net.
   if (truth.form && events.some(({ kind }) => kind === "arrived")) new Image().src = `./you/${truth.form}.webp`;
   if (isWhole) ready.goes(PLAYS);
-  const all: GameEvent[] = [...events, ...bodies.beats, ...(finds?.step(dt, truth, events) ?? []), ...(signs.hasHint ? [{ kind: "hint" } as const] : [])];
-  sound.hear(truth, all), signs.show(dt, truth, all);
+  const all: GameEvent[] = [...events, ...bodies.beats, ...guarded("the finds", () => finds?.step(dt, truth, events) ?? [], []), ...(signs.hasHint ? [{ kind: "hint" } as const] : [])];
+  guarded("the sound", () => sound.hear(truth, all), undefined), guarded("the words", () => signs.show(dt, truth, all), undefined);
   // Whoever closes the page now goes on at the beginning of this sea, too.
   if (events.some(({ kind }) => kind === "over" || kind === "rests")) (kept.run = rules.keep()), save(kept);
   return all;
@@ -146,11 +147,13 @@ function frame(now: number): void {
   picture.setPace(!rests && !isPaused);
   const dt = last < 0 ? 1 / 60 : Math.min(LONGEST, (now - last) / 1000);
   last = now;
-  if (finds?.shelf.turns()) return (isStale = true), picture.draw({ bodies, water, ...finds.scene(dt) });
+  if (finds?.shelf.turns()) return (isStale = true), guarded("the shelf", () => picture.draw({ bodies, water, ...finds!.scene(dt) }), undefined);
   // A picture that stands is drawn once.
   if (isPaused) return isStale ? ((isStale = false), draw(0)) : undefined;
   if (dt <= 0) return;
-  draw(dt, step(dt));
+  // What fails in one of them is over with that, and the next picture comes all the same.
+  const events = guarded("the rules", () => step(dt), []);
+  guarded("the picture", () => draw(dt, events), undefined);
   // After the picture, so that nothing of it can be on it.
   if (phase !== "pulling" && !rules.truth.inside) ready.goes(PLAYS, isFed || now - opened > 1000 * HUNGRY);
 }

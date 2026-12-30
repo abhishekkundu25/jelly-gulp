@@ -14,7 +14,7 @@ import { createWatch } from "./watch.ts";
  * The 24 finds: who is about in the level where one is, and the shelf with all of them. All of it is fetched after the first picture.
  * `meets` gives a shape to the chip.
  */
-export function createFinds({ page, rules, isFirst, meets }: { readonly page: HTMLElement; readonly rules: Rules; readonly isFirst: boolean; readonly meets: (kind: string) => void }) {
+export function createFinds({ page, rules, isFirst, meets }: { readonly page: HTMLElement; readonly rules: Rules; readonly isFirst: boolean; readonly meets: (kind: string) => boolean }) {
   const kept = load(), here = new Map<string, Find>(), asked = new Set<string>(), ready = new Set<string>();
   /** What is still to be made, a shape at a time: one every few pictures, and more of them while one looks at the shelf. */
   const jobs: (() => void)[] = [], SELDOM = 5, MUCH = 5;
@@ -23,7 +23,8 @@ export function createFinds({ page, rules, isFirst, meets }: { readonly page: HT
     for (const [id, kind] of Object.entries(kinds)) {
       // Its shape, a millisecond at a time, and then the chip gets it.
       const goes = (): void => { const start = performance.now(); while (!makes(id)) if (performance.now() - start > 1) return void jobs.unshift(goes); };
-      take(id, kind), jobs.push(goes, () => meets(id));
+      const sends = (): void => { if (!meets(id)) jobs.unshift(sends); };
+      take(id, kind), jobs.push(goes, sends);
     }
     if (done) jobs.push(done);
   }

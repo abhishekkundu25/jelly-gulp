@@ -1,4 +1,4 @@
-import { FORMS, type Creature, type GameEvent, type Truth } from "../contract.ts";
+import { FORMS, lasts, type Creature, type GameEvent, type Truth } from "../contract.ts";
 import { clamp, dice, mix, noseX, noseY, smooth } from "../core.ts";
 import { EAT, FIT } from "../rules/numbers.ts";
 import { follow, type Swing } from "./clock.ts";
@@ -89,7 +89,7 @@ export class Mine {
     const beatOf = ({ event: { row, colour, isFeast }, size }: Gulp) => ({ row, colour, isFeast, weight: clamp((size - 0.3) / 0.7) });
     for (const one of gulps) {
       one.age += dt;
-      if (!one.hasSnapped && one.age >= one.snap) one.hasSnapped = true, snaps.push(one), beats.push({ kind: "snap", ...beatOf(one) }), (this.since = 0), (this.size = one.size), (this.row = one.event.row), (this.isFed ||= one.size > 0.75), (this.isShoal ||= one.event.row + 1 >= SHOAL);
+      if (!one.hasSnapped && one.age >= one.snap) one.hasSnapped = true, snaps.push(one), (this.since = 0), (this.size = one.size), (this.row = one.event.row), (this.isFed ||= one.size > 0.75), (this.isShoal ||= one.event.row + 1 >= SHOAL);
       if (!one.hasPopped && one.age >= one.pop) one.hasPopped = true, pops.push(one), beats.push({ kind: "pop", ...beatOf(one) });
     }
     while (gulps[0]?.hasPopped) gulps.shift();
@@ -98,7 +98,7 @@ export class Mine {
     // Open as long as something comes or is on its way through, and it does not shut between the many of a shoal.
     const coming = gulps.filter(({ hasSnapped }) => !hasSnapped), isBusy = !!inside || phase === "pulling" || !!you.sockOf, goesOn = coming.length > 0 || soonest < (this.way > 0.3 ? 0.42 : MOUTH.sees), isWanted = !isBusy && (goesOn || this.since < 0.11);
     // The many of a shoal are one long mouthful: the lips give a little with each, shut once behind the last one, and that one wave runs down for all of them.
-    for (const one of snaps) one.isAmong = goesOn;
+    for (const one of snaps) one.isAmong = goesOn, beats.push({ kind: "snap", ...beatOf(one), isAmong: goesOn });
     this.among += (Number(goesOn) - this.among) * (1 - Math.exp(-dt / 0.03));
     this.way = clamp(this.way + (isWanted ? dt / MOUTH.opens : -dt / (isBusy ? 0.1 : MOUTH.closes)));
     const most = Math.max(half * Number(soonest < 0.42), ...coming.map((one) => 0.5 * one.size));
@@ -118,7 +118,7 @@ export class Mine {
 
     // You grow up within a sea, and after its great fish you become something new.
     const { self } = this, was = self.part, changes = phase === "pulling" && depth < FORMS ? pulls - EVOLVES.begins : -1;
-    self.form = Math.min(FORMS, depth), self.part = clamp(changes / EVOLVES.goes);
+    self.form = Math.min(FORMS, depth), self.part = clamp(changes / (EVOLVES.goes * lasts(depth + 1)));
     // Little by little with each meal, and a good step with each place.
     const { length } = sea.places, wide = clamp((you.width - 1) / (sea.giant.width / FIT.sock - 1)), grown = length > 1 ? mix(wide, place / (length - 1), STEPS) : wide;
     if (phase === "running") self.grown += (grown - self.grown) * (1 - Math.exp(-dt / 0.45));

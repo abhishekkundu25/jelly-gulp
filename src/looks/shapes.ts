@@ -103,13 +103,15 @@ export function makes(kind: string): boolean {
     return true;
   }
 }
-/** Somebody who has lost some of its arms. Its body is the same, so the solver knows nothing of that. */
-export function armedOf(kind: LookId, arms: number): Skin {
-  const { limbs, tall } = kindOf(kind), name = `${kind} with ${arms}`;
-  let skin = made.get(name);
-  if (!skin) { const goes = skinning(limbs![1](arms), tall); for (let is = goes.next(); ; is = goes.next()) if (is.done) { made.set(name, (skin = is.value)); break; } }
-  return skin;
+/** Somebody who has lost some of its arms. Its body is the same, so the solver knows nothing of that. Made a little further for so many milliseconds: true when it is there. */
+export function arms(kind: LookId, left: number, much: number): boolean {
+  const name = `${kind} with ${left}`, { limbs, tall } = kindOf(kind), start = performance.now();
+  if (made.has(name)) return true;
+  if (!making.has(name)) making.set(name, skinning(limbs![1](left), tall));
+  do { const { done, value } = making.get(name)!.next(); if (done) return made.set(name, value), making.delete(name), true; } while (performance.now() - start < much);
+  return false;
 }
+export const armedOf = (kind: LookId, left: number): Skin => { arms(kind, left, Infinity); return made.get(`${kind} with ${left}`)!; };
 /** The skin of a kind at rest, the same one each time. The solver binds its lattice to it. */
 export function shapeOf(kind: string): Skin {
   while (!makes(kind));

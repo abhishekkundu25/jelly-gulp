@@ -1,3 +1,4 @@
+import { guarded } from "../guard.ts";
 import bodied from "../body/bodied.glsl?raw";
 import cracks from "../body/cracks.glsl?raw";
 import mouth from "../body/mouth.glsl?raw";
@@ -26,7 +27,7 @@ import wetFragment from "./shaders/wet.frag.glsl?raw";
 import swims from "./shaders/swims.glsl?raw";
 import solvedVertex from "./shaders/solved.vert.glsl?raw";
 import { createSelf, type Self } from "./self.ts";
-import { armedOf, isMade, kindOf, lookOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
+import { armedOf, arms as makesArms, isMade, kindOf, lookOf, LOOKS, shapeOf, type LookId } from "./shapes.ts";
 
 /** The one sign of the game, the same in all seas. `gold`: 1 it fits, -1 it is about as large as you. `cold`: it is larger. `tail`: only that is gold. */
 export interface Sign { readonly gold: number; readonly cold: number; readonly tail: number }
@@ -83,6 +84,8 @@ class Many {
   told = -1; made = -1;
   readonly mesh = new Mesh();
   count = 0;
+  /** For somebody who looks the other way: the same points in another order. */
+  constructor(other?: Many) { if (other) this.mesh.shares(other.mesh); }
   private numbers = Object.fromEntries(PARTS.map((part) => [part, new Float32Array(64)])) as Record<Part, Float32Array>;
   add(own: Record<Part, readonly number[]>): void {
     const i = 4 * this.count++;
@@ -148,9 +151,10 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
     const name = `${kind}${arms < 0 ? "" : ` with ${arms}`}${isTurned ? " turned" : ""}`;
     let one = many.get(name);
     if (!one) {
-      const { position, normal, paint, finish, loose, index, turned } = arms < 0 ? shapeOf(kind) : armedOf(kind, arms);
-      many.set(name, (one = new Many()));
-      one.mesh.send("position", position, 3).send("normal", normal, 3).send("paint", paint, 4).send("finish", finish, 4).send("place", loose, 2).send("index", isTurned ? turned : index, 1);
+      const { position, normal, paint, finish, loose, index, turned } = arms < 0 ? shapeOf(kind) : armedOf(kind, arms), corners = isTurned ? turned : index;
+      if (isTurned) one = new Many(manyOf(kind, false, arms));
+      else (one = new Many()), one.mesh.send("position", position, 3).send("normal", normal, 3).send("paint", paint, 4).send("finish", finish, 4).send("place", loose, 2);
+      many.set(name, one), one.mesh.send("index", position.length < 3 * 65536 ? Uint16Array.from(corners) : corners, 1);
     }
     return one;
   };
@@ -174,22 +178,25 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
   /** The light of what fits swells and sinks softly, for eyes that do not tell gold from grey. */
   const breath = (seed: number): number => 0.84 + 0.16 * Math.sin((1.7 + 0.5 * seed) * (shared["uTime"]!.value as number) + 6.283 * seed);
   /** Those of a kind that follow each other go in one go, but for those that are solved. */
+  function next(all: readonly Drawn[], i: number, pass: typeof near): number {
+    const { kind, row, own, shows: fades = 1, part = 0 } = all[i]!, { tall: usual, shows, isWavy = false, arms = NO_ARMS, rolls = NO_ROLL, limbs, spreads = 0, fans = -spreads, heart: place, keeps: whole = 0, hides = false, light = VIOLET, night = NIGHT } = kindOf(kind), self = all[i]!.self, lit = self && mine.lit(self), tall = lit?.tall ?? usual, isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], left = limbs && all[i]!.arms !== undefined && all[i]!.arms! < limbs[0] ? all[i]!.arms! : -1, brighter = left < 0 ? 1 : 1 + 0.32 * (limbs![0] - left), some = left >= 0 ? manyOf(kind, all[i]!.isTurned ?? false, left) : self ? selfOf(self, all[i]!.isTurned ?? false) : manyOf(kind, all[i]!.isTurned ?? false), { lips } = shapeOf(kind);
+    // Whoever hides behind its colour drops that as it opens.
+    const keeps = hides ? whole * Math.max(0, 1 - 1.4 * (all[i]!.open ?? 0)) : whole;
+    some.count = 0;
+    do {
+      const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, startled = 0, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, light.map((v) => v * brighter) as unknown as Colour, (keeps ? 1 : 0.34) * cold) : DARK } = all[i]!;
+      const side = seed <= 1 && Math.cos(heading) < 0 ? -1 : 1, up = (side < 0 ? Math.PI - heading : heading) + tumbled;
+      some.add({ place: [x, y, width, roll], way: [Math.cos(up), Math.sin(up), seed <= 1 ? bend * roll : bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...(lit?.skin ?? dye), isWavy ? 2 + 0.4 * startled : isMe ? 1 : 0.4 * startled], heart: [...heart, seed] });
+    } while (++i < all.length && row === undefined && !self && all[i]!.kind === kind && all[i]!.row === undefined);
+    shared["uShimmer"]!.value = lit?.shimmer ?? NOTHING, shared["uTraits"]!.value = lit?.traits ?? NOTHING, shared["uOwnFins"]!.value = lit?.shines ?? 0, shared["uChange"]!.value = self?.part ? [self.part, 1] : [self?.rises ?? 0, 0.6], shared["uGift"]!.value = lit?.gift ?? DARK, shared["uTide"]!.value = self?.part && self.tide ? self.tide : (lit?.shimmer ?? NOTHING).slice(0, 3).map((v) => v * v);
+    shared["uArms"]!.value = arms, shared["uFans"]!.value = fans, shared["uRolls"]!.value = [rolls[0] / tall, rolls[1]], shared["uNight"]!.value = night, shared["uKeeps"]!.value = keeps ? [...light, keeps] : [0, 0, 0, 0], shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0], shared["uLips"]!.value = lips ? [...lips, 1] : [0, 0, 0, 0];
+    if (row !== undefined) shared["uPart"]!.value = part, shared["uGate"]!.value = all[i - 1]!.gate?.slice(0, 4) ?? NOTHING, shared["uGateHow"]!.value = all[i - 1]!.gate?.slice(4, 8) ?? NOTHING, shared["uRoom"]!.value = all[i - 1]!.gate?.slice(8) ?? (all[i - 1]!.bow ? [...all[i - 1]!.bow!, ROD] : NOTHING), shared["uBody"]!.value = row, shared["uShows"]!.value = fades, shared["uOwn"]!.value = own ?? DARK;
+    gpu.copies(row === undefined ? pass : solved, some.send(), some.count);
+    return i;
+  }
   function draw(all: readonly Drawn[], pass: typeof near): void {
-    for (let i = 0; i < all.length; ) {
-      const { kind, row, own, shows: fades = 1, part = 0 } = all[i]!, { tall: usual, shows, isWavy = false, arms = NO_ARMS, rolls = NO_ROLL, limbs, spreads = 0, fans = -spreads, heart: place, keeps: whole = 0, hides = false, light = VIOLET, night = NIGHT } = kindOf(kind), self = all[i]!.self, lit = self && mine.lit(self), tall = lit?.tall ?? usual, isMe = kind === "you", [hx, hy, size] = place ?? [0, 0, 1], left = limbs && all[i]!.arms !== undefined && all[i]!.arms! < limbs[0] ? all[i]!.arms! : -1, brighter = left < 0 ? 1 : 1 + 0.32 * (limbs![0] - left), some = left >= 0 ? manyOf(kind, all[i]!.isTurned ?? false, left) : self ? selfOf(self, all[i]!.isTurned ?? false) : manyOf(kind, all[i]!.isTurned ?? false), { lips } = shapeOf(kind);
-      // Whoever hides behind its colour drops that as it opens.
-      const keeps = hides ? whole * Math.max(0, 1 - 1.4 * (all[i]!.open ?? 0)) : whole;
-      some.count = 0;
-      do {
-        const { x, y, width, heading, tumbled = 0, roll, bend, beat, dye, startled = 0, gold, cold, tail, far, seed = 0.5, heart = place && cold > 0 ? mixed(DARK, light.map((v) => v * brighter) as unknown as Colour, (keeps ? 1 : 0.34) * cold) : DARK } = all[i]!;
-        const side = seed <= 1 && Math.cos(heading) < 0 ? -1 : 1, up = (side < 0 ? Math.PI - heading : heading) + tumbled;
-        some.add({ place: [x, y, width, roll], way: [Math.cos(up), Math.sin(up), seed <= 1 ? bend * roll : bend, beat], look: [gold > 0 ? gold * breath(seed) : gold, cold, tail * breath(seed), far], dye: [...(lit?.skin ?? dye), isWavy ? 2 + 0.4 * startled : isMe ? 1 : 0.4 * startled], heart: [...heart, seed] });
-      } while (++i < all.length && row === undefined && !self && all[i]!.kind === kind && all[i]!.row === undefined);
-      shared["uShimmer"]!.value = lit?.shimmer ?? NOTHING, shared["uTraits"]!.value = lit?.traits ?? NOTHING, shared["uOwnFins"]!.value = lit?.shines ?? 0, shared["uChange"]!.value = self?.part ? [self.part, 1] : [self?.rises ?? 0, 0.6], shared["uGift"]!.value = lit?.gift ?? DARK, shared["uTide"]!.value = self?.part && self.tide ? self.tide : (lit?.shimmer ?? NOTHING).slice(0, 3).map((v) => v * v);
-      shared["uArms"]!.value = arms, shared["uFans"]!.value = fans, shared["uRolls"]!.value = [rolls[0] / tall, rolls[1]], shared["uNight"]!.value = night, shared["uKeeps"]!.value = keeps ? [...light, keeps] : [0, 0, 0, 0], shared["uKind"]!.value = [1 / tall, 2 / tall, shows], shared["uHeart"]!.value = [hx / tall, hy / tall, size / tall, 0], shared["uLips"]!.value = lips ? [...lips, 1] : [0, 0, 0, 0];
-      if (row !== undefined) shared["uPart"]!.value = part, shared["uGate"]!.value = all[i - 1]!.gate?.slice(0, 4) ?? NOTHING, shared["uGateHow"]!.value = all[i - 1]!.gate?.slice(4, 8) ?? NOTHING, shared["uRoom"]!.value = all[i - 1]!.gate?.slice(8) ?? (all[i - 1]!.bow ? [...all[i - 1]!.bow!, ROD] : NOTHING), shared["uBody"]!.value = row, shared["uShows"]!.value = fades, shared["uOwn"]!.value = own ?? DARK;
-      gpu.copies(row === undefined ? pass : solved, some.send(), some.count);
-    }
+    // Whoever cannot be drawn is not there, and all others are.
+    for (let i = 0; i < all.length; ) i = guarded(`drawing ${all[i]!.kind}`, () => next(all, i, pass), i + 1);
   }
   /** Whoever carries a light before it (`Kind.lure`): that is drawn as the lantern that it looks like, exactly as those are that swim about, and nobody can tell one from the other. */
   const withLures = (all: readonly Drawn[]): readonly Drawn[] => !all.some(({ kind, seed = 0.5 }) => kindOf(kind).lure && seed <= 1) ? all : all.flatMap((one) => {
@@ -207,7 +214,7 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
     return [one, { ...plain, kind: "lantern", x: x + (one.bow?.[0] ?? 0), y: y + swings + (one.bow?.[1] ?? 0), width: size * width * Math.min(1.12, 0.4 + 0.6 * (one.lit ?? 1)), bend: 0, startled: 0, far: 0, dye: LURE, ...SIGNS.food }];
   });
   /** What each one throws into the water around it, and on what is near. What fits is a lamp, what is large takes light away. */
-  const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap(({ kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }) => {
+  const lightOf = (pixel: number, { kind, x, y, width, heading: asked, roll, gold, cold, tail, dye, heart, spine, part, seed = 0.5 }: Drawn): Patch[] => {
     if (seed > 1 || part) return [];
     // As it turns round its light turns with it, through level, and does not jump over to the other side.
     const sin = Math.sin(asked), heading = Math.asin(sin) * roll, tailX = roll * Math.sqrt(1 - sin * sin), { tall } = kindOf(kind), long = width / tall, out: Patch[] = [], more = Math.max(0.62 * width, 9 * pixel), own = dye.map((v) => v ** 2.2) as unknown as Colour, at = { x, y, way: heading };
@@ -221,7 +228,8 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
     if (tail < 0) out.push({ x: spine ? spine[0]! : x + 0.78 * long * tailX, y: spine ? spine[1]! : y + 0.78 * long * sin, way: heading, wide: 1.5 * width, high: 1.3 * width, light: GOLD, much: -1.25 * tail * breath(seed), takes: -0.5 * tail });
     if (tail > 0) out.push({ x: spine ? spine[4]! : x - 0.80 * long * tailX, y: spine ? spine[5]! : y - 0.80 * long * sin, way: spine ? Math.atan2(spine[3]! - spine[5]!, spine[2]! - spine[4]!) : heading, wide: Math.min(0.80 * long, 1.7 * width), high: 1.2 * width, light: GOLD, much: 1.25 * tail * breath(seed), takes: 0.5 * tail });
     return out;
-  });
+  };
+  const around = (all: readonly Drawn[], pixel: number): Patch[] => all.flatMap((one) => guarded(`the light of ${one.kind}`, () => lightOf(pixel, one), []));
   /** Juice in the water throws its colours on all that is near. Every sixth spot of it will do. */
   /** Where juice is in the picture, from 0 to 1, with room for how far its skin rolls aside (burst.frag.glsl). */
   const boxOf = ({ count, place }: NonNullable<Shown["clouds"]>): [number, number, number, number] => {
@@ -259,8 +267,15 @@ export function createLooks(gpu: Gpu, uniforms: Uniforms, start: readonly string
     },
     /** How much of that is done, up to 1. */
     get made(): number { return 1 - firsts.length / all; },
-    /** Somebody who has come later (`bring` in shapes.ts): the chip gets its shape before anyone sees it. */
-    meets(kind: string): void { for (const [, draws] of first(kind)) draws(); },
+    /** Somebody who has come later (`bring` in shapes.ts): the chip gets its shape before anyone sees it, one part of it each time. True when it has all. */
+    meets(kind: string): boolean {
+      const id = lookOf(kind);
+      const has = (left: number): boolean => [false, true].every((isTurned) => gpu.fills(manyOf(id, isTurned, left).mesh)), { limbs = [0] } = kindOf(id);
+      // Also as it is when it has lost some of its arms.
+      if (!has(-1) || !Array.from({ length: limbs[0] }, (_, left) => left).every((left) => makesArms(id, left, 1) && has(left))) return false;
+      for (const [, draws] of first(kind)) draws();
+      return true;
+    },
     /** What a pass has to be told that draws among all this. */
     shared,
     resize(width: number, height: number): void { for (const [target, part] of [[behind, 2], [rays, height > 1400 ? 4 : 2], [glow, 8], [lamps, 8], [thick, 4], [wet, 2]] as const) gpu.resize(target, Math.ceil(width / part), Math.ceil(height / part)); },

@@ -1,4 +1,5 @@
-import { FORMS } from "../contract.ts";
+import { FORMS, lasts } from "../contract.ts";
+import { blames, guarded } from "../guard.ts";
 import type { GameEvent, KindId, Kept, Rules, Truth, Wish, You } from "../contract.ts";
 import { clamp, dice, ease, mix, noseX, noseY, smooth, TICK, wrap } from "../core.ts";
 import { ALL, evening, seaOf } from "../seas/index.ts";
@@ -236,7 +237,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     you.pearls = 3, truth.form = Math.min(FORMS, truth.depth + 1), parts.later?.leaves(world, crowd.goes), tell({ kind: "pull", sea: truth.next }), tell({ kind: "evolve", to: truth.form });
   }
   function pulling(): void {
-    const { since } = truth, way = since / VIEW.pulls;
+    const { since } = truth, way = since / (VIEW.pulls * lasts(truth.form));
     you.width = you.full = before * (after / before) ** smooth(0, VIEW.swells, way), you.mouth *= 1 - ease(h, 0.27);
     // So large it needs water below it.
     you.y += Math.max(0, 0.85 * you.width - you.y) * ease(h, 0.2);
@@ -244,8 +245,8 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     truth.now = Math.max(truth.now, mix(size, real(after), smooth(0, VIEW.swells, way)));
     truth.size = Math.max(truth.size, mix(size, real(after), smooth(0, VIEW.swells, way)));
     parts.later?.clears(world, giant.body, after, smooth(0, 0.5, way), h), rise -= rise * ease(h, 0.3);
-    truth.pull = lens.pull(way, you, after, truth.tall + rise, truth.next!);
-    if (since < VIEW.pulls) return;
+    truth.pull = lens.pull(lasts(truth.form) > 1 ? clamp((way - VIEW.waits) / (1 - VIEW.waits)) : way, you, after, truth.tall + rise, truth.next!);
+    if (way < 1) return;
     // One is there: all numbers become small again, and the picture stays.
     const by = you.width;
     // Everybody has one true size, so whoever is near stays, as large as it was.
@@ -270,7 +271,10 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
       } else if (one.heldBy) {
         one.held += dt / (one.held < 1 ? EAT.in : EAT.melts);
         if (one.held >= 2) creatures.splice(i, 1);
-      } else if (one !== giant.body && !one.isLed && one.id !== you.sockOf) think(world, one, dt * slow);
+      } else if (one !== giant.body && !one.isLed && one.id !== you.sockOf) {
+        // One that fails is gone, and all others swim on.
+        try { think(world, one, dt * slow); } catch (error) { blames(one.kind, error), creatures.splice(i, 1); }
+      }
     }
   }
 
@@ -353,7 +357,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     if (isRunning) { level.step(h), lesson.step(h); const was = truth.place; places.step(h, !truth.inside && !you.sockOf); if (truth.place > was && truth.place === truth.sea.places.length - 1) giant.comes(); }
     slowly += ((isGiant ? 0.15 : you.sockOf ? SOCK.others : 1) - slowly) * ease(h, 0.12), others(h, slowly), isRunning && (kraken?.step(h) || giant.step(h)), crowd.step(h, !isRunning || !!truth.inside || isGiant, lesson.now);
     if (rushed?.mood === "sleepy" && !you.sockOf) level.learns(LEVEL.dodged);
-    apart(h), swarm?.step(h), (tables ? tables.step(h, swarm?.hides ?? false, newly) : (world.isHidden = world.isOut)), knocks(), isRunning && drinks(h);
+    apart(h), guarded("the shoal", () => swarm?.step(h), undefined), guarded("the roofs", () => (tables ? tables.step(h, swarm?.hides ?? false, newly) : void (world.isHidden = world.isOut)), undefined), knocks(), isRunning && drinks(h);
     let open = 0;
     // To swim is to play: nobody has to press for a new run. Only one that was left waits for that, or for `New`.
     if (truth.phase === "waiting" && !isLeft) {

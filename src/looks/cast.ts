@@ -1,6 +1,7 @@
 import { BODY_ROWS } from "../body/rows.ts";
 import type { Colour, Creature, Scene, Stand, Truth } from "../contract.ts";
 import { clamp, ease, mix, smooth } from "../core.ts";
+import { guarded } from "../guard.ts";
 import { lookIn, placeAt, seenAt, stonesIn } from "../seas/ground.ts";
 import { SIGNS, type Drawn, type Patch, type Shown, type Sign } from "./draw.ts";
 import { withForms } from "./forms.ts";
@@ -113,7 +114,8 @@ export function createCast() {
     const host = inside && creatures.find(({ id }) => id === inside.by), under: Drawn[] = [], larger: Drawn[] = [], loose: Drawn[] = [], who: Creature[] = [], smaller: Drawn[] = [], sock: Drawn[] = [];
     for (const one of creatures) {
       if (one === host || (one.heldBy === you.id && one.id !== you.sockOf)) continue;
-      const it = seen(one);
+      const it = guarded(`the look of ${one.kind}`, () => seen(one), null);
+      if (!it) continue;
       if (one.isBehind) { under.push(it); continue; }
       // Over whom you are being pulled: nobody else swims between the two of you.
       if (one.id === you.sockOf) { sock.push(it); continue; }

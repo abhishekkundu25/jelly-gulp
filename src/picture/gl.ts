@@ -73,12 +73,16 @@ export class Pass {
 const NAMES = ["position", "normal", "paint", "rest", "colour", "which", "finish", "place", "eachPlace", "eachWay", "eachLook", "eachDye", "eachHeart"] as const;
 type Name = (typeof NAMES)[number];
 
-interface Part { array: Float32Array | Uint8Array | Uint32Array; size: number; count: number; isNew: boolean; buffer: WebGLBuffer | null }
+interface Part { array: Float32Array | Uint8Array | Uint16Array | Uint32Array; size: number; count: number; isNew: boolean; buffer: WebGLBuffer | null }
 
 export class Mesh {
   points: WebGLVertexArrayObject | null = null;
   readonly parts = new Map<Name | "index", Part>();
+  /** Those that its points know already where they find them. */
+  readonly laid = new Set<Name | "index">();
 
+  /** Has all but the order of its corners from another one, and the chip has that only once. */
+  shares(other: Mesh): this { for (const [name, part] of other.parts) if (name !== "index" && !name.startsWith("each")) this.parts.set(name, part); return this; }
   /** Hands over the first `count` numbers of an array, which may be another one than before. `each...` is told for each copy. */
   send(name: Name | "index", array: Part["array"], size: number, count = array.length): this {
     const part = this.parts.get(name);
@@ -219,23 +223,28 @@ export function createGpu(canvas: HTMLCanvasElement) {
     }
   }
 
-  function bind(mesh: Mesh): void {
+  /** Sends what is new of a shape, or no more than one part of it. Tells whether all is there. */
+  function bind(mesh: Mesh, isOne = false): boolean {
     meshes.add(mesh);
     gl.bindVertexArray((mesh.points ??= gl.createVertexArray()));
     for (const [name, part] of mesh.parts) {
-      if (!part.isNew) continue;
+      const isLaid = mesh.laid.has(name);
+      if (!part.isNew && isLaid) continue;
       const { array, size, count } = part, kind = name === "index" ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, isFirst = !part.buffer;
       gl.bindBuffer(kind, (part.buffer ??= gl.createBuffer()));
       // All of it anew: to write into one that the chip still draws from would wait for that, or copy it. A count of 0 would mean all of the array.
-      if (count) gl.bufferData(kind, array, isFirst ? gl.STATIC_DRAW : gl.STREAM_DRAW, 0, count);
-      if (isFirst && name !== "index") {
+      if (count && part.isNew) gl.bufferData(kind, array, isFirst ? gl.STATIC_DRAW : gl.STREAM_DRAW, 0, count);
+      mesh.laid.add(name);
+      if (!isLaid && name !== "index") {
         const place = NAMES.indexOf(name), isBytes = array instanceof Uint8Array;
         gl.enableVertexAttribArray(place);
         gl.vertexAttribPointer(place, size, isBytes ? gl.UNSIGNED_BYTE : gl.FLOAT, isBytes, 0, 0);
         if (name.startsWith("each")) gl.vertexAttribDivisor(place, 1);
       }
       part.isNew = false;
+      if (isOne) return false;
     }
+    return true;
   }
 
   /** Nobody asks for the depth again, nor for the many points once they have become one. A phone need not keep them then. */
@@ -271,9 +280,10 @@ export function createGpu(canvas: HTMLCanvasElement) {
       return;
     }
     bind(what);
+    const all = what.parts.get("index"), size = all?.array instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
     if (corners) gl.drawArraysInstanced(kind, 0, corners, copies);
-    else if (copies) gl.drawElementsInstanced(kind, what.parts.get("index")!.count, gl.UNSIGNED_INT, 0, copies);
-    else gl.drawElements(kind, what.parts.get("index")!.count, gl.UNSIGNED_INT, 0);
+    else if (copies) gl.drawElementsInstanced(kind, all!.count, size, 0, copies);
+    else gl.drawElements(kind, all!.count, size, 0);
   }
 
   function start(): void {
@@ -287,7 +297,7 @@ export function createGpu(canvas: HTMLCanvasElement) {
     textures.forEach(makeTexture);
     targets.forEach(makeTarget);
     for (const mesh of meshes) {
-      mesh.points = null;
+      mesh.points = null, mesh.laid.clear();
       for (const part of mesh.parts.values()) part.buffer = null, part.isNew = true;
     }
     passes.forEach(makePass);
@@ -351,6 +361,8 @@ export function createGpu(canvas: HTMLCanvasElement) {
     },
     mark(): void { const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (fence) fences.push(fence); gl.flush(); },
     get areCompiled(): boolean { return passes.every(gpu.isCompiled); },
+    /** Sends one more part of a shape that is going to be drawn. Tells whether all is there. */
+    fills: (mesh: Mesh): boolean => bind(mesh, true),
     /** Draws a shape, or so many corners that the shader places by their number. */
     draw: (pass: Pass, what: Mesh | number): void => draw(pass, what, gl.TRIANGLES, 0),
     /** So many copies of a shape at once, each with its own numbers. */
