@@ -1,2 +1,2 @@
 import { getsThrough } from "./through.ts";
-getsThrough([5, 6]);
+getsThrough([2, 5, 6]);

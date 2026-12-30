@@ -53,8 +53,8 @@ export function learner(run: number): Skill {
   return { ...Object.fromEntries(Object.keys(from).map((key) => [key, key === "sorts" ? false : (from[key as "sees"] as number) + ((to[key as "sees"] as number) - (from[key as "sees"] as number)) * part])), guesses: run ? 0 : 0.3 } as unknown as Skill;
 }
 
-/** Somebody with a will and a pointer. Who does not know the walls makes straight for what they want: only such a hand tells whether one gets through a level. */
-export function player(skill: Skill, seed: number, knowsWalls = true): HandOf {
+/** Somebody with a will and a pointer. Who does not know the walls makes straight for what they want, and who does not know the tail swims at the middle of the great fish that rests: only such a hand tells whether one gets through a level. */
+export function player(skill: Skill, seed: number, knowsWalls = true, knowsTail = true): HandOf {
   const random = dice(seed + 77), gauss = (): number => (random() + random() + random() + random() - 2) * 1.73, hand = createHand();
   let time = 0, think = 0, tap = 0, x = PAGE.width / 2, y = PAGE.height / 2, fromX = x, fromY = y, toX = x, toY = y, since = 9, shakeX = 0, shakeY = 0, inside = false, goal = 0, been = 0;
   const seen: { readonly time: number; readonly list: readonly Creature[] }[] = [];
@@ -103,6 +103,7 @@ export function player(skill: Skill, seed: number, knowsWalls = true): HandOf {
           const cos = Math.cos(one.heading), sin = Math.sin(one.heading), behind = -(dx * cos + dy * sin) / w, aside = Math.abs(-dx * sin + dy * cos) / w, long = Math.max(0, ((one as { half?: number }).half ?? 1.4) - 1.6), /** There, but looking away from it: out again, and once more. */ isWrong = truth.giant.id === one.id && noseX(you) * cos < 0.4 && Math.hypot(dx, dy) < 1.7 * one.width, isIn = !isWrong && behind < -(0.7 + long) * one.width && aside < 0.9 + 0.3 * far, back = (isIn ? 0.75 : 1.9) + long;
           (atX = one.x - back * one.width * cos), (atY = one.y - back * one.width * sin);
           if (!isIn && aside < 1.2 * one.width) atY += 1.6 * one.width * (dy > 0 ? -1 : 1);
+          if (!knowsTail && truth.giant.id === one.id) (atX = one.x), (atY = one.y);
           const way = Math.hypot(atX - you.x, atY - you.y) / w;
           worth = way < skill.dares || truth.giant.id === one.id ? 6.5 - 0.8 * way + (truth.giant.id === one.id ? 20 : 0) : -Infinity;
         }

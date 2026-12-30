@@ -1,4 +1,4 @@
-// Whether one gets through a level without knowing its caves, windows and hatches: node tests/blind.ts [levels, as in 5,6,8,11] [runs] [names]. A hand that knows them hid for a long time that one does not.
+// Whether one gets through a level without knowing its caves, windows and hatches, nor that the great fish has to be bitten from behind: node tests/blind.ts [levels, as in 5,6,8,11] [runs] [names]. A hand that knows them hid for a long time that one does not.
 import { pathToFileURL } from "node:url";
 import { createRules } from "../src/rules/index.ts";
 import type { Solid } from "../src/seas/stands.ts";
@@ -10,7 +10,7 @@ export interface Blind { /** Seconds until the great fish was swallowed, or Infi
 export function blind(level: number, name: "first" | "clumsy", isTall: boolean, seed: number, seconds = 420): Blind {
   const { width, height } = PAGE;
   isTall ? plays(390, 844) : plays(1440, 900);
-  const depth = level - 1, step = 1 / 60, rules = createRules({ seed, runs: name === "first" ? 0 : 9, aspect: PAGE.width / PAGE.height, kept: { seed, depth, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, by = player(name === "first" ? learner(0) : SKILLS.clumsy, seed, false);
+  const depth = level - 1, step = 1 / 60, rules = createRules({ seed, runs: name === "first" ? 0 : 9, aspect: PAGE.width / PAGE.height, kept: { seed, depth, unit: 0.1, time: 0, size: 0.1, width: 1, y: 6, pearls: 3, colour: 1, row: 0, hand: 0 } }), { truth } = rules, by = player(name === "first" ? learner(0) : SKILLS.clumsy, seed, false, false);
   /** Where one was in the last half of a second. */
   const past = Array.from({ length: 30 }, (): [number, number] => [1e9, 0]);
   let against = 0, now = 0, at = "", near: Solid[] = [], over = Infinity;
