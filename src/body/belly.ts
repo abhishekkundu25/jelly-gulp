@@ -72,7 +72,7 @@ export class Belly {
     // As it turns one sees it shorter, but never as a needle.
     const seen = Math.max(0.55 * one.size * one.long * (1 - pulls), 0.12, is), thick = Math.min(high * Math.min(1.15, Math.sqrt((one.size * one.long) / seen)), mix(high, 0.38, nose)), settles = smooth(0, 0.45, down), x = 0.5 * (noseX + tailX), y = 0.5 * (noseY + tailY);
     // It keeps its volume, as far as the opening lets it.
-    one.width = w * mix(thick, Math.min(one.size, 0.40), settles), one.x = mix(x, inX, down ** 0.85), one.y = mix(y, inY, down ** 0.85);
+    one.width = w * mix(thick, Math.min(one.size, 0.40, one.most), settles), one.x = mix(x, inX, down ** 0.85), one.y = mix(y, inY, down ** 0.85);
     const much = mix(seen / (thick * one.long), 1, settles);
     one.pull = [much * Math.cos(one.turn), much * Math.sin(one.turn)];
   }
