@@ -1,4 +1,4 @@
-// What docs/design.md allows, held: node scripts/budget.mjs [--seconds 150] [--seed 7] [--size desk|phone] [--depth 1]. Ends with an error when something is over.
+// What docs/speed.md allows, held: node scripts/budget.mjs [--seconds 150] [--seed 7] [--size desk|phone] [--depth 1]. Ends with an error when something is over.
 // It plays the same run with the good hand on a built page, headless, through a whole sea and into the next, and says which moments are the dearest.
 // Script: the rules, bodies, water and all calls that draw, once at full speed and once on a processor four times slower. Graphics: one and the same picture
 // again and again, each waited for: the quickest fifth, since whoever else uses this machine only makes it longer. Late: every single picture whose script

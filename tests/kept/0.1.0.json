@@ -1,0 +1,58 @@
+[
+ {
+  "name": "level 1, second place",
+  "was": {
+   "depth": 0,
+   "place": 1,
+   "form": 0,
+   "size": 0.05403857288358432,
+   "width": 1.8018590264928425,
+   "pearls": 3,
+   "time": 40.6533875928198,
+   "isThere": true,
+   "found": []
+  },
+  "storage": {
+   "jelly-gulp.finds": "{\"found\":[],\"fresh\":[],\"waits\":{\"golden-shrimp\":1,\"clams-pearl\":1},\"deep\":0,\"visit\":{\"of\":11,\"ids\":[]}}",
+   "jelly-gulp": "{\"best\":0,\"runs\":1,\"run\":{\"seed\":11,\"time\":40.6533875928198,\"size\":0.05403857288358432,\"depth\":0,\"unit\":0.03,\"width\":1.8018590264928425,\"y\":14.571526740945345,\"pearls\":3,\"colour\":0,\"row\":4.350673401264514,\"hand\":-0.0046733062035897825},\"knows\":[\"sock\"],\"wakes\":{\"sea\":\"tide-pool\",\"place\":1,\"start\":0.07,\"tall\":19,\"form\":0},\"scale\":2}"
+  }
+ },
+ {
+  "name": "level 7, with a find",
+  "was": {
+   "depth": 6,
+   "place": 0,
+   "form": 6,
+   "size": 3.7128684590405117,
+   "width": 1.3302906801144851,
+   "pearls": 3,
+   "time": 66.48841171500317,
+   "isThere": true,
+   "found": [
+    "rainbow-flyer"
+   ]
+  },
+  "storage": {
+   "jelly-gulp.finds": "{\"found\":[\"rainbow-flyer\"],\"fresh\":[\"rainbow-flyer\"],\"waits\":{},\"deep\":6,\"visit\":{\"of\":48311,\"ids\":[\"rainbow-flyer\"]}}",
+   "jelly-gulp": "{\"best\":0,\"runs\":1,\"run\":{\"seed\":11,\"time\":66.48841171500317,\"size\":3.7128684590405117,\"depth\":6,\"unit\":2.7913111565624993,\"width\":1.3302906801144851,\"y\":16.099076639212615,\"pearls\":3,\"colour\":4,\"row\":0.6850898999777949,\"hand\":0.13824420585749964},\"knows\":[\"swarm\",\"sock\",\"dash\",\"lift\"],\"wakes\":{\"sea\":\"open-blue\",\"place\":0,\"start\":0.09,\"tall\":24,\"form\":6},\"scale\":2}"
+  }
+ },
+ {
+  "name": "level 12, in the fight",
+  "was": {
+   "depth": 11,
+   "place": 1,
+   "form": 11,
+   "size": 114.48634321031096,
+   "width": 1.4547224114439476,
+   "pearls": 3,
+   "time": 9.498338987933984,
+   "isThere": true,
+   "found": []
+  },
+  "storage": {
+   "jelly-gulp.finds": "{\"found\":[],\"fresh\":[],\"waits\":{\"krakens-bear\":1,\"last-bean\":1},\"deep\":11,\"visit\":{\"of\":88561,\"ids\":[\"last-bean\"]}}",
+   "jelly-gulp": "{\"best\":0,\"runs\":1,\"run\":{\"seed\":11,\"time\":9.498338987933984,\"size\":114.48634321031096,\"depth\":11,\"unit\":78.70119164394221,\"width\":1.4547224114439476,\"y\":6.3606551088024865,\"pearls\":3,\"colour\":0,\"row\":1,\"hand\":0.019749169493966785},\"knows\":[\"tip\"],\"wakes\":{\"sea\":\"the-kraken\",\"place\":1,\"start\":0.09,\"tall\":24,\"form\":11},\"scale\":2}"
+  }
+ }
+]
