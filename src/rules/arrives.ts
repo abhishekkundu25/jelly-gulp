@@ -1,4 +1,4 @@
-import { ease, mix, smooth } from "../core.ts";
+import { clamp, ease, mix, noseX, noseY, smooth } from "../core.ts";
 import type { Sea } from "../contract.ts";
 import { solidsIn, type Solid } from "../seas/stands.ts";
 import { FIT, quick } from "./numbers.ts";
@@ -33,4 +33,16 @@ export const awaits = (sea: Sea, x: number, by: number): Solid[] => solidsIn({ s
 export function drifts(world: World, giant: Swimmer | null, solids: readonly Solid[], by: number, way: number, dt: number): void {
   clears(world, giant, by, smooth(0, 0.5, way), dt);
   parts(solids, world.creatures, (one) => (one === giant || one.isLed ? null : one.width > FIT.food * by ? "large" : "food"), dt, mix(4, 0.3, smooth(0, 0.6, way)));
+}
+
+/** Everybody else hardly swims meanwhile. Who hangs about where a great fish is just going in is pressed aside with the water, or it would look out of your face for seconds. */
+export function pressesAside({ creatures, truth }: World, great: Swimmer, dt: number): void {
+  const cos = noseX(great), sin = noseY(great);
+  for (const one of creatures) if (one !== great && !one.heldBy && !one.home && !one.isLed && one.width < great.width) {
+    const dx = one.x - great.x, dy = one.y - great.y, along = clamp(dx * cos + dy * sin, -great.half * great.width, great.half * great.width), x = dx - along * cos, y = dy - along * sin, far = Math.hypot(x, y) || 1e-6, lacks = 0.55 * great.width + (0.35 + 0.65 * one.half) * one.width - far;
+    if (lacks <= 0) continue;
+    const by = Math.min(lacks * ease(dt, 0.45), 1.6 * dt);
+    one.x += (x / far) * by, one.y = clamp(one.y + (y / far) * by, 0.6 * one.width, truth.tall - 0.6 * one.width);
+    if (one.shoal) one.shoal.x += (x / far) * by, one.shoal.y += (y / far) * by;
+  }
 }

@@ -179,6 +179,7 @@ export function createRules({ seed, aspect, best = 0, width = 1, runs = 9, kept,
     one.vx += (Math.cos(one.heading) * slow - one.vx) * ease(dt, 0.12), one.vy += (Math.sin(one.heading) * slow - one.vy) * ease(dt, 0.12), one.x += one.vx * dt, one.y += one.vy * dt, one.speed = Math.hypot(one.vx, one.vy);
     you.heading = wrap(you.heading + wrap(one.heading - you.heading) * ease(dt, 0.09)), lies(you, noseX(one), noseY(one), dt);
     you.x = one.x + fromX * (1 - part), you.y = one.y + fromY * (1 - part), you.vx = one.vx, you.vy = one.vy, you.speed = slow, you.mouth = 1;
+    if (isGiant) parts.later?.pressesAside(world, one, dt);
     if (you.sock < 1) return;
     (you.sockOf = 0), (you.sock = 0), (one.heldBy = you.id), (one.held = 1);
     // You are where it was and as wide as your skin is over it. From there you settle.

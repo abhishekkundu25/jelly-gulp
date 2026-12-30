@@ -173,7 +173,7 @@ export function createBodies(shape: (kind: string) => Shape = shapeOf): Bodies &
       // Over somebody like a sock.
       const prey = you.sockOf ? kept.get(you.sockOf) : undefined, other = prey && truth.creatures.find(({ id }) => id === you.sockOf);
       if (parts.whole && other) sock = { ...other };
-      if (parts.whole && prey && !me.body.over) parts.whole.begins(me.body, prey.body, other?.arms === 0);
+      if (parts.whole && prey && !me.body.over) parts.whole.begins(me.body, prey.body, other?.arms === 0, shape(prey.kind));
       if (me.body.over && prey) me.body.over.part = clamp(1.14 * you.sock - 0.14);
       if (me.body.over && !prey) {
         parts.whole!.takesOver(me.body, leadOf(you, me.lead.vx, me.lead.vy)), flesh.lay(me.solved.row), me.lead = leadOf(you, me.lead.vx, me.lead.vy);
