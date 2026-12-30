@@ -1,5 +1,6 @@
 import type { Bodies, GameEvent, Truth } from "../contract.ts";
 import { clamp, mix, smooth, wrap } from "../core.ts";
+import { HUNT } from "../rules/numbers.ts";
 import type { Body } from "./body.ts";
 
 // What one sees of a hunter and you beside what the rules say: how it misses you, how you get in through its lips, and how you bite off a light. It is fetched while one plays the first place.
@@ -15,6 +16,8 @@ const IN = 0.36, PUSHES = [0.3, 2.9, 1.2, 5.9, 3.5, 1.9];
 const PINCHES = 0.13, SWINGS = 1.0;
 /** How far around you there is something of you, from nose to tail, and around the head of a hunter, in widths. So much water is between them. */
 const YOURS = [[0.06, 0.26], [0.3, 0.44], [0.55, 0.36], [0.78, 0.28], [1, 0.30]] as const, HEAD = [[0.12, 0.30], [0.28, 0.36]] as const, WATER = 0.12;
+/** It gives way before it is there, so many times as far off as it needs room, and never farther than so many of your widths. */
+const EARLY = 1.7, MOST = 1.3;
 
 export function createHunted(drawn: Aside) {
   /** The last push from inside. */
@@ -23,30 +26,35 @@ export function createHunted(drawn: Aside) {
   const entry = { by: 0, age: 9, along: 0, aside: 0, room: 0, turn: 0 };
   /** The lure that you have just bitten: whose, how long since, where it hangs beside that one, and how far its rod was bowed as you pinched off the light. */
   const lure = { id: 0, age: 9, x: 0, y: 0, bowX: 0, bowY: 0 };
-  let pushes = 0;
+  /** On which side of its way it passes you, 1 to its back: as long as it rushes that stays. */
+  let side = 0, pushes = 0;
 
   /** Whoever rushes past you without getting you is drawn as far aside as there has to be for a thin line of water between its head and you. */
   function passes({ you, creatures, inside }: Truth, me: Body, bodyOf: (id: number) => Body | undefined, dt: number): void {
     const one = inside ? undefined : creatures.find(({ mood, heldBy }) => mood === "rushes" && !heldBy), its = one && bodyOf(one.id);
-    if (its && drawn.past !== one.id) drawn.past = one.id, drawn.pastX = drawn.pastY = 0;
+    if (its && drawn.past !== one.id) drawn.past = one.id, drawn.pastX = drawn.pastY = side = 0;
     let x = 0, y = 0;
     if (its) {
       type Round = readonly [x: number, y: number, radius: number];
       const [frontX, frontY] = its.place(0), [tailX, tailY] = me.place(1), [rootX, rootY] = me.place(0.8), round = (body: Body, [s, r]: readonly [number, number], width: number): Round => { const [atX, atY] = body.place(s); return [atX, atY, r * width]; };
       const head: Round[] = [[its.skin.lips ? its.lipX : frontX, its.skin.lips ? its.lipY : frontY, 0.20 * its.width], ...HEAD.map((at) => round(its, at, its.width))], yours: Round[] = [...YOURS.map((at) => round(me, at, you.width)), [2 * tailX - rootX, 2 * tailY - rootY, 0.30 * you.width]];
-      for (let n = 0; n < 4; n++) {
-        let most = 0, byX = 0, byY = 0;
+      const [behindX, behindY] = its.place(0.14), long = Math.hypot(frontX - behindX, frontY - behindY) || 1, onX = (frontX - behindX) / long, onY = (frontY - behindY) / long;
+      // To the side of its way, or it would only wait before you and go through you then: so far that all of its head has room, and it begins that before it is there.
+      const room = (to: number): number => {
+        let most = 0;
         for (const [headX, headY, wide] of head) for (const [atX, atY, reach] of yours) {
-          const dx = headX - drawn.pastX + x - atX, dy = headY - drawn.pastY + y - atY, far = Math.hypot(dx, dy) || 1, lacks = wide + reach + WATER * you.width - far;
-          if (lacks > most) most = lacks, byX = (dx / far) * lacks, byY = (dy / far) * lacks;
+          const dx = headX - drawn.pastX - atX, dy = headY - drawn.pastY - atY, all = wide + reach + WATER * you.width, along = (dx * onX + dy * onY) / (EARLY * all);
+          if (Math.abs(along) < 1) most = Math.max(most, all * Math.sqrt(1 - along * along) - to * (dy * onX - dx * onY));
         }
-        if (!most) break;
-        x += byX, y += byY;
-      }
-      const less = Math.min(1, (0.9 * you.width) / (Math.hypot(x, y) || 1));
-      x *= less, y *= less;
-    }
-    const soon = 1 - Math.exp(-dt / (its ? 0.03 : 0.16));
+        return most;
+      };
+      if (!side) { const left = room(1), right = room(-1); if (left && right) side = left < right ? 1 : -1; }
+      // One whose way leads to your middle is going to have you, and comes as it does.
+      const [mouthX, mouthY] = head[0]!, toX = you.x - mouthX + drawn.pastX, toY = you.y - mouthY + drawn.pastY, beside = Math.abs(toY * onX - toX * onY) / (HUNT.catches * its.width + HUNT.wider * you.width), misses = toX * onX + toY * onY < 0 ? 1 : smooth(0.55, 0.9, beside);
+      const far = side && misses * Math.min(MOST * you.width, room(side));
+      x = -onY * side * far, y = onX * side * far;
+    } else side = 0;
+    const soon = 1 - Math.exp(-dt / (its ? 0.04 : 0.16));
     drawn.pastX += (x - drawn.pastX) * soon, drawn.pastY += (y - drawn.pastY) * soon;
   }
 

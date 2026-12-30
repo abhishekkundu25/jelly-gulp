@@ -460,6 +460,10 @@ export interface Bodies {
   readonly aside: {
     /** The lips through which you go into somebody just now: where they are, which way is out, how wide they let you through, how much of that there is, and how far beyond them one still sees you before that skin. */
     readonly gate: { readonly x: number; readonly y: number; readonly outX: number; readonly outY: number; readonly wide: number; readonly much: number; readonly cut: number; /** Whether some of you is still outside. */ readonly isOpen: boolean; /** The room in there: its middle, and how far it goes aside and along. */ readonly room: readonly [x: number, y: number, aside: number, along: number] } | null;
+    /** Whoever misses you, and how far that one is drawn aside of you. */
+    readonly past: number;
+    readonly pastX: number;
+    readonly pastY: number;
     /** You have just bitten somebody's lure: whose, how far its rod is bowed to your mouth or swings after, and how much of the light there still is on it. */
     readonly bite: { readonly id: number; readonly x: number; readonly y: number; readonly lit: number } | null;
   };
