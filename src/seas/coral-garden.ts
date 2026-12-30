@@ -2,7 +2,7 @@ import type { Scale, Sea } from "../contract.ts";
 import { great } from "./great.ts";
 import { LANDS } from "./lands.ts";
 
-/** Nothing but what the looks of its places name stands here: corals, and roofs with room for the small below them (lands.ts, solids.ts). */
+/** Nothing but what the looks of its places name stands here: corals, and roofs with room for the small below them (lands.ts, bars.ts). */
 const BARE = { weed: 0, blades: 2, high: 0.5, near: 0, stones: 0, rocks: 0, pairs: 0, corals: 0 } as const;
 const SCALE: Scale = { start: 0.09, end: 0.1674, grows: 1.95 };
 /**

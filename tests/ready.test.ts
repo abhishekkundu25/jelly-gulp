@@ -1,9 +1,11 @@
 // Who is made ready before the first picture, and that nobody else comes into the water before that.
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createRules } from "../src/rules/index.ts";
 import { SEAS, seaOf } from "../src/seas/index.ts";
 import type { Bodies, Picture, Truth } from "../src/contract.ts";
-import { FIGHTERS, livesFrom } from "../src/seas/stands.ts";
+import { feeds, FIGHTERS, livesFrom } from "../src/seas/stands.ts";
+import { until } from "../src/late.ts";
+import { HANDS } from "./hands.ts";
 import { createReady, startsWith } from "../src/ready.ts";
 
 it("measures only yourself and who lives where one begins before the start", () => {
@@ -43,3 +45,39 @@ it("makes everybody of each sea ready, also who stands there as well, and never 
   }
   for (const thing of ["fan", "table", "tubes", "kelp", "anemone"]) expect(measured).not.toContain(thing);
 }, 60000);
+
+it("knows for each place somebody whom one can eat there at once", () => {
+  for (let depth = 0; depth < 2 * SEAS.length; depth++) { const sea = seaOf(depth, 7); for (const place of sea.places.keys()) expect(feeds(sea, place), `${sea.name}, ${sea.places[place]!.id}`).not.toEqual([]); }
+});
+
+it("lets nobody grow into what is not there yet, and has enough to eat for them until then", () => {
+  for (const [to, width] of [["place", 1.5], ["sea", 2.9]] as const) {
+    let isThere = false;
+    const rules = createRules({ seed: 7, aspect: 1.6, width, leads: (asked) => isThere || asked !== to }), { truth } = rules, from = truth.place, hand = HANDS.good!(7);
+    let empty = 0, longest = 0;
+    const plays = (seconds: number): void => { for (let i = 0; i < 60 * seconds; i++) { rules.step(1 / 60, hand(rules, 1 / 60)), empty = truth.inside || truth.creatures.some(({ fit, x, y }) => fit === "food" && Math.hypot(x - truth.you.x, y - truth.you.y) < 0.6 * truth.view.wide) ? 0 : empty + 1, longest = Math.max(longest, empty); if (truth.phase === "over") rules.press(); } };
+    rules.press(), plays(90);
+    expect(truth.waits, to).toBeGreaterThan(5), expect(truth.depth).toBe(0), expect(longest / 60).toBeLessThan(5);
+    if (to === "place") expect(truth.place).toBe(from);
+    isThere = true, plays(60), expect(truth.waits).toBe(0), expect(to === "place" ? truth.place : truth.depth).toBeGreaterThan(to === "place" ? from : 0);
+  }
+}, 60000);
+
+it("asks for the next sea also when one was large enough for the great fish before one came to its place", () => {
+  let isNext = false;
+  const rules = createRules({ seed: 7, aspect: 1.6, width: 1.5, leads: (to) => to === "place" && isNext }), { truth } = rules, hand = HANDS.good!(7);
+  const plays = (seconds: number): void => { for (let i = 0; i < 60 * seconds; i++) { rules.step(1 / 60, hand(rules, 1 / 60)); if (truth.phase === "over") rules.press(); } };
+  rules.press(), plays(2), Object.assign(truth.you, { full: 3 }), plays(20);
+  expect(truth.place).toBe(0);
+  isNext = true, plays(60);
+  expect(truth.place).toBe(truth.sea.places.length - 1), expect(truth.depth).toBe(0), expect(truth.next).toBeNull(), expect(truth.waits).toBeGreaterThan(5);
+}, 60000);
+
+it("asks again for a file that has not come", async () => {
+  vi.useFakeTimers();
+  let asked = 0;
+  const file = until(async () => { if (++asked < 4) throw new Error("no line"); return "here"; });
+  await vi.advanceTimersByTimeAsync(8000);
+  expect(asked).toBe(4), expect(await file).toBe("here");
+  vi.useRealTimers();
+});

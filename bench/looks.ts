@@ -4,8 +4,9 @@ import type { Dark, Colour, Scene, Sea, SeaLook, Weed } from "../src/contract.ts
 import { createLooks, madeShown, SIGNS, weedShown, type Drawn } from "../src/looks/draw.ts";
 import { numbersOf, SEA_NUMBERS } from "../src/looks/light.ts";
 import { noise } from "../src/looks/noise.ts";
+import { loadSeas } from "../src/seas/index.ts";
 import { loadForms } from "../src/looks/forms.ts";
-import { bring, COMING, kindOf, LOOKS, shapeOf, type LookId } from "../src/looks/shapes.ts";
+import { bring, coming, kindOf, LOOKS, shapeOf, type LookId } from "../src/looks/shapes.ts";
 import { BYTES, createGpu, type Uniforms } from "../src/picture/gl.ts";
 import { coralGarden } from "../src/seas/coral-garden.ts";
 import { sodaSprings } from "../src/seas/soda-springs.ts";
@@ -44,5 +45,5 @@ function draw({ look, land, bare = false, x, y, tall, time = 0, far = [], stones
   const you = all.find(({ kind }) => kind === "you"), self = all.filter((one) => one === you || (one.seed ?? 0) > 1);
   looks.draw({ ...(night && { dark: { much: night.much, at: (x1: number, y1: number) => lightAt(night, x1 + x, y1 + y), lamps: night.glows.map((one) => ({ x: one.x - x, y: one.y - y, wide: one.reach, high: one.reach, way: 0, light: one.light, much: one.much })) } }), flashes: { patches: stood?.shines ?? [], still: 0 }, far: [...(stood?.far ?? []), ...put(far, at)], stones: [...(stood?.near ?? []), ...put(stones, at)], all: put(all.filter((one) => !self.includes(one)), at), self: put(self, at), ...(you && juice && { inside: { level: [you.x - x + 0.1 * you.width * Math.cos(you.heading ?? 0), you.y - y + 0.1 * you.width * Math.sin(you.heading ?? 0), you.width, juice.level], slosh: juice.slosh, blobs: juice.blobs, dyes: juice.dyes } }), clouds: { count: clouds.length, place: Float32Array.from(clouds.flatMap(([cx, cy, size], i) => [cx! - x, cy! - y, size!, (0.37 * i) % 1])), dye: Float32Array.from(clouds.flatMap(([, , , r, g, b, much]) => [r!, g!, b!, much!])) } }, pixel, undefined, (isBefore) => (isBefore ? before : behind).draw(scene), () => floating.draw(scene));
 }
-await Promise.all([bring(COMING).then((kinds) => kinds.forEach(shapeOf)), loadForms()]);
+await Promise.all([bring(await coming()).then((kinds) => kinds.forEach(shapeOf)), loadForms(), loadSeas()]);
 Object.assign(window, { bench: { LANDS, standing, shapeOf, kindOf, draw, finish: gpu.finish, uniforms, JUICES } });

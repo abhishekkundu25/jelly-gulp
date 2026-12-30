@@ -124,6 +124,8 @@ export interface Truth {
   readonly sea: Sea;
   /** The sea after this one, from the moment the giant is swallowed until one has arrived there. */
   readonly next: Sea | null;
+  /** Seconds that you are large enough already for what comes next, and it has not been fetched yet. */
+  readonly waits: number;
   /** Which sea of the run it is, from 0 on. */
   readonly depth: number;
   /** How far something that stands or hangs in the sea is cracked, by its number (`Solid.id`): above 0 one sees the cracks, at 1 it is gone. */
@@ -314,7 +316,7 @@ export interface Place {
   readonly look?: Partial<SeaLook>;
 }
 
-/** A sea is a record with a seed. Whatever is only for the eye is `look`. The rules read of it only what is solid (src/seas/solids.ts) and where the bed of the great fish is, since that has to be just as one sees it. */
+/** A sea is a record with a seed. Whatever is only for the eye is `look`. The rules read of it only what is solid (src/seas/bars.ts) and where the bed of the great fish is, since that has to be just as one sees it. */
 /**
  * The whole game has one true scale: everybody is as large in one sea as in the next. Within a sea the picture is as high from its beginning to its end.
  * So wide are you, as a part of the shorter side of the picture, when it begins, and when its giant fits. The giant makes you exactly `grows` times as wide
@@ -506,6 +508,8 @@ export interface Picture {
   prepare(): number;
   /** Somebody has come who was not there at the beginning: the chip gets its shape before anyone sees it. */
   meets(kind: KindId): void;
+  /** Fetches what only later levels draw. What it gives makes a little of that ready with each call, and is true when all is there. */
+  more(): Promise<() => boolean>;
   /** Off while pictures come seldom on purpose, which says nothing about the device. */
   setPace(isOn: boolean): void;
   resize(width: number, height: number, ratio: number): void;

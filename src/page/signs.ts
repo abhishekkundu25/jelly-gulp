@@ -1,23 +1,16 @@
 import type { GameEvent, Truth } from "../contract.ts";
 import { smooth } from "../core.ts";
 import { nameOf } from "../looks/index.ts";
-import { grovesIn } from "../seas/ground.ts";
-import { solidsIn } from "../seas/stands.ts";
+import type { Only } from "./only.ts";
 import { long, save, type Kept } from "./keep.ts";
 
+/** Seconds of waiting for a file until that is said, and until it is taken for lost. */
+const WAITS = { says: 4, lost: 60 } as const;
 /** What you have become stands so many seconds at most, and goes when you swim on. It fades for so long, so many of your widths above your middle, and is never higher on the page than this. */
 const NAMED = 1.5, FOUND = 2.3, FADES = 0.3, ABOVE = 0.78, TOP = 112;
 
-/** Whether a room of the wreck is so many of your widths away, or you are in it. */
-const cabinAt = (truth: Truth, far: number): boolean => { const { you } = truth; return solidsIn(truth, you.x - 20, you.x + 20).some(({ kind, x, long, under }) => kind === "cabin" && long > 1 && you.y < under && Math.abs(x - you.x) < long + far * you.width); };
-/** Whether one of a kind is that near in the picture, or one that hunts. */
-const sees = ({ creatures, you, view }: Truth, kind: string, far: number, hunts = false): boolean => creatures.some((one) => one.kind === kind && (!hunts || one.fit !== "food") && Math.hypot(one.x - you.x, one.y - you.y) < far * you.width && Math.abs(one.x - view.x) < 0.45 * view.wide);
-/** Whether a wall with caves is so many of your widths away, or you are in it. */
-const wallAt = (truth: Truth, far: number): boolean => { const { you } = truth; return solidsIn(truth, you.x - 16, you.x + 16).some(({ kind, x, long }) => kind === "wall" && Math.abs(x - you.x) < long + far * you.width); };
 /** At least one, and one of them is a minute. */
 const minutes = (seconds: number): string => { const many = Math.max(1, Math.round(seconds / 60)); return `${many} ${many === 1 ? "minute" : "minutes"}`; };
-/** How many of a great shoal are that near to you, in your widths. */
-const among = ({ creatures, you, sea }: Truth, far: number): number => { const kinds = new Set(sea.places.flatMap(({ lives }) => lives.filter(({ habit }) => habit === "swarms").map(({ kind }) => kind))); return kinds.size ? creatures.filter(({ kind, x, y }) => kinds.has(kind) && Math.hypot(x - you.x, y - you.y) < far * you.width).length : 0; };
 /** The few words over the sea: the line at the start, how large you are, your pearls, what to do in a belly, and the end. */
 export function createSigns(page: HTMLElement, kept: Kept) {
   const make = (name: string, inside = ""): HTMLElement => { const one = document.createElement("div"); one.className = name, one.innerHTML = inside, page.append(one); return one; };
@@ -46,18 +39,8 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     }
     if (shows !== isOn) say.classList.toggle("on", (isOn = shows)), shows && hints++;
   }
-  /** What only one level has: what to do with it is said the first time that it is near, until one has done it. */
-  const ONLY: readonly { readonly id: string; readonly text: string; /** One may be there by chance: that counts only once it has been said. */ readonly isPlace?: boolean; isNear(truth: Truth): boolean; isDone(truth: Truth, events: readonly GameEvent[]): boolean }[] = [
-    { id: "hide", isPlace: true, text: "Hide between the stems", isNear: (truth) => grovesIn(truth, truth.you.x - 7 * truth.you.width, truth.you.x + 7 * truth.you.width).length > 0, isDone: ({ shade, sea, place }) => shade > 0.7 && !!sea.places[place]!.ground.groves },
-    { id: "lift", text: "Ride the bubbles up", isNear: ({ springs = [], you }) => springs.some(({ x }) => Math.abs(x - you.x) < 7 * you.width), isDone: (_, events) => events.some(({ kind }) => kind === "leap") },
-    { id: "ice", text: "Rush up: the ice breaks", isNear: ({ creatures, you, view, cracks }) => !!cracks && creatures.some(({ kind, x, y }) => kind === "snowfin" && y > you.y + 0.6 * you.width && y > view.y + 0.3 * view.tall && Math.abs(x - you.x) < 5 * you.width), isDone: ({ cracks }) => !!cracks && [...cracks.values()].some((much) => much >= 1) },
-    { id: "swarm", isPlace: true, text: "Hide in the shoal: swim calmly", isNear: (truth) => among(truth, 9) > 14 && among(truth, 4) < 8, isDone: (truth) => among(truth, 4) > 14 },
-    { id: "room", isPlace: true, text: "Slip in through a window", isNear: (truth) => cabinAt(truth, 6) && !cabinAt(truth, 0), isDone: (truth) => cabinAt(truth, 0) },
-    { id: "lure", text: "One light hangs on a rod: leave it", isNear: (truth) => sees(truth, "angler", 8, true), isDone: () => false },
-    { id: "ride", text: "Let the current carry you", isNear: ({ currents = [], carried = 0 }) => currents.length > 0 && carried > 0.15, isDone: ({ carried = 0 }) => carried > 0.8 },
-    { id: "ship", text: "Snap the ship from below", isNear: (truth) => sees(truth, "ship", 9), isDone: (_, events) => events.some((event) => event.kind === "gulp" && event.of === "ship") },
-    { id: "cave", isPlace: true, text: "Caves are safe: slip in", isNear: (truth) => wallAt(truth, 5), isDone: (truth) => wallAt(truth, 0) },
-  ];
+  /** What only one level has, from the second one on (only.ts). It is fetched while one plays. */
+  let only: readonly Only[] = [];
   let calm = 0, isTested = false, bounced = 0;
   /** What somebody has not done yet is said once when it is calm and the thing itself is there. */
   function teaches(dt: number, truth: Truth, events: readonly GameEvent[]): void {
@@ -66,10 +49,13 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     for (const event of events) if (event.kind === "burst" || event.kind === "spat") isTested = true; else if (event.kind === "bump" && creatures.find(({ id }) => id === event.id)?.fit === "sock") bounced++;
     // Somebody has rushed past you.
     if (creatures.some(({ mood, id }) => mood === "sleepy" && id !== you.sockOf)) isTested = true;
-    for (const { id, isDone, isPlace } of ONLY) if (!knows(id) && (!isPlace || heard.has(id)) && isDone(truth, events)) learnt(id), over(id);
+    for (const { id, isDone, isPlace } of only) if (!knows(id) && (!isPlace || heard.has(id)) && isDone(truth, events)) learnt(id), over(id);
+    // One goes on eating here until the next water is there, and hears why.
+    if (truth.waits > WAITS.lost && !heard.has("lost")) return quiet = 60, tell("lost", "The next sea did not load. Reload the page.", 8);
+    if (truth.waits > WAITS.says && !heard.has("comes")) return quiet = 4, tell("comes", "The next sea is loading. Keep eating.", 5);
     // The fight at the end has its own words, and nothing else is said there.
     if (calm < 0.8 || quiet > 0 || line || later.length || (truth.sea.isFight && truth.giant.state === "body")) return;
-    if (truth.since > 4) for (const { id, text, isNear } of ONLY) if (!knows(id) && !heard.has(id) && isNear(truth)) return quiet = 8, tell(id, text, 5);
+    if (truth.since > 4) for (const { id, text, isNear } of only) if (!knows(id) && !heard.has(id) && isNear(truth)) return quiet = 8, tell(id, text, 5);
     // Once, and once more when one has only bounced off.
     const often = heard.get("tail") ?? 0;
     if (!knows("sock") && truth.time > 6 && (often < 1 || (often < 2 && bounced >= 3)) && creatures.some((one) => one.fit === "sock" && !one.bitten && one.id !== truth.giant.id && Math.abs(one.pitch) < 0.9 && near(one) < 6)) return bounced = 0, quiet = 5, tell("tail", "Golden tail: bite from behind", 6);
@@ -77,6 +63,7 @@ export function createSigns(page: HTMLElement, kept: Kept) {
     if (!knows("dash") && isTested && you.breath > 0.8 && (heard.get("dash") ?? 0) < 2 && !creatures.some((one) => one.fit !== "food" && near(one) < 5) && creatures.filter((one) => one.fit === "food" && !one.heldBy && near(one) < 9 && (one.x - you.x) * side > 0).length >= 3) quiet = 25, tell("dash", `${page.classList.contains("touch") ? "Second finger: dash" : "Hold to dash"}. It costs a little size.`, 6, true);
   }
   return {
+    async learns(): Promise<void> { only = (await import("./only.ts")).ONLY; },
     /** Whether a line has come up since one asked last. */
     get hasHint(): boolean { const has = hints > 0; hints = 0; return has; },
     /** Somebody plays with fingers. The one that steers has come down so far to the right, 0 to 1: the button lies on the other side. */

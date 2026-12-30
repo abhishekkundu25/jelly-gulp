@@ -5,7 +5,7 @@ import { clamp, ease } from "../../core.ts";
 import { createView } from "../../rules/view.ts";
 import { within } from "../../rules/numbers.ts";
 import { firstWords, load } from "../keep.ts";
-import { BEAN, FIRST, FORMS, SEAS, WATER, YOU, type Cut } from "./first.ts";
+import { BEAN, FIRST, FORMS, WATER, YOU, type Cut } from "./first.ts";
 
 /** What the game tells it, and what it tells the game. */
 export interface Loading {
@@ -19,21 +19,23 @@ export interface Loading {
 declare global { interface Window { loading?: Loading } }
 
 /** Files that are waited for, how much of the whole they are, and how many beans that all is. */
-const FILES = 3, SHARE = 0.5, BEANS = 6;
+const FILES = 4, SHARE = 0.5, BEANS = 6;
 /** Milliseconds: for the way over, and without anything new until it says so. */
 const FADE = 260, LONG = 25000;
 /** Strips that the picture of you is cut into. */
 const STRIPS = 44;
 
 const wake = document.getElementById("wake")!, canvas = wake.querySelector("canvas")!, pen = canvas.getContext("2d")!, words = document.querySelector<HTMLElement>("#page .first")!, trouble = document.getElementById("trouble")!, isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const query = new URLSearchParams(location.search), { run, wakes } = ["still", "seed", "width", "new"].some((key) => query.has(key)) ? { run: null, wakes: null } : load(), depth = Number(query.get("depth") ?? run?.depth ?? 0);
+const query = new URLSearchParams(location.search), { run, wakes } = ["still", "seed", "width", "new"].some((key) => query.has(key)) ? { run: null, wakes: null } : load();
 /** A run goes on where it was left: in the water of that place, and as what you are by then. */
-const sea = (run && wakes?.sea) || SEAS[depth % SEAS.length]!, form = Math.min(FORMS.length, run && wakes ? wakes.form : depth), waters = WATER[sea] ?? WATER[SEAS[0]!]!, water = waters[(run && wakes?.place) || 0] ?? waters[0]!, looks: Cut = form ? { url: `./you/${form}.webp`, wide: FORMS[form - 1]![0], tall: FORMS[form - 1]![1] } : YOU;
+const form = Math.min(FORMS.length, (run && wakes?.form) || 0), water = (run && wakes?.water) || WATER, looks: Cut = form ? { url: `./you/${form}.webp`, wide: FORMS[form - 1]![0], tall: FORMS[form - 1]![1] } : YOU;
 const pictureOf = ({ url }: Cut): HTMLImageElement => Object.assign(new Image(), { src: url }), me = pictureOf(looks), food = pictureOf(BEAN);
 const whole = document.createElement("canvas"), strips = whole.getContext("2d")!;
 /** Points of the page for one width of you, and where your middle is. */
 let unit = 100, x = 0, y = 0, isDone = false, isGone = false, last = 0, time = 0, news = performance.now(), files = 0, share = 0, given = 0, turn = 0, swell = 0, speed = 0;
 let at: readonly [number, number] | null = null, isPressed = false;
+/** It has said that nothing comes. That is over as soon as something does, but not that a part is missing. */
+let isSlow = false;
 /** Beans on their way into your mouth, seconds each. */
 const beans: { age: number; readonly from: number }[] = [];
 
@@ -51,7 +53,7 @@ function draw(): void {
   pen.clearRect(0, 0, innerWidth, innerHeight);
   const bean = (dx: number, dy: number, size: number): void => { const wide = BEAN.wide * unit * size, tall = BEAN.tall * unit * size; pen.drawImage(food, x + dx * unit - wide, y + dy * unit - tall, 2 * wide, 2 * tall); };
   // The first one lies where it will lie.
-  if (!run && !depth && food.complete) bean(FIRST[0], -FIRST[1], 1);
+  if (!run && food.complete) bean(FIRST[0], -FIRST[1], 1);
   for (const { age, from } of beans) { const t = age / 0.5, near = 1 - t ** 1.6; bean(0.75 + 5.5 * near, from * near, 0.85 * clamp(1.6 - 1.2 * t)); }
   if (!me.complete || !me.naturalWidth) return;
   // The strips are put together on whole points first, where none lies over another, and then all of it is turned.
@@ -70,7 +72,7 @@ function draw(): void {
 function say(text: string): void { trouble.querySelector("span")!.textContent = text, (trouble.hidden = !text), document.body.classList.toggle("stuck", !!text); }
 function shows(part: number): void {
   if (part <= share) return;
-  share = part, news = performance.now(), say(""), wake.setAttribute("aria-valuenow", String(Math.round(100 * share)));
+  share = part, news = performance.now(), isSlow && say(""), (isSlow = false), wake.setAttribute("aria-valuenow", String(Math.round(100 * share)));
   for (; given < Math.floor(BEANS * share + 1e-6); given++) beans.push({ age: -0.13 * beans.length, from: given % 2 ? 0.5 : -0.4 });
 }
 const seen = new PerformanceObserver((list) => { for (const { name } of list.getEntries()) if (/\/assets\/[^/]+\.js$/.test(name) && files < FILES) shows((SHARE * ++files) / FILES); });
@@ -87,7 +89,7 @@ function frame(now: number): void {
   const look = at && !isDone ? clamp(Math.atan2(at[1] - y, Math.max(unit, Math.abs(at[0] - x))), -0.22, 0.22) : 0;
   turn += (look - turn) * ease(dt, 0.12);
   draw();
-  if (!isDone && now - news > LONG && trouble.hidden) say("Nothing has come for a while.");
+  if (!isDone && now - news > LONG && trouble.hidden) say("Nothing has come for a while."), (isSlow = true);
 }
 const heard: readonly (readonly [string, (event: Event) => void])[] = [
   ["pointermove", (event) => { const { clientX, clientY, pointerType } = event as PointerEvent; if (pointerType !== "touch") at = [clientX, clientY]; }],

@@ -1,4 +1,5 @@
 import type { Colour, GameEvent, Glow, Rules, Scene, Truth } from "../contract.ts";
+import { until } from "../late.ts";
 import type { Shown } from "../looks/draw.ts";
 import { makes, take } from "../looks/shapes.ts";
 import { shownOf } from "./draw.ts";
@@ -26,10 +27,11 @@ export function createFinds({ page, rules, isFirst, meets }: { readonly page: HT
     }
     if (done) jobs.push(done);
   }
-  /** Fetches those of some levels. Without a net they are asked for again the next time. */
+  /** Fetches those of some levels. */
   const bring = (ids: readonly string[]): Promise<unknown> => Promise.all(LIST.filter(({ id, load }) => load && ids.includes(id) && !asked.has(id)).map(async ({ id, load }) => {
     asked.add(id);
-    try { const { find } = await load!(); here.set(id, find), give(find.kinds, () => ready.add(id)); } catch { asked.delete(id); }
+    const { find } = await until(load!);
+    here.set(id, find), give(find.kinds, () => ready.add(id));
   }));
   const near = (depth: number): Promise<unknown> => bring(LIST.filter(({ level }) => level === depth % LEVELS || level === (depth + 1) % LEVELS).map(({ id }) => id));
   give(SWEETS);

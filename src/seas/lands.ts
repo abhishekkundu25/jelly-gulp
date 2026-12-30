@@ -1,13 +1,9 @@
 import type { Colour, SeaLook, Shine, Stand } from "../contract.ts";
+import { DAY, FIRST, type LandId } from "./first-lands.ts";
 
-/** What a look has when it says nothing else. All of it is told: a second place takes from the first one of its sea whatever it does not say itself. */
-const DAY: Pick<SeaLook, "sky" | "clouds" | "juices" | "fizz" | "terraces" | "beams" | "rise" | "sparks" | "storm" | "snow" | "aurora" | "floor" | "rainbow" | "stands"> = {
-  rise: 1, sparks: 0, storm: 0, snow: 0, aurora: 0, floor: 1, rainbow: 0, stands: [],
-  sky: [[1.00, 0.95, 0.84], [0.66, 0.90, 0.94], [0.37, 0.72, 0.92]], clouds: [[1.00, 0.98, 0.94], [0.79, 0.86, 0.95]], fizz: 0, terraces: 0, beams: 1,
-  juices: [[1.0, 0.34, 0.42], [1.0, 0.66, 0.16], [1.0, 0.90, 0.24], [0.52, 0.88, 0.30], [0.36, 0.62, 1.0], [0.78, 0.45, 0.98]],
-};
-export type LandId = "tide" | "coral" | "reef" | "kelp" | "kelpwood" | "soda" | "well" | "ice" | "icecave" | "wreck" | "hold" | "blue" | "bluedeep" | "midnight" | "moonwell" | "road" | "strait" | "deep" | "abyss" | "trench" | "cave" | "storm" | "eye" | "evening";
-const DARK: Colour = [0.3, 0.3, 0.4], CORAL: Colour = [1.0, 0.44, 0.30], CREAM: Colour = [1.0, 0.97, 0.92], MOSS: Colour = [0.42, 0.66, 0.30], FROST: Colour = [0.86, 0.96, 1.0], ROSE: Colour = [1.0, 0.44, 0.62], VIOLET: Colour = [0.74, 0.40, 1.0], LILAC: Colour = [0.66, 0.54, 1.0], PEACH: Colour = [1.0, 0.56, 0.42];
+export type { LandId };
+
+const CORAL: Colour = [1.0, 0.44, 0.30], MOSS: Colour = [0.42, 0.66, 0.30], DARK: Colour = [0.3, 0.3, 0.4], CREAM: Colour = [1.0, 0.97, 0.92], FROST: Colour = [0.86, 0.96, 1.0], ROSE: Colour = [1.0, 0.44, 0.62], VIOLET: Colour = [0.74, 0.40, 1.0], LILAC: Colour = [0.66, 0.54, 1.0], PEACH: Colour = [1.0, 0.56, 0.42];
 /** The light of a hearth, and what ice makes of the sun: slanting beams in faint colours below a floe. */
 const MOON: Colour = [0.55, 0.72, 1.0], NIGHT: SeaLook["sky"] = [[0.40, 0.40, 0.70], [0.12, 0.13, 0.36], [0.04, 0.04, 0.16]];
 const GLOOM: SeaLook["sky"] = [[0.62, 0.62, 0.70], [0.34, 0.34, 0.46], [0.18, 0.17, 0.28]];
@@ -16,10 +12,9 @@ const HEARTH: Colour = [1.0, 0.26, 0.04], BOW: readonly Shine[] = [[-1.7, [1.0, 
 /** So many times as long as it is high is one piece of a range of far mountains, and the next one goes on where it ends. */
 export const RANGE = 5.6;
 const range = (high: number, far: number): Stand => ({ kind: "range", each: RANGE * high, often: 1, high: [high, high], dyes: [DARK], far, isEven: true });
-/** How each of the twelve levels looks. No yellow stands anywhere near food: gold is what fits. No two neighbours are alike, neither in colour nor in how light they are nor in what one sees standing there. */
+/** All lands of the game: that of the first level, and those that come later. */
 export const LANDS: Readonly<Record<LandId, SeaLook>> = {
-  /** Morning over sea grass: green and gold. */
-  tide: { ...DAY, water: [[0.34, 0.76, 0.50], [0.15, 0.58, 0.42], [0.08, 0.42, 0.34]], light: [1.0, 0.96, 0.78], ground: [1.00, 0.90, 0.68], hills: [[0.50, 0.90, 0.60], [0.86, 0.88, 0.42], [0.42, 0.84, 0.70], [1.00, 0.72, 0.44]], weed: [[0.36, 0.84, 0.42], [0.66, 0.92, 0.28]], rise: 0.55, stands: [{ kind: "snail", each: 23, often: 0.7, high: [0.9, 1.3], dyes: [ROSE] }, { kind: "clam", each: 37, often: 0.7, high: [1.0, 1.4], dyes: [ROSE] }] },
+  ...FIRST,
   /** A lagoon at noon: white sand, water like glass, and gardens of fans in all colours. */
   coral: { ...DAY, water: [[0.32, 0.80, 0.94], [0.12, 0.64, 0.88], [0.04, 0.42, 0.74]], light: [1.0, 0.99, 0.95], ground: [1.00, 0.97, 0.90], hills: [[1.00, 0.62, 0.40], [1.00, 0.50, 0.56], [0.72, 0.56, 1.00], [1.00, 0.80, 0.42]], weed: [[1.00, 0.62, 0.30], [0.92, 0.42, 0.62]], beams: 0.8, rise: 0.45, stands: [
     { kind: "fan", each: 6.5, often: 0.75, high: [4, 8], dyes: [DARK], far: 0.66 }, { kind: "tubes", each: 9, often: 0.6, high: [3, 5], dyes: [DARK], far: 0.5 },
