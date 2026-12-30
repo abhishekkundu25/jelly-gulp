@@ -66,9 +66,14 @@ export function meals(band: Band, pitch: (step: number) => number, hasBeats: boo
   let last = -2, count = 0, reward = 0, nextPull = 0, lastSnap = -1;
 
   function take(at: number, gulp: Gulp, x: number, size: number) {
+    // The lips stay open while another fish is already on its way in.
+    // Only the last fish in that mouthful gives us the snap and belly wave.
+    const previous = waiting.at(-1);
+    const group = !!previous?.gulp && !previous.closed;
+    if (group) waiting.pop();
     const big = ["puffer", "shark", "corsair", "croc"].includes(gulp.of);
     const weight = big ? 1 : gulp.of === "bean" ? gulp.weight * .29 : clamp(gulp.weight + .12);
-    const degree = (big ? 4 : (weight < .3 ? 7 : 5) + Math.min(7, gulp.row)) - Math.round(2 * size);
+    const degree = (big ? 4 : (weight < .3 ? 7 : 5) + Math.min(group ? 3 : 7, gulp.row)) - Math.round(2 * size);
     const hz = pitch(degree) / 2;
     const speed = hz / 196 * (.981 + .038 * random());
     const note = hz / 294 * (.994 + .012 * random());
@@ -77,13 +82,10 @@ export function meals(band: Band, pitch: (step: number) => number, hasBeats: boo
     count++;
     reward = 0;
     if (at >= nextPull) {
-      band.noise(at, x, 290 * speed, Math.min(1530, 1150 * speed), .068 + .038 * weight, .096, .014, "pull");
-      nextPull = at + .13;
+      if (group) band.noise(at, x, 380, 770, .072, .13, .12, "pull");
+      else band.noise(at, x, 290 * speed, Math.min(1530, 1150 * speed), .068 + .038 * weight, .096, .014, "pull");
+      nextPull = at + (group ? .32 : .13);
     }
-    // A quicker final meal can reach the lips first. Its neighbours ride
-    // in the same sound, so their later beats cannot cut off that snap.
-    const group = waiting.at(-1)?.at === at;
-    if (group) waiting.pop();
     waiting.push({ gulp, at, x, big, group, speed, note, weight, closed: false, snap: false, pop: false });
   }
 
