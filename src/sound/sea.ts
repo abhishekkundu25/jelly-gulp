@@ -1,5 +1,5 @@
 import { clockOf } from "../body/clock.ts";
-import type { GameEvent, Truth } from "../contract.ts";
+import { lasts, type GameEvent, type Truth } from "../contract.ts";
 import { clamp, dice, smooth } from "../core.ts";
 import { FIT, GIANT, SOCK } from "../rules/numbers.ts";
 import { beds, seas } from "./beds.ts";
@@ -19,7 +19,6 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   let reveal = -1, note = 0, form = 0;
   let spray = 0, sprayAt = 0;
   const chord = [0, 3, 5, 6, 8, 10], when = [.2, .39, .62, .89, 1.14, 1.38];
-  const great = (to: number) => to === 4 || to === 7 || to === 10 || to === 12;
   const pitch = (n: number) => root * 2 ** (Math.floor(n / 5) + scale[n % 5]! / 12);
 
   const eating = meals(band, pitch, hasBeats), giants = calls(band, pitch), bed = beds(band, pitch);
@@ -49,19 +48,22 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
   // The colour travels from the belly out to both fin tips.
   // The body supplies the final beat when the fins finish opening.
   function open(at: number) {
-    const wide = great(form), x = (.15 + .15 * note) * (wide ? 1.18 : .87) * (note % 2 ? -1 : 1);
-    const hz = pitch(chord[note]!), level = (won ? .069 : wide ? .14 : .118) * (1 - .083 * note);
-    tone(at, x, hz, level, .34, .76, hz * .94, .105);
-    tone(at + .058, -x, hz * 1.003, level * .72, .38, .67, hz * 1.035, .12);
-    if (wide && note === 0) tone(at, 0, root / 2, won ? .081 : .167, .91, 1.03, root * .4, .29);
+    const long = lasts(form) > 1, wide = long || form === 12;
+    const x = (.15 + .15 * note) * (wide ? 1.18 : .87) * (note % 2 ? -1 : 1);
+    const hz = pitch(chord[note]!);
+    const level = long ? (.10 + .009 * note) * (196 / root) ** .17 : (won ? .069 : wide ? .14 : .118) * (1 - .083 * note);
+    const attack = long ? .5 - .025 * note : .34;
+    tone(at, x, hz, level, attack, long ? 1.03 : .76, hz * .94, .105);
+    tone(at + .058, -x, hz * 1.003, level * .72, attack + .04, long ? .96 : .67, hz * 1.035, .12);
+    if (wide && note === 0) tone(at, 0, root / 2, won ? .081 : .167, long ? 1.98 : .91, 1.03, root * .4, .29);
     note++;
   }
 
   function opened(at: number, to: number) {
-    const level = won ? .072 : great(to) ? .142 : .1;
-    tone(at, 0, root, level, .19, .72);
-    tone(at, -.81, pitch(3), level * .73, .18, .69);
-    tone(at + .055, .81, pitch(5), level * .69, .21, .73);
+    const long = lasts(to) > 1, level = long ? .16 : won ? .072 : to === 12 ? .142 : .1;
+    tone(at, 0, root, level, long ? .09 : .19, .72);
+    tone(at, -.81, pitch(3), level * .73, long ? .09 : .18, .69);
+    tone(at + (long ? .02 : .055), .81, pitch(5), level * .69, long ? .09 : .21, .73);
     if (to === 12) tone(at + .29, -.37, pitch(13), won ? .028 : .052, .12, .96);
     reveal = -1;
   }
@@ -333,8 +335,10 @@ export function score(ctx: BaseAudioContext, hasBeats = false) {
       bed.play(at, level, mood(at));
     }
     if (reveal >= 0 && phase === "pulling") {
-      if (note < chord.length && at - reveal >= (won ? .29 + .84 * when[note]! : when[note]!)) open(at);
-      if (!hasBeats && at - reveal >= 1.65) opened(at, form);
+      // Only the opening stretches. The first colour still appears at 0.2 s.
+      const elapsed = at - reveal, stretch = lasts(form);
+      if (note < chord.length && elapsed >= (won ? .29 + .84 * when[note]! : .2 + stretch * (when[note]! - .2))) open(at);
+      if (!hasBeats && elapsed >= .2 + 1.45 * stretch) opened(at, form);
     }
   }
 
