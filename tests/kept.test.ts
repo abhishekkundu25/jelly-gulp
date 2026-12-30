@@ -12,7 +12,7 @@ interface Left { readonly name: string; readonly storage: Readonly<Record<string
 const folder = new URL("./kept/", import.meta.url), versions = readdirSync(folder).filter((name) => name.endsWith(".json"));
 afterEach(() => void vi.unstubAllGlobals());
 
-it("has a run of each version that was published", () => expect(versions).toContain("0.1.0.json"));
+it("has a run of each version that was published", () => expect(versions).toEqual(expect.arrayContaining(["0.1.0.json", "0.1.1.json"])));
 for (const version of versions) for (const { name, storage, was } of JSON.parse(readFileSync(new URL(version, folder), "utf8")) as readonly Left[]) it(`goes on with a run of ${version.replace(".json", "")}: ${name}`, () => {
   vi.stubGlobal("localStorage", { getItem: (key: string) => storage[key] ?? null, setItem: () => {} });
   const { run, knows, runs } = load(), finds = loadFinds();

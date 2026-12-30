@@ -1,12 +1,15 @@
-// Writes down what a version of the game keeps in the browser, as it does that itself: node scripts/keeps.mjs 0.1.0 [folder of that version] → tests/kept/0.1.0.json.
+// Writes down what a version of the game keeps in the browser, as it does that itself: node scripts/keeps.mjs 0.1.0 [folder] → tests/kept/0.1.0.json.
+// The folder is that of the version as source, or better the very build that is online.
 // Run it once for each version that is published, in the folder of just that version, and never change such a file again: real players have runs like these (tests/kept.test.ts, scripts/live.mjs).
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { rolldown } from "rolldown";
+import { serveBuilt } from "./serve.mjs";
 import { chromium } from "./silent.mjs";
 const [version, folder = "."] = process.argv.slice(2), root = resolve(import.meta.dirname, "..");
-process.chdir(folder);
-const { serve } = await import(resolve("scripts/serve.mjs")), bundle = async (name) => (await (await rolldown({ input: resolve(`tests/${name}.ts`), platform: "browser", logLevel: "silent" })).generate({ format: "iife", name })).output[0].code, codes = [await bundle("hands"), await bundle("finders")];
+const from = resolve(folder), isBuilt = existsSync(resolve(from, "index.html")) && existsSync(resolve(from, "assets"));
+isBuilt || process.chdir(from);
+const { serve } = isBuilt ? { serve: () => serveBuilt(from) } : await import(resolve("scripts/serve.mjs")), bundle = async (name) => (await (await rolldown({ input: resolve(`tests/${name}.ts`), platform: "browser", logLevel: "silent" })).generate({ format: "iife", name })).output[0].code, codes = [await bundle("hands"), await bundle("finders")];
 const server = await serve(), browser = await chromium.launch(), runs = [];
 /** Where somebody leaves: from where on one plays, until what is so, and for so many seconds more. */
 const LEAVES = [

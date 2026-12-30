@@ -15,7 +15,7 @@ export async function serve() {
   process.once("exit", () => rmSync(folder, { recursive: true, force: true }));
   await makes({ outDir: folder });
   let online = folder;
-  const told = { url: "", sent: 0, files: [], close: () => server.close(), async publish() {
+  const told = { url: "", folder, sent: 0, files: [], close: () => server.close(), async publish() {
     const next = `${folder}-next`, names = "assets/[name]-[hash]-next.js";
     process.once("exit", () => rmSync(next, { recursive: true, force: true }));
     await makes({ outDir: next, rolldownOptions: { output: { entryFileNames: names, chunkFileNames: names } } }), online = next;
@@ -36,4 +36,14 @@ export async function serveSource() {
   const vite = await createVite({ logLevel: "error", server: { port: 0, host: "127.0.0.1", hmr: false, watch: null } });
   await vite.listen();
   return { url: `http://127.0.0.1:${vite.httpServer.address().port}/`, close: () => vite.close() };
+}
+/** Serves a build as it lies there, and changes nothing in it. `shows` puts another one in its place, `ends` takes the server away altogether. */
+export async function serveBuilt(folder) {
+  let online = folder;
+  const server = createServer(async (request, response) => {
+    const path = normalize(decodeURIComponent(request.url.split("?")[0])), file = path.endsWith("/") ? `${path}index.html` : path;
+    try { const body = await readFile(join(online, file)); response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body); } catch { response.writeHead(404).end(); }
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close(), shows(folder) { online = folder; }, ends: () => (server.closeAllConnections(), new Promise((done) => server.close(done))) };
 }
