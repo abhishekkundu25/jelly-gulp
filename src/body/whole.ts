@@ -73,8 +73,8 @@ export function melts(taken: readonly Taken[], you: Body, dt: number, writes: (i
 }
 
 /** The golden tip of an arm: your lips part as it comes near, hold it, and pull at it until it snaps off. */
-export function nips(you: Body, arm: Body, one: Creature | undefined, isFree: boolean, width: number): void {
-  const isNear = isFree && one?.mood === "sleepy" && one.arms !== 0, [x, y] = arm.place(0), far = isNear ? Math.hypot(x - you.lipX, y - you.lipY) / width : 9, held = isNear ? one.held : 0, { looks } = you;
+export function nips(you: Body, arm: Body, one: Creature | undefined, isFree: boolean): void {
+  const isNear = isFree && one?.mood === "sleepy" && one.arms !== 0, [x, y] = arm.place(0), far = isNear ? Math.hypot(x - you.lipX, y - you.lipY) / you.width : 9, held = isNear ? one.held : 0, { looks } = you;
   arm.pulled = held > 0 ? { x: you.lipX, y: you.lipY, much: smooth(0, 0.6, held) } : null;
   const parts = Math.max(smooth(1.5, 0.5, far), smooth(0, 0.25, held));
   if (parts > looks.open) (looks.open = parts), (looks.gape = mix(0.17, 0.10, smooth(0.6, 1, held)));

@@ -42,7 +42,7 @@ export const sinksAt = (way: number): number => smooth(0.45, 0.95, way);
 /** Whom one sees, and how: out of what is true, in the order in which they lie over each other. */
 export function createCast() {
   /** What each one is just like: its sign, which goes over into another one, and its tail beats so far. */
-  const known = new Map<number, { gold: number; cold: number; tail: number; beat: number; seen: number }>();
+  const known = new Map<number, { gold: number; cold: number; tail: number; beat: number; seen: number; isLarger?: boolean }>();
   let turn = 0;
   const thick = createThick(), flashes = createFlashes();
 
@@ -110,10 +110,12 @@ export function createCast() {
       if (one.isBehind) { under.push(it); continue; }
       // Over whom you are being pulled: nobody else swims between the two of you.
       if (one.id === you.sockOf) { sock.push(it); continue; }
-      (it.row === undefined ? loose : one.width > you.width ? larger : smaller).push(it);
+      const is = known.get(one.id)!;
+      // Who was behind the others stays there, also when you get larger all of a sudden.
+      (it.row === undefined ? loose : (is.isLarger ??= one.width > you.width) ? larger : smaller).push(it);
     }
     const bySize = (a: Drawn, b: Drawn): number => b.width - a.width, meals: Drawn[] = floating.map(({ kind, x, y, width, turn, melted, seed, colour, round, glow, pull }) => ({ kind: lookOf(kind), x: x - view.x, y: y - view.y, width: width * mix(1, INSIDE, round), ...lying(turn, round < 0.06), bend: round, beat: 0, dye: juices[colour]!, seed: 2 + seed, far: melted, heart: [...pull, 0], ...SIGNS.none, gold: mix(1, 0.55 + 0.45 * glow, round) }));
-    const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], me = seen(you), self = [...sock, ...taken.map(({ one, age }): Drawn => { const it = seen(one); return { ...it, gold: 1, tail: it.tail * (1 - smooth(0, 0.35, age)) }; }), me, ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
+    const all = [...larger.sort(bySize), ...loose.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)), ...smaller.sort(bySize)], me = seen(you), self = [...sock, ...taken.map(({ one, age }): Drawn => { const it = seen(one); return { ...it, gold: 1, tail: it.tail * Math.max(0, 1 - 3 * age) }; }), me, ...meals.sort((a, b) => (a.kind < b.kind ? -1 : 1))];
     // What goes in goes through the ring of your lips, and nothing ever lies before your eyes.
     if (me.row !== undefined && [0, 6].some((at) => rows[4 * (32 * (BODY_ROWS * me.row! + 3) + at)]! > 0.03)) self.push({ ...me, part: 1 });
     if (me.row !== undefined && meals.length) self.push({ ...me, part: 2 });
