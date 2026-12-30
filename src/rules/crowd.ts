@@ -21,6 +21,8 @@ const middle = ({ sizes }: Lives): number => 0.5 * (sizes[0] + sizes[1]);
 /** Sees to it that there is always something, and never a crowd: shoals with quiet water between. Everybody is as large as its kind is; which kinds come follows how large you are. */
 export function createCrowd(world: World) {
   let shoals: Shoal[] = [];
+  /** The last sea in which you have met the great fish of the one before. */
+  let met = 0;
   const since: Record<Role, number> = { food: 9, even: 9, large: 9, hunter: 9, past: 9 };
   let looks = 0, hungry = 0, baits = 0;
   /** So many of the last great fish are about. */
@@ -63,7 +65,7 @@ export function createCrowd(world: World) {
     const goes = you.vx < -0.5 ? -1 : you.vx > 0.5 ? 1 : Math.sign(Math.cos(you.heading)) || 1;
     // For the first run of a life: where you swim to, on your way.
     if (how) best = 9, x = view.x + goes * (wide + room), y = clamp(you.y + (role === "large" ? 0.2 : role === "hunter" ? 2.5 : role === "past" ? 1.2 : 0.4), 1.5 * size, truth.tall - 2 * size);
-    if (bait) best = 9, x = view.x + bait.side * (wide + room), y = groundAt(x) + 0.5 * size;
+    if (bait?.side) best = 9, x = view.x + bait.side * (wide + room), y = groundAt(x) + 0.5 * size;
     if (best < (role === "food" ? 0.3 : 1.5)) return 0;
     // Across the picture, not at you.
     const isOn = how === "ahead" && role === "large", heading = isOn ? (goes > 0 ? 0 : Math.PI) : x > view.x + 0.6 * wide ? Math.PI : x < view.x - 0.6 * wide ? 0 : random() < 0.5 ? 0 : Math.PI, colours = sea.look.juices.length, colour = how && role === "food" ? TAUGHT : Math.floor(random() * colours), other = Math.floor(random() * colours);
@@ -121,7 +123,7 @@ export function createCrowd(world: World) {
     has: (role: Role): boolean => kindsOf(role, true).length > 0,
     /** In a new place its hunter is soon there. */
     meets(): void { since.hunter = CROWD.gap.hunter - (hereOf(world).meets ?? 0); },
-    clear(): void { shoals = [], since.food = since.even = since.large = since.hunter = 9, looks = 0; },
+    clear(): void { met = 0, shoals = [], since.food = since.even = since.large = since.hunter = 9, looks = 0; },
     /** One more way that somebody goes. */
     goes(shoal: Shoal): Shoal { shoals.push(shoal); return shoal; },
     /** All is so many times smaller from now on. */
@@ -159,6 +161,7 @@ export function createCrowd(world: World) {
         // A small one is not much of a meal any more.
         if (off < 5 && !(y > 0 && one.habit === "hops")) count[role] += role === "food" ? clamp(one.width / (0.4 * w), 0.25, 1) : 1;
         if (off < 0 && role === "food") seen++;
+        if (one.shown > 0.6 && met < depth && hereOf(world).lives.some(({ kind, wasGreat, since }) => wasGreat && since === 1 && kind === one.kind)) met = depth;
       }
       if (shoals.length > 24) shoals = shoals.filter((shoal) => creatures.some((one) => one.shoal === shoal));
       if (isCalm || only === "beans" || only === "shoal") return;
@@ -175,7 +178,11 @@ export function createCrowd(world: World) {
       if (since.food > gap.food && time > (isFirst ? 1.2 : 0) && (count.food < CROWD.food || (seen < 4 && count.food < CROWD.most))) come("food");
       if (only) return;
       if (since.even > gap.even && late("even") && count.even < (sea.places.length > 1 ? 1 : CROWD.even)) come("even");
-      if (since.large > (depth ? gap.past : gap.large) && late("large") && count.large < (depth ? CROWD.past : CROWD.large)) come("large");
+      if (since.large > (depth ? gap.past : gap.large) && late("large") && count.large < (depth ? CROWD.past : CROWD.large)) {
+        // The great fish that you have just swallowed you meet again in the next sea: until you have seen one, it comes on your way and shows you its tail.
+        const great = met < depth && hereOf(world).lives.find(({ kind, wasGreat, since }) => wasGreat && since === 1 && world.knows(kind));
+        great ? come("large", "ahead", { lives: great, side: 0 }) : come("large");
+      }
       if (since.hunter > gap.hunter - CROWD.sooner * Math.min(1.5, world.much) && late("hunter") && count.hunter < (world.much > CROWD.second && sea.places.length === 1 ? 2 : hereOf(world).hunters)) come("hunter");
     },
   };
